@@ -18,7 +18,7 @@ jobs:
         with:
           fetch-depth: 0   # need full history so `git show <ref>:...` and origin/main resolve below
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 26  # same as the dev machine (Node 26 has sessionStorage built in; tests rely on it)
           cache: npm

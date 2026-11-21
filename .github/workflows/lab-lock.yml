@@ -38,7 +38,7 @@ jobs:
           python gpu-pod/train/test_make_config.py /tmp/LTX-2
 
       # Runner: no cap → no rent; any failure after renting → pod terminated and verified gone; honest receipt.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: command -v ffprobe || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
