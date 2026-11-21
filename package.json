@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@ai-sdk/fal": "3.0.77",
-    "@ai-sdk/openai": "^3.0.41",
+    "@ai-sdk/openai": "^4.0.121",
     "@ai-sdk/react": "^3.0.118",
     "@contentauth/c2pa-web": "^0.16.0",
     "@fal-ai/client": "^1.10.1",
