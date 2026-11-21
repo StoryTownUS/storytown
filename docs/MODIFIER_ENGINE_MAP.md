@@ -1,6 +1,6 @@
 # Modifier ↔ Engine Map (tools → our modifiers → BYOK models)
 
-> **Date.** 2026-06-18. **Author.** Iris, with the owner. **Status.** Living map — fill the Engine column as the
+> **Date.** 2026-06-18. **Author.** The owner. **Status.** Living map — fill the Engine column as the
 > owner shares OpenArt's per-tool model list. This IS the manifest roster: **one modifier = one capability = one
 > (or more) manifest rows**, each row a BYOK engine (`SPEC_MUYBRIDGE_CARD_STRUCTURE.md` §3a/§8, `SPEC_BIN` §8b).
 > A modifier may carry **>1 engine** behind a model toggle (multi-model A/B → compare in the Bin).

@@ -15,9 +15,10 @@ Live app: https://storytown.us
 ## Licence: source available
 Story Town is released under the **Story Town Community License** (see `LICENSE`). It follows the model of
 Lightricks' LTX community licence:
-- **Free** for individuals, creators, studios and companies with **under $10,000,000 a year in revenue**: use it,
-  change it, run it, build on it.
-- **Companies at $10M a year or more** need a paid licence for commercial use. Contact ale@thinkingmonkeys.us.
+- **Free** for individual creators and small teams **under $1,000,000 a year in revenue**: use it, change it, run
+  it, build on it.
+- **Companies at $1M a year or more** need a paid licence for commercial use. Contact ale@thinkingmonkeys.us.
+- **No competing products:** you may not use it to make a product that competes with Story Town without a paid licence.
 
 It is "source available", not OSI open source, because of that revenue line.
 

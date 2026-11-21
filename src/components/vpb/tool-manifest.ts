@@ -5,7 +5,7 @@
  * dropdown. One row = one tool = one manifest entry. Adding a tool is adding
  * a row here, never a new node type.
  *
- * Seeded from `MODIFIER_ENGINE_MAP.md` (2026-06-19, owner + Iris).
+ * Seeded from `MODIFIER_ENGINE_MAP.md` (2026-06-19, owner).
  *
  * Rules:
  *   - runState 'client'  → runs on the client, zero credits (e.g. Crop).

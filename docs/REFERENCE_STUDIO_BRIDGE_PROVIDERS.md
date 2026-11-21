@@ -4,7 +4,7 @@
 > candidates we want to add. The bridge is designed to grow one manifest at a time — this doc is where we keep the
 > "who's in / who's next" list so it stops living scattered in the work order. Each provider is a row.
 >
-> **Captured 2026-06-22 by Iris.** Related: `MGP_BUILD_STEPS.md` (the additive-gated build law),
+> **Captured 2026-06-22.** Related: `MGP_BUILD_STEPS.md` (the additive-gated build law),
 > `CAPABILITY_MAP.md` (capability → bridge status), `MODIFIER_ENGINE_MAP.md` (tool → model), `DIRECTIVE_BYOK_INVARIANT.md`
 > (keys per request, no env fallback). The original wiring handoff is in `_archive/HANDOFF_STUDIO_BRIDGE_WIRING.md`.
 
