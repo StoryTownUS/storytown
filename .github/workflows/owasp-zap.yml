@@ -35,7 +35,7 @@ jobs:
           echo "### 🎯 ZAP Target: ${URL}" >> $GITHUB_STEP_SUMMARY
 
       - name: ZAP Baseline Scan
-        uses: zaproxy/action-baseline@v0.14.0
+        uses: zaproxy/action-baseline@v0.15.0
         with:
           target: ${{ steps.target.outputs.url }}
           # Baseline scan = passive + spider only (no active attacks).
