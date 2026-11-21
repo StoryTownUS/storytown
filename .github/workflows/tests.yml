@@ -27,7 +27,7 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=8192
       ONNXRUNTIME_NODE_INSTALL_CUDA: skip  # its GPU download 404s on GitHub runners (no GPU there)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
