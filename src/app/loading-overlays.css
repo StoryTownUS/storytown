@@ -1,0 +1,176 @@
+﻿/* ═══════════════════════════════════════════════════════
+   LOADING OVERLAY — Ripple Circles + Joke Rotation
+   Full-screen glassmorphism with portal to body
+   ═══════════════════════════════════════════════════════ */
+
+/* ── Ripple keyframe: breathing scale + box-shadow for depth ── */
+@keyframes ripple {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 8px 12px rgba(180, 120, 60, 0.4);
+  }
+  50% {
+    transform: scale(1.25);
+    box-shadow: 0 20px 25px rgba(180, 120, 60, 0.3);
+  }
+}
+
+/* ── Shimmer: metallic gold light sweep ── */
+@keyframes shimmer {
+  0%   { background-position: -200% center, 0 0; }
+  100% { background-position:  200% center, 0 0; }
+}
+
+/* ── Full-screen glassmorphism backdrop (overlay mode) ── */
+.lo-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--tc-bg-0a0806-80);
+  backdrop-filter: blur(16px) saturate(120%);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  animation: lo-fade-in 400ms ease-out;
+}
+
+@keyframes lo-fade-in {
+  from { opacity: 0; backdrop-filter: blur(0px); }
+  to   { opacity: 1; backdrop-filter: blur(16px); }
+}
+
+/* ── Exit animation ── */
+.lo-backdrop.lo-exiting {
+  animation: lo-fade-out 300ms ease-in forwards;
+  pointer-events: none;
+}
+
+@keyframes lo-fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+/* ── Inline mode (no backdrop) ── */
+.lo-inline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+}
+
+/* ── Content wrapper ── */
+.lo-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  text-align: center;
+}
+
+/* ── Message text ── */
+.lo-message {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: rgba(var(--tint-rgb), 0.7);
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+
+/* ── Joke text with crossfade ── */
+.lo-joke {
+  font-size: 0.8rem;
+  font-style: italic;
+  color: rgba(var(--tint-rgb), 0.45);
+  margin: 0;
+  max-width: 320px;
+  text-align: center;
+  line-height: 1.5;
+  transition: opacity 0.3s ease;
+  min-height: 2.4em;
+}
+
+.lo-joke-in { opacity: 1; }
+.lo-joke-out { opacity: 0; }
+
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .lo-backdrop { animation: none; }
+  .lo-joke { transition: none; }
+}
+
+/* Ring 2 — warm copper, slightly larger */
+.lo-ring-2 {
+  width: 48px;
+  height: 48px;
+  border: 1.5px solid rgba(212, 145, 90, 0.45);
+  animation-delay: 0.7s;
+}
+
+/* Ring 3 — mid amber */
+.lo-ring-3 {
+  width: 72px;
+  height: 72px;
+  border: 1.5px solid var(--tc-ln-d4915a-30);
+  animation-delay: 1.4s;
+}
+
+/* Ring 4 — faint amber */
+.lo-ring-4 {
+  width: 96px;
+  height: 96px;
+  border: 1px solid var(--tc-ln-d4915a-20);
+  animation-delay: 2.1s;
+}
+
+/* Ring 5 — outermost, barely visible */
+.lo-ring-5 {
+  width: 120px;
+  height: 120px;
+  border: 1px solid var(--tc-ln-d4915a-10);
+  animation-delay: 2.8s;
+}
+
+/* ── Ripple expand + fade keyframes ── */
+@keyframes lo-ripple-expand {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.8);
+    opacity: 0;
+  }
+}
+
+/* ── Text ── */
+.lo-message {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: rgba(var(--tint-rgb), 0.7);
+  letter-spacing: 0.02em;
+  margin: 0;
+  z-index: 1;
+}
+
+.lo-sub {
+  font-size: 0.75rem;
+  color: rgba(var(--tint-rgb), 0.4);
+  margin: -8px 0 0;
+  z-index: 1;
+}
+
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .lo-ring {
+    animation: none !important;
+    opacity: 0.3;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .lo-ring-1 { opacity: 0.5; }
+}
+

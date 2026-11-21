@@ -1,0 +1,166 @@
+{
+  "recipe": "video-union-control",
+  "official": "2.5/LTX-2.5_ICLoRA_Union_Control_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "5509",
+      "input": "*",
+      "official": "PrimitiveStringMultiline",
+      "ours": null,
+      "kind": "node",
+      "reason": "Ours keeps the negative prompt on the text encoder itself (the Negative prompt setting, empty as in LTX's file); LTX's file feeds it from a text box."
+    },
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/video-union-control",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    },
+    {
+      "nodeId": "5001",
+      "input": "file",
+      "official": "",
+      "ours": "example.mp4",
+      "kind": "app",
+      "reason": "The app sends your own clip; LTX's file leaves the clip box empty."
+    },
+    {
+      "nodeId": "5508",
+      "input": "value",
+      "official": "",
+      "ours": "Apocalyptic landscape with abandoned buildings, overgrown with foliage and trees. The sky is clear and the sun is setting.",
+      "kind": "app",
+      "reason": "The app sends your prompt; LTX's file has an empty box."
+    },
+    {
+      "nodeId": "9004",
+      "input": "prompt",
+      "official": "",
+      "ours": "Apocalyptic landscape with abandoned buildings, overgrown with foliage and trees. The sky is clear and the sun is setting.",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5546",
+      "input": "prompt",
+      "official": "",
+      "ours": "Apocalyptic landscape with abandoned buildings, overgrown with foliage and trees. The sky is clear and the sun is setting.",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5014:5557",
+      "input": "*",
+      "official": "StringContains",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "5014:5560",
+      "input": "*",
+      "official": "ComfySwitchNode",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "5014:5558",
+      "input": "*",
+      "official": "ComfySwitchNode",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "5556",
+      "input": "on_false",
+      "official": "",
+      "ours": "Apocalyptic landscape with abandoned buildings, overgrown with foliage and trees. The sky is clear and the sun is setting.",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5014:5504",
+      "input": "*",
+      "official": "GemmaAPITextEncode",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "5014:5505",
+      "input": "*",
+      "official": "GemmaAPITextEncode",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "9002:9005",
+      "input": "*",
+      "official": "LTXVConditioning",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX conditions the words twice (once at 24 fps, again with the clip's own fps before the guide); ours conditions once, with the clip's own fps."
+    },
+    {
+      "nodeId": "9002:5066",
+      "input": "*",
+      "official": "LTXFloatToInt",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX conditions the words twice (once at 24 fps, again with the clip's own fps before the guide); ours conditions once, with the clip's own fps."
+    },
+    {
+      "nodeId": "2004",
+      "input": "image",
+      "official": "example.png",
+      "ours": "NO_DEFAULT__app_must_send_or_omit.png",
+      "kind": "app",
+      "reason": "The app sends your own picture; LTX's file names its example image \"example.png\"."
+    },
+    {
+      "nodeId": "5024",
+      "input": "*",
+      "official": null,
+      "ours": "CM_FloatToInt",
+      "kind": "node",
+      "reason": "Turns the frame rate into a whole number for the sound latent (LTX's file uses its own Float-to-Int node)."
+    },
+    {
+      "nodeId": "9101",
+      "input": "*",
+      "official": null,
+      "ours": "ComfySwitchNode",
+      "kind": "doc",
+      "reason": "Picks the control picture: depth, canny edges or pose (the \"Control type\" setting). LTX's file wires the depth map and leaves the others as options to swap in by hand.",
+      "doc": "https://docs.ltx.io/open-source-model/feature-guides/structural-control/union-control (depth, canny, pose: one adapter)"
+    },
+    {
+      "nodeId": "9102",
+      "input": "*",
+      "official": null,
+      "ours": "ComfySwitchNode",
+      "kind": "doc",
+      "reason": "Picks the control picture: depth, canny edges or pose (the \"Control type\" setting). LTX's file wires the depth map and leaves the others as options to swap in by hand.",
+      "doc": "https://docs.ltx.io/open-source-model/feature-guides/structural-control/union-control (depth, canny, pose: one adapter)"
+    },
+    {
+      "nodeId": "S_imageStrength",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveFloat",
+      "kind": "node",
+      "reason": "Holds the \"Picture strength\" setting, so the setting can never be cut out with an optional input."
+    }
+  ]
+}

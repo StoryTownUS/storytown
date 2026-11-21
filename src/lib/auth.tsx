@@ -1,0 +1,240 @@
+'use client';
+
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { supabase } from '@/lib/supabase';
+import type { User, Session } from '@supabase/supabase-js';
+import { identifyUser, resetUser, trackEvent } from '@/lib/posthog';
+import { initUserScope, migrateAnonToUser } from '@/lib/user-storage';
+import { resetRepository } from '@/lib/repository';
+import { refreshGuestPassStatus } from '@/lib/guest-pass-client';
+import { isGiftActive } from '@/lib/pro-gift';
+
+/** user_tiers.tier. 'pro' = Job 50; 'solo'/'studio' are legacy and map to Pro (src/lib/plans.ts planFor). */
+export type UserTier = 'free' | 'pro' | 'solo' | 'studio';
+
+interface AuthState {
+    user: User | null;
+    session: Session | null;
+    tier: UserTier;
+    /** user_tiers.pro_storage_gb (10/50/100, Job 53). null = not read / unknown → planFor uses 10 GB. */
+    proStorageGb: number | null;
+    /** Why the stop couldn't be read (e.g. migration 011 not applied). Shown on the Plan tab. */
+    proStorageError: string | null;
+    /** GIVE PRO (migration 029): the live gift's end (ISO), null = no live gift. A passed date = Free at once
+     *  (the tier reads 'free' too — the DB's hourly sweep catches up later). */
+    giftUntil: string | null;
+    /** The one-time "Storytown gave you Pro" notice is due (given, live, not yet OK'd). */
+    giftNoticeDue: boolean;
+    /** Why the gift couldn't be read (e.g. migration 029 not run). Shown on the Plan tab. */
+    giftError: string | null;
+    /** Re-read tier + storage stop from user_tiers (after Stripe sends the user back, Job 54).
+     *  Resolves to the tier read ('free' when signed out or unreadable). */
+    refreshTier: () => Promise<UserTier>;
+    loading: boolean;
+    signInWithGoogle: () => Promise<void>;
+    signInWithEmail: (email: string, password: string) => Promise<{ error: string | null }>;
+    signUpWithEmail: (email: string, password: string) => Promise<{ error: string | null }>;
+    signOut: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthState>({
+    user: null,
+    session: null,
+    tier: 'free',
+    proStorageGb: null,
+    proStorageError: null,
+    giftUntil: null,
+    giftNoticeDue: false,
+    giftError: null,
+    refreshTier: async () => 'free',
+    loading: true,
+    signInWithGoogle: async () => {},
+    signInWithEmail: async () => ({ error: null }),
+    signUpWithEmail: async () => ({ error: null }),
+    signOut: async () => {},
+});
+
+export function useAuth() {
+    return useContext(AuthContext);
+}
+
+
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+    const [user, setUser] = useState<User | null>(null);
+    const [session, setSession] = useState<Session | null>(null);
+    const [tier, setTier] = useState<UserTier>('free');
+    const [proStorageGb, setProStorageGb] = useState<number | null>(null);
+    const [proStorageError, setProStorageError] = useState<string | null>(null);
+    const [giftUntil, setGiftUntil] = useState<string | null>(null);
+    const [giftNoticeDue, setGiftNoticeDue] = useState(false);
+    const [giftError, setGiftError] = useState<string | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    // Fetch user tier from Supabase
+    const fetchTier = useCallback(async (userId: string): Promise<UserTier> => {
+        let read: UserTier = 'free';
+        try {
+            const { data, error } = await supabase
+                .from('user_tiers')
+                .select('tier')
+                .eq('id', userId)
+                .single();
+
+            if (!error && data?.tier) read = data.tier as UserTier;
+        } catch {
+            read = 'free';
+        }
+        // Pro storage stop (Job 53, migration 011) — a SEPARATE read so a missing column never
+        // breaks the tier. Failure is loud (console + proStorageError, shown on the Plan tab);
+        // the quota then falls back to the 10 GB minimum (planFor), never more.
+        try {
+            const { data, error } = await supabase
+                .from('user_tiers')
+                .select('pro_storage_gb')
+                .eq('id', userId)
+                .maybeSingle();
+            if (error) throw new Error(error.message);
+            setProStorageGb(typeof data?.pro_storage_gb === 'number' ? data.pro_storage_gb : null);
+            setProStorageError(null);
+        } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            console.error('[auth] Could not read your Pro storage size (user_tiers.pro_storage_gb):', msg);
+            setProStorageGb(null);
+            setProStorageError(msg);
+        }
+        // GIVE PRO (migration 029) — a SEPARATE read like the storage stop, loud on failure. A gift whose date
+        // passed counts as Free here at once (only a live gift or a payment keeps Pro).
+        try {
+            const { data, error } = await supabase
+                .from('user_tiers')
+                .select('pro_gift_until, pro_gift_given_at, pro_gift_seen_at')
+                .eq('id', userId)
+                .maybeSingle();
+            if (error) throw new Error(error.message);
+            const until = (data?.pro_gift_until as string | null | undefined) ?? null;
+            const live = isGiftActive(until);
+            if (until && !live) read = 'free';
+            setGiftUntil(live ? until : null);
+            setGiftNoticeDue(live && !!data?.pro_gift_given_at && !data?.pro_gift_seen_at);
+            setGiftError(null);
+        } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            console.error('[auth] Could not read your Pro gift (user_tiers.pro_gift_until):', msg);
+            setGiftUntil(null);
+            setGiftNoticeDue(false);
+            setGiftError(msg);
+        }
+        setTier(read);
+        return read;
+    }, []);
+
+    // Listen for auth state changes
+    useEffect(() => {
+
+        // Get initial session
+        supabase.auth.getSession().then(({ data: { session: s } }) => {
+            setSession(s);
+            setUser(s?.user ?? null);
+            initUserScope(s?.user?.id ?? null);
+            if (s?.user) {
+                fetchTier(s.user.id);
+                resetRepository();
+                // Sweep any orphaned anon-scoped data into this user's scope BEFORE cloud migration
+                migrateAnonToUser(s.user.id).catch(() => {});
+                import('@/lib/idb-to-supabase-migration').then(m => m.migrateIdbToSupabase(s.user.id)).catch(() => {});
+                import('@/lib/media-cloud').then(m => m.initCloudSync()).catch(() => {});
+                // KEY-G1c B1: so getProviderConfig() can hide "add a key" for a guest from the first render.
+                refreshGuestPassStatus().catch(() => {});
+            }
+            setLoading(false);
+        });
+
+        // Subscribe to changes
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
+            setSession(s);
+            setUser(s?.user ?? null);
+            initUserScope(s?.user?.id ?? null);
+            if (s?.user) {
+                fetchTier(s.user.id);
+                // Reset repository so next access uses SupabaseRepository
+                resetRepository();
+                // Sweep orphaned anon data into this user's scope
+                migrateAnonToUser(s.user.id).catch(() => {});
+                // One-time migration: push local IDB projects to cloud
+                import('@/lib/idb-to-supabase-migration').then(m => m.migrateIdbToSupabase(s.user.id)).catch(() => {});
+                import('@/lib/media-cloud').then(m => m.initCloudSync()).catch(() => {});
+                // KEY-G1c B1: same spot — refresh the cached guest-pass status on every sign-in.
+                refreshGuestPassStatus().catch(() => {});
+                // Identify user in PostHog
+                identifyUser(s.user.id, {
+                    email: s.user.email,
+                    name: s.user.user_metadata?.full_name,
+                    provider: s.user.app_metadata?.provider,
+                });
+            } else {
+                setTier('free');
+                setProStorageGb(null);
+                setProStorageError(null);
+                setGiftUntil(null);
+                setGiftNoticeDue(false);
+                setGiftError(null);
+                resetRepository();
+                resetUser();
+            }
+            setLoading(false);
+        });
+
+        return () => subscription.unsubscribe();
+    }, [fetchTier]);
+
+    const refreshTier = useCallback(async (): Promise<UserTier> => {
+        const { data: { session: s } } = await supabase.auth.getSession();
+        return s?.user ? fetchTier(s.user.id) : 'free';
+    }, [fetchTier]);
+
+    const signInWithGoogle = useCallback(async () => {
+        await supabase.auth.signInWithOAuth({
+            provider: 'google',
+            options: {
+                redirectTo: window.location.origin,
+            },
+        });
+    }, []);
+
+    const signInWithEmail = useCallback(async (email: string, password: string) => {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        return { error: error?.message ?? null };
+    }, []);
+
+    const signUpWithEmail = useCallback(async (email: string, password: string) => {
+        const { error } = await supabase.auth.signUp({
+            email,
+            password,
+            options: { emailRedirectTo: window.location.origin },
+        });
+        return { error: error?.message ?? null };
+    }, []);
+
+    const signOut = useCallback(async () => {
+        trackEvent('user_signed_out');
+        resetUser();
+        // Owner 2026-11-03: sign-out KEEPS the account's keys (they stay locked to this account, never
+        // reach another person). Removing them is the user's own choice: Settings → "Remove my keys…".
+        await supabase.auth.signOut();
+        setUser(null);
+        setSession(null);
+        setTier('free');
+        setProStorageGb(null);
+        setProStorageError(null);
+        setGiftUntil(null);
+        setGiftNoticeDue(false);
+        setGiftError(null);
+    }, []);
+
+    return (
+        <AuthContext.Provider value={{ user, session, tier, proStorageGb, proStorageError, giftUntil, giftNoticeDue, giftError, refreshTier, loading, signInWithGoogle, signInWithEmail, signUpWithEmail, signOut }}>
+            {children}
+        </AuthContext.Provider>
+    );
+}

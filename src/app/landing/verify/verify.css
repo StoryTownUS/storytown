@@ -1,0 +1,23 @@
+/* storytown.us/verify — landing look, plain lines (no boxes beyond the drop zone). */
+.verify-wrap { max-width: 760px; margin: 0 auto; padding-top: 140px; }
+.verify-eyebrow { color: var(--land-gold-bright); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 18px; }
+.verify-lead { color: var(--land-text); font-size: 18px; line-height: 1.7; margin: 18px 0 34px; }
+.verify-drop { width: 100%; display: flex; flex-direction: column; gap: 8px; align-items: center; padding: 44px 20px; border: 1px dashed rgba(255, 255, 255, .22); border-radius: 8px; background: rgba(255, 255, 255, .02); color: var(--land-text); font: inherit; font-size: 16px; cursor: pointer; transition: border-color .2s, background .2s; }
+.verify-drop span { color: var(--land-text-dim); font-size: 13px; }
+.verify-drop:hover, .verify-drop.is-over { border-color: var(--land-gold-bright); background: rgba(224, 182, 94, .05); }
+.verify-drop:focus-visible { outline: 2px solid var(--land-gold-bright); outline-offset: 4px; }
+.verify-result { margin-top: 30px; }
+.verify-headline { font-family: var(--land-serif); font-size: 26px; margin: 0 0 16px; color: var(--land-text); }
+.verify-headline.is-ok { color: #8fd694; }
+.verify-headline.is-fail { color: #ff8a7a; }
+.verify-lines { list-style: none; padding: 0; margin: 0; }
+.verify-line { display: grid; grid-template-columns: 26px 1fr; padding: 9px 0; border-top: 1px solid var(--land-border); color: var(--land-text); font-size: 15px; line-height: 1.55; }
+.verify-line.is-wait { color: var(--land-text-dim); }
+.verify-mark { font-weight: 700; }
+.is-ok .verify-mark { color: #8fd694; }
+.is-fail .verify-mark { color: #ff8a7a; }
+.is-btc .verify-mark { color: #f97316; }
+.verify-about { margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--land-border); }
+.verify-about h2 { font-family: var(--land-serif); font-size: 24px; color: var(--land-text); margin: 0 0 14px; }
+.verify-about p { color: var(--land-text-dim); font-size: 15px; line-height: 1.75; margin: 0 0 1em; }
+.verify-about a { color: var(--land-gold-bright); }

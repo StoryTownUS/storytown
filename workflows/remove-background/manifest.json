@@ -1,0 +1,28 @@
+{
+    "id": "birefnet-remove-background-v1",
+    "capability": "remove-background",
+    "title": "BiRefNet Background Removal",
+    "workflowFile": "remove-background/workflow.json",
+    "version": "1.0.0",
+    "description": "Native ComfyUI background removal (RemoveBackground + LoadBackgroundRemovalModel, core nodes, no custom node pack) using the BiRefNet model. Outputs a transparent PNG. Local, $0.",
+    "inputs": [
+        {"nodeId": "1", "fieldName": "image", "role": "source_image", "type": "image",
+         "description": "Image to cut out. Upload via /upload/image, inject the returned filename.", "required": true},
+        {"nodeId": "2", "fieldName": "bg_removal_name", "role": "model", "type": "text",
+         "description": "Background removal model filename. Default birefnet.safetensors.", "required": false}
+    ],
+    "outputs": [
+        {"nodeId": "6", "type": "image", "description": "Transparent PNG (RGBA, real alpha channel) from SaveImage."}
+    ],
+    "models": [
+        {"file": "birefnet.safetensors", "folder": "background_removal",
+         "url": "https://huggingface.co/Comfy-Org/BiRefNet/resolve/main/background_removal/birefnet.safetensors",
+         "sizeGB": 0.42, "license": "MIT (BiRefNet, ZhengPeng7)"}
+    ],
+    "requiredNodes": [],
+    "notes": [
+        "Built from ComfyUI's official utility_birefnet_remove_background.json template: RemoveBackground -> InvertMask -> JoinImageWithAlpha. All core nodes, zero custom node packs.",
+        "Downloaded birefnet.safetensors (424 MB, not gated) to models/background_removal/ this pass.",
+        "Tested live: 1024x1024 cat photo in ~1s, verified RGBA with real alpha channel (extrema 0-255) via PIL — not a white/flattened composite."
+    ]
+}

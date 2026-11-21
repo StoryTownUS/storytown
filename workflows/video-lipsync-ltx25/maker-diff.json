@@ -1,0 +1,215 @@
+{
+  "recipe": "video-lipsync-ltx25",
+  "official": "2.5/LTX-2.5_A2V_Two_Stage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "2004",
+      "input": "image",
+      "official": "example.png",
+      "ours": "NO_DEFAULT__app_must_send_or_omit.png",
+      "kind": "app",
+      "reason": "The app sends your own picture; LTX's file names its example image \"example.png\"."
+    },
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "video/LTX_2.5_a2v",
+      "ours": "storytown/video-lipsync-ltx25",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"video/LTX_2.5_a2v\"."
+    },
+    {
+      "nodeId": "5014:5019",
+      "input": "*",
+      "official": "ComfyNotNode",
+      "ours": null,
+      "kind": "doc",
+      "reason": "This tool always opens on your picture (the docs: \"load it in the LoadImage node and enable the image input\"); LTX's file ships the image input off, with a text-only enhancer for that case.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/audio-to-video (\"To open on a specific image … enable the image input\")"
+    },
+    {
+      "nodeId": "5014:5506",
+      "input": "*",
+      "official": "PrimitiveBoolean",
+      "ours": null,
+      "kind": "doc",
+      "reason": "This tool always opens on your picture (the docs: \"load it in the LoadImage node and enable the image input\"); LTX's file ships the image input off, with a text-only enhancer for that case.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/audio-to-video (\"To open on a specific image … enable the image input\")"
+    },
+    {
+      "nodeId": "5014:5549",
+      "input": "*",
+      "official": "TextGenerateLTX2Prompt",
+      "ours": null,
+      "kind": "doc",
+      "reason": "This tool always opens on your picture (the docs: \"load it in the LoadImage node and enable the image input\"); LTX's file ships the image input off, with a text-only enhancer for that case.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/audio-to-video (\"To open on a specific image … enable the image input\")"
+    },
+    {
+      "nodeId": "5014:5546",
+      "input": "prompt",
+      "official": "",
+      "ours": "a person speaking, lips moving in sync with the words, talking head, natural expression",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5014:5555",
+      "input": "*",
+      "official": "ComfySwitchNode",
+      "ours": null,
+      "kind": "doc",
+      "reason": "This tool always opens on your picture (the docs: \"load it in the LoadImage node and enable the image input\"); LTX's file ships the image input off, with a text-only enhancer for that case.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/audio-to-video (\"To open on a specific image … enable the image input\")"
+    },
+    {
+      "nodeId": "5014:5557",
+      "input": "*",
+      "official": "StringContains",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "5014:5560",
+      "input": "*",
+      "official": "ComfySwitchNode",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "5014:5558",
+      "input": "*",
+      "official": "ComfySwitchNode",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "5014:5556",
+      "input": "on_false",
+      "official": "",
+      "ours": "a person speaking, lips moving in sync with the words, talking head, natural expression",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5014:5504",
+      "input": "*",
+      "official": "GemmaAPITextEncode",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "5014:5505",
+      "input": "*",
+      "official": "GemmaAPITextEncode",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "5508",
+      "input": "value",
+      "official": "",
+      "ours": "a person speaking, lips moving in sync with the words, talking head, natural expression",
+      "kind": "app",
+      "reason": "The app sends your prompt; LTX's file has an empty box."
+    },
+    {
+      "nodeId": "5514:3059",
+      "input": "width",
+      "official": 960,
+      "ours": "(wired from 353)",
+      "kind": "app",
+      "reason": "The app sends your shot's size / length; LTX's file has 960 as an example."
+    },
+    {
+      "nodeId": "5514:3059",
+      "input": "height",
+      "official": 544,
+      "ours": "(wired from 355)",
+      "kind": "app",
+      "reason": "The app sends your shot's size / length; LTX's file has 544 as an example."
+    },
+    {
+      "nodeId": "5514:3159",
+      "input": "bypass",
+      "official": "(wired from 5014:5019)",
+      "ours": false,
+      "kind": "doc",
+      "reason": "The picture is always used (the docs' \"enable the image input\"); LTX's file wires this from its image on/off box.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/audio-to-video (\"enable the image input\")"
+    },
+    {
+      "nodeId": "4970",
+      "input": "bypass",
+      "official": "(wired from 5014:5019)",
+      "ours": false,
+      "kind": "doc",
+      "reason": "The picture is always used (the docs' \"enable the image input\"); LTX's file wires this from its image on/off box.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/audio-to-video (\"enable the image input\")"
+    },
+    {
+      "nodeId": "6000",
+      "input": "audio",
+      "official": "",
+      "ours": "driving_audio.mp3",
+      "kind": "app",
+      "reason": "The app sends your own sound; LTX's file leaves the sound box empty."
+    },
+    {
+      "nodeId": "353",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "node",
+      "reason": "The app sends the FINAL size you asked for; these halve it for stage 1, the way the ComfyUI templates do (Width/Height -> a/2).",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (the template: \"the final output is double the width and height you set\")"
+    },
+    {
+      "nodeId": "355",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "node",
+      "reason": "The app sends the FINAL size you asked for; these halve it for stage 1, the way the ComfyUI templates do (Width/Height -> a/2).",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (the template: \"the final output is double the width and height you set\")"
+    },
+    {
+      "nodeId": "360",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveInt",
+      "kind": "node",
+      "reason": "The app sends the FINAL size you asked for; these halve it for stage 1, the way the ComfyUI templates do (Width/Height -> a/2).",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (the template: \"the final output is double the width and height you set\")"
+    },
+    {
+      "nodeId": "372",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveInt",
+      "kind": "node",
+      "reason": "The app sends the FINAL size you asked for; these halve it for stage 1, the way the ComfyUI templates do (Width/Height -> a/2).",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (the template: \"the final output is double the width and height you set\")"
+    },
+    {
+      "nodeId": "9500",
+      "input": "*",
+      "official": null,
+      "ours": "LoraLoaderModelOnly",
+      "kind": "node",
+      "reason": "An optional style LoRA, off (strength 0) unless you pick one; the docs say to add a LoraLoaderModelOnly after the model for a standard LoRA.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (\"For a compatible standard LoRA, manually insert ComfyUI's LoraLoaderModelOnly\")"
+    }
+  ]
+}

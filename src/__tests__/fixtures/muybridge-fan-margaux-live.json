@@ -1,0 +1,51 @@
+{
+  "_note": "REAL live canvas dump from Alejandro's Margaux project, taken right after the Fan #2 arrange (t_36753f91). Source file: a private canvas dump (not in the repo). That dump carries the true NODE IDS/TYPES and the true EDGE IDS; the endpoint mapping (source/target/handle) and the measured geometry below are the live facts read off the same canvas in the same session (they are not in the thin id-dump). Positions are what the canvas showed: the four import pictures still interleaved in the storyboard shot-N row (y 494-522) while their segments sat at y 1358/960 — 860px below, no arc. This is the exact state Fan #3 must fix.",
+  "_edge_ids_verbatim": [
+    "edge-seq-2",
+    "edge-seq-3",
+    "edge-seq-4",
+    "edge-seq-5",
+    "edge-seq-6",
+    "edge-picwire-seg-mvkecthl-dtdbgs-last-1792770648108",
+    "edge-1792821300900-6c1h",
+    "edge-1792821305773-yv2c",
+    "edge-1792821310462-2pcr",
+    "edge-1792821409755-xz7q",
+    "edge-1792821417610-z9dw"
+  ],
+  "nodes": [
+    { "id": "shot-3", "type": "cardNode", "x": 4500, "y": 494, "w": 480, "h": 270 },
+    { "id": "shot-4", "type": "cardNode", "x": 5680, "y": 522, "w": 480, "h": 270 },
+    { "id": "shot-5", "type": "cardNode", "x": 8140, "y": 480, "w": 480, "h": 270 },
+    { "id": "shot-6", "type": "cardNode", "x": 9040, "y": 494, "w": 480, "h": 270 },
+    { "id": "shot-7", "type": "cardNode", "x": 10460, "y": 480, "w": 480, "h": 270 },
+
+    { "id": "segment-seg-mvkecfg5-3385xj", "type": "segmentNode", "x": 11600, "y": 480, "w": 480, "h": 342 },
+    { "id": "segment-seg-mvkecthl-dtdbgs", "type": "segmentNode", "x": 4760, "y": 1358, "w": 480, "h": 342 },
+    { "id": "segment-seg-mvkecthl-sf2q60", "type": "segmentNode", "x": 6460, "y": 1358, "w": 480, "h": 342 },
+    { "id": "segment-seg-mvkecthl-53kmvi", "type": "segmentNode", "x": 8140, "y": 960, "w": 480, "h": 342 },
+    { "id": "segment-seg-mvkecthl-qz4cb7", "type": "segmentNode", "x": 9300, "y": 960, "w": 480, "h": 342 },
+    { "id": "segment-seg-mvkecthl-wn9oqx", "type": "segmentNode", "x": 10460, "y": 960, "w": 480, "h": 342 },
+    { "id": "segment-seg-mvllt5b5-lkpl0x", "type": "segmentNode", "x": 12740, "y": 480, "w": 480, "h": 342 },
+
+    { "id": "import-pic-1792770648095-hkxu2", "type": "importNode", "x": 5020, "y": 494, "w": 480, "h": 668 },
+    { "id": "import-pic-1792772886297-st7y2", "type": "importNode", "x": 6200, "y": 494, "w": 480, "h": 668 },
+    { "id": "import-pic-1792772895465-wzrrh", "type": "importNode", "x": 7240, "y": 522, "w": 480, "h": 668 },
+    { "id": "import-pic-1792772902823-dd2fr", "type": "importNode", "x": 6720, "y": 494, "w": 480, "h": 306 }
+  ],
+  "edges": [
+    { "id": "edge-seq-2", "source": "shot-3", "target": "segment-seg-mvkecthl-dtdbgs", "sourceHandle": "sequence-out", "targetHandle": "sequence-in" },
+    { "id": "edge-seq-3", "source": "shot-4", "target": "segment-seg-mvkecthl-sf2q60", "sourceHandle": "sequence-out", "targetHandle": "sequence-in" },
+    { "id": "edge-seq-4", "source": "shot-5", "target": "segment-seg-mvkecthl-53kmvi", "sourceHandle": "sequence-out", "targetHandle": "sequence-in" },
+    { "id": "edge-seq-5", "source": "shot-6", "target": "segment-seg-mvkecthl-qz4cb7", "sourceHandle": "sequence-out", "targetHandle": "sequence-in" },
+    { "id": "edge-seq-6", "source": "shot-7", "target": "segment-seg-mvkecthl-wn9oqx", "sourceHandle": "sequence-out", "targetHandle": "sequence-in" },
+
+    { "id": "edge-picwire-seg-mvkecthl-dtdbgs-last-1792770648108", "source": "import-pic-1792770648095-hkxu2", "target": "segment-seg-mvkecthl-dtdbgs", "sourceHandle": "image-out", "targetHandle": "last" },
+
+    { "id": "edge-1792821300900-6c1h", "source": "import-pic-1792772886297-st7y2", "target": "segment-seg-mvkecthl-sf2q60", "sourceHandle": null, "targetHandle": "pictures" },
+    { "id": "edge-1792821305773-yv2c", "source": "import-pic-1792772895465-wzrrh", "target": "segment-seg-mvkecthl-53kmvi", "sourceHandle": null, "targetHandle": "pictures" },
+    { "id": "edge-1792821310462-2pcr", "source": "import-pic-1792772902823-dd2fr", "target": "segment-seg-mvkecthl-qz4cb7", "sourceHandle": null, "targetHandle": "pictures" },
+    { "id": "edge-1792821409755-xz7q", "source": "import-pic-1792772902823-dd2fr", "target": "segment-seg-mvkecthl-wn9oqx", "sourceHandle": null, "targetHandle": "pictures" },
+    { "id": "edge-1792821417610-z9dw", "source": "import-pic-1792772895465-wzrrh", "target": "segment-seg-mvllt5b5-lkpl0x", "sourceHandle": null, "targetHandle": "pictures" }
+  ]
+}

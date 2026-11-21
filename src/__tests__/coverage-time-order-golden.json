@@ -1,0 +1,4927 @@
+{
+ "timeOrder": [
+  "x376_52",
+  "x064_33",
+  "x480_15",
+  "x600_24",
+  "x456_56",
+  "x584_21",
+  "x080_26",
+  "x304_20",
+  "x033_16",
+  "x280_19",
+  "x512_28",
+  "x576_49",
+  "x536_32",
+  "x136_43",
+  "x376_42",
+  "x088_51",
+  "x952_29",
+  "x128_2",
+  "x704_30",
+  "x624_59",
+  "x464_53",
+  "x568_38",
+  "x928_54",
+  "x168_5",
+  "x920_3",
+  "x528_46",
+  "x328_17",
+  "x088_39",
+  "x480_55",
+  "x792_18",
+  "x232_23",
+  "x672_31",
+  "x200_27",
+  "x528_40",
+  "x544_11",
+  "x792_44",
+  "x160_45",
+  "x360_57",
+  "x400_37",
+  "x560_58",
+  "x568_9",
+  "x360_8",
+  "x576_13",
+  "x416_41",
+  "x288_35",
+  "x648_48",
+  "x424_6",
+  "x472_47",
+  "x008_25",
+  "x040_12",
+  "x104_36",
+  "x104_50",
+  "x128_34",
+  "x200_0",
+  "x472_7",
+  "x568_10",
+  "x712_14",
+  "x712_22",
+  "x744_4",
+  "x896_1"
+ ],
+ "timeSpan": [
+  null,
+  null,
+  [
+   8,
+   32
+  ],
+  [
+   12,
+   32
+  ],
+  null,
+  [
+   12,
+   28
+  ],
+  [
+   28,
+   36
+  ],
+  null,
+  [
+   20,
+   32
+  ],
+  [
+   16,
+   36
+  ],
+  null,
+  [
+   16,
+   20
+  ],
+  null,
+  [
+   20,
+   20
+  ],
+  null,
+  [
+   0,
+   8
+  ],
+  [
+   4,
+   24
+  ],
+  [
+   12,
+   36
+  ],
+  [
+   16,
+   16
+  ],
+  [
+   4,
+   32
+  ],
+  [
+   4,
+   20
+  ],
+  [
+   1,
+   24
+  ],
+  null,
+  [
+   16,
+   32
+  ],
+  [
+   0,
+   16
+  ],
+  null,
+  [
+   4,
+   8
+  ],
+  [
+   16,
+   16
+  ],
+  [
+   4,
+   12
+  ],
+  [
+   8,
+   24
+  ],
+  [
+   8,
+   32
+  ],
+  [
+   16,
+   32
+  ],
+  [
+   4,
+   16
+  ],
+  [
+   0,
+   4
+  ],
+  null,
+  [
+   24,
+   32
+  ],
+  null,
+  [
+   16,
+   36
+  ],
+  [
+   8,
+   16
+  ],
+  [
+   12,
+   32
+  ],
+  [
+   16,
+   20
+  ],
+  [
+   20,
+   36
+  ],
+  [
+   5,
+   32
+  ],
+  [
+   4,
+   32
+  ],
+  [
+   16,
+   28
+  ],
+  [
+   16,
+   32
+  ],
+  [
+   12,
+   24
+  ],
+  [
+   36,
+   36
+  ],
+  [
+   24,
+   28
+  ],
+  [
+   4,
+   4
+  ],
+  null,
+  [
+   8,
+   16
+  ],
+  [
+   0,
+   32
+  ],
+  [
+   8,
+   16
+  ],
+  [
+   8,
+   16
+  ],
+  [
+   16,
+   16
+  ],
+  [
+   0,
+   36
+  ],
+  [
+   16,
+   32
+  ],
+  [
+   16,
+   36
+  ],
+  [
+   8,
+   12
+  ]
+ ],
+ "shotStartState": [
+  {
+   "lineId": "x200_0",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x200_0",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x896_1",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x896_1",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x128_2",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x128_2",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x480_15",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x920_3",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "end": {
+      "x": 25,
+      "y": 20,
+      "facingDeg": 0
+     },
+     "from": "x080_26",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x080_26",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x920_3",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x744_4",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x744_4",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x168_5",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x080_26",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x080_26",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x168_5",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x600_24",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x424_6",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x528_46",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x528_46",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x424_6",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x472_7",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x472_7",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x360_8",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x200_27",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x200_27",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x360_8",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x584_21",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x568_9",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 10,
+      "y": 10,
+      "facingDeg": 90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "byHand": true,
+     "jumpFrom": "x624_59"
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x568_9",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x568_10",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x568_10",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x544_11",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x544_11",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x600_24",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x040_12",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x040_12",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x576_13",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x200_27",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x200_27",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x576_13",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x584_21",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x712_14",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x712_14",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x480_15",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x480_15",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x033_16",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x033_16",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x064_33",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x328_17",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x080_26",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x080_26",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x328_17",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x600_24",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x792_18",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x792_18",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x280_19",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x280_19",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x064_33",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x304_20",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x304_20",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x064_33",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x584_21",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x584_21",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x712_22",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x712_22",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x232_23",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x232_23",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x600_24",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x600_24",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x600_24",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x008_25",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x008_25",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x080_26",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x080_26",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x064_33",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x200_27",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x200_27",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x512_28",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x512_28",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x064_33",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x952_29",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x952_29",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x480_15",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x704_30",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x704_30",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x672_31",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x672_31",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x600_24",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x536_32",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x536_32",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x064_33",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x064_33",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x064_33",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x128_34",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x128_34",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x288_35",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x576_13",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x576_13",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x288_35",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x584_21",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x104_36",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x104_36",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x400_37",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x400_37",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x600_24",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x568_38",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x568_38",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x480_15",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x088_39",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x080_26",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x080_26",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x088_39",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x528_40",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x528_40",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x600_24",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x416_41",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x200_27",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x200_27",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x416_41",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x584_21",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x376_42",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x376_42",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x136_43",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x136_43",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x064_33",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x792_44",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x792_44",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x600_24",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x160_45",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x160_45",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x528_46",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x080_26",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x080_26",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x528_46",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x600_24",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x472_47",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 25,
+      "y": 20,
+      "facingDeg": 0
+     },
+     "from": "x288_35",
+     "was": {
+      "x": 25,
+      "y": 20,
+      "facingDeg": 0
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x288_35",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x472_47",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x400_37",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x568_9",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x648_48",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x576_13",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x576_13",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x648_48",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x576_49",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x576_49",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x064_33",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x104_50",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x104_50",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x088_51",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x088_51",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x376_52",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x064_33",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x464_53",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x464_53",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x480_15",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x928_54",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x928_54",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x480_55",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x480_55",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x600_24",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x456_56",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x064_33",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x360_57",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x360_57",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x560_58",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x624_59",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x560_58",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x600_24",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x456_56",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  },
+  {
+   "lineId": "x624_59",
+   "actors": [
+    {
+     "id": "conductor",
+     "name": "conductor",
+     "start": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 20,
+      "y": 13.5,
+      "facingDeg": -90
+     }
+    },
+    {
+     "id": "horns",
+     "name": "horn section",
+     "start": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     },
+     "from": "x576_49",
+     "was": {
+      "x": 13,
+      "y": 4.5,
+      "facingDeg": 90
+     }
+    }
+   ],
+   "cameras": [
+    {
+     "setupId": "s1c",
+     "label": "1C",
+     "framing": "CU",
+     "lens": "85mm",
+     "lineId": "x624_59",
+     "start": {
+      "x": 16.5,
+      "y": 11,
+      "aim": {
+       "x": 13,
+       "y": 4.5
+      }
+     },
+     "selected": true
+    },
+    {
+     "setupId": "s1b",
+     "label": "1B",
+     "framing": "MS",
+     "lens": "50mm",
+     "lineId": "x376_52",
+     "start": {
+      "x": 17,
+      "y": 7.5,
+      "aim": {
+       "x": 20,
+       "y": 13.5
+      }
+     },
+     "selected": false
+    },
+    {
+     "setupId": "s1a",
+     "label": "1A",
+     "framing": "WS",
+     "lens": "24mm",
+     "lineId": "x480_15",
+     "start": {
+      "x": 20,
+      "y": 31,
+      "aim": {
+       "x": 20,
+       "y": 6
+      }
+     },
+     "selected": false
+    }
+   ],
+   "lights": []
+  }
+ ],
+ "shotsBetween": [
+  "x480_15",
+  "x600_24",
+  "x456_56",
+  "x584_21",
+  "x080_26",
+  "x304_20",
+  "x033_16",
+  "x280_19",
+  "x512_28",
+  "x576_49",
+  "x536_32",
+  "x136_43",
+  "x376_42",
+  "x088_51",
+  "x952_29",
+  "x128_2",
+  "x704_30",
+  "x624_59",
+  "x464_53",
+  "x568_38",
+  "x928_54",
+  "x168_5",
+  "x920_3",
+  "x528_46",
+  "x328_17",
+  "x088_39",
+  "x480_55",
+  "x792_18",
+  "x232_23"
+ ],
+ "linkedTakes": [],
+ "nextShotOf": [
+  "x472_7",
+  null,
+  "x704_30",
+  "x528_46",
+  "x896_1",
+  "x920_3",
+  "x472_47",
+  "x568_10",
+  "x576_13",
+  "x360_8",
+  "x712_14",
+  "x792_44",
+  "x104_36",
+  "x416_41",
+  "x712_22",
+  "x600_24",
+  "x280_19",
+  "x088_39",
+  "x232_23",
+  "x512_28",
+  "x033_16",
+  "x080_26",
+  "x744_4",
+  "x672_31",
+  "x456_56",
+  "x040_12",
+  "x304_20",
+  "x528_40",
+  "x576_49",
+  "x128_2",
+  "x624_59",
+  "x200_27",
+  "x136_43",
+  "x480_15",
+  "x200_0",
+  "x648_48",
+  "x104_50",
+  "x560_58",
+  "x928_54",
+  "x480_55",
+  "x544_11",
+  "x288_35",
+  "x088_51",
+  "x376_42",
+  "x160_45",
+  "x360_57",
+  "x328_17",
+  "x008_25",
+  "x424_6",
+  "x536_32",
+  "x128_34",
+  "x952_29",
+  "x064_33",
+  "x568_38",
+  "x168_5",
+  "x792_18",
+  "x584_21",
+  "x400_37",
+  "x568_9",
+  "x464_53"
+ ],
+ "continuityNotes": {
+  "x568_9": [
+   {
+    "actorId": "conductor",
+    "name": "conductor",
+    "fromLineId": "x624_59"
+   }
+  ]
+ },
+ "blockTogether": {
+  "lineIds": [
+   "x456_56",
+   "x584_21",
+   "x080_26"
+  ],
+  "cameras": [
+   {
+    "setupId": "s1c",
+    "label": "1C",
+    "framing": "CU",
+    "lens": "85mm",
+    "lineId": "x456_56",
+    "n": 1,
+    "start": {
+     "x": 16.5,
+     "y": 11,
+     "aim": {
+      "x": 13,
+      "y": 4.5
+     }
+    },
+    "selected": true
+   },
+   {
+    "setupId": "s1a",
+    "label": "1A",
+    "framing": "WS",
+    "lens": "24mm",
+    "lineId": "x584_21",
+    "n": 2,
+    "start": {
+     "x": 20,
+     "y": 31,
+     "aim": {
+      "x": 20,
+      "y": 6
+     }
+    },
+    "selected": true
+   },
+   {
+    "setupId": "s1c",
+    "label": "1C",
+    "framing": "CU",
+    "lens": "85mm",
+    "lineId": "x080_26",
+    "n": 3,
+    "start": {
+     "x": 16.5,
+     "y": 11,
+     "aim": {
+      "x": 13,
+      "y": 4.5
+     }
+    },
+    "selected": true
+   }
+  ],
+  "actors": [
+   {
+    "id": "conductor",
+    "name": "conductor",
+    "start": {
+     "x": 20,
+     "y": 13.5,
+     "facingDeg": -90
+    }
+   },
+   {
+    "id": "horns",
+    "name": "horn section",
+    "start": {
+     "x": 13,
+     "y": 4.5,
+     "facingDeg": 90
+    }
+   }
+  ],
+  "lights": []
+ }
+}

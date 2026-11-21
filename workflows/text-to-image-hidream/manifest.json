@@ -1,0 +1,158 @@
+{
+    "id": "hidream-o1-t2i-v1",
+    "capability": "text-to-image",
+    "title": "HiDream-O1 (Text to Image) - EXPERIMENTAL",
+    "workflowFile": "text-to-image-hidream/workflow.json",
+    "version": "1.1.0",
+    "description": "EXPERIMENTAL - not a default. HiDream-O1-Image text-to-image at 2560x1440 + a 4K copy (RealESRGAN x4). Best layout and sign text of the local models, but in our quality pass the look was judged 'overcooked / strange' at 100% with every setting we tried (official cfg 5 + dpmpp_2m_sde + seam smoothing, lower cfg, euler, Dev-distill LoRA). Shipped values: Full bf16, 40 steps euler/normal, cfg 3, seam smoothing off (the least over-processed). For the natural cinematic look use text-to-image-zimage. ~85-240 s, ~20 GB on an RTX 3090. Local, $0.",
+    "inputs": [
+        {
+            "nodeId": "110",
+            "fieldName": "text",
+            "role": "prompt",
+            "type": "text",
+            "required": true,
+            "description": "Prompt. Long, layered descriptions (lens, light, foreground/mid/background) work much better than one line."
+        },
+        {
+            "nodeId": "156",
+            "fieldName": "width",
+            "role": "width",
+            "type": "number",
+            "required": false,
+            "description": "Width. Use a trained size: 2560x1440, 3104x1312, 2048x2048, 2304x1728, 1440x2560. Never go below ~2 MP (it turns to noise)."
+        },
+        {
+            "nodeId": "156",
+            "fieldName": "height",
+            "role": "height",
+            "type": "number",
+            "required": false,
+            "description": "Height, paired with width."
+        },
+        {
+            "nodeId": "6",
+            "fieldName": "ckpt_name",
+            "role": "model",
+            "type": "text",
+            "description": "Best = hidream_o1_image_fp8_scaled.safetensors (Full). Fast = hidream_o1_image_dev_fp8_scaled.safetensors (Dev).",
+            "required": false
+        },
+        {
+            "nodeId": "124",
+            "fieldName": "noise_scale",
+            "role": "noise_scale",
+            "type": "number",
+            "description": "Must match the model: Best/Full 8.0, Fast/Dev 7.6 (official templates).",
+            "required": false
+        },
+        {
+            "nodeId": "112",
+            "fieldName": "steps",
+            "role": "steps",
+            "type": "number",
+            "description": "Best/Full 40, Fast/Dev 28 (official templates).",
+            "required": false
+        },
+        {
+            "nodeId": "108",
+            "fieldName": "cfg",
+            "role": "cfg",
+            "type": "number",
+            "description": "Best/Full 5.0, Fast/Dev 1.0 (Dev is distilled; cfg above 1 burns it).",
+            "required": false
+        },
+        {
+            "nodeId": "300",
+            "fieldName": "switch",
+            "role": "sampler_switch",
+            "type": "number",
+            "description": "Sampler pick: false = dpmpp_2m_sde_gpu (Best/Full), true = LCM (Fast/Dev). Boolean.",
+            "required": false
+        },
+        {
+            "nodeId": "232",
+            "fieldName": "strength",
+            "role": "seam_smoothing",
+            "type": "number",
+            "description": "Patch-seam smoothing. Best 1.0 (official Full template). Fast 0 (off, as in the Dev template; set 1.0 to remove Dev's faint 32px grid at ~+40% time).",
+            "required": false
+        },
+        {
+            "nodeId": "108",
+            "fieldName": "noise_seed",
+            "role": "seed",
+            "type": "number",
+            "description": "Random seed.",
+            "required": false
+        }
+    ],
+    "outputs": [
+        {
+            "nodeId": "9",
+            "type": "image",
+            "description": "Native PNG (default 2560x1440)."
+        },
+        {
+            "nodeId": "92",
+            "type": "image",
+            "description": "Same picture upscaled to 3840 px wide (RealESRGAN x4, then lanczos). RealESRGAN instead of 4x-UltraSharp: UltraSharp etched skin and added halos."
+        }
+    ],
+    "presets": {
+        "best": {
+            "label": "Best (Full bf16, natural)",
+            "values": {
+                "6.ckpt_name": "hidream_o1_image_bf16.safetensors",
+                "124.noise_scale": 8.0,
+                "112.steps": 40,
+                "108.cfg": 3.0,
+                "230.sampler_name": "euler",
+                "300.switch": false,
+                "232.strength": 0.0
+            }
+        },
+        "fast": {
+            "label": "Fast (Dev fp8)",
+            "values": {
+                "6.ckpt_name": "hidream_o1_image_dev_fp8_scaled.safetensors",
+                "124.noise_scale": 7.6,
+                "112.steps": 28,
+                "108.cfg": 1.0,
+                "300.switch": true,
+                "232.strength": 0.0
+            }
+        }
+    },
+    "models": [
+        {
+            "file": "hidream_o1_image_bf16.safetensors",
+            "folder": "checkpoints",
+            "url": "https://huggingface.co/Comfy-Org/HiDream-O1-Image/resolve/main/checkpoints/hidream_o1_image_bf16.safetensors",
+            "sizeGB": 16.37,
+            "license": "MIT (HiDream-ai). Full model, bf16 = the 'Best' preset. Needs a 24 GB card (peak ~21 GB at 2560x1440)."
+        },
+        {
+            "file": "hidream_o1_image_dev_fp8_scaled.safetensors",
+            "folder": "checkpoints",
+            "url": "https://huggingface.co/Comfy-Org/HiDream-O1-Image/resolve/main/checkpoints/hidream_o1_image_dev_fp8_scaled.safetensors",
+            "sizeGB": 8.07,
+            "license": "MIT (HiDream-ai). Dev (distilled) fp8 = the 'Fast' preset."
+        },
+        {
+            "file": "RealESRGAN_x4plus.pth",
+            "folder": "upscale_models",
+            "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth",
+            "sizeGB": 0.067,
+            "license": "BSD-3-Clause (xinntao/Real-ESRGAN)"
+        }
+    ],
+    "requiredNodes": [],
+    "notes": [
+        "Flattened from ComfyUI's official image_hidream_o1.json / image_hidream_o1_dev.json templates (comfyui-workflow-templates 0.11.48) with no reference image: CheckpointLoaderSimple -> ModelNoiseScale -> HiDreamO1PatchSeamSmoothing -> SamplerCustom (sampler picked by a Switch: dpmpp_2m_sde_gpu for Full, LCM for Dev) -> VAEDecode -> SaveImage, plus UpscaleModelLoader/ImageUpscaleWithModel/ImageScale for the 4K copy.",
+        "Workflow defaults = Best preset (Full bf16). The fp8 Full checkpoint (hidream_o1_image_fp8_scaled, 8.07 GB) is a drop-in for 16 GB cards: same composition, at 100% very slightly less fine background detail.",
+        "Tested in the STORY TOWN rainy-street benchmark - see NOTES.md."
+    ],
+    "experimental": true,
+    "uiBlurb": "Experimental: strong layout and sign text, but the look is over-processed. Not for the natural film look; use Z-Image."
+}

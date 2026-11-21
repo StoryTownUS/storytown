@@ -1,0 +1,81 @@
+/* ═══════════════════════════════════════════════════════════════
+   Story Town — the ONE "being made" look on a card (GenerationProgress, honest job progress 2026-11-13).
+   Owner mockup: title (12/600) · plain sub line (11, muted) · 4 px bar. Solid surface (no blur),
+   tight corners, the theme's own text colors (Light + Dark). Red only for "Didn't work".
+   Bars: real = a measured %; estimate = elapsed ÷ usual, dimmed; sweep = no measure, a slow sweep.
+   ═══════════════════════════════════════════════════════════════ */
+
+.gen-progress-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 5px;
+    padding: 10px;
+    background: color-mix(in srgb, var(--bg-secondary, #0b1120) 90%, transparent);
+    color: var(--text-primary, #f1f5f9);
+    border-radius: inherit;
+    text-align: left;
+}
+.gen-progress-overlay--compact { padding: 8px; gap: 4px; }
+
+.gen-progress-title {
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.gen-progress-sub {
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--text-secondary, #94a3b8);
+    font-variant-numeric: tabular-nums;
+}
+
+.gen-progress-bar {
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(127, 127, 127, 0.25);
+    overflow: hidden;
+    position: relative;
+}
+.gen-progress-bar > i {
+    display: block;
+    height: 100%;
+    background: var(--st-gold, #d4a853);
+    transition: width 0.5s ease-out;
+}
+.gen-progress-bar--estimate > i { opacity: 0.5; }
+.gen-progress-bar--full > i { width: 100%; opacity: 0.7; }
+.gen-progress-bar--sweep > i {
+    width: 30%;
+    opacity: 0.55;
+    animation: gen-progress-sweep 1.8s ease-in-out infinite;
+}
+@keyframes gen-progress-sweep {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(340%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gen-progress-bar--sweep > i { animation: none; transform: none; }
+}
+
+/* ── Didn't work: loud, red, with the reason + whether anything was billed ── */
+.gen-progress-overlay--failed { box-shadow: inset 0 0 0 1px #dc2626; }
+.gen-progress-overlay--failed .gen-progress-title { color: #dc2626; }
+[data-theme="dark"] .gen-progress-overlay--failed .gen-progress-title { color: #f3a3a3; }
+
+.gen-progress-retry-btn {
+    align-self: flex-start;
+    margin-top: 2px;
+    padding: 4px 12px;
+    border: 1px solid rgba(220, 38, 38, 0.5);
+    border-radius: var(--radius-md, 4px);
+    background: transparent;
+    color: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.gen-progress-retry-btn:hover { background: rgba(220, 38, 38, 0.15); }

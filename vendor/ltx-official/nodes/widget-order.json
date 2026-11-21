@@ -1,0 +1,1554 @@
+{
+ "generatedBy": "scripts/ltx-recipes/widget-order.py",
+ "sources": {
+  "cnaux": {
+   "repo": "https://github.com/Fannovel16/comfyui_controlnet_aux",
+   "revision": "b9abafa1019e230ebd674e4ae93f11bdf9d8dfc2"
+  },
+  "core": {
+   "repo": "https://github.com/Comfy-Org/ComfyUI",
+   "revision": "c844cb672186f187bf9455e2808821417a10d296"
+  },
+  "kj": {
+   "repo": "https://github.com/kijai/ComfyUI-KJNodes",
+   "revision": "e27a505b3ba6ce42687fe00500deda103d9d6071"
+  },
+  "ltxv": {
+   "repo": "https://github.com/Lightricks/ComfyUI-LTXVideo",
+   "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5"
+  },
+  "sphere": {
+   "repo": "https://github.com/eric-venti-seeds/Sphere-Light-Render-ComfyUI",
+   "revision": "cc89da68f898ddabb6fddbfb0781d3999550ac18"
+  },
+  "vda": {
+   "repo": "https://github.com/yuvraj108c/ComfyUI-Video-Depth-Anything",
+   "revision": "a0db08e63d1ea571601c45cde4aaee0acdd0544d"
+  }
+ },
+ "classes": {
+  "AudioMerge": {
+   "source": "core:comfy_extras/nodes_audio.py",
+   "widgets": [
+    {
+     "n": "merge_method",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "BatchImagesNode": {
+   "source": "core:comfy_extras/nodes_post_processing.py",
+   "widgets": []
+  },
+  "CFGGuider": {
+   "source": "core:comfy_extras/nodes_custom_sampler.py",
+   "widgets": [
+    {
+     "n": "cfg",
+     "t": "FLOAT"
+    }
+   ]
+  },
+  "CLIPLoader": {
+   "source": "core:nodes.py",
+   "widgets": [
+    {
+     "n": "clip_name",
+     "t": "COMBO"
+    },
+    {
+     "n": "type",
+     "t": "COMBO"
+    },
+    {
+     "n": "device",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "CLIPTextEncode": {
+   "source": "core:nodes.py",
+   "widgets": [
+    {
+     "n": "text",
+     "t": "STRING"
+    }
+   ]
+  },
+  "CannyEdgePreprocessor": {
+   "source": "cnaux:node_wrappers/canny.py (Canny_Edge_Preprocessor.INPUT_TYPES, by hand)",
+   "widgets": [
+    {
+     "n": "low_threshold",
+     "t": "INT"
+    },
+    {
+     "n": "high_threshold",
+     "t": "INT"
+    },
+    {
+     "n": "resolution",
+     "t": "INT"
+    }
+   ]
+  },
+  "CheckpointLoaderSimple": {
+   "source": "core:nodes.py",
+   "widgets": [
+    {
+     "n": "ckpt_name",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "ComfyMathExpression": {
+   "source": "core:comfy_extras/nodes_math.py",
+   "widgets": [
+    {
+     "n": "expression",
+     "t": "STRING"
+    }
+   ]
+  },
+  "ComfyNotNode": {
+   "source": "core:comfy_extras/nodes_logic.py",
+   "widgets": []
+  },
+  "ComfySwitchNode": {
+   "source": "core:comfy_extras/nodes_logic.py",
+   "widgets": [
+    {
+     "n": "switch",
+     "t": "BOOLEAN"
+    }
+   ]
+  },
+  "CreateVideo": {
+   "source": "core:comfy_extras/nodes_video.py",
+   "widgets": [
+    {
+     "n": "fps",
+     "t": "FLOAT"
+    },
+    {
+     "n": "bit_depth",
+     "t": "COMBO"
+    },
+    {
+     "n": "color_space",
+     "t": "COMBO"
+    },
+    {
+     "n": "chroma_subsampling",
+     "t": "COMBO"
+    },
+    {
+     "n": "codec",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "DWPreprocessor": {
+   "source": "cnaux:node_wrappers/dwpose.py (DWPose_Preprocessor.INPUT_TYPES, by hand)",
+   "widgets": [
+    {
+     "n": "detect_hand",
+     "t": "COMBO"
+    },
+    {
+     "n": "detect_body",
+     "t": "COMBO"
+    },
+    {
+     "n": "detect_face",
+     "t": "COMBO"
+    },
+    {
+     "n": "resolution",
+     "t": "INT"
+    },
+    {
+     "n": "bbox_detector",
+     "t": "COMBO"
+    },
+    {
+     "n": "pose_estimator",
+     "t": "COMBO"
+    },
+    {
+     "n": "scale_stick_for_xinsr_cn",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "EmptyAudio": {
+   "source": "core:comfy_extras/nodes_audio.py",
+   "widgets": [
+    {
+     "n": "duration",
+     "t": "FLOAT"
+    },
+    {
+     "n": "sample_rate",
+     "t": "INT"
+    },
+    {
+     "n": "channels",
+     "t": "INT"
+    }
+   ]
+  },
+  "EmptyImage": {
+   "source": "core:nodes.py",
+   "widgets": [
+    {
+     "n": "width",
+     "t": "INT"
+    },
+    {
+     "n": "height",
+     "t": "INT"
+    },
+    {
+     "n": "batch_size",
+     "t": "INT"
+    },
+    {
+     "n": "color",
+     "t": "INT"
+    }
+   ]
+  },
+  "EmptyLTXVLatentVideo": {
+   "source": "core:comfy_extras/nodes_lt.py",
+   "widgets": [
+    {
+     "n": "width",
+     "t": "INT"
+    },
+    {
+     "n": "height",
+     "t": "INT"
+    },
+    {
+     "n": "length",
+     "t": "INT"
+    },
+    {
+     "n": "batch_size",
+     "t": "INT"
+    }
+   ]
+  },
+  "GemmaAPITextEncode": {
+   "source": "ltxv:gemma_api_conditioning.py",
+   "widgets": [
+    {
+     "n": "api_key",
+     "t": "STRING"
+    },
+    {
+     "n": "prompt",
+     "t": "STRING"
+    },
+    {
+     "n": "enhance_prompt",
+     "t": "BOOLEAN"
+    },
+    {
+     "n": "ckpt_name",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "GetImageSize": {
+   "source": "core:comfy_extras/nodes_images.py",
+   "widgets": []
+  },
+  "GetImageSizeAndCount": {
+   "source": "kj:nodes/image_nodes.py",
+   "widgets": []
+  },
+  "GetVideoComponents": {
+   "source": "core:comfy_extras/nodes_video.py",
+   "widgets": []
+  },
+  "ImageColorSpace": {
+   "source": "core:comfy_extras/nodes_images.py",
+   "widgets": [
+    {
+     "n": "source",
+     "t": "COMBO"
+    },
+    {
+     "n": "destination",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "ImageCompositeMasked": {
+   "source": "core:comfy_extras/nodes_mask.py",
+   "widgets": [
+    {
+     "n": "x",
+     "t": "INT"
+    },
+    {
+     "n": "y",
+     "t": "INT"
+    },
+    {
+     "n": "resize_source",
+     "t": "BOOLEAN"
+    }
+   ]
+  },
+  "ImageConcanate": {
+   "source": "kj:nodes/image_nodes.py",
+   "widgets": [
+    {
+     "n": "direction",
+     "t": "COMBO"
+    },
+    {
+     "n": "match_image_size",
+     "t": "BOOLEAN"
+    }
+   ]
+  },
+  "ImageCrop": {
+   "source": "core:comfy_extras/nodes_images.py",
+   "widgets": [
+    {
+     "n": "width",
+     "t": "INT"
+    },
+    {
+     "n": "height",
+     "t": "INT"
+    },
+    {
+     "n": "x",
+     "t": "INT"
+    },
+    {
+     "n": "y",
+     "t": "INT"
+    }
+   ]
+  },
+  "ImageFromBatch": {
+   "source": "core:comfy_extras/nodes_images.py",
+   "widgets": [
+    {
+     "n": "batch_index",
+     "t": "INT"
+    },
+    {
+     "n": "length",
+     "t": "INT"
+    }
+   ]
+  },
+  "ImagePadForOutpaintTargetSize": {
+   "source": "kj:nodes/image_nodes.py",
+   "widgets": [
+    {
+     "n": "target_width",
+     "t": "INT"
+    },
+    {
+     "n": "target_height",
+     "t": "INT"
+    },
+    {
+     "n": "feathering",
+     "t": "INT"
+    },
+    {
+     "n": "upscale_method",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "ImageScale": {
+   "source": "core:nodes.py",
+   "widgets": [
+    {
+     "n": "upscale_method",
+     "t": "COMBO"
+    },
+    {
+     "n": "width",
+     "t": "INT"
+    },
+    {
+     "n": "height",
+     "t": "INT"
+    },
+    {
+     "n": "crop",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "KSamplerSelect": {
+   "source": "core:comfy_extras/nodes_custom_sampler.py",
+   "widgets": [
+    {
+     "n": "sampler_name",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "LTXAVTextEncoderLoader": {
+   "source": "core:comfy_extras/nodes_lt_audio.py",
+   "widgets": [
+    {
+     "n": "text_encoder",
+     "t": "COMBO"
+    },
+    {
+     "n": "ckpt_name",
+     "t": "COMBO"
+    },
+    {
+     "n": "device",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "LTXAddVideoICLoRAGuide": {
+   "source": "ltxv:iclora.py",
+   "widgets": [
+    {
+     "n": "frame_idx",
+     "t": "INT"
+    },
+    {
+     "n": "strength",
+     "t": "FLOAT"
+    },
+    {
+     "n": "latent_downscale_factor",
+     "t": "FLOAT"
+    },
+    {
+     "n": "crop",
+     "t": "COMBO"
+    },
+    {
+     "n": "use_tiled_encode",
+     "t": "BOOLEAN"
+    },
+    {
+     "n": "tile_size",
+     "t": "INT"
+    },
+    {
+     "n": "tile_overlap",
+     "t": "INT"
+    },
+    {
+     "n": "use_streaming",
+     "t": "BOOLEAN"
+    },
+    {
+     "n": "tile_frames",
+     "t": "INT"
+    }
+   ]
+  },
+  "LTXAddVideoICLoRAGuideAdvanced": {
+   "source": "ltxv:iclora.py",
+   "widgets": [
+    {
+     "n": "frame_idx",
+     "t": "INT"
+    },
+    {
+     "n": "strength",
+     "t": "FLOAT"
+    },
+    {
+     "n": "latent_downscale_factor",
+     "t": "FLOAT"
+    },
+    {
+     "n": "crop",
+     "t": "COMBO"
+    },
+    {
+     "n": "use_tiled_encode",
+     "t": "BOOLEAN"
+    },
+    {
+     "n": "tile_size",
+     "t": "INT"
+    },
+    {
+     "n": "tile_overlap",
+     "t": "INT"
+    },
+    {
+     "n": "attention_strength",
+     "t": "FLOAT"
+    },
+    {
+     "n": "use_streaming",
+     "t": "BOOLEAN"
+    },
+    {
+     "n": "tile_frames",
+     "t": "INT"
+    }
+   ]
+  },
+  "LTXFloatToInt": {
+   "source": "ltxv:utiltily_nodes.py",
+   "widgets": [
+    {
+     "n": "a",
+     "t": "FLOAT"
+    }
+   ]
+  },
+  "LTXICLoRALoaderModelOnly": {
+   "source": "ltxv:iclora.py",
+   "widgets": [
+    {
+     "n": "lora_name",
+     "t": "COMBO"
+    },
+    {
+     "n": "strength_model",
+     "t": "FLOAT"
+    }
+   ]
+  },
+  "LTXVAddGuide": {
+   "source": "core:comfy_extras/nodes_lt.py",
+   "widgets": [
+    {
+     "n": "frame_idx",
+     "t": "INT"
+    },
+    {
+     "n": "strength",
+     "t": "FLOAT"
+    }
+   ]
+  },
+  "LTXVAudioOnlyEmptyVideoLatent": {
+   "source": "ltxv:audio_only.py",
+   "widgets": []
+  },
+  "LTXVAudioOnlyModel": {
+   "source": "ltxv:audio_only.py",
+   "widgets": []
+  },
+  "LTXVAudioVAEDecode": {
+   "source": "core:comfy_extras/nodes_lt_audio.py",
+   "widgets": []
+  },
+  "LTXVAudioVAEEncode": {
+   "source": "core:comfy_extras/nodes_lt_audio.py",
+   "widgets": []
+  },
+  "LTXVAudioVAELoader": {
+   "source": "core:comfy_extras/nodes_lt_audio.py",
+   "widgets": [
+    {
+     "n": "ckpt_name",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "LTXVConcatAVLatent": {
+   "source": "core:comfy_extras/nodes_lt.py",
+   "widgets": []
+  },
+  "LTXVConditioning": {
+   "source": "core:comfy_extras/nodes_lt.py",
+   "widgets": [
+    {
+     "n": "frame_rate",
+     "t": "FLOAT"
+    }
+   ]
+  },
+  "LTXVCropGuides": {
+   "source": "core:comfy_extras/nodes_lt.py",
+   "widgets": []
+  },
+  "LTXVDrawTracks": {
+   "source": "ltxv:sparse_tracks.py",
+   "widgets": [
+    {
+     "n": "tracks",
+     "t": "STRING"
+    },
+    {
+     "n": "width",
+     "t": "INT"
+    },
+    {
+     "n": "height",
+     "t": "INT"
+    }
+   ]
+  },
+  "LTXVDualCFGGuider": {
+   "source": "core:comfy_extras/nodes_lt.py",
+   "widgets": [
+    {
+     "n": "video_cfg",
+     "t": "FLOAT"
+    },
+    {
+     "n": "audio_cfg",
+     "t": "FLOAT"
+    }
+   ]
+  },
+  "LTXVEmptyLatentAudio": {
+   "source": "core:comfy_extras/nodes_lt_audio.py",
+   "widgets": [
+    {
+     "n": "frames_number",
+     "t": "INT"
+    },
+    {
+     "n": "frame_rate",
+     "t": "FLOAT"
+    },
+    {
+     "n": "batch_size",
+     "t": "INT"
+    }
+   ]
+  },
+  "LTXVGetTilingSizes": {
+   "source": "ltxv:tiled_fusion_sizes.py + ltxv:web/js/tiling_sizes_preview.js addDOMWidget(\"tiling_preview\")",
+   "widgets": [
+    {
+     "n": "width",
+     "t": "INT"
+    },
+    {
+     "n": "height",
+     "t": "INT"
+    },
+    {
+     "n": "frame_count",
+     "t": "INT"
+    },
+    {
+     "n": "tile_size",
+     "t": "COMBO"
+    },
+    {
+     "n": "initial_canvas_size",
+     "t": "COMBO"
+    },
+    {
+     "n": "output_size",
+     "t": "COMBO"
+    },
+    {
+     "n": "tiling_preview",
+     "t": "UI"
+    }
+   ]
+  },
+  "LTXVImgToVideoConditionOnly": {
+   "source": "ltxv:latents.py",
+   "widgets": [
+    {
+     "n": "strength",
+     "t": "FLOAT"
+    },
+    {
+     "n": "bypass",
+     "t": "BOOLEAN"
+    }
+   ]
+  },
+  "LTXVImgToVideoInplace": {
+   "source": "core:comfy_extras/nodes_lt.py",
+   "widgets": [
+    {
+     "n": "strength",
+     "t": "FLOAT"
+    },
+    {
+     "n": "bypass",
+     "t": "BOOLEAN"
+    }
+   ]
+  },
+  "LTXVInpaintPreprocess": {
+   "source": "ltxv:vanish_nodes.py",
+   "widgets": []
+  },
+  "LTXVLaplacianPyramidBlend": {
+   "source": "ltxv:pyramid_blending.py",
+   "widgets": [
+    {
+     "n": "trim_to_shortest",
+     "t": "BOOLEAN"
+    },
+    {
+     "n": "mask_low_res_dilation",
+     "t": "INT"
+    }
+   ]
+  },
+  "LTXVLatentUpsampler": {
+   "source": "core:comfy_extras/nodes_lt_upsampler.py",
+   "widgets": []
+  },
+  "LTXVLoadConditioning": {
+   "source": "ltxv:conditioning_loader.py",
+   "widgets": [
+    {
+     "n": "file_name",
+     "t": "COMBO"
+    },
+    {
+     "n": "device",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "LTXVPreprocess": {
+   "source": "core:comfy_extras/nodes_lt.py",
+   "widgets": [
+    {
+     "n": "img_compression",
+     "t": "INT"
+    }
+   ]
+  },
+  "LTXVSeparateAVLatent": {
+   "source": "core:comfy_extras/nodes_lt.py",
+   "widgets": []
+  },
+  "LTXVSetAudioRefTokens": {
+   "source": "ltxv:iclora.py",
+   "widgets": []
+  },
+  "LTXVSparseTrackEditor": {
+   "source": "ltxv:sparse_tracks.py + ltxv:web/js/sparse_track_editor.js addDOMWidget(\"track_editor\")",
+   "widgets": [
+    {
+     "n": "points_store",
+     "t": "STRING"
+    },
+    {
+     "n": "coordinates",
+     "t": "STRING"
+    },
+    {
+     "n": "points_to_sample",
+     "t": "INT"
+    },
+    {
+     "n": "track_editor",
+     "t": "UI"
+    }
+   ]
+  },
+  "LTXVTiledFusionSampler": {
+   "source": "ltxv:tiled_fusion_sampler.py",
+   "widgets": [
+    {
+     "n": "seed",
+     "t": "INT"
+    },
+    {
+     "n": "cfg",
+     "t": "FLOAT"
+    },
+    {
+     "n": "tile_width",
+     "t": "INT"
+    },
+    {
+     "n": "tile_height",
+     "t": "INT"
+    },
+    {
+     "n": "overlap_frac",
+     "t": "FLOAT"
+    },
+    {
+     "n": "blend_var",
+     "t": "FLOAT"
+    },
+    {
+     "n": "grid_cycle",
+     "t": "INT"
+    },
+    {
+     "n": "tile_frames",
+     "t": "INT"
+    },
+    {
+     "n": "canvas_device",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "LTXVTiledVAEDecode": {
+   "source": "ltxv:tiled_vae_decode.py",
+   "widgets": [
+    {
+     "n": "horizontal_tiles",
+     "t": "INT"
+    },
+    {
+     "n": "vertical_tiles",
+     "t": "INT"
+    },
+    {
+     "n": "overlap",
+     "t": "INT"
+    },
+    {
+     "n": "last_frame_fix",
+     "t": "BOOLEAN"
+    },
+    {
+     "n": "working_device",
+     "t": "COMBO"
+    },
+    {
+     "n": "working_dtype",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "LatentUpscaleModelLoader": {
+   "source": "core:comfy_extras/nodes_hunyuan.py",
+   "widgets": [
+    {
+     "n": "model_name",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "LoadAudio": {
+   "source": "core:comfy_extras/nodes_audio.py",
+   "widgets": [
+    {
+     "n": "audio",
+     "t": "COMBO",
+     "upload": true
+    }
+   ]
+  },
+  "LoadImage": {
+   "source": "core:nodes.py",
+   "widgets": [
+    {
+     "n": "image",
+     "t": "COMBO",
+     "upload": true
+    }
+   ]
+  },
+  "LoadVideo": {
+   "source": "core:comfy_extras/nodes_video.py",
+   "widgets": [
+    {
+     "n": "file",
+     "t": "COMBO",
+     "upload": true
+    }
+   ]
+  },
+  "LoadVideoDepthAnythingModel": {
+   "source": "vda:node.py",
+   "widgets": [
+    {
+     "n": "model",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "LoraLoaderModelOnly": {
+   "source": "core:nodes.py",
+   "widgets": [
+    {
+     "n": "lora_name",
+     "t": "COMBO"
+    },
+    {
+     "n": "strength_model",
+     "t": "FLOAT"
+    }
+   ]
+  },
+  "ManualSigmas": {
+   "source": "core:comfy_extras/nodes_custom_sampler.py",
+   "widgets": [
+    {
+     "n": "sigmas",
+     "t": "STRING"
+    }
+   ]
+  },
+  "PadImageNode": {
+   "source": "core:comfy_extras/nodes_images.py",
+   "widgets": [
+    {
+     "n": "padding_type",
+     "t": "DYN",
+     "opts": {
+      "pad dimensions": [
+       {
+        "n": "left",
+        "t": "INT"
+       },
+       {
+        "n": "top",
+        "t": "INT"
+       },
+       {
+        "n": "right",
+        "t": "INT"
+       },
+       {
+        "n": "bottom",
+        "t": "INT"
+       }
+      ],
+      "pad by multiplier": [
+       {
+        "n": "multiplier",
+        "t": "FLOAT"
+       }
+      ],
+      "pad to multiple": [
+       {
+        "n": "multiple",
+        "t": "INT"
+       }
+      ]
+     }
+    },
+    {
+     "n": "padding_style",
+     "t": "DYN",
+     "opts": {
+      "color": [
+       {
+        "n": "feathering",
+        "t": "INT"
+       }
+      ],
+      "mirror image": []
+     }
+    }
+   ]
+  },
+  "PreviewAny": {
+   "source": "core:comfy_extras/nodes_preview_any.py",
+   "widgets": []
+  },
+  "PreviewAudio": {
+   "source": "core:comfy_extras/nodes_audio.py",
+   "widgets": []
+  },
+  "PrimitiveBoolean": {
+   "source": "core:comfy_extras/nodes_primitive.py",
+   "widgets": [
+    {
+     "n": "value",
+     "t": "BOOLEAN"
+    }
+   ]
+  },
+  "PrimitiveFloat": {
+   "source": "core:comfy_extras/nodes_primitive.py",
+   "widgets": [
+    {
+     "n": "value",
+     "t": "FLOAT"
+    }
+   ]
+  },
+  "PrimitiveInt": {
+   "source": "core:comfy_extras/nodes_primitive.py",
+   "widgets": [
+    {
+     "n": "value",
+     "t": "INT"
+    }
+   ]
+  },
+  "PrimitiveString": {
+   "source": "core:comfy_extras/nodes_primitive.py",
+   "widgets": [
+    {
+     "n": "value",
+     "t": "STRING"
+    }
+   ]
+  },
+  "PrimitiveStringMultiline": {
+   "source": "core:comfy_extras/nodes_primitive.py",
+   "widgets": [
+    {
+     "n": "value",
+     "t": "STRING"
+    }
+   ]
+  },
+  "RandomNoise": {
+   "source": "core:comfy_extras/nodes_custom_sampler.py",
+   "widgets": [
+    {
+     "n": "noise_seed",
+     "t": "INT"
+    }
+   ]
+  },
+  "RepeatImageBatch": {
+   "source": "core:comfy_extras/nodes_images.py",
+   "widgets": [
+    {
+     "n": "amount",
+     "t": "INT"
+    }
+   ]
+  },
+  "RepeatLatentBatch": {
+   "source": "core:nodes.py",
+   "widgets": [
+    {
+     "n": "amount",
+     "t": "INT"
+    }
+   ]
+  },
+  "ResizeImageMaskNode": {
+   "source": "core:comfy_extras/nodes_post_processing.py",
+   "widgets": [
+    {
+     "n": "resize_type",
+     "t": "DYN",
+     "opts": {
+      "scale dimensions": [
+       {
+        "n": "width",
+        "t": "INT"
+       },
+       {
+        "n": "height",
+        "t": "INT"
+       },
+       {
+        "n": "crop",
+        "t": "COMBO"
+       }
+      ],
+      "scale by multiplier": [
+       {
+        "n": "multiplier",
+        "t": "FLOAT"
+       }
+      ],
+      "scale longer dimension": [
+       {
+        "n": "longer_size",
+        "t": "INT"
+       }
+      ],
+      "scale shorter dimension": [
+       {
+        "n": "shorter_size",
+        "t": "INT"
+       }
+      ],
+      "scale width": [
+       {
+        "n": "width",
+        "t": "INT"
+       }
+      ],
+      "scale height": [
+       {
+        "n": "height",
+        "t": "INT"
+       }
+      ],
+      "scale total pixels": [
+       {
+        "n": "megapixels",
+        "t": "FLOAT"
+       }
+      ],
+      "match size": [
+       {
+        "n": "crop",
+        "t": "COMBO"
+       }
+      ],
+      "scale to multiple": [
+       {
+        "n": "multiple",
+        "t": "INT"
+       }
+      ]
+     }
+    },
+    {
+     "n": "scale_method",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "ResolutionSelector": {
+   "source": "core:comfy_extras/nodes_resolution.py",
+   "widgets": [
+    {
+     "n": "aspect_ratio",
+     "t": "COMBO"
+    },
+    {
+     "n": "megapixels",
+     "t": "FLOAT"
+    },
+    {
+     "n": "multiple",
+     "t": "INT"
+    }
+   ]
+  },
+  "SamplerCustomAdvanced": {
+   "source": "core:comfy_extras/nodes_custom_sampler.py",
+   "widgets": []
+  },
+  "SamplerEulerAncestral": {
+   "source": "core:comfy_extras/nodes_custom_sampler.py",
+   "widgets": [
+    {
+     "n": "eta",
+     "t": "FLOAT"
+    },
+    {
+     "n": "s_noise",
+     "t": "FLOAT"
+    }
+   ]
+  },
+  "SaveAudioAdvanced": {
+   "source": "core:comfy_extras/nodes_audio.py",
+   "widgets": [
+    {
+     "n": "filename_prefix",
+     "t": "STRING"
+    },
+    {
+     "n": "format",
+     "t": "DYN",
+     "opts": {
+      "flac": [],
+      "mp3": [
+       {
+        "n": "quality",
+        "t": "COMBO"
+       }
+      ],
+      "opus": [
+       {
+        "n": "quality",
+        "t": "COMBO"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "SaveImageAdvanced": {
+   "source": "core:comfy_extras/nodes_images.py",
+   "widgets": [
+    {
+     "n": "filename_prefix",
+     "t": "STRING"
+    },
+    {
+     "n": "format",
+     "t": "DYN",
+     "opts": {
+      "png": [
+       {
+        "n": "bit_depth",
+        "t": "COMBO"
+       },
+       {
+        "n": "input_color_space",
+        "t": "COMBO"
+       },
+       {
+        "n": "channels",
+        "t": "COMBO"
+       }
+      ],
+      "exr": [
+       {
+        "n": "bit_depth",
+        "t": "COMBO"
+       },
+       {
+        "n": "input_color_space",
+        "t": "COMBO"
+       }
+      ],
+      "avif": [
+       {
+        "n": "bit_depth",
+        "t": "COMBO"
+       },
+       {
+        "n": "input_color_space",
+        "t": "COMBO"
+       },
+       {
+        "n": "crf",
+        "t": "INT"
+       },
+       {
+        "n": "save_mode",
+        "t": "DYN",
+        "opts": {
+         "still images": [],
+         "animated": [
+          {
+           "n": "fps",
+           "t": "FLOAT"
+          },
+          {
+           "n": "loop_count",
+           "t": "INT"
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "SaveVideo": {
+   "source": "core:comfy_extras/nodes_video.py (SaveVideo.define_schema, by hand)",
+   "widgets": [
+    {
+     "n": "filename_prefix",
+     "t": "STRING"
+    },
+    {
+     "n": "format",
+     "t": "DYN",
+     "opts": {
+      "auto": [
+       {
+        "n": "codec",
+        "t": "COMBO"
+       }
+      ],
+      "mp4": [
+       {
+        "n": "codec",
+        "t": "COMBO"
+       }
+      ],
+      "mkv": [
+       {
+        "n": "codec",
+        "t": "COMBO"
+       }
+      ],
+      "webm": [
+       {
+        "n": "codec",
+        "t": "COMBO"
+       }
+      ],
+      "mov": [
+       {
+        "n": "codec",
+        "t": "COMBO"
+       }
+      ]
+     }
+    },
+    {
+     "n": "codec",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "SetLatentNoiseMask": {
+   "source": "core:nodes.py",
+   "widgets": []
+  },
+  "SolidMask": {
+   "source": "core:comfy_extras/nodes_mask.py",
+   "widgets": [
+    {
+     "n": "value",
+     "t": "FLOAT"
+    },
+    {
+     "n": "width",
+     "t": "INT"
+    },
+    {
+     "n": "height",
+     "t": "INT"
+    }
+   ]
+  },
+  "SphereLightNode": {
+   "source": "sphere:__init__.py",
+   "widgets": [
+    {
+     "n": "rotation",
+     "t": "FLOAT"
+    },
+    {
+     "n": "elevation",
+     "t": "FLOAT"
+    },
+    {
+     "n": "intensity",
+     "t": "FLOAT"
+    },
+    {
+     "n": "render_b64",
+     "t": "STRING"
+    }
+   ],
+   "aliasOf": "SphereLightManualNode"
+  },
+  "StringContains": {
+   "source": "core:comfy_extras/nodes_string.py",
+   "widgets": [
+    {
+     "n": "string",
+     "t": "STRING"
+    },
+    {
+     "n": "substring",
+     "t": "STRING"
+    },
+    {
+     "n": "case_sensitive",
+     "t": "BOOLEAN"
+    }
+   ]
+  },
+  "TextGenerateLTX2Prompt": {
+   "source": "core:comfy_extras/nodes_textgen.py (TextGenerate.define_schema, by hand)",
+   "widgets": [
+    {
+     "n": "prompt",
+     "t": "STRING"
+    },
+    {
+     "n": "max_length",
+     "t": "INT"
+    },
+    {
+     "n": "sampling_mode",
+     "t": "DYN",
+     "opts": {
+      "on": [
+       {
+        "n": "temperature",
+        "t": "FLOAT"
+       },
+       {
+        "n": "top_k",
+        "t": "INT"
+       },
+       {
+        "n": "top_p",
+        "t": "FLOAT"
+       },
+       {
+        "n": "min_p",
+        "t": "FLOAT"
+       },
+       {
+        "n": "repetition_penalty",
+        "t": "FLOAT"
+       },
+       {
+        "n": "seed",
+        "t": "INT"
+       },
+       {
+        "n": "presence_penalty",
+        "t": "FLOAT"
+       }
+      ],
+      "off": []
+     }
+    },
+    {
+     "n": "thinking",
+     "t": "BOOLEAN"
+    },
+    {
+     "n": "use_default_template",
+     "t": "BOOLEAN"
+    },
+    {
+     "n": "mtp",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "TrimAudioDuration": {
+   "source": "core:comfy_extras/nodes_audio.py",
+   "widgets": [
+    {
+     "n": "start_index",
+     "t": "FLOAT"
+    },
+    {
+     "n": "duration",
+     "t": "FLOAT"
+    }
+   ]
+  },
+  "UNETLoader": {
+   "source": "core:nodes.py",
+   "widgets": [
+    {
+     "n": "unet_name",
+     "t": "COMBO"
+    },
+    {
+     "n": "weight_dtype",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "VAEComputeDtype": {
+   "source": "core:comfy_extras/nodes_model_advanced.py",
+   "widgets": [
+    {
+     "n": "dtype",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "VAEDecodeTiled": {
+   "source": "core:nodes.py",
+   "widgets": [
+    {
+     "n": "tile_size",
+     "t": "INT"
+    },
+    {
+     "n": "overlap",
+     "t": "INT"
+    },
+    {
+     "n": "temporal_size",
+     "t": "INT"
+    },
+    {
+     "n": "temporal_overlap",
+     "t": "INT"
+    }
+   ]
+  },
+  "VAEEncode": {
+   "source": "core:nodes.py",
+   "widgets": []
+  },
+  "VAEEncodeAudio": {
+   "source": "core:comfy_extras/nodes_audio.py",
+   "widgets": []
+  },
+  "VAEEncodeTiled": {
+   "source": "core:nodes.py",
+   "widgets": [
+    {
+     "n": "tile_size",
+     "t": "INT"
+    },
+    {
+     "n": "overlap",
+     "t": "INT"
+    },
+    {
+     "n": "temporal_size",
+     "t": "INT"
+    },
+    {
+     "n": "temporal_overlap",
+     "t": "INT"
+    }
+   ]
+  },
+  "VAELoader": {
+   "source": "core:nodes.py",
+   "widgets": [
+    {
+     "n": "vae_name",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "Video Slice": {
+   "source": "core:comfy_extras/nodes_video.py",
+   "widgets": [
+    {
+     "n": "start_time",
+     "t": "FLOAT"
+    },
+    {
+     "n": "duration",
+     "t": "FLOAT"
+    },
+    {
+     "n": "strict_duration",
+     "t": "BOOLEAN"
+    }
+   ]
+  },
+  "VideoDepthAnythingOutput": {
+   "source": "vda:node.py",
+   "widgets": [
+    {
+     "n": "colormap",
+     "t": "COMBO"
+    }
+   ]
+  },
+  "VideoDepthAnythingProcess": {
+   "source": "vda:node.py",
+   "widgets": [
+    {
+     "n": "input_size",
+     "t": "INT"
+    },
+    {
+     "n": "max_res",
+     "t": "INT"
+    },
+    {
+     "n": "precision",
+     "t": "COMBO"
+    }
+   ]
+  }
+ }
+}

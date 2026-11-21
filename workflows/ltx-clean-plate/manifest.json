@@ -1,0 +1,371 @@
+{
+ "id": "ltx-clean-plate",
+ "capability": "video-clean-plate",
+ "title": "LTX-2.5 Clean Plate (remove the people)",
+ "workflowFile": "ltx-clean-plate/workflow.json",
+ "source": {
+  "file": "vendor/ltx-official/2.5/LTX-2.5_V2V_ICLoRA_Single_Stage_Distilled.json",
+  "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+  "doc": "https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (Clean Plate row) + https://docs.ltx.io/open-source-model/usage-guides/ic-lo-ra (generic V2V workflow)",
+  "basis": "official"
+ },
+ "makerDifferences": [
+  {
+   "reason": "The negative prompt is the one the model card gives (a setting you can change); LTX's generic V2V file leaves it empty.",
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate (negative prompt); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")",
+   "places": 3
+  },
+  {
+   "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\".",
+   "places": 1
+  },
+  {
+   "reason": "Loads your clip resampled to the card's frame rate (frames dropped or repeated; length and sound stay); LTX's generic file takes the clip's own rate.",
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate (trained / reference fps; \"resample the frame rate if the source differs\"; frames); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")",
+   "places": 2
+  },
+  {
+   "reason": "The working size is the one the model card trained / recommends (576 short side, a setting you can change); LTX's generic V2V file uses 544.",
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate (Recommended Settings: resolution); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")",
+   "places": 1
+  },
+  {
+   "reason": "The app sends your own picture; LTX's file names its example image \"example.png\".",
+   "places": 1
+  },
+  {
+   "reason": "Our GPU runs ComfyUI 0.41, whose Create Video has no \"chroma subsampling\" choice yet; it keeps the node's own colour sampling.",
+   "doc": "https://github.com/Comfy-Org/ComfyUI/blob/v0.41.0/comfy_extras/nodes_video.py (CreateVideo, the version on our GPU)",
+   "places": 1
+  },
+  {
+   "reason": "This tool loads its own adapter (ltx-2.5-22b-ic-lora-clean-plate-1.0.safetensors); LTX's generic V2V file ships the Deblur adapter as its example (\"swap the LoRA\").",
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate; https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (Clean-Plate row)",
+   "places": 1
+  },
+  {
+   "reason": "Holds the frame rate the model card trained at (a setting).",
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate (trained / reference fps; \"resample the frame rate if the source differs\"; frames); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")",
+   "places": 1
+  }
+ ],
+ "version": "1.0.0",
+ "description": "Removes moving subjects (people, figures) and keeps the static background.",
+ "officialRecipe": "https://github.com/Lightricks/ComfyUI-LTXVideo/tree/master/example_workflows/2.5/LTX-2.5_V2V_ICLoRA_Single_Stage_Distilled.json",
+ "inputs": [
+  {
+   "nodeId": "5001",
+   "fieldName": "video",
+   "type": "video",
+   "role": "source_video",
+   "required": true,
+   "description": "The clip (mp4), loaded by VHS_LoadVideo and resampled to the fps setting. Size + length + sound come from it."
+  },
+  {
+   "nodeId": "5508",
+   "fieldName": "value",
+   "type": "text",
+   "role": "prompt",
+   "required": false,
+   "description": "Prompt (optional; some tools want it empty)."
+  },
+  {
+   "nodeId": "5509",
+   "fieldName": "value",
+   "type": "text",
+   "role": "negative_prompt",
+   "required": false,
+   "description": "Negative prompt (optional)."
+  },
+  {
+   "nodeId": "5548:5026",
+   "fieldName": "resize_type.shorter_size",
+   "type": "number",
+   "role": "short_side",
+   "required": false,
+   "description": "Overwritten by the workingShortSide setting (its choice or the maker default 576) - send the size as setting:workingShortSide."
+  },
+  {
+   "nodeId": "5516:4832",
+   "fieldName": "noise_seed",
+   "type": "number",
+   "role": "seed",
+   "required": false,
+   "description": "Seed."
+  },
+  {
+   "nodeId": "2004",
+   "fieldName": "image",
+   "type": "image",
+   "role": "source_image",
+   "required": false,
+   "description": "Never sent by the tools (use image = off). Cut out of the graph.",
+   "omitWhenMissing": {
+    "remove": [
+     "2004",
+     "5014:4990"
+    ],
+    "rewire": [
+     {
+      "from": [
+       "5014:4990",
+       0
+      ],
+      "to": [
+       "5001",
+       0
+      ]
+     }
+    ],
+    "set": [
+     {
+      "nodeId": "5014:5506",
+      "fieldName": "value",
+      "value": false
+     }
+    ]
+   }
+  }
+ ],
+ "outputs": [
+  {
+   "nodeId": "4852",
+   "type": "video",
+   "description": "MP4 at the clip size with the clip sound."
+  }
+ ],
+ "notes": [
+  "LoRA ltx-2.5-22b-ic-lora-clean-plate-1.0.safetensors at 1.0 on the distilled 2.5 base, 8 distilled steps (official graph); use image input = off."
+ ],
+ "models": [
+  {
+   "file": "ltx-2.5-audio-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-video-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+   "folder": "diffusion_models",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "gemma4_e2b_it_bf16.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-22b-ic-lora-clean-plate-1.0.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  }
+ ],
+ "promptTemplate": "An empty clean plate of the exact same location: identical background, environment, structures and lighting as the source video, with no people, no humans, no figures, and no body parts such as arms, hands or legs anywhere in the frame. Static photorealistic footage, natural light, high detail. {scene}",
+ "requiredNodes": [
+  {
+   "name": "ComfyUI-LTXVideo",
+   "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+  }
+ ],
+ "effectivePromptNode": "5544",
+ "enhancerSystemPrompt": "ltx2-t2v",
+ "settings": [
+  {
+   "key": "modelBuild",
+   "label": "Model build",
+   "makerDefault": "bf16",
+   "doc": "https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\" = the reference stack; \"Lower-VRAM ComfyUI configuration\" = the three INT8/conv files together)",
+   "options": [
+    {
+     "value": "bf16",
+     "label": "Full quality (BF16)",
+     "writes": [
+      {
+       "nodeId": "5004:5601",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5602",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5605",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors"
+      },
+      {
+       "nodeId": "5014:5504",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "5014:5505",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      }
+     ]
+    },
+    {
+     "value": "int8",
+     "label": "Low memory (INT8)",
+     "writes": [
+      {
+       "nodeId": "5004:5601",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-conv-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5602",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5004:5605",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5014:5504",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5014:5505",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      }
+     ]
+    }
+   ],
+   "note": "BF16 = the docs' reference stack. INT8 = their lower-VRAM build: the INT8 transformer and Gemma encoder plus the lighter conv video VAE, swapped together."
+  },
+  {
+   "key": "loraStrength",
+   "label": "Effect strength",
+   "makerDefault": 1.0,
+   "min": 1.0,
+   "max": 1.0,
+   "step": 0.05,
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate (\"Recommended Settings\": LoRA strength)",
+   "targets": [
+    {
+     "nodeId": "5004:5606",
+     "fieldName": "strength_model"
+    }
+   ],
+   "note": "The card: start at 1.0 (no range given)."
+  },
+  {
+   "key": "enhancePrompt",
+   "label": "Prompt Enhance",
+   "makerDefault": false,
+   "doc": "LTX-2.5_V2V_ICLoRA_Single_Stage_Distilled.json node 5014 widget \"cond\" = False (switch 5014:5556)",
+   "targets": [
+    {
+     "nodeId": "5014:5556",
+     "fieldName": "switch"
+    }
+   ],
+   "note": "Off in the maker's graph. On = Gemma rewrites your words first (it may drop the trigger phrase); you see what it wrote."
+  },
+  {
+   "key": "negativePrompt",
+   "label": "Negative prompt",
+   "makerDefault": "person, people, human, figure, limb, arm, hand, leg, body part, backpack, shadow of a person, leftover people, leftover figures, ghosting, semi-transparent remnants, blurry, soft, distorted, inconsistent motion, jitter, worst quality, cartoon, video game, ugly",
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate (\"Example negative prompt\")",
+   "targets": [
+    {
+     "nodeId": "5509",
+     "fieldName": "value"
+    }
+   ],
+   "note": "Has no pull at CFG 1 (the distilled default); it matters only if CFG is raised."
+  },
+  {
+   "key": "workingShortSide",
+   "label": "Working size (short side)",
+   "makerDefault": 576,
+   "min": 256,
+   "max": 1088,
+   "step": 32,
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate (\"Recommended Settings\": resolution); LTX-2.5_V2V_ICLoRA_Single_Stage_Distilled.json node 5548:5026 (544)",
+   "targets": [
+    {
+     "nodeId": "5548:5026",
+     "fieldName": "resize_type.shorter_size"
+    }
+   ],
+   "note": "Trained at 1024x576; also validated at 1920x1088. The made clip is this size."
+  },
+  {
+   "key": "fps",
+   "label": "Frame rate",
+   "makerDefault": 25,
+   "min": 25,
+   "max": 25,
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate (trained / reference at 25 fps; \"resample the frame rate if the source differs\")",
+   "targets": [
+    {
+     "nodeId": "S_fps",
+     "fieldName": "value"
+    }
+   ],
+   "note": "The clip is resampled to 25 fps on load (frames dropped or repeated, the length and sound stay the same) and made at that rate."
+  },
+  {
+   "key": "guideStrength",
+   "label": "Clip guide strength",
+   "makerDefault": 1,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "doc": "LTX-2.5_V2V_ICLoRA_Single_Stage_Distilled.json node 9002:5012 LTXAddVideoICLoRAGuide strength 1",
+   "targets": [
+    {
+     "nodeId": "9002:5012",
+     "fieldName": "strength"
+    }
+   ],
+   "note": "How tightly the made clip follows yours. The maker runs 1.0."
+  },
+  {
+   "key": "cfg",
+   "label": "CFG",
+   "makerDefault": 1,
+   "min": 1,
+   "max": 1.5,
+   "step": 0.05,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+   "targets": [
+    {
+     "nodeId": "5516:4828",
+     "fieldName": "cfg"
+    }
+   ],
+   "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+  }
+ ]
+}

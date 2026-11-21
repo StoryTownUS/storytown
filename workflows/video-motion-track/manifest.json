@@ -1,0 +1,350 @@
+{
+    "id": "ltx-motion-track-v2",
+    "capability": "video-motion-track",
+    "title": "LTX-2.5 Motion Track",
+    "workflowFile": "video-motion-track/workflow.json",
+    "source": {
+        "file": "vendor/ltx-official/2.5/LTX-2.5_ICLoRA_Motion_Track_Distilled.json",
+        "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+        "doc": "https://docs.ltx.io/open-source-model/feature-guides/structural-control/motion-control",
+        "basis": "official"
+    },
+    "makerDifferences": [
+        {
+            "reason": "Ours keeps the negative prompt on the text encoder itself (the Negative prompt setting, empty as in LTX's file); LTX's file feeds it from a text box.",
+            "places": 1
+        },
+        {
+            "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\".",
+            "places": 1
+        },
+        {
+            "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"tracks\".",
+            "places": 1
+        },
+        {
+            "reason": "Ours always starts from your picture with the picture-aware enhancer, and the app sends the frame count; LTX's file has a picture on/off box, a text-only enhancer and a duration-to-frames box.",
+            "doc": "https://docs.ltx.io/open-source-model/feature-guides/structural-control/motion-control",
+            "places": 6
+        },
+        {
+            "reason": "The app sends your prompt; LTX's file has an empty box.",
+            "places": 1
+        },
+        {
+            "reason": "The app sends your own picture; LTX's file names its example image \"example.png\".",
+            "places": 1
+        },
+        {
+            "reason": "The picture is always used (this tool moves the things in your picture); LTX's file wires this from its picture on/off box.",
+            "doc": "https://docs.ltx.io/open-source-model/feature-guides/structural-control/motion-control",
+            "places": 1
+        },
+        {
+            "reason": "LTX conditions the words twice (once at 24 fps, again with the clip's own fps before the guide); ours conditions once, with the clip's own fps.",
+            "places": 1
+        },
+        {
+            "reason": "Follows the \"fps\" setting, which starts at LTX's value 24.",
+            "places": 1
+        },
+        {
+            "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API \u2026 You'll need an API key\")",
+            "places": 5
+        },
+        {
+            "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node.",
+            "places": 2
+        },
+        {
+            "reason": "The app sends your shot's size / length; LTX's file has \"(wired from 5014:5561)\" as an example.",
+            "places": 1
+        },
+        {
+            "reason": "The paths you draw in the app; LTX's file holds its example paths.",
+            "places": 2
+        },
+        {
+            "reason": "Turns the frame rate into a whole number for the sound latent (LTX's file uses its own Float-to-Int node).",
+            "places": 1
+        }
+    ],
+    "version": "2.0.0",
+    "description": "LTX-2.5 IC-LoRA Motion Track -- picture-to-video whose motion follows sparse tracks drawn on the picture (official single-stage distilled template). Provide the first picture + prompt + tracks. Local, $0.",
+    "inputs": [
+        {
+            "nodeId": "2004",
+            "fieldName": "image",
+            "type": "image",
+            "role": "source_image",
+            "description": "The first picture (picture-to-video). Resized like the official: shorter side 544, then cover-cropped to the latent multiple; the tracks are drawn on that canvas.",
+            "required": true
+        },
+        {
+            "nodeId": "5508",
+            "fieldName": "value",
+            "type": "text",
+            "role": "prompt",
+            "description": "Positive prompt: the subject and look (the motion comes from the tracks). Prompt Enhance may rewrite it; exact words read back from 5544.",
+            "required": true
+        },
+        {
+            "nodeId": "5040",
+            "fieldName": "points_store",
+            "type": "text",
+            "role": "motion_tracks",
+            "description": "Motion tracks as JSON: a list of splines, each a list of control points [[{\"x\":px,\"y\":px},...],...] in pixels of the canvas (the picture after shorter side 544 + cover-crop to the latent multiple; = GetImageSize 5054). The node re-interpolates each spline (Catmull-Rom; 2 points = straight line) to points_to_sample = frame count. \"[]\" = no tracks (blank guide).",
+            "required": false
+        },
+        {
+            "nodeId": "5044",
+            "fieldName": "value",
+            "type": "number",
+            "role": "length",
+            "description": "Number of frames (8n+1; official = 1 + floor(fps x seconds / 8) x 8). Default 121 (5 s @ 24 fps).",
+            "required": false
+        },
+        {
+            "nodeId": "4832",
+            "fieldName": "noise_seed",
+            "type": "number",
+            "role": "seed",
+            "description": "Seed.",
+            "required": false
+        }
+    ],
+    "outputs": [
+        {
+            "nodeId": "4852",
+            "type": "video",
+            "description": "Generated video (video+audio). PRIMARY OUTPUT."
+        },
+        {
+            "nodeId": "5052",
+            "type": "video",
+            "description": "Tracks preview (the drawn guide video, official \"tracks_preview\" M 9013/9006): check the motion before a long run."
+        },
+        {
+            "nodeId": "5544",
+            "type": "text",
+            "description": "The exact positive prompt the text encoder got (after Prompt Enhance)."
+        }
+    ],
+    "models": [
+        {
+            "file": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+            "folder": "diffusion_models",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/diffusion_models/ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+            "sizeGB": 21.5,
+            "license": "Lightricks LTX-2.5 open-weights license. Already on disk."
+        },
+        {
+            "file": "ltx-2.3-22b-ic-lora-motion-track-control-ref0.5.safetensors",
+            "folder": "loras",
+            "url": "https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-Motion-Track-Control/blob/main/ltx-2.3-22b-ic-lora-motion-track-control-ref0.5.safetensors",
+            "sizeGB": 0.8,
+            "license": "Lightricks LTX open-weights license. REUSED FROM LTX-2.3 -- Lightricks' own LTX-2.5 Motion Control template ships with this exact 2.3 file; no 2.5-native Motion Track IC-LoRA exists yet. Already on disk."
+        },
+        {
+            "file": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+            "sizeGB": 12.0,
+            "license": "Lightricks LTX-2.5. Already on disk."
+        },
+        {
+            "file": "ltx-2.5-audio-vae-bf16.safetensors",
+            "folder": "vae",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/vae/ltx-2.5-audio-vae-bf16.safetensors",
+            "sizeGB": 0.5,
+            "license": "Lightricks LTX-2.5. Already on disk."
+        },
+        {
+            "file": "ltx-2.5-video-vae-bf16.safetensors",
+            "folder": "vae",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/vae/ltx-2.5-video-vae-conv-bf16.safetensors",
+            "sizeGB": 1.5,
+            "license": "Lightricks LTX-2.5. Already on disk."
+        },
+        {
+            "file": "gemma4_e2b_it_bf16.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/Comfy-Org/gemma-4/resolve/main/text_encoders/gemma4_e2b_it_bf16.safetensors",
+            "sizeGB": 10.3,
+            "license": "Gemma license (Google). Prompt Enhance model (docs: \"from Comfy-Org/gemma-4, not the LTX-2.5 repo\")."
+        }
+    ],
+    "requiredNodes": [
+        {
+            "name": "ComfyUI-LTXVideo",
+            "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+        },
+        {
+            "name": "ComfyMath",
+            "url": "https://github.com/evanspearman/ComfyMath"
+        }
+    ],
+    "notes": [
+        "Built from Lightricks' official LTX-2.5_ICLoRA_Motion_Track_Distilled.json by scripts/ltx-recipes/maker/control.py. Picture-to-video, single stage (docs: no spatial upscaler).",
+        "Size: the picture's shorter side \u2192 544 (round), then \"scale to multiple\" 32 x the LoRA downscale factor (ref0.5 = 2 \u2192 64), center cover-crop. That canvas is the render size, the track canvas and the first frame (M 4990/5562/9011).",
+        "First frame: LTXVImgToVideoInplace 0.7 (M 3159). No LTXVPreprocess in M, so none here.",
+        "Prompt Enhance: M's image enhancer 5546 has no image link in the official file, so it runs the T2V system prompt (enhancerSystemPrompt ltx2-t2v). Linking 5546.image \u2190 5053 would make it the I2V one; not done (not official).",
+        "fps/frame_rate: LTXVConditioning and CreateVideo take the FLOAT fps (5045); CM_FloatToInt 5024 feeds LTXVEmptyLatentAudio."
+    ],
+    "effectivePromptNode": "5544",
+    "enhancerSystemPrompt": "ltx2-t2v",
+    "settings": [
+        {
+            "key": "modelBuild",
+            "label": "Model build",
+            "makerDefault": "bf16",
+            "doc": "https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\" = the reference stack; \"Lower-VRAM ComfyUI configuration\" = the three INT8/conv files together)",
+            "options": [
+                {
+                    "value": "bf16",
+                    "label": "Full quality (BF16)",
+                    "writes": [
+                        {
+                            "nodeId": "5004:5571",
+                            "fieldName": "vae_name",
+                            "value": "ltx-2.5-video-vae-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "5004:5569",
+                            "fieldName": "unet_name",
+                            "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "5004:5572",
+                            "fieldName": "clip_name",
+                            "value": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors"
+                        }
+                    ]
+                },
+                {
+                    "value": "int8",
+                    "label": "Low memory (INT8)",
+                    "writes": [
+                        {
+                            "nodeId": "5004:5571",
+                            "fieldName": "vae_name",
+                            "value": "ltx-2.5-video-vae-conv-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "5004:5569",
+                            "fieldName": "unet_name",
+                            "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+                        },
+                        {
+                            "nodeId": "5004:5572",
+                            "fieldName": "clip_name",
+                            "value": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+                        }
+                    ]
+                }
+            ],
+            "note": "BF16 = the docs' reference stack. INT8 = their lower-VRAM build: the INT8 transformer and Gemma encoder plus the lighter conv video VAE, swapped together."
+        },
+        {
+            "key": "enhancePrompt",
+            "label": "Prompt Enhance",
+            "makerDefault": true,
+            "doc": "LTX-2.5_ICLoRA_Motion_Track_Distilled.json Input Parameters (5014) \"enhance positive prompt\" = on (switch 5556)",
+            "targets": [
+                {
+                    "nodeId": "5556",
+                    "fieldName": "switch"
+                }
+            ],
+            "note": "On by the maker (the docs call it optional). You see the exact words used."
+        },
+        {
+            "key": "imageStrength",
+            "label": "Picture strength",
+            "makerDefault": 0.7,
+            "min": 0,
+            "max": 1,
+            "step": 0.05,
+            "doc": "LTX-2.5_ICLoRA_Motion_Track_Distilled.json Preprocess node 3159 LTXVImgToVideoInplace (strength 0.7)",
+            "targets": [
+                {
+                    "nodeId": "3159",
+                    "fieldName": "strength"
+                }
+            ]
+        },
+        {
+            "key": "loraStrength",
+            "label": "Motion LoRA strength",
+            "makerDefault": 1.0,
+            "min": 0,
+            "max": 1,
+            "step": 0.05,
+            "doc": "https://docs.ltx.io/open-source-model/feature-guides/structural-control/motion-control (\"loads the Motion Control IC-LoRA at strength 1.0\"); LTX-2.5_ICLoRA_Motion_Track_Distilled.json node 5606",
+            "targets": [
+                {
+                    "nodeId": "5011",
+                    "fieldName": "strength_model"
+                }
+            ],
+            "note": "Lower = more freedom, looser tracks."
+        },
+        {
+            "key": "guideStrength",
+            "label": "Track strength",
+            "makerDefault": 1.0,
+            "min": 0,
+            "max": 1,
+            "step": 0.05,
+            "doc": "LTX-2.5_ICLoRA_Motion_Track_Distilled.json Preprocess node 5012 LTXAddVideoICLoRAGuide (strength 1)",
+            "targets": [
+                {
+                    "nodeId": "5012",
+                    "fieldName": "strength"
+                }
+            ]
+        },
+        {
+            "key": "fps",
+            "label": "Frames per second",
+            "makerDefault": 24,
+            "doc": "LTX-2.5_ICLoRA_Motion_Track_Distilled.json node 9007 \"fps (frames per second)\" = 24",
+            "targets": [
+                {
+                    "nodeId": "5045",
+                    "fieldName": "value"
+                }
+            ],
+            "note": "Change the frame count (length) with it: frames = 1 + floor(fps x seconds / 8) x 8."
+        },
+        {
+            "key": "negativePrompt",
+            "label": "Negative prompt",
+            "makerDefault": "",
+            "doc": "LTX-2.5_ICLoRA_Motion_Track_Distilled.json node 5509 \"Prompt (negative)\" = empty",
+            "targets": [
+                {
+                    "nodeId": "2612",
+                    "fieldName": "text"
+                }
+            ]
+        },
+        {
+            "key": "cfg",
+            "label": "CFG",
+            "makerDefault": 1,
+            "min": 1,
+            "max": 1.5,
+            "step": 0.05,
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+            "targets": [
+                {
+                    "nodeId": "4828",
+                    "fieldName": "cfg"
+                }
+            ],
+            "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+        }
+    ]
+}

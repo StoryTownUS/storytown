@@ -1,0 +1,74 @@
+/* v1.14.1 Character card — who they are (one paragraph) + Cast.
+   Its own file, loaded with the component. Quiet at rest; orange only on hover/focus. */
+
+.cpf { min-width: 0; width: 100%; }
+
+/* the paragraph and its two small tools sit in one box; editing happens in the SAME box */
+.cpf-box { position: relative; }
+.cpf-text {
+  display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 6px 34px 6px 8px;
+  border-radius: 4px; border: 1px solid transparent; background: transparent;
+  font: inherit; font-size: 13px; line-height: 1.55; color: var(--tc-tx-e8e8ea); cursor: text; white-space: pre-wrap;
+  transition: border-color .15s, background .15s;
+}
+.cpf-text:hover { border-color: rgba(var(--tint-rgb), 0.12); background: rgba(var(--tint-rgb), 0.025); }
+.cpf-text.empty { color: rgba(var(--tint-rgb), 0.35); font-style: italic; }
+.cpf-text--edit { resize: none; overflow: hidden; outline: none; border-color: rgba(251, 146, 60, 0.6); background: rgba(var(--tint-rgb), 0.03); min-height: 64px; }
+
+.cpf-tools { position: absolute; top: 5px; right: 5px; display: flex; flex-direction: column; gap: 4px; }
+.cpf-info, .cpf-read {
+  position: relative; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(var(--tint-rgb), 0.16); background: var(--tc-bg-1b1c20); color: rgba(var(--tint-rgb), 0.5);
+  font: 600 11px/1 ui-serif, Georgia, serif; cursor: help; padding: 0; transition: border-color .15s, color .15s, box-shadow .15s;
+}
+.cpf-info.mine { color: var(--tc-tx-fdba74); }
+.cpf-read { font: 13px/1 inherit; cursor: pointer; }
+.cpf-read.hot { border-color: rgba(251, 146, 60, 0.7); color: var(--tc-tx-fdba74); }
+.cpf-read:disabled { cursor: progress; opacity: .7; }
+.cpf-info:hover, .cpf-info:focus-visible, .cpf-read:hover { border-color: rgba(251, 146, 60, 0.7); color: #fff; box-shadow: 0 0 8px rgba(251, 146, 60, 0.2); outline: none; }
+/* the info badge explains itself on hover — opens DOWN-LEFT inside the card (beats the app-wide [data-tip] style) */
+.cpf .cpf-info[data-tip]::after {
+  content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: auto; right: 0; transform: none;
+  width: 240px; padding: 8px 10px; border-radius: 4px; background: var(--tc-bg-232326); border: 1px solid rgba(var(--tint-rgb), 0.14);
+  backdrop-filter: none; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  font: 400 11.5px/1.45 system-ui, sans-serif; color: var(--tc-tx-e6e6e8); text-align: left; white-space: normal;
+  pointer-events: none; opacity: 0; transition: opacity .12s; z-index: 40;
+}
+.cpf .cpf-info[data-tip]:hover::after, .cpf .cpf-info[data-tip]:focus-visible::after { opacity: 1; }
+
+.cpf-pending { margin-top: 8px; padding: 8px 10px; border-radius: 4px; border: 1px solid var(--tc-ln-fb923c-40); background: rgba(251, 146, 60, 0.06); font-size: 12px; color: rgba(var(--tint-rgb), 0.75); line-height: 1.5; }
+.cpf-pending b { color: var(--tc-tx-fdba74); font-weight: 600; }
+.cpf-acts { display: flex; gap: 6px; margin-top: 6px; }
+.cpf-btn { height: 24px; padding: 0 10px; border-radius: 4px; border: 1px solid rgba(var(--tint-rgb), 0.16); background: var(--tc-bg-1d1e22); color: rgba(var(--tint-rgb), 0.8); font: inherit; font-size: 11.5px; cursor: pointer; }
+.cpf-btn:hover { border-color: rgba(251, 146, 60, 0.7); color: #fff; }
+.cpf-btn.hot { border-color: rgba(251, 146, 60, 0.65); color: var(--tc-tx-fdba74); }
+
+/* Cast — one quiet row under the face: label · actor · photos · ＋ (all the same height) */
+.cpf-cast { display: flex; align-items: center; gap: 6px; margin: 10px 0 12px; min-height: 36px; }
+.cpf-cast-k { width: 132px; flex: none; padding-left: 0; box-sizing: border-box; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: rgba(var(--tint-rgb), 0.4); font-weight: 700; }
+.cpf-actor {
+  box-sizing: border-box; height: 36px; width: 190px; flex: none; padding: 0 10px; border-radius: 4px;
+  border: 1px solid rgba(var(--tint-rgb), 0.12); background: rgba(var(--tint-rgb), 0.025);
+  font: inherit; font-size: 12.5px; font-weight: 600; color: var(--tc-tx-f0f0f0); text-align: left; cursor: text;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: border-color .15s;
+}
+.cpf-actor.empty { color: rgba(var(--tint-rgb), 0.35); font-weight: 400; }
+.cpf-actor:hover { border-color: rgba(251, 146, 60, 0.6); }
+.cpf-actor--edit { outline: none; border-color: rgba(251, 146, 60, 0.7); font-weight: 400; }
+.cpf-ref {
+  position: relative; box-sizing: border-box; width: 36px; height: 36px; flex: none; border-radius: 4px; overflow: hidden;
+  border: 1px solid rgba(var(--tint-rgb), 0.14); background: var(--tc-bg-17181c); padding: 0;
+}
+.cpf-ref img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cpf-ref-ph { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; color: rgba(var(--tint-rgb), 0.35); font-size: 11px; }
+.cpf-ref:hover { border-color: rgba(251, 146, 60, 0.6); }
+.cpf-ref-x { position: absolute; top: 1px; right: 1px; width: 15px; height: 15px; border-radius: 3px; border: none; background: var(--tc-bg-000000-70); color: #fff; font-size: 11px; line-height: 15px; padding: 0; cursor: pointer; opacity: 0; transition: opacity .12s; }
+.cpf-ref:hover .cpf-ref-x { opacity: 1; }
+.cpf-ref--add { border-style: dashed; color: rgba(var(--tint-rgb), 0.45); font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.cpf-ref--add:hover { color: #fff; box-shadow: 0 0 8px rgba(251, 146, 60, 0.18); }
+
+/* the Cast row: label under the face column, then actor + photos aligned to the paragraph (all 36px tall) */
+.cpf-cast { gap: 6px; }
+.cpf-cast-k { width: 142px; }  /* 132px face + 16px gap − 6px row gap → the actor box starts under the paragraph */
+.cpf-actor, .cpf-ref { height: 36px !important; }
+.cpf-ref { width: 36px !important; }

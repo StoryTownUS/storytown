@@ -1,0 +1,30 @@
+/* ₿ moment + its explanation card. Grey = on its way, app orange (#f97316) = in Bitcoin. Solid card (owner: never
+   see-through). Fade animates opacity only (house rule: cheap animation). */
+.st-btc { font-weight: 700; font-size: 12px; line-height: 1; font-family: inherit; }
+.st-btc.is-sealing { color: #75716b; }
+.st-btc.is-sealed { color: #f97316; }
+
+.st-btc-flash {
+    background: none; border: 0; padding: 0 4px; margin-left: -2px; cursor: pointer;
+    opacity: 1; transition: opacity 1.2s ease, color 0.6s ease;
+    animation: st-btc-in 0.5s ease-out;
+}
+.st-btc-flash.is-fading { opacity: 0; }
+@keyframes st-btc-in { from { opacity: 0; } to { opacity: 1; } }
+
+.st-btc-card {
+    width: 330px; padding: 12px 14px; border-radius: 6px;
+    background: #1f1f23; border: 1px solid #34343a; color: #e8e6e1;
+    font-size: 12.5px; line-height: 1.5; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    z-index: 100010; /* above the Settings window (100000): the card opens from inside it too */
+}
+.st-btc-card p { margin: 0 0 6px; color: #a5a19a; }
+.st-btc-card__title { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.st-btc-card__facts { margin-top: 8px; padding-top: 8px; border-top: 1px solid #34343a; color: #75716b; font-size: 12px; font-variant-numeric: tabular-nums; }
+.st-btc-card__facts span { color: #e8e6e1; }
+
+[data-theme='light'] .st-btc.is-sealing { color: #7b8594; }
+[data-theme='light'] .st-btc-card { background: #f2f4f6; border-color: #cdd2d9; color: #1c2330; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
+[data-theme='light'] .st-btc-card p { color: #4a5363; }
+[data-theme='light'] .st-btc-card__facts { border-color: #cdd2d9; color: #7b8594; }
+[data-theme='light'] .st-btc-card__facts span { color: #1c2330; }

@@ -1,0 +1,13 @@
+/* What made this take (Card R2) — plain words, no boxes, no pills.
+   Drawn on the shot card's BACK (over the dark card) and at the top of the Properties panel.
+   Owner style: name left, value right, one line per setting — like the dv-row list. */
+.take-settings { padding: 6px 0 2px; font-size: 11px; line-height: 1.5; color: rgba(232, 236, 244, .72); }
+.take-settings__title { font-weight: 600; color: rgba(232, 236, 244, .9); margin-bottom: 2px; }
+.take-settings__row { display: flex; gap: 8px; }
+.take-settings__k { flex: 0 0 96px; color: rgba(232, 236, 244, .5); }
+.take-settings__v { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.take-settings--none { color: rgba(232, 236, 244, .42); font-style: italic; }
+.take-settings.is-muted { color: #c9ccd3; }
+.take-settings.is-muted .take-settings__title { color: #e6e9f0; }
+.take-settings.is-muted .take-settings__k { color: #9aa0ab; }
+.take-settings.is-muted .take-settings--none { color: #9aa0ab; }

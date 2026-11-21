@@ -1,0 +1,46 @@
+/* The app's yes/no box (askConfirm → AlertDialog). `bg-background` compiled to NOTHING (no such Tailwind
+   colour), so every confirm — Sign out, Clear chat, Delete — was see-through (owner 2026-11-03).
+   SOLID window, house corners, themed. Same navy as ui/dialog.tsx in dark. */
+.st-alert {
+    background: #12161f;
+    color: #e8ecf4;
+    border-color: rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    max-width: 440px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.st-alert [data-slot="alert-dialog-description"],
+.st-alert p { color: #c3cad6; font-size: 14px; line-height: 1.5; }
+.st-alert .st-alert-aside {
+    margin-top: 10px;
+    font-size: 13px;
+    font-style: italic;
+    color: #8b94a5;
+}
+.st-alert button { border-radius: 6px; }
+
+:root[data-theme="light"] .st-alert {
+    background: #e2e4e7;
+    color: #1c2330;
+    border-color: rgba(30, 41, 59, 0.16);
+    box-shadow: 0 18px 44px rgba(15, 23, 42, 0.25), 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+:root[data-theme="light"] .st-alert [data-slot="alert-dialog-description"],
+:root[data-theme="light"] .st-alert p { color: #4a5363; }
+:root[data-theme="light"] .st-alert .st-alert-aside { color: #7b8594; }
+
+/* The yes button: app orange (buttonVariants' bg-primary also compiles to nothing here). */
+.st-alert .st-alert-ok { background: #f97316; color: #fff; border: 1px solid #f97316; }
+.st-alert .st-alert-ok:hover { background: #ea580c; border-color: #ea580c; }
+
+/* askText's one text field (replaces window.prompt). */
+.st-alert .st-alert-input {
+    width: 100%; margin-top: 10px; padding: 8px 10px; font-size: 14px;
+    background: rgba(255, 255, 255, 0.06); color: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 6px; outline: none;
+}
+.st-alert .st-alert-input:focus { border-color: #f97316; }
+:root[data-theme="light"] .st-alert .st-alert-input { background: #f4f5f7; border-color: rgba(30, 41, 59, 0.2); }
+
+/* A long question (Training Studio's first three captions, in full) keeps its line breaks and scrolls inside the box. */
+.st-alert [data-slot="alert-dialog-description"] { white-space: pre-line; max-height: 60vh; overflow-y: auto; }

@@ -1,0 +1,73 @@
+/* Top bar "2 making · 1 waiting" (JobsIndicator.tsx). Rides on the header's own .app-header-icon-btn
+   look (30 px tall, theme tint), just wider for its words. Tight corners, theme colors (Light + Dark). */
+
+.app-header-icon-btn.jobs-indicator {
+    width: auto;
+    gap: 6px;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: rgba(var(--tint-rgb), 0.8);
+}
+.jobs-indicator__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--st-gold, #d4a853);
+    flex-shrink: 0;
+}
+
+.jobs-indicator__list {
+    width: 340px;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 4px;
+    border-radius: var(--radius-lg, 6px);
+}
+.jobs-indicator__empty { padding: 8px; font-size: 12px; opacity: 0.7; }
+
+.jobs-indicator__row { display: flex; align-items: flex-start; gap: 4px; }
+.jobs-indicator__go {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: var(--radius-md, 4px);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.jobs-indicator__go:hover:not(:disabled) { background: rgba(var(--tint-rgb), 0.06); }
+.jobs-indicator__go:disabled { cursor: default; }
+.jobs-indicator__what { font-size: 12px; font-weight: 600; }
+.jobs-indicator__engine { font-weight: 400; opacity: 0.65; }
+.jobs-indicator__phase { font-size: 11px; line-height: 1.35; opacity: 0.75; font-variant-numeric: tabular-nums; }
+
+.jobs-indicator__row--failed .jobs-indicator__what,
+.jobs-indicator__row--failed .jobs-indicator__phase { color: #dc2626; opacity: 1; }
+[data-theme="dark"] .jobs-indicator__row--failed .jobs-indicator__what,
+[data-theme="dark"] .jobs-indicator__row--failed .jobs-indicator__phase { color: #f3a3a3; }
+
+.jobs-indicator__x {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 14px;
+    line-height: 1;
+    padding: 6px;
+    cursor: pointer;
+    opacity: 0.6;
+    border-radius: var(--radius-md, 4px);
+}
+.jobs-indicator__x:hover { opacity: 1; background: rgba(var(--tint-rgb), 0.06); }
+
+/* GPU ACTIVITY (2026-11-15): stuck = amber; what went in = a small thumbnail; Cancel on GPU rows. */
+.jobs-indicator__row--stuck .jobs-indicator__phase { color: var(--st-warn); opacity: 1; }
+.jobs-indicator__thumb { width: 32px; height: 32px; object-fit: contain; margin-top: 6px; border-radius: var(--radius-md, 4px); background: rgba(var(--tint-rgb), 0.06); flex-shrink: 0; }
+.jobs-indicator__sent-words { max-width: 72px; margin-top: 8px; font-size: 10px; opacity: 0.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
+.jobs-indicator__cancel { margin-top: 4px; font-size: 11px; }

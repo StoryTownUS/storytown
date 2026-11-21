@@ -1,0 +1,857 @@
+/* ─── Segment card (src/components/vpb/SegmentCard.tsx, 2026-10-16) ───
+   A segment opened in Muybridge: floats over the canvas, top-left under the view toggle.
+   Same steel-blue language as the render-settings triggers; amber = segment (matches the
+   dashed box on the timeline). */
+.segment-card {
+  /* the frame (corners, ring, glow) comes from muybridge-card-family.css; this is the flip box.
+     SHAPE FOLLOWS THE PROJECT (t_5ddc632c + t_f119c5ed): the card WIDTH is --card-w (the canvas
+     sets it per project aspect, .muybridge-rf-canvas[data-aspect]); the HEIGHT is NOT the ratio
+     itself — it is head + picture area + foot, and the picture area carries the project's own
+     aspect-ratio (--card-ar). That is what makes the media box measure exactly 16:9 / 9:16 / 1:1
+     instead of the CinemaScope strip the old fixed --card-h produced. Never hard-code a size.
+     The FRONT is the sizing element (grid cell 1/1); the BACK fills the same cell, so both faces
+     are always the same box and the card grows for the media. */
+  position: relative; width: var(--card-w, 480px); height: auto; color: #eaf2fb; font-size: 12px; perspective: 1400px;
+  background: transparent !important; box-shadow: none !important;
+}
+.segment-card::after { display: none; }   /* each face carries its own Glow-Card ring */
+.segment-flip {
+  position: relative; width: 100%; height: 100%;
+  display: grid;                                    /* both faces share ONE cell → identical boxes */
+  transform-style: preserve-3d; transition: transform .45s cubic-bezier(.4, 0, .2, 1);   /* = .bible-card-flip */
+}
+.segment-card.is-flipped .segment-flip { transform: rotateY(180deg); }
+/* The back fills the front's cell — it never defines the card's size, so its content must FIT.
+   It is a flex column where the prompt is the only element that flexes, so head, pickers,
+   settings and the foot always fit (t_f119c5ed — the foot used to be clipped ~11px). */
+.segment-back { justify-content: flex-start; min-height: 0; align-self: stretch; }
+/* CARD BODY HUGS ITS MEDIA (owner 2026-11-13). The grid row is sized by BOTH faces, so the hidden back (prompt +
+   settings + foot ≈ 290px) left an empty dark band under the front's picture / player. The face you DON'T see
+   takes no height (height 0) and just fills the cell (min-height 100%); the face you see sizes the card. */
+.segment-card:not(.is-flipped) .segment-back,
+.segment-card.is-flipped .segment-front { height: 0; min-height: 100%; }
+/* The foot (Properties / Make it) and the setting rows never get squeezed away. The back's HEADER
+   is the shared `.segment-card__head` (ONE line, both faces, v1.97 final t_ab28eeb4) — the old
+   `.segment-back__head` strip and `.segment-back__pickers` model row are gone. */
+.segment-back .segment-card__foot,
+.segment-back__settings,
+.segment-back__status { flex: none; }
+/* One take-settings block can be tall; cap it so it can never push the foot off the card. */
+.segment-back .take-settings { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+/* The prompt is the ONLY flexible element: it fills the spare height and shrinks to fit, so nothing
+   below it is ever pushed past the card edge. */
+.segment-back .segment-card__prompt { min-height: 40px; flex: 1 1 auto; min-width: 0; resize: none; }
+.segment-back .segment-card__models { max-height: 160px; overflow-y: auto; flex-shrink: 1; }
+.segment-card.is-sound .segment-face { --glow: #2dd4bf !important; }
+.react-flow__node:has(.segment-card.is-flipped) { z-index: 50 !important; }
+.segment-face {
+  --glow: #f5b83d;
+  /* both faces ride the flip box's ONE grid cell — the front sizes the card, the back fills it */
+  grid-area: 1 / 1; position: relative; border-radius: var(--radius-lg, 6px); overflow: hidden;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background: #141826; box-shadow: 0 4px 16px rgba(0,0,0,.35), 0 1px 4px rgba(0,0,0,.25);
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+  transition: box-shadow .25s ease;
+}
+.segment-card.is-done .segment-face { --glow: #34d399; }
+.segment-card.is-sound .segment-face { --glow: #2dd4bf; }   /* sound = teal (the timeline's audio tracks are green-teal) */
+.segment-face::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 7;
+  background: color-mix(in srgb, var(--glow) 45%, transparent);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.segment-card:hover .segment-face::after {
+  background: conic-gradient(from var(--st-glow-angle), color-mix(in srgb, var(--glow) 45%, transparent) 0% 60%,
+    color-mix(in srgb, var(--glow) 75%, transparent) 80%, var(--glow) 95%, color-mix(in srgb, var(--glow) 45%, transparent) 100%);
+  animation: st-glow-spin 3s linear infinite;
+}
+.segment-card.is-busy .segment-face::after {
+  background: conic-gradient(from var(--st-glow-angle), color-mix(in srgb, var(--glow) 35%, transparent) 0% 60%, var(--glow) 95%, color-mix(in srgb, var(--glow) 35%, transparent) 100%);
+  animation: st-glow-spin 2s linear infinite;
+}
+.segment-card:hover .segment-face { box-shadow: 0 10px 36px color-mix(in srgb, var(--glow) 20%, transparent), 0 0 16px color-mix(in srgb, var(--glow) 14%, transparent); }
+.react-flow__node.selected .segment-face::after, .segment-card.is-open .segment-face::after { padding: 2px; background: var(--glow); }
+.segment-back { transform: rotateY(180deg); overflow: hidden; }
+/* THE HIDDEN FACE TAKES NO CLICKS (owner GO 2026-11-13). The flip only ROTATES the faces — the hidden one is still
+   hit-tested, and the front's picture CABLE strip (a real handle, `pointer-events:auto`) sat right over the back's
+   "Properties" button and Duration picker, so a click there started a cable instead. Every child of the face you can't
+   see is switched off (`*` + !important beats the zone's own `auto`). On the face you see, buttons, selects, the prompt
+   and the header pickers always get their clicks; a cable starts only from the card's own handles. */
+.segment-card.is-flipped .segment-front, .segment-card.is-flipped .segment-front *,
+.segment-card:not(.is-flipped) .segment-back, .segment-card:not(.is-flipped) .segment-back * { pointer-events: none !important; }
+.segment-front { padding: 0; gap: 0; }
+.segment-front .segment-card__head { padding: 8px 12px; border-bottom: 1px solid rgba(var(--tint-rgb), .06); }
+/* The picture area is EXACTLY the project's aspect (--card-ar, set per data-aspect) — not 16:9 by
+   accident. The card height is head + this box + foot, so the media measures 1.78 / 0.56 / 1.00. */
+/* CARD SHAPE = PICTURE SHAPE (owner 2026-11-13): --card-ar is the REAL shape of the take shown (SegmentCard
+   `useMediaAspect`), else the shot's asked shape. A tall shape stops at --frame-max-h and NARROWS (centred) —
+   never cropped, never stretched. */
+.segment-front__media { flex: none; aspect-ratio: var(--card-ar, 16 / 9); width: min(100%, calc(var(--frame-max-h, 640px) * (var(--card-ar, 16 / 9)))); margin-inline: auto; min-height: 0; background: #0d1018; display: flex; align-items: center; justify-content: center; }
+.segment-front__media video, .segment-front__media img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.segment-front__empty { display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 16px; text-align: center; color: rgba(232,236,244,.55); font-size: 12px; }
+.segment-front__empty small { color: rgba(232,236,244,.35); font-size: 10.5px; }
+/* t_d5cdba41 — a picture IS wired in but its bytes could not be resolved: SAY SO, never a broken
+   icon (loud, not silent). Amber, because it is a warning the owner must act on, not an error 500. */
+.segment-front__missing { display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 16px;
+    text-align: center; color: #f3b866; font-size: 12px; font-weight: 600; }
+.segment-front__missing span[aria-hidden] { font-size: 18px; line-height: 1; }
+/* If bytes vanish AFTER resolve, the <img onError> flags the box so the broken icon is at least
+   labelled — the state a card can reach without a re-render. */
+.segment-front__media[data-media-missing]::after { content: 'Picture missing'; position: absolute; inset: auto 8px 8px 8px;
+    text-align: center; font-size: 11px; color: #f3b866; background: rgba(12,14,20,.72);
+    border: 1px solid rgba(243,184,102,.4); border-radius: 6px; padding: 2px 6px; }
+/* The media box is the positioning parent for overlays on the picture. (The STACK '3 images' pill
+   that lived here is gone with the Arrange presets, owner 2026-11-13.) */
+.segment-front__media { position: relative; }
+/* The FRONT's bottom strip ("Image to Video · MiniMax…") is GONE (v1.97 final, t_ab28eeb4) — the
+   job + model moved into the ONE header line, and the picture gets that space. The "chained" tag is
+   GONE TOO (t_2f9dcdbe) — the CHAIN was removed; a frame is EXPORTED to a picture card instead. */
+.segment-front__tag { padding: 1px 6px; border-radius: 3px; border: 1px solid rgba(245,184,61,.5); color: #f7d48a; font-size: 10px; }
+/* TAKES on the shot card (Card P, 2026-10-22; owner's FINAL design — HEADER button + list).
+   The header shows ONE button with the take IN USE ("Take 2 ▾"); clicking it opens one big
+   clickable row per take. It must LOOK like a button (shape + border), because the rest of the
+   card is a drag area — hence `nodrag` on the wrapper in SegmentCard.tsx. */
+.segment-card__takes { position: relative; display: inline-flex; align-items: center; flex: none; }
+.segment-card__take-btn { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px;
+  border: 1px solid rgba(var(--kind-rgb), .55); border-radius: 4px; background: rgba(var(--kind-rgb), .12);
+  font: inherit; font-size: 11px; font-weight: 600; color: var(--kind); cursor: pointer; white-space: nowrap; }
+.segment-card__take-btn:hover { background: rgba(var(--kind-rgb), .22); color: #fff; }
+.segment-card__take-btn span[aria-hidden] { font-size: 9px; opacity: .8; }
+.segment-card__take-list { position: absolute; top: calc(100% + 5px); left: 0; z-index: 30; min-width: 104px;
+  display: flex; flex-direction: column; padding: 4px; border-radius: 6px; border: 1px solid rgba(127,159,196,.35);
+  background: #131a28; box-shadow: 0 10px 24px rgba(0,0,0,.5); cursor: pointer; }
+.segment-card__take-row { min-height: 28px; padding: 0 10px; display: flex; align-items: center; text-align: left;
+  border: 0; border-radius: 4px; background: none; font: inherit; font-size: 12px; color: rgba(232,236,244,.62); cursor: pointer; }
+.segment-card__take-row:hover { background: rgba(var(--tint-rgb), .08); color: #eaf2fb; }
+.segment-card__take-row.is-on { color: var(--kind); font-weight: 700; }
+.segment-card__take-row.is-on::after { content: ' ✓'; }
+.segment-card__take-row:disabled { color: rgba(232,236,244,.3); cursor: not-allowed; }
+.segment-card__take-row:disabled:hover { background: none; color: rgba(232,236,244,.3); }
+/* MODEL menu in the card foot (Card KF-2, 2026-10-22). Same button/list chrome as the take menu —
+   only the button is plain (it sits inside the foot's grey line, not the coloured header) and the
+   list is wider + height-capped, because the model list is longer than a few takes. The group
+   header is the same line the panel's <optgroup> draws ("Your keys", …). */
+.segment-card__model-btn { border-color: rgba(127,159,196,.5); background: rgba(var(--tint-rgb), .03); color: #dfe5f0; }
+.segment-card__model-btn:hover { background: rgba(var(--tint-rgb), .09); color: #fff; }
+.segment-card__model-list { min-width: 190px; max-height: 240px; overflow-y: auto; }
+.segment-card__model-group { padding: 6px 10px 2px; font-size: 10px; font-weight: 700; letter-spacing: .04em;
+  text-transform: uppercase; color: rgba(232,236,244,.45); }
+/* VIDEO-J2: a video engine row's Start from tools ("First frame · Ingredients") — plain text after its name. */
+.segment-card__model-tags { margin-left: 8px; font-size: 10px; opacity: .6; }
+/* AD-FIX K2 (MT-10, live: names wrapped "MiniMax H3 / Max" and the tags overlapped the next row): a tagged row is two
+   lines — the name on one line, the tags under it — and never shrinks inside the scrolling list. */
+.segment-card__take-row--tagged { flex-direction: column; align-items: flex-start; justify-content: center; padding: 4px 10px; gap: 1px; flex-shrink: 0; }
+.segment-card__take-row--tagged .segment-card__model-name { white-space: nowrap; }
+.segment-card__take-row--tagged .segment-card__model-tags { margin-left: 0; white-space: normal; line-height: 1.25; }
+.segment-card__take-row--tagged.is-on::after { content: none; }
+.segment-card__take-row--tagged.is-on .segment-card__model-name::after { content: ' ✓'; }
+.segment-card__num { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 3px; background: #f5b83d; color: #1b1404; font: 700 11px/18px ui-monospace, monospace; text-align: center; }
+.segment-front__wave { font-size: 28px; color: #34d399; }
+/* t_b69416f6 — the native <audio> controls sit INSIDE the picture box, so they are a
+   CARD BUTTON group that must WIN over the zones (rule 5). `/mb-zones` is z 3; the
+   controls take z 10 and keep taking the mouse. */
+.segment-front__audio { width: calc(100% - 24px); position: relative; z-index: 10; }
+/* CARD BODY HUGS ITS MEDIA (owner 2026-11-13): a sound has no picture, so its row is NOT a picture-shaped box —
+   it hugs the player (or the empty-state words) with the header's own 8px 12px padding. */
+.segment-card.is-sound .segment-front__media { aspect-ratio: auto; width: 100%; padding: 8px 12px; }
+.segment-card.is-sound .segment-front__audio { width: 100%; display: block; }
+.segment-card__num.is-draft { background: transparent; color: #f5b83d; border: 1px dashed #f5b83d; line-height: 16px; }
+.segment-card__state { margin-left: auto; font-size: 10px; color: rgba(232,236,244,.5); white-space: nowrap; }
+.segment-card__state--generating { color: #f5b83d; }
+.segment-card__state--done { color: #6ee7b7; }
+.segment-card__state--failed { color: #f3a3a3; }
+.segment-card__flipbtn { margin-left: auto; height: 22px; min-width: 22px; padding: 0 7px; border-radius: 4px; border: 1px solid rgba(127,159,196,.30); background: #171e2e; color: #dfe5f0; font-size: 11px; font-weight: 600; }
+.segment-card__flipbtn:hover { background: #1d2639; }
+.segment-card__also { font-size: 10.5px; color: rgba(232,236,244,.5); }
+/* ports (owner t_870cf5ae, 2026-10-24): the SHOT card's top edge carries ONE centred "Pictures"
+   target (any number of picture wires — first/last/extra is chosen inside the card) and a SMALL
+   "Prompt" target just left of it. No always-on labels — each dot shows its word on hover via
+   `title`. The old .seg-port-labels row is gone. THE CHAIN in/out ports are GONE (t_2f9dcdbe). */
+/* Dots (owner t_48c1f2d2, 2026-10-24: "bigger blue dots with a hover grow").
+   The VISIBLE dot is drawn by ::after and centred with translate(-50%,-50%), so its centre sits
+   exactly on the card edge (wires still land in the middle). The handle ELEMENT itself is a larger
+   transparent GRAB box (>=24px) so a drag that lands a few px off still grabs the port — at any zoom.
+   Sizes: Pictures input + prompt = 18px blue; chain in/out = 14px gold. Hover/connecting = ~1.5x + glow. */
+/* ═══ t_f326192d — CABLES CONNECT TO THE WHOLE CARD (owner, 2026-10-25) ═══
+   The per-role dots are HIDDEN; the whole card body is the drop target and there is ONE
+   small grab spot to START a drag. Drop a cable anywhere and the meaning comes from WHAT
+   is connected (muybridge-connect.resolveConnectionMeaning), never from the dot you hit. */
+/* The per-role dots stay MOUNTED (old wires + the wiring pass need them) but are invisible
+   and non-grabbable. `.seg-port` is the class on every real role dot. */
+.segment-card .react-flow__handle.seg-port { opacity: 0 !important; pointer-events: none !important; }
+/* UNLESS a cable is being dragged: show them softly so an existing project's anchors read. */
+.react-flow__pane.connecting .segment-card .react-flow__handle.seg-port,
+.muybridge-rf-canvas.connecting .segment-card .react-flow__handle.seg-port { opacity: .35 !important; pointer-events: none !important; }
+
+/* The WHOLE-CARD hub target — covers the card, invisible, catches a drop anywhere.
+   ⚠️ TRAP (t_3eb9a950): the full-card target must NEVER catch a plain mouse-down — cards stop
+   moving. React Flow paints `.connectionindicator { pointer-events: all }` on a connectable
+   TARGET handle exactly when NO cable is being dragged, so the 100%-size hub swallowed every
+   mouse-down. `pointer-events: none !important` wins only OUTSIDE the drag; during a cable the
+   ROOT gets `html.mb-connecting` (onConnectStart/onConnectEnd in MuybridgeNodeGraph) and the
+   hub turns back ON, so "drop a cable anywhere" still connects. */
+.segment-card .react-flow__handle.seg-port-hub--in {
+  left: 0 !important; top: 0 !important; right: 0 !important; bottom: 0 !important;
+  transform: none !important; width: 100% !important; height: 100% !important;
+  border: 0 !important; background: transparent !important; border-radius: 0 !important;
+  min-width: 0; min-height: 0; z-index: 1;
+}
+html:not(.mb-connecting) .segment-card .react-flow__handle.seg-port-hub--in {
+  pointer-events: none !important;
+}
+html.mb-connecting .segment-card .react-flow__handle.seg-port-hub--in {
+  pointer-events: auto !important;
+}
+/* Ring the card while a cable hovers it (React Flow marks the hovered node .connecting). */
+.segment-card .seg-port-hub--in.connecting { box-shadow: inset 0 0 0 2px rgba(79,142,247,.85) !important; }
+/* The ONE grab spot — a small pip at the bottom-centre to START a drag.
+   ═══ t_df616d6f (owner, 2026-10-26) — THE LITTLE BLUE DOT IS GONE (shot card half). ═══
+   Same rule as `.react-flow__node .muybridge-rf-handle-hub--out` in muybridge-nodes.css:
+   the VISIBLE dot is retired on every card type; the side cable strips are the grab now.
+   ⚠️ The <Handle id="out"> stays MOUNTED with its size and `pointer-events: auto` — cables
+   still attach to it and React Flow error 008 fires if a wired handle disappears. */
+.segment-card .react-flow__handle.seg-port-hub--out {
+  left: 50% !important; bottom: -7px !important; top: auto !important;
+  transform: translateX(-50%) !important; width: 26px !important; height: 14px !important;
+  border-radius: 7px !important; border: 0 !important;
+  background: transparent !important; opacity: 0 !important;
+  z-index: 9; cursor: crosshair !important;
+  transition: background .12s, border-color .12s, transform .12s;
+}
+.segment-card .react-flow__handle.seg-port-hub--out:hover,
+.segment-card .react-flow__handle.seg-port-hub--out.connecting {
+  background: transparent !important; border: 0 !important; opacity: 0 !important;
+  transform: translateX(-50%) !important;
+}
+
+/* NOTE (t_27cd398e): the grab box MUST be `.react-flow__handle.seg-port` (0,3,0). The older
+   `.segment-card .react-flow__handle { width:10px }` (line ~148) ties at (0,2,0) with a plain
+   `.segment-card .seg-port` and wins on source order (later in this file), so the 24px box died. */
+.segment-card .react-flow__handle.seg-port { background: transparent; border: 0; width: 24px; height: 24px; z-index: 9; }
+.segment-card .seg-port::after { content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px;
+  transform: translate(-50%, -50%); border-radius: 50%; background: #3b82f6; border: 2px solid #0b0f18;
+  transition: transform .12s ease, box-shadow .12s ease; }
+.segment-card .seg-port:hover::after, .segment-card .seg-port.connecting::after {
+  transform: translate(-50%, -50%) scale(1.5); box-shadow: 0 0 0 4px rgba(59,130,246,.28), 0 0 14px rgba(59,130,246,.9); }
+/* 'pictures' is the port new wires land on — same dot, a touch brighter so it reads as THE input. */
+.segment-card .seg-port--pictures::after { background: #4f8ef7; }
+.segment-card .seg-port--dir { background: #b48cff; }
+/* 'prompt' is a top input too — same 18px dot as Pictures. */
+.segment-card .seg-port--prompt::after { background: #3b82f6; }
+/* ═══ t_50fc8b6f — the GREEN sound input (`audio-in`) ═══
+   A cable from a sound card into this shot = "use this sound". It sits on the LEFT edge (the
+   sound card's own output is on the RIGHT, so a green cable reads left→right) and wears the SAME
+   pearl as that output (`.muybridge-sound-node .muybridge-rf-handle--audio` → rgba(100,208,130,.9)),
+   so both ends of a green cable match. This rule must come AFTER the `--kind-rgb` recolour at the
+   end of the file's colour block: that one is (0,2,0)+::after and would otherwise tie with
+   `.segment-card .seg-port--audio::after` — keep this selector's specificity at (0,3,1) or the
+   dot silently goes blue (the same class of trap as the 24px grab box, t_27cd398e). */
+.segment-card .seg-port--audio::after { background: #64d082; }
+.segment-card .seg-port--audio:hover::after,
+.segment-card .seg-port--audio.connecting::after {
+  box-shadow: 0 0 0 4px rgba(100,208,130,.28), 0 0 14px rgba(100,208,130,.9);
+}
+/* A green cable now carries the sound link, so this shot HAS sound — say so, quietly. */
+.segment-card.has-sound-in .segment-card__head { box-shadow: inset 3px 0 0 0 rgba(100,208,130,.75); }
+/* (The 'chain' in/out 14px gold dot rule was DELETED with the chain itself — t_2f9dcdbe.) */
+@media (prefers-reduced-motion: reduce) { .segment-flip { transition: none; } .segment-card:hover .segment-face::after, .segment-card.is-busy .segment-face::after { animation: none; background: var(--glow); } }
+.segment-card__busy, .segment-card__done { margin-left: auto; font-size: 10px; letter-spacing: .04em; }
+.segment-card__busy { color: rgba(251, 191, 36, .95); }
+.segment-card__done { color: rgba(110, 231, 183, .9); }
+.segment-card .react-flow__handle { width: 10px; height: 10px; background: rgba(251, 191, 36, .9); border: 2px solid #0b0f18; }
+/* THE HEADER — ONE line, IDENTICAL on the FRONT and the BACK (owner v1.97 final, t_ab28eeb4):
+   [badge] SHOT · [Take N ▾] · [Job ▾] · [Model ▾]. It must NEVER wrap to a second line: the
+   badge + "SHOT" + the take button are `flex: none`, the JOB picker may shrink (its own label is
+   ellipsised), and the MODEL picker takes the rest of the line and ellipsises the model name
+   (full name in its `title`). The word separators are their own muted spans so the dots sit
+   evenly between the controls rather than inside one of them. */
+.segment-card__head { display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; min-width: 0; }
+.segment-card__head > .segment-card__num,
+.segment-card__head > .segment-card__k,
+.segment-card__head > .segment-card__takes { flex: none; }
+.segment-card__head > .segment-card__state { flex: none; }
+.segment-card__sep { flex: none; color: rgba(232,236,244,.35); font-size: 11px; line-height: 1; }
+/* The JOB picker: may shrink before the model does — its label (e.g. "Image to Video") ellipsises. */
+.segment-card__head .segment-card__jobpick { flex: 0 1 auto; min-width: 0; }
+.segment-card__head .segment-card__jobpick .segment-card__take-btn { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
+/* The MODEL picker: the flexible tail of the line — the model name ellipsises, never wraps. */
+.segment-card__head > .segment-card__takes:last-of-type { flex: 1 1 auto; min-width: 0; }
+.segment-card__head > .segment-card__takes:last-of-type .segment-card__take-btn { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: middle; }
+/* A greyed "Take 1" (no takes yet) reads as text, not a live control. */
+.segment-card__take-btn:disabled { opacity: .5; cursor: default; }
+
+/* ─── THE HEADER ITEMS ARE PLAIN TEXT, NOT BUTTONS (ALEJANDRO STYLE NOTE, 2026-10-24) ───
+   "the header items are NOT buttons. Plain text, no boxes/borders/backgrounds:
+    'SHOT · Take 1 ▾ · Image to Video ▾ · MiniMax H3 Max Turbo ▾' — items separated by middle
+    dots ( · ) with nice spacing, each clickable item is just text + a small ▾ that opens its
+    menu on click (subtle hover: text brightens/underline, pointer cursor). … Look = clean
+    link-style text line, like a breadcrumb." Applies to Take, Job and Model on BOTH faces.
+   So INSIDE `.segment-card__head` the take-btn chrome (border/background/pill) is stripped to a
+   bare text line; the menu LIST rows keep their own chrome (they are a menu, not the header). */
+.segment-card__head .segment-card__take-btn {
+  border: 0; background: none; border-radius: 0; padding: 0; height: auto;
+  color: rgba(232,236,244,.72); font-weight: 500; font-size: 12px; gap: 3px;
+  text-underline-offset: 3px; text-decoration: underline transparent; cursor: pointer;
+  transition: color .12s ease, text-decoration-color .12s ease;
+}
+.segment-card__head .segment-card__take-btn:hover:not(:disabled) {
+  background: none; color: #fff; text-decoration-color: currentColor;
+}
+/* the " · " separators: muted, evenly spaced, not part of any control */
+.segment-card__head .segment-card__sep { color: rgba(232,236,244,.32); font-size: 12px; margin: 0 1px; }
+/* the model picker's own `.segment-card__model-btn` recolour must NOT win here — the header's
+   plain-text rule above is (0,3,0) and beats `.segment-card__model-btn` (0,1,0). */
+.segment-card__head .segment-card__jobpick .segment-card__take-btn { max-width: 100%; }
+.segment-card__k { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: rgba(251, 191, 36, .85); font-weight: 600; }
+.segment-card__range { flex: 1; color: rgba(220, 232, 245, .75); font-variant-numeric: tabular-nums; }
+.segment-card__x { width: 22px; height: 22px; border-radius: 4px; color: rgba(220, 232, 245, .6); }
+.segment-card__x:hover { background: rgba(var(--tint-rgb), .08); color: #fff; }
+.segment-card__label { font-size: 10px; color: rgba(220, 232, 245, .55); margin-top: 2px; }
+.segment-card__jobs, .segment-card__models { display: flex; flex-direction: column; gap: 4px; }
+/* Only the model list scrolls; header, prompt and the Make-it row always stay in view. */
+.segment-card__models { flex: 1 1 auto; min-height: 60px; overflow-y: auto; padding-right: 2px; }
+.segment-card > * { flex-shrink: 0; }
+.segment-card > .segment-card__models { flex-shrink: 1; }
+.segment-card__job, .segment-card__model {
+  text-align: left; padding: 6px 8px; border-radius: 4px; border: 1px solid rgba(127, 159, 196, .3);
+  background: rgba(var(--tint-rgb), .02); color: #eaf2fb; display: flex; justify-content: space-between; gap: 8px;
+}
+.segment-card__job:hover, .segment-card__model:hover:not(:disabled) { border-color: rgba(127, 159, 196, .7); }
+.segment-card__job.is-on, .segment-card__model.is-on { border-color: rgba(251, 191, 36, .8); background: rgba(251, 191, 36, .1); }
+.segment-card__model:disabled { opacity: .45; cursor: not-allowed; }
+.segment-card__model-note { color: rgba(220, 232, 245, .55); font-size: 10px; white-space: nowrap; }
+.segment-card__source { display: flex; gap: 8px; align-items: baseline; color: rgba(220, 232, 245, .8); }
+.segment-card__prompt {
+  width: 100%; resize: vertical; padding: 6px 8px; border-radius: 4px; background: rgba(0, 0, 0, .35);
+  border: 1px solid rgba(127, 159, 196, .35); color: #eaf2fb; font: inherit;
+}
+.segment-card__prompt:focus { outline: none; border-color: rgba(127, 159, 196, .85); }
+.segment-card__note { color: rgba(220, 232, 245, .55); }
+.segment-card__warn {
+  padding: 8px; border-radius: 4px; background: rgba(251, 191, 36, .08); border: 1px solid rgba(251, 191, 36, .4);
+  color: #fde68a; display: flex; flex-direction: column; gap: 6px;
+}
+.segment-card__foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.segment-card__btn {
+  padding: 6px 10px; border-radius: 4px; border: 1px solid rgba(127, 159, 196, .45); color: #eaf2fb; background: rgba(var(--tint-rgb), .03);
+}
+.segment-card__btn:hover:not(:disabled) { border-color: rgba(127, 159, 196, .85); }
+.segment-card__btn:disabled { opacity: .45; cursor: not-allowed; }
+.segment-card__btn--go { border-color: rgba(251, 191, 36, .7); color: #fde68a; }
+
+/* ── Shot settings in the editor's Properties panel (SegmentSettings.tsx, 2026-10-17) ──
+   Same parts as the card, sized for the 300px panel; the body scrolls, the head and the
+   Make-it row always stay in view. */
+.seg-settings { --glow: #f5b83d; height: 100%; display: flex; flex-direction: column; min-height: 0; color: #e6e9f0; font-size: 12px; background: #0f131c; }
+.seg-settings.is-sound { --glow: #2dd4bf; }
+/* Header = the shot's NAME only (t_1545ba5e, Alejandro: "HEADER = only the shot's NAME … REMOVE the
+   job ('KEYFRAMES TO VIDEO') and the time range … the time doesn't belong there"). The name is the
+   shot's own label / its letter — the SAME `.segment-card__num` the card header draws — and there is
+   NO close × (the panel lives in the full-height Properties bar; the bottom-bar button closes it). The old `.range` /
+   `.k` / `.flipbtn` rules that drew the job, the time and the × are gone with them. */
+.seg-settings__head { flex: none; display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border-bottom: 1px solid rgba(var(--tint-rgb), .08); font-size: 13px; }
+.seg-settings__head .segment-card__num { flex: none; font-weight: 600; }
+.seg-settings__body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.seg-settings__body .segment-card__label { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: rgba(232,236,244,.42); margin-top: 2px; }
+.seg-settings__body .segment-card__job, .seg-settings__body .segment-card__model { font-size: 12px; padding: 5px 8px; min-height: 28px; }
+.seg-settings__body .segment-card__source { font-size: 11px; }
+.seg-settings__body .segment-card__prompt { font-size: 12px; min-height: 80px; }
+.seg-settings__body .segment-card__models { max-height: none; overflow: visible; }
+.seg-settings__foot { flex: none; display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid rgba(var(--tint-rgb), .08); }
+.seg-settings__foot .segment-card__btn { font-size: 12px; height: 28px; }
+.seg-settings__foot .segment-card__btn--go { flex: 1; }
+/* ── The card BACK (t_5ddc632c, owner's mockup): the shot's own controls, top to bottom.
+   Shape follows the project (--card-w × --card-h, both faces). The layout turns on WIDTH,
+   not on a hard-coded aspect: a tall card (9:16) is narrow, so its pickers stack and its
+   three settings become label-left / value-right rows; a wide or square card lays them in
+   columns. No new colours — plain text + numbers, the card family's own chrome. ────────── */
+/* The back's HEADER is the shared `.segment-card__head` (v1.97 final, t_ab28eeb4) — the old
+   `.segment-back__head` title strip, its "Take N" text, its `separator`, and the separate
+   `.segment-back__pickers` model row were all removed; the SAME one-line header now serves both
+   faces. The card-family head padding rule below keeps the back's header flush with the front's. */
+.segment-back .segment-card__head { flex: none; padding-bottom: 8px; border-bottom: 1px solid rgba(var(--tint-rgb), .06); }
+/* Duration · Aspect ratio · Resolution: ONE ROW OF THREE at EVERY card width (t_5d349b63).
+   The columns may squish to nothing before the row would wrap; the button shrinks its own text
+   instead (see `.segment-back__take-btn` below), so the three never stack. */
+.segment-back__settings {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px; flex: none;
+}
+.segment-back__field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.segment-back__field > span { font-size: 10px; letter-spacing: .05em; text-transform: uppercase; color: rgba(232,236,244,.42); }
+/* the picker button fills its column and its label never wraps the row out of shape */
+.segment-back__field > .segment-card__takes { width: 100%; min-width: 0; }
+.segment-back__field .segment-card__take-btn { width: 100%; justify-content: space-between; height: 26px; }
+/* The button is grid sized: shrink the word + the chevron rather than wrapping or overflowing.
+   `.segment-card__take-btn` is `white-space: nowrap`, so a long word is ellipsised, not broken. */
+.segment-back__settings .segment-card__take-btn { min-width: 0; padding: 0 5px; }
+.segment-back__settings .segment-card__take-btn > [aria-hidden] { flex: none; margin-left: 2px; }
+/* the card's back: the words + the pickers + Make it */
+.segment-back__prompt { flex: 1 1 auto; min-height: 72px; resize: none; }
+.segment-back__line { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: rgba(232,236,244,.6); }
+.segment-back__hint { color: rgba(232,236,244,.38); font-size: 10.5px; }
+
+/* The foot's confirmation line ("Project format changed to 9:16") — plain text, above the buttons. */
+.segment-back__status {
+  flex: none; font-size: 11px; color: var(--st-gold, #d4a853);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Tall card (project 9:16 → narrow): the shared header has the least room of all, so its controls
+   shrink (the job/model labels ellipsise) and the three settings stay ONE ROW of three
+   (t_5d349b63 — they must never stack). Their captions drop below 9:16 widths so the buttons
+   themselves keep their room. */
+.muybridge-rf-canvas[data-aspect="9:16"] .segment-card__head .segment-card__take-btn,
+.muybridge-rf-canvas[data-aspect="3:4"] .segment-card__head .segment-card__take-btn { font-size: 10.5px; padding: 0; }
+.muybridge-rf-canvas[data-aspect="9:16"] .segment-card__head,
+.muybridge-rf-canvas[data-aspect="3:4"] .segment-card__head { gap: 4px; }
+.muybridge-rf-canvas[data-aspect="9:16"] .segment-back__settings,
+.muybridge-rf-canvas[data-aspect="3:4"] .segment-back__settings { gap: 4px; }
+.muybridge-rf-canvas[data-aspect="9:16"] .segment-back__settings .segment-back__field > span,
+.muybridge-rf-canvas[data-aspect="3:4"] .segment-back__settings .segment-back__field > span {
+  font-size: 8px; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.muybridge-rf-canvas[data-aspect="9:16"] .segment-back__settings .segment-card__take-btn,
+.muybridge-rf-canvas[data-aspect="3:4"] .segment-back__settings .segment-card__take-btn {
+  padding: 0 4px; font-size: 10px; gap: 2px; min-width: 0;
+}
+.muybridge-rf-canvas[data-aspect="9:16"] .segment-back__settings .segment-card__take-btn > [aria-hidden],
+.muybridge-rf-canvas[data-aspect="3:4"] .segment-back__settings .segment-card__take-btn > [aria-hidden] { display: none; }
+
+/* Model dropdown in the Properties panel (2026-10-17: "the models could be a drop-down") */
+.seg-settings__select {
+  width: 100%; height: 30px; padding: 0 8px; border-radius: 6px; font-size: 12px;
+  background: #121826; color: #e8ecf4; border: 1px solid rgba(127,159,196,.30); cursor: pointer;
+}
+.seg-settings__select:focus { outline: none; border-color: rgba(245,184,61,.6); }
+.seg-settings.is-sound .seg-settings__select:focus { border-color: rgba(45,212,191,.6); }
+.seg-settings__select optgroup { color: #8b93a7; font-style: normal; }
+.seg-settings__select option { color: #e8ecf4; background: #121826; }
+
+/* ── Extra options (card t_eb29cc5d, Output-node merge) — refs, Union control, motion
+   path, region, length, synced audio. Shown only when the chosen model supports them. */
+.seg-settings__extras { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; border-top: 1px solid rgba(var(--tint-rgb), .08); }
+.seg-settings__extras .segment-card__source { display: flex; align-items: center; gap: 8px; justify-content: flex-start; }
+.seg-settings__extras .seg-settings__select { width: auto; flex: none; height: 26px; }
+.segment-card__btn--active { border-color: rgba(245,184,61,.6); color: #f5b83d; }
+.seg-settings.is-sound .segment-card__btn--active { border-color: rgba(45,212,191,.6); color: #2dd4bf; }
+
+/* v1.34 — Properties = the full shot card: section labels, greyed rows, inputs, change-this-shot icon grid */
+.seg-settings__sect { margin-top: 4px; font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--st-gold, #d4a853); opacity: .85; }
+.segment-card__source.is-off { opacity: .45; }
+.segment-card__source.is-off * { cursor: default; }
+.seg-settings__input { flex: 1; min-width: 0; height: 26px; padding: 0 8px; border-radius: 6px; border: 1px solid rgba(var(--tint-rgb), .1);
+    background: rgba(var(--tint-rgb), .04); color: inherit; font-size: 12px; }
+.seg-settings__tools { display: grid; grid-template-columns: repeat(auto-fill, 30px); gap: 4px; }
+.seg-settings__tool { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border: none; border-radius: 6px;
+    background: transparent; cursor: pointer; }
+.seg-settings__tool:hover:not(:disabled) { background: rgba(var(--tint-rgb), .08); }
+.seg-settings__tool:disabled { opacity: .35; cursor: default; }
+.seg-settings__pending { font-size: 11px; color: var(--text-tertiary, #71717a); }
+
+/* v1.34 sections open in place; the header shows current values even when closed */
+.seg-settings__group { display: flex; flex-direction: column; gap: 6px; }
+.seg-settings__group + .seg-settings__group { border-top: 1px solid rgba(var(--tint-rgb), .05); padding-top: 6px; }
+button.seg-settings__sect { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 2px 0; border: none; background: transparent; cursor: pointer; text-align: left; }
+button.seg-settings__sect::before { content: '›'; display: inline-block; width: 8px; transition: transform .15s; color: var(--text-tertiary, #71717a); }
+button.seg-settings__sect[aria-expanded="true"]::before { transform: rotate(90deg); }
+.seg-settings__sect.is-static { display: flex; }
+.seg-settings__sum { margin-left: auto; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text-tertiary, #8b8b93);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62%; }
+.seg-settings__groupbody { display: flex; flex-direction: column; gap: 8px; padding-left: 8px; }
+
+/* ─── One colour per kind, everywhere (2026-10-18, Alejandro: "if it's video … blue, even the board of the node;
+   audio … green"). Same as the timeline: picture shots = blue (the picture cards' --st-prop), sound = green
+   (the sound tracks' emerald). The status no longer changes the colour (done used to turn green = looked like
+   sound); amber/gold is gone from shots. Red stays for a failed shot. ─── */
+.segment-card, .seg-settings { --kind: #3b82f6; --kind-rgb: 59, 130, 246; }
+.segment-card.is-sound, .seg-settings.is-sound { --kind: #34d399; --kind-rgb: 52, 211, 153; }
+.segment-card .segment-face, .segment-card.is-done .segment-face, .segment-card.is-sound .segment-face { --glow: var(--kind) !important; }
+.seg-settings { --glow: var(--kind); }
+.segment-card__num, .seg-settings .segment-card__num { background: var(--kind); color: #06101f; }
+.segment-card__num.is-draft { background: transparent; color: var(--kind); border-color: var(--kind); }
+.segment-card__k { color: rgba(var(--kind-rgb), .9); }
+.segment-card__state--generating, .segment-card__busy { color: var(--kind); }
+/* The VISIBLE dot is ::after (the handle element is a transparent grab box) — recolour the DOT, not
+   the hidden box, or the port disappears (t_48c1f2d2). */
+.segment-card .seg-port::after { background: rgba(var(--kind-rgb), .95); }
+/* (The chain gold-vs-kind specificity rule was DELETED with the chain — t_2f9dcdbe.) */
+.segment-front__tag { border-color: rgba(var(--kind-rgb), .5); color: rgba(var(--kind-rgb), 1); }
+.segment-card__job.is-on, .segment-card__model.is-on { border-color: rgba(var(--kind-rgb), .8); background: rgba(var(--kind-rgb), .1); }
+.segment-card__btn--go { border-color: rgba(var(--kind-rgb), .7); color: #e6efff; }
+.seg-settings .segment-card__btn--go { border-color: rgba(var(--kind-rgb), .7); }
+.seg-settings__select:focus { border-color: rgba(var(--kind-rgb), .6); }
+.segment-card__btn--active { border-color: rgba(var(--kind-rgb), .6); color: var(--kind); }
+.segment-card.is-failed .segment-face { --glow: #f87171 !important; }
+.segment-card__warn { background: rgba(var(--kind-rgb), .08); border-color: rgba(var(--kind-rgb), .4); }
+
+/* ─── Properties = DaVinci Inspector (2026-10-18, Alejandro's reference screenshot) ───
+   Blocks always open; header = switch + title + reset; one line per setting: label right-aligned | control | ↺. */
+.dv-sect { border-bottom: 1px solid #2a2b31; padding-bottom: 4px; }
+.dv-sect__head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #232429; color: #e6e9f0; font-weight: 600; font-size: 12px; position: sticky; top: 0; z-index: 2; }
+.dv-sect__head .dv-row__reset { margin-left: auto; }
+.dv-switch { width: 18px; height: 10px; border-radius: 5px; background: #4a4c55; border: 0; padding: 0; flex: none; cursor: pointer; }
+.dv-switch.is-on { background: var(--kind, #3b82f6); }
+.dv-switch.is-fixed { cursor: default; opacity: .9; }
+.dv-row { display: grid; grid-template-columns: 92px 1fr 18px; align-items: center; gap: 8px; padding: 3px 10px; min-height: 26px; font-size: 12px; color: #c9ccd3; }
+.dv-row__k { text-align: right; color: #9aa0ab; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-row__v { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.dv-row.is-off { opacity: .38; }
+.dv-row.is-off * { pointer-events: none; }
+.dv-row__reset { background: none; border: 0; color: #5b5f69; font-size: 13px; cursor: pointer; padding: 0; line-height: 1; }
+.dv-row__reset:hover { color: #d7dae0; }
+.dv-select, .dv-input, .dv-text { width: 100%; background: #141519; border: 1px solid #34363e; border-radius: 3px; color: #d7dae0; padding: 3px 6px; font: inherit; font-size: 12px; }
+.dv-select:focus, .dv-input:focus, .dv-text:focus { outline: none; border-color: rgba(var(--kind-rgb, 59,130,246), .7); }
+.dv-text { resize: vertical; min-height: 44px; line-height: 1.35; }
+.dv-input--num { width: 90px; text-align: right; }
+.dv-seg { display: inline-flex; gap: 3px; flex-wrap: wrap; }
+.dv-seg button, .dv-btn { background: #141519; border: 1px solid #34363e; border-radius: 3px; color: #d7dae0; padding: 3px 7px; font-size: 11.5px; cursor: pointer; }
+.dv-seg button:hover:not(:disabled), .dv-btn:hover:not(:disabled) { border-color: #4b4e58; }
+.dv-seg button.is-on { background: rgba(var(--kind-rgb, 59,130,246), .2); border-color: var(--kind, #3b82f6); color: #eef3ff; }
+.dv-seg button:disabled, .dv-btn:disabled { opacity: .35; cursor: default; }
+.dv-slider { display: flex; align-items: center; gap: 8px; width: 100%; }
+.dv-slider input[type=range] { flex: 1; accent-color: var(--kind, #3b82f6); }
+.dv-num { min-width: 48px; text-align: right; background: #141519; border: 1px solid #34363e; border-radius: 3px; padding: 2px 6px; color: #d7dae0; font-variant-numeric: tabular-nums; }
+.dv-num--wide { min-width: 58px; }
+.dv-hint, .dv-pending { color: #7d828d; font-size: 11px; }
+/* `.dv-note` is PANE STATUS only now (e.g. the `wiredDirection` "Also sent (wired in): …" line).
+   A row's help is NOT a note — it is a hover overlay on the row's name (t_264f7b09, `.dv-tip`).
+   `.dv-note--in` (the t_550fd851 line-under-the-row) is RETIRED — do not bring it back. */
+.dv-note { color: #7d828d; font-size: 11px; padding: 0 10px 4px; }
+.dv-warn { margin: 4px 10px; padding: 6px 8px; border-radius: 3px; border: 1px solid rgba(248,113,113,.4); background: rgba(248,113,113,.08); color: #fecaca; font-size: 11.5px; display: flex; flex-direction: column; gap: 6px; }
+.dv-frames { display: flex; gap: 8px; }
+.dv-frame { position: relative; width: 74px; height: 42px; border-radius: 3px; border: 1px solid #34363e; overflow: hidden; background: #141519; }
+.dv-frame img { width: 100%; height: 100%; object-fit: cover; }
+.dv-frame span { position: absolute; left: 5px; bottom: 3px; font-size: 11px; color: #e6e9f0; text-shadow: 0 1px 2px #000; }
+.dv-frame.is-empty { border-style: dashed; }
+.dv-frame.is-empty span { color: #7d828d; text-shadow: none; }
+.dv-frame.is-off { opacity: .35; }
+.seg-settings__body { padding: 0 !important; }
+
+/* Motion path / region editors: the first picture BIG, in its own shape (2026-10-18: "it needs to open the actual
+   image … not in a random square inside of the menu"). */
+.muybridge-mt-panel { width: min(1400px, 96vw) !important; max-height: 96vh !important; }
+.muybridge-mt-canvas { aspect-ratio: auto; max-height: calc(96vh - 210px); width: auto !important; max-width: 100%; margin: 0 auto; display: block; }
+
+/* ─── Properties v2 = MINIMAL (2026-10-18, Alejandro: "not these blocky things … it's just information, simple text
+   and numbers … no grey overlay, no blue dot, no reset hooks"). Overrides the v1.44 Inspector boxes. ─── */
+.dv-sect { border: 0 !important; padding: 2px 0 6px !important; }
+.dv-sect__head { background: none !important; position: static !important; padding: 8px 12px 2px !important; font-size: 11px !important;
+  font-weight: 600 !important; color: #8b909b !important; letter-spacing: .02em; }
+.dv-switch, .dv-row__reset { display: none !important; }
+.dv-row { grid-template-columns: 96px 1fr !important; gap: 10px !important; padding: 1px 12px !important; min-height: 22px !important; }
+.dv-row__k { color: #9aa0ab !important; font-weight: 400; }
+.dv-row__v { gap: 2px 10px !important; }
+.dv-row.is-off { opacity: .35 !important; }
+/* inputs read as text until you touch them */
+.dv-select, .dv-input { background: transparent !important; border: 0 !important; border-bottom: 1px solid transparent !important;
+  border-radius: 0 !important; padding: 1px 0 !important; color: #e6e9f0 !important; width: auto !important; max-width: 100%; }
+.dv-select:hover, .dv-input:hover, .dv-input:focus, .dv-select:focus { border-bottom-color: #4b4e58 !important; }
+.dv-select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 12px !important;
+  background: linear-gradient(45deg, transparent 50%, #7d828d 50%) right 4px center / 4px 4px no-repeat,
+              linear-gradient(-45deg, transparent 50%, #7d828d 50%) right 0 center / 4px 4px no-repeat !important; }
+.dv-select option, .dv-select optgroup { background: #1c1d21; color: #e6e9f0; }
+.dv-input--num { width: 70px !important; text-align: left !important; }
+.dv-text { background: transparent !important; border: 1px solid #2c2e35 !important; border-radius: 3px !important; color: #e6e9f0 !important; }
+.dv-text:focus { border-color: #4b4e58 !important; }
+/* small choices = plain words; the picked one is bright and underlined */
+.dv-seg { gap: 0 10px !important; }
+.dv-seg button { background: none !important; border: 0 !important; border-radius: 0 !important; padding: 1px 0 !important; color: #7d828d !important; font-size: 12px !important; }
+.dv-seg button:hover:not(:disabled) { color: #c9ccd3 !important; }
+.dv-seg button.is-on { color: #f1f3f7 !important; box-shadow: inset 0 -1px 0 var(--kind, #3b82f6); }
+.dv-seg button:disabled { opacity: .35 !important; }
+.dv-btn { background: none !important; border: 0 !important; padding: 1px 0 !important; color: #c9ccd3 !important; text-decoration: underline;
+  text-decoration-color: #4b4e58; text-underline-offset: 3px; font-size: 12px !important; }
+.dv-btn:hover:not(:disabled) { color: #fff !important; text-decoration-color: currentColor; }
+.dv-num { background: none !important; border: 0 !important; padding: 0 !important; min-width: 34px !important; color: #e6e9f0 !important; }
+.dv-slider input[type=range] { height: 2px; }
+.dv-note { padding: 0 12px 2px !important; }
+/* ── HOVER OVERLAY (t_264f7b09) ─────────────────────────────────────────────────────────────
+   Alejandro: "ALL explanation lines baked into the panel go away and become a hover overlay
+   (tooltip on the setting's name) … the panel shows only names + values." So a row's help
+   (`note=`) and a greyed row's reason (`why=`) are carried as `data-tip` on the row's NAME and
+   the overlay is drawn HERE — on hover/focus, above the name, one readable line, never a
+   permanent line under the row (the old t_550fd851 `.dv-note--in` grid row is retired with it).
+   `.dv-tip` is shared by `.dv-row__k` (a settings row) and `.seg-asset__name` (an input row). */
+.dv-tip { position: relative; cursor: help; overflow: visible !important; }
+.dv-tip::after {
+  content: attr(data-tip);
+  position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -6px);
+  z-index: 40; width: max-content; max-width: 240px;
+  padding: 5px 8px; border-radius: 4px;
+  background: #1c1d21; color: #dfe3ea; border: 1px solid #34363e;
+  font-size: 11px; line-height: 1.35; font-weight: 400; letter-spacing: 0;
+  text-transform: none; text-align: left; white-space: normal;
+  box-shadow: 0 6px 18px rgba(0,0,0,.5);
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .1s ease .05s;
+}
+.dv-tip:hover::after, .dv-tip:focus-visible::after { opacity: 1; visibility: visible; }
+.dv-hint, .dv-pending { font-size: 11px; }
+/* frames: two BIG thumbnails you can click or drop onto (t_264f7b09: "frames big enough to see
+   the picture" — 64×36 was a postage stamp; 96×54 shows the shot's shape at a glance). */
+.dv-frame { cursor: pointer; width: 96px !important; height: 54px !important; border-color: #34363e !important; }
+.dv-frame.is-over { border-color: var(--kind, #3b82f6) !important; border-style: solid !important; }
+.dv-frame.is-off { cursor: default; }
+.dv-frame__x { position: absolute; top: 1px; right: 2px; background: rgba(0,0,0,.6); border: 0; border-radius: 2px; color: #fff; font-size: 11px; line-height: 12px; width: 13px; height: 13px; padding: 0; cursor: pointer; }
+/* header line: no coloured box behind the name */
+.seg-settings__head { background: none !important; border-bottom: 1px solid #26272c !important; }
+.seg-settings .segment-card__num { background: none !important; color: var(--kind, #3b82f6) !important; padding: 0 !important; min-width: 0 !important; }
+
+.seg-settings__foot { background: none !important; border-top: 1px solid #26272c !important; }
+.seg-settings__foot .segment-card__btn { background: none !important; border-color: #34363e !important; }
+.seg-settings__foot .segment-card__btn--go:not(:disabled) { border-color: var(--kind, #3b82f6) !important; color: #eef3ff !important; }
+.dv-sect { padding-bottom: 2px !important; }
+.dv-sect__head { padding-top: 6px !important; }
+
+/* Voice picker with samples (2026-10-18: "we need a sample to hear the voice") */
+.dv-voices { display: flex; flex-direction: column; gap: 2px; width: 100%; }
+.dv-voices__cur, .dv-voices__row { display: flex; align-items: center; gap: 8px; }
+.dv-voices__name { background: none; border: 0; padding: 1px 0; color: #e6e9f0; font: inherit; font-size: 12px; cursor: pointer; text-align: left; }
+.dv-voices__name:hover { color: #fff; }
+.dv-caret { color: #7d828d; font-size: 10px; }
+.dv-voices__list { display: flex; flex-direction: column; gap: 1px; max-height: 190px; overflow-y: auto; padding: 4px 0 2px; border-top: 1px solid #26272c; margin-top: 2px; }
+.dv-voices__row .dv-voices__name { color: #9aa0ab; }
+.dv-voices__row.is-on .dv-voices__name { color: #f1f3f7; box-shadow: inset 0 -1px 0 var(--kind, #34d399); }
+.dv-play { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 1px solid #3b3d45; background: none; color: #c9ccd3; font-size: 8px; line-height: 16px; padding: 0; cursor: pointer; }
+.dv-play:hover, .dv-play.is-on { border-color: var(--kind, #34d399); color: var(--kind, #34d399); }
+
+/* voice accent next to the name (2026-10-18) */
+.dv-accent { color: #7d828d; font-size: 11px; margin-left: 4px; }
+.dv-voices__row.is-on .dv-accent { color: #9aa0ab; }
+.dv-voices__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.dv-voices__cur, .dv-voices__row { min-width: 0; }
+
+/* v1.49: a group title can carry its control (Model ▾ / Voice ▾) — no repeated words, more room for the value */
+.dv-sect__head--ctl { display: flex !important; align-items: flex-start; gap: 10px; text-transform: none; }
+.dv-sect__head--ctl > span:first-child { flex: none; padding-top: 2px; }
+.dv-sect__ctl { flex: 1; min-width: 0; font-weight: 400; font-size: 12px; color: #e6e9f0; letter-spacing: 0; }
+.dv-sect__ctl .dv-select { width: auto; max-width: 100%; }
+.dv-full { padding: 2px 12px 4px; }
+.dv-full .dv-text { width: 100%; }
+.dv-sect__ctl .dv-voices__list { max-height: 220px; }
+
+/* ▶ on the shot card (v1.53): play with sound right on the canvas */
+.segment-front__player { position: relative; width: 100%; height: 100%; }
+.segment-front__player video, .segment-front__player img { width: 100%; height: 100%; object-fit: contain; display: block; }   /* frame = media shape; contain = letterbox only as a last resort, never a crop */
+.segment-front__poster-none { width: 100%; height: 100%; background: rgba(255,255,255,0.04); }
+.segment-front__play { position: absolute; left: 6px; bottom: 6px; width: 24px; height: 24px; border-radius: 50%; border: 0;
+  background: rgba(10, 12, 16, .72); color: #f1f3f7; font-size: 9px; line-height: 24px; text-align: center; cursor: pointer; padding: 0;
+  opacity: .85; transition: opacity .12s, background .12s; }
+.segment-front__play:hover, .segment-front__play.is-on { opacity: 1; background: var(--kind, #3b82f6); }
+
+/* ─── Properties panel v3 = TABS + FOLDS + TOOLS (2026-10-24, t_411ec85b) ───
+   Alejandro's mockup: header "Properties" + shot name right, three tabs,
+   closed Advanced / Delivery folds, a Tools grid, a one-line status footer.
+   Same DaVinci-minimal language as the rows below — no boxes, no grey bars. */
+
+/* header: NO panel name (t_264f7b09) and NO close × (t_1545ba5e). The line is the shot's NAME
+   only. `.seg-settings__title` and the header `.segment-card__flipbtn` rule are retired. */
+
+/* tab strip: the picked tab is bright with a 2px underline (mockup). FOUR tabs, one column each
+   (Inputs / Direction / Advanced / Tools, t_fee640cf) — `repeat(4, 1fr)` counts them, so a fifth
+   tab would overflow; change the count with PROPERTY_TABS. */
+.seg-tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid #26272c; padding: 0 6px; }
+.seg-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+  padding: 9px 3px; font: inherit; font-size: 12px; color: #7d828d; cursor: pointer; }
+.seg-tabs button:hover { color: #c9ccd3; }
+.seg-tabs button.is-on { color: var(--kind, #3b82f6); border-bottom-color: var(--kind, #3b82f6); }
+
+.seg-tabpane { padding-top: 2px; }
+
+/* the one-line note at the top of a tab (amber = something is missing) */
+.seg-notice { font-size: 11px; color: #9aa0ab; padding: 8px 12px; margin: 4px 0 6px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.seg-notice.is-warn { color: #eac77c; background: rgba(234,199,124,.08); border-left: 2px solid #eac77c; }
+
+/* an INPUTS row: icon · name · role right · control under it.
+   AIR (t_264f7b09, Alejandro: "Inputs tab: give it air. Spacing between rows like Direction;
+   frames big enough to see the picture"). Rows breathe (12px 12px 14px), the head has a line
+   to itself, and the control gets its own padded block — same generous rhythm as a Direction row. */
+.seg-asset { padding: 12px 12px 14px; border-bottom: 1px solid #1f2026; }
+.seg-asset.is-off { opacity: .38; }
+.seg-asset.is-off * { pointer-events: none; }
+.seg-asset__head { display: flex; align-items: center; gap: 8px; min-height: 22px; font-size: 12px; color: #e6e9f0; }
+.seg-asset__icon { display: inline-flex; align-items: center; width: 16px; color: #9aa0ab; }
+.seg-asset__spacer { flex: 1; }
+.seg-asset__role { font-size: 11px; color: #7d828d; }
+.seg-asset.is-off .seg-asset__role { color: #6b6f79; }
+.seg-asset__ctl { padding: 10px 0 0 24px; }
+.seg-asset__wire { font-size: 11px; color: #7d828d; font-style: italic; }
+
+/* ─── KEYFRAMES in the Inputs tab (owner t_e40a799e, 2026-10-24) ───
+   A numbered list of the shot's pictures, each with its time in the shot. Plain text + numbers,
+   generous spacing, no boxes — DaVinci-minimal, like every other row in this panel. */
+.kf-row { padding: 7px 12px 9px; border-bottom: 1px solid #1f2026; }
+.kf-list { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 2px 0; }
+.kf-line { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #e6e9f0; }
+.kf-line__n { min-width: 12px; text-align: right; color: #8b909b; font-variant-numeric: tabular-nums; }
+.kf-line__thumb { width: 48px; height: 27px; flex: none; border-radius: 3px; border: 1px solid #34363e; background: #141519; overflow: hidden; }
+.kf-line__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.kf-line__none { display: block; width: 100%; height: 100%; }
+.kf-line__t { width: 56px !important; text-align: right !important; font-variant-numeric: tabular-nums; }
+.kf-line__u { color: #7d828d; font-size: 11px; }
+.kf-line__x { margin-left: auto; }
+.kf-add { margin-top: 2px; }
+
+/* NO `.seg-fold` (removed 2026-10-24, t_fee640cf): the Advanced and "Delivery & timeline"
+   folds became the Advanced TAB as plain rows, and the tab strip is `.seg-tabs`. */
+
+/* TOOLS tab (t_fee640cf): the tab grid is one full-width column of NAMED rows — icon left,
+   tool name beside it (Alejandro: "people don't know the icons yet"). Overrides the compact
+   30px icon-only grid the shared `.seg-settings__tools` uses elsewhere. */
+.seg-tabpane .seg-settings__tools { display: flex; flex-direction: column; gap: 2px; }
+.seg-tabpane .seg-settings__tool { width: 100%; height: auto; min-height: 30px; justify-content: flex-start;
+  gap: 8px; padding: 4px 8px; }
+.seg-settings__tool-name { font-size: 12px; color: #e6e9f0; text-align: left; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+.seg-settings__tool:disabled .seg-settings__tool-name { color: #6b6f79; }
+
+/* TOOLS grid = `.seg-settings__tools` (see line ~255): the shared CLIP_TOOLS video list as
+   30px icon buttons, one list with the right-click take menu. (The `.seg-tools` 3-column
+   tile grid + `.seg-tool` were removed 2026-10-24 — Alejandro: keep the 26-small-grid.) */
+
+/* footer: ONE thin, FULL-WIDTH "Make it" button (t_1545ba5e) — no status line, no Delete */
+.seg-settings__foot { display: flex; align-items: center; gap: 8px; }
+
+/* NO tail overlay styles (owner v1.98): the take slices exactly the shot's own length,
+   so the old audio-sent tail marker is gone. */
+
+/* ── Properties stays a panel in the bottom-left drawer beside the timeline (Alejandro,
+   2026-10-24: "bottom-left corner beside the timeline is the RIGHT place; do NOT dock it
+   full-height"). t_1545ba5e: "Make it" is ONE thin, FULL-WIDTH button (long and low, not the
+   tall two-line box) — the model-name sub-line is GONE (the card header shows the model). ── */
+.seg-settings__make-verb { display: block; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg-settings__foot .segment-card__btn--go { flex: 1; min-width: 0; width: 100%; height: 28px; padding: 0 10px; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Light theme (t_48313f65) — segment card + Properties panel.
+   Colours only; every dark rule above is untouched. These fire
+   only under [data-theme="light"]. Orange/gold accent, red/green/
+   teal status colours stay — they read fine on the light card.
+   ═══════════════════════════════════════════════════════════════ */
+:root[data-theme="light"] .segment-card { color: #1c2330; }
+:root[data-theme="light"] .segment-face { background: #eceef0; }
+:root[data-theme="light"] .segment-front .segment-card__head { border-bottom-color: rgba(30, 41, 59, 0.16); }
+:root[data-theme="light"] .segment-front__media { background: #dfe2e6; }
+:root[data-theme="light"] .segment-front__empty,
+:root[data-theme="light"] .segment-front__empty small { color: #7b8594; }
+:root[data-theme="light"] .segment-front__media[data-media-missing]::after { background: rgba(236, 238, 240, 0.9); color: #4a5363; }
+:root[data-theme="light"] .segment-card__take-list { background: #eceef0; border-color: #c3ccd6; }
+:root[data-theme="light"] .segment-card__take-row { color: #4a5363; }
+:root[data-theme="light"] .segment-card__take-row:hover { color: #1c2330; }
+:root[data-theme="light"] .segment-card__take-row:disabled,
+:root[data-theme="light"] .segment-card__take-row:disabled:hover { color: #9aa0ab; }
+:root[data-theme="light"] .segment-card__model-btn { color: #4a5363; }
+:root[data-theme="light"] .segment-card__model-btn:hover { color: #1c2330; }
+:root[data-theme="light"] .segment-card__model-group { color: #7b8594; }
+:root[data-theme="light"] .segment-card__state,
+:root[data-theme="light"] .segment-card__also,
+:root[data-theme="light"] .segment-card__sep,
+:root[data-theme="light"] .segment-card__range,
+:root[data-theme="light"] .segment-card__x,
+:root[data-theme="light"] .segment-card__label,
+:root[data-theme="light"] .segment-card__model-note,
+:root[data-theme="light"] .segment-card__source,
+:root[data-theme="light"] .segment-card__note {
+  color: #4a5363;
+}
+:root[data-theme="light"] .segment-card__head .segment-card__take-btn { color: #4a5363; }
+:root[data-theme="light"] .segment-card__head .segment-card__take-btn:hover:not(:disabled) { color: #1c2330; }
+/* KEEP-2b: the dark greyed "Take 1" placeholder (no takes yet) rides .segment-card__take-btn:disabled's
+   generic opacity:.5 (line ~260, specificity-neutral — it never touches `color`). That .5 fade on top
+   of the already-correct #4a5363 above blends to a near-invisible grey-on-grey on the light card
+   (#4a5363 at 50% over #eceef0 ≈ 1.7:1 contrast). Re-state the colour at full alpha here and raise the
+   fade so the placeholder still reads as "greyed" without washing out. */
+:root[data-theme="light"] .segment-card__head .segment-card__take-btn:disabled { color: #4a5363; opacity: .75; }
+:root[data-theme="light"] .segment-card__job,
+:root[data-theme="light"] .segment-card__model,
+:root[data-theme="light"] .segment-card__btn { color: #1c2330; }
+:root[data-theme="light"] .segment-card__prompt { background: #dfe2e6; color: #1c2330; }
+:root[data-theme="light"] .segment-card__warn { color: #4a5363; }
+:root[data-theme="light"] .seg-settings { color: #1c2330; background: #e2e4e7; }
+:root[data-theme="light"] .seg-settings__select { background: #dfe2e6; color: #1c2330; }
+:root[data-theme="light"] .seg-settings__select optgroup { color: #7b8594; }
+:root[data-theme="light"] .seg-settings__select option { color: #1c2330; background: #dfe2e6; }
+:root[data-theme="light"] .seg-settings__pending,
+:root[data-theme="light"] .dv-hint,
+:root[data-theme="light"] .dv-pending { color: #7b8594; }
+:root[data-theme="light"] .seg-settings__sum { color: #7b8594; }
+
+/* DaVinci Inspector (Properties panel — "shot size etc." dropdowns the owner flagged) */
+:root[data-theme="light"] .dv-sect { border-bottom-color: rgba(30, 41, 59, 0.16); }
+:root[data-theme="light"] .dv-sect__head { color: #4a5363; }
+:root[data-theme="light"] .dv-switch { background: #c9ccd1; }
+:root[data-theme="light"] .dv-row { color: #4a5363; }
+:root[data-theme="light"] .dv-row__k { color: #7b8594; }
+:root[data-theme="light"] .dv-row__reset { color: #9aa0ab; }
+:root[data-theme="light"] .dv-row__reset:hover { color: #1c2330; }
+:root[data-theme="light"] .dv-select,
+:root[data-theme="light"] .dv-input,
+:root[data-theme="light"] .dv-text,
+:root[data-theme="light"] .dv-num {
+  color: #1c2330;
+}
+:root[data-theme="light"] .dv-select:hover,
+:root[data-theme="light"] .dv-input:hover,
+:root[data-theme="light"] .dv-input:focus,
+:root[data-theme="light"] .dv-select:focus {
+  border-bottom-color: #9aa0ab !important;
+}
+:root[data-theme="light"] .dv-select {
+  background: linear-gradient(45deg, transparent 50%, #7b8594 50%) right 4px center / 4px 4px no-repeat,
+              linear-gradient(-45deg, transparent 50%, #7b8594 50%) right 0 center / 4px 4px no-repeat !important;
+}
+:root[data-theme="light"] .dv-select option,
+:root[data-theme="light"] .dv-select optgroup { background: #eceef0; color: #1c2330; }
+:root[data-theme="light"] .dv-text { border-color: #c3ccd6 !important; }
+:root[data-theme="light"] .dv-text:focus { border-color: #9aa0ab !important; }
+:root[data-theme="light"] .dv-seg button { color: #7b8594 !important; }
+:root[data-theme="light"] .dv-seg button:hover:not(:disabled) { color: #1c2330 !important; }
+:root[data-theme="light"] .dv-seg button.is-on { color: #1c2330 !important; }
+:root[data-theme="light"] .dv-btn { color: #4a5363 !important; }
+:root[data-theme="light"] .dv-btn:hover:not(:disabled) { color: #1c2330 !important; }
+:root[data-theme="light"] .dv-note { color: #7b8594; }
+:root[data-theme="light"] .dv-warn { color: #7a3b3b; }
+:root[data-theme="light"] .dv-frame { border-color: #c3ccd6 !important; background: #dfe2e6; }
+:root[data-theme="light"] .dv-frame span { color: #eceef0; }
+:root[data-theme="light"] .dv-frame.is-empty span { color: #7b8594; }
+:root[data-theme="light"] .dv-frame__x { color: #1c2330; background: rgba(0, 0, 0, 0.15); }
+:root[data-theme="light"] .dv-tip::after {
+  background: #eceef0; color: #1c2330; border-color: #c3ccd6;
+}
+:root[data-theme="light"] .seg-settings__head { border-bottom-color: rgba(30, 41, 59, 0.16) !important; }
+:root[data-theme="light"] .seg-settings__foot { border-top-color: rgba(30, 41, 59, 0.16) !important; }
+:root[data-theme="light"] .seg-settings__foot .segment-card__btn { border-color: #c3ccd6 !important; color: #1c2330; }
+
+/* Voice picker */
+:root[data-theme="light"] .dv-voices__name { color: #1c2330; }
+:root[data-theme="light"] .dv-voices__name:hover { color: #000; }
+:root[data-theme="light"] .dv-caret { color: #7b8594; }
+:root[data-theme="light"] .dv-voices__list { border-top-color: rgba(30, 41, 59, 0.16); }
+:root[data-theme="light"] .dv-voices__row .dv-voices__name { color: #7b8594; }
+:root[data-theme="light"] .dv-voices__row.is-on .dv-voices__name { color: #1c2330; }
+:root[data-theme="light"] .dv-play { border-color: #c3ccd6; color: #4a5363; }
+:root[data-theme="light"] .dv-accent { color: #7b8594; }
+:root[data-theme="light"] .dv-voices__row.is-on .dv-accent { color: #4a5363; }
+:root[data-theme="light"] .dv-sect__ctl { color: #1c2330; }
+
+/* Tabs / tools / assets / keyframes (Advanced, Inputs, Tools tabs) */
+:root[data-theme="light"] .seg-tabs { border-bottom-color: rgba(30, 41, 59, 0.16); }
+:root[data-theme="light"] .seg-tabs button { color: #7b8594; }
+:root[data-theme="light"] .seg-tabs button:hover { color: #1c2330; }
+:root[data-theme="light"] .seg-notice { color: #7b8594; }
+:root[data-theme="light"] .seg-asset { border-bottom-color: rgba(30, 41, 59, 0.16); }
+:root[data-theme="light"] .seg-asset__head { color: #1c2330; }
+:root[data-theme="light"] .seg-asset__icon { color: #7b8594; }
+:root[data-theme="light"] .seg-asset__role { color: #7b8594; }
+:root[data-theme="light"] .seg-asset.is-off .seg-asset__role { color: #9aa0ab; }
+:root[data-theme="light"] .seg-asset__wire { color: #7b8594; }
+:root[data-theme="light"] .kf-row { border-bottom-color: rgba(30, 41, 59, 0.16); }
+:root[data-theme="light"] .kf-line { color: #1c2330; }
+:root[data-theme="light"] .kf-line__n { color: #7b8594; }
+:root[data-theme="light"] .kf-line__thumb { border-color: #c3ccd6; background: #dfe2e6; }
+:root[data-theme="light"] .kf-line__u { color: #7b8594; }
+:root[data-theme="light"] .seg-settings__tool-name { color: #1c2330; }
+:root[data-theme="light"] .seg-settings__tool:disabled .seg-settings__tool-name { color: #9aa0ab; }
+:root[data-theme="light"] .segment-front__play { color: #eceef0; }
+/* VIDEO-J4: a greyed model row's reason line — its look (12px, the menu's readable text) lives in the ONE MENU LOOK
+   block of src/styles/st-design.css ([data-row-why], FIX N1). */

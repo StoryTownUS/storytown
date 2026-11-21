@@ -1,0 +1,64 @@
+name: Lab lock
+
+# The honesty lock for the LTX lab branch: every push to lab/ltx re-proves the pieces that must never regress.
+on:
+  push:
+    branches: [lab/ltx]
+    paths: ["gpu-pod/**", "workflows/**", ".github/workflows/lab-lock.yml"]
+  pull_request:
+    paths: ["gpu-pod/**", ".github/workflows/lab-lock.yml"]
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install aiohttp
+
+      # Gate: no token never reaches ComfyUI; the app's real call shapes pass.
+      - run: python3 gpu-pod/gate/test_gate.py
+
+      # Training door on the gate: bodies refused, one job, honest progress, safe file serving, publish, LoRA install.
+      - run: python3 gpu-pod/gate/test_train_api.py
+
+      # DFR door (Lightricks Diffusion Fidelity Rendering): limits refused first, exact command, never alongside training.
+      - run: python3 gpu-pod/gate/test_dfr_api.py
+
+      # Settings lock: every Training Studio preset → make_config.py → Lightricks' OWN config checker, at the SAME
+      # LTX-2 commit the pods install (read from setup-trainer.sh so the two can never drift).
+      - name: Training Studio settings vs Lightricks' checker
+        run: |
+          PIN="$(sed -n 's/^LTX2_PIN="\([0-9a-f]*\)".*/\1/p' gpu-pod/setup-trainer.sh)"
+          git clone -q https://github.com/Lightricks/LTX-2.git /tmp/LTX-2 && git -C /tmp/LTX-2 checkout -q "$PIN"
+          pip install -q torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -e /tmp/LTX-2/packages/ltx-core -e /tmp/LTX-2/packages/ltx-trainer
+          python gpu-pod/train/test_make_config.py /tmp/LTX-2
+
+      # Runner: no cap → no rent; any failure after renting → pod terminated and verified gone; honest receipt.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: command -v ffprobe || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - run: node --no-warnings gpu-pod/run/test-gpu-run.ts
+
+      # pod-check's package row: extras pass with a note, missing/changed locked packages fail.
+      - run: bash gpu-pod/test-pod-check-pkgs.sh
+
+      # Boot order (speed-up): downloads run in parallel with the software install; a failed download still fails loudly.
+      - run: bash gpu-pod/test-boot-order.sh
+
+      # Pod scripts must at least parse.
+      - run: for f in gpu-pod/*.sh gpu-pod/smoke/*.sh; do bash -n "$f" || exit 1; done
+
+      # boot.sh refuses to start half-configured (no kit / no HF token / weak gate token).
+      - name: boot refuses missing or weak settings
+        run: |
+          set +e
+          env -i PATH=/usr/bin:/bin bash gpu-pod/boot.sh; [ $? -eq 2 ] || exit 1
+          env -i PATH=/usr/bin:/bin STORYTOWN_KIT=x HF_TOKEN=x STORYTOWN_GPU_TOKEN=short bash gpu-pod/boot.sh; [ $? -eq 2 ] || exit 1
+
+      # Every app recipe: no default media baked in (t_e6f186ca rule).
+      - run: python3 gpu-pod/recipe-check.py --static workflows

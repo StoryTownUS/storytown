@@ -1,0 +1,490 @@
+{
+  "id": "ltx-reimagine-combined-v2",
+  "capability": "video-reimagine-combined",
+  "title": "LTX-2.5 Reimagine (Union Control structure)",
+  "workflowFile": "video-reimagine-combined/workflow.json",
+  "source": {
+    "file": "vendor/ltx-official/2.5/LTX-2.5_ICLoRA_Union_Control_Distilled.json",
+    "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+    "doc": "https://docs.ltx.io/open-source-model/feature-guides/structural-control/union-control",
+    "basis": "official"
+  },
+  "makerDifferences": [
+    {
+      "reason": "Ours keeps the negative prompt on the text encoder itself (the Negative prompt setting, empty as in LTX's file); LTX's file feeds it from a text box.",
+      "places": 1
+    },
+    {
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\".",
+      "places": 1
+    },
+    {
+      "reason": "The app sends your own clip; LTX's file leaves the clip box empty.",
+      "places": 1
+    },
+    {
+      "reason": "The app sends your prompt; LTX's file has an empty box.",
+      "places": 1
+    },
+    {
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node.",
+      "places": 3
+    },
+    {
+      "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API \u2026 You'll need an API key\")",
+      "places": 5
+    },
+    {
+      "reason": "LTX conditions the words twice (once at 24 fps, again with the clip's own fps before the guide); ours conditions once, with the clip's own fps.",
+      "places": 2
+    },
+    {
+      "reason": "The app sends your own picture; LTX's file names its example image \"example.png\".",
+      "places": 1
+    },
+    {
+      "reason": "Turns the frame rate into a whole number for the sound latent (LTX's file uses its own Float-to-Int node).",
+      "places": 1
+    },
+    {
+      "reason": "Reimagine: works out the clip length the guide uses (our Reimagine tool on the Union Control graph).",
+      "places": 1
+    },
+    {
+      "reason": "Picks the control picture: depth, canny edges or pose (the \"Control type\" setting). LTX's file wires the depth map and leaves the others as options to swap in by hand.",
+      "doc": "https://docs.ltx.io/open-source-model/feature-guides/structural-control/union-control (depth, canny, pose: one adapter)",
+      "places": 2
+    },
+    {
+      "reason": "Holds the \"Picture strength\" setting, so the setting can never be cut out with an optional input.",
+      "places": 1
+    }
+  ],
+  "version": "2.0.0",
+  "description": "LTX-2.5 Reimagine -- the official Union Control recipe (depth / edges / pose from the source performance clip, optional who-to-become picture, two stages x2) for 'film actors -> reimagine the shot'. Local, $0. The documented look-still + driving-clip tool is Motion Transfer (LTX-2.5_ICLoRA_Motion_Transfer_Distilled.json), not published by Lightricks yet.",
+  "inputs": [
+    {
+      "nodeId": "5001",
+      "fieldName": "file",
+      "type": "video",
+      "role": "source_video",
+      "description": "The source performance clip. Its structure (depth, edges or pose: controlType setting) guides the render; size and length follow it. Upload via /upload/image (type=input, mp4 accepted, bare filename).",
+      "required": true
+    },
+    {
+      "nodeId": "5508",
+      "fieldName": "value",
+      "type": "text",
+      "role": "prompt",
+      "description": "Positive prompt: who/what the performer becomes.",
+      "required": true
+    },
+    {
+      "nodeId": "2004",
+      "fieldName": "image",
+      "type": "image",
+      "role": "reference_image",
+      "description": "Optional reference picture ('who to become'), first frame of stage 1 and 2 at strength 1.0 (U 3159/4970). Sent = used. What works: the clip's first frame edited into the new person (same pose). NO IMAGE SENT: the runner deletes 2004/5035/3159/4970/5546, feeds 3059 / 4975 straight on (= both LTXVImgToVideoInplace with bypass on) and sets use-image 5506 false (text-only enhancer) - there is no default image file.",
+      "required": false,
+      "omitWhenMissing": {
+        "remove": [
+          "2004",
+          "5035",
+          "3159",
+          "4970",
+          "5546"
+        ],
+        "rewire": [
+          {
+            "from": [
+              "3159",
+              0
+            ],
+            "to": [
+              "3059",
+              0
+            ]
+          },
+          {
+            "from": [
+              "4970",
+              0
+            ],
+            "to": [
+              "4975",
+              0
+            ]
+          },
+          {
+            "from": [
+              "5546",
+              0
+            ],
+            "to": [
+              "9004",
+              0
+            ]
+          }
+        ],
+        "set": [
+          {
+            "nodeId": "5506",
+            "fieldName": "value",
+            "value": false
+          }
+        ]
+      }
+    },
+    {
+      "nodeId": "5012",
+      "fieldName": "strength",
+      "type": "number",
+      "role": "structure_strength",
+      "description": "Structure guide strength (5012.strength). SUPERSEDED: the guideStrength setting writes the same input after the roles, so send setting:guideStrength instead.",
+      "required": false
+    },
+    {
+      "nodeId": "6012",
+      "fieldName": "strength",
+      "type": "number",
+      "role": "motion_strength",
+      "description": "DEAD (node 6012 removed 2026-11-14: the Motion-Track LoRA is not an official combination). submitWorkflowGraph skips a role whose node is missing; the app should stop sending it.",
+      "required": false
+    },
+    {
+      "nodeId": "6031",
+      "fieldName": "tracks",
+      "type": "text",
+      "role": "motion_tracks",
+      "description": "DEAD (node 6031 removed 2026-11-14: the Motion-Track LoRA is not an official combination). submitWorkflowGraph skips a role whose node is missing; the app should stop sending it.",
+      "required": false
+    },
+    {
+      "nodeId": "4832",
+      "fieldName": "noise_seed",
+      "type": "number",
+      "role": "seed",
+      "description": "Seed.",
+      "required": false
+    }
+  ],
+  "outputs": [
+    {
+      "nodeId": "4852",
+      "type": "video",
+      "description": "Generated video with audio (stage 2, 2x stage 1), saved to output/storytown/video-reimagine-combined_NNNNN_.mp4."
+    },
+    {
+      "nodeId": "5544",
+      "type": "text",
+      "description": "The exact positive prompt the text encoder got (after Prompt Enhance)."
+    }
+  ],
+  "models": [
+    {
+      "file": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+      "folder": "diffusion_models",
+      "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/diffusion_models/ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+      "sizeGB": 21.5,
+      "license": "Lightricks LTX-2.5 open-weights license. Already on disk."
+    },
+    {
+      "file": "ltx-2.3-22b-ic-lora-union-control-ref0.5.safetensors",
+      "folder": "loras",
+      "url": "https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-Union-Control/blob/main/ltx-2.3-22b-ic-lora-union-control-ref0.5.safetensors",
+      "sizeGB": 0.8,
+      "license": "Lightricks LTX open-weights license. REUSED FROM LTX-2.3 (no 2.5-native replacement). Already on disk."
+    },
+    {
+      "file": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+      "folder": "text_encoders",
+      "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+      "sizeGB": 12.0,
+      "license": "Lightricks LTX-2.5. Already on disk."
+    },
+    {
+      "file": "ltx-2.5-audio-vae-bf16.safetensors",
+      "folder": "vae",
+      "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/vae/ltx-2.5-audio-vae-bf16.safetensors",
+      "sizeGB": 0.5,
+      "license": "Lightricks LTX-2.5. Already on disk."
+    },
+    {
+      "file": "ltx-2.5-video-vae-bf16.safetensors",
+      "folder": "vae",
+      "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/vae/ltx-2.5-video-vae-conv-bf16.safetensors",
+      "sizeGB": 1.5,
+      "license": "Lightricks LTX-2.5. Already on disk."
+    },
+    {
+      "file": "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+      "folder": "latent_upscale_models",
+      "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+      "sizeGB": 1.0,
+      "license": "Lightricks LTX-2.5. Stage 2 (LTXVLatentUpsampler x2)."
+    },
+    {
+      "file": "gemma4_e2b_it_bf16.safetensors",
+      "folder": "text_encoders",
+      "url": "https://huggingface.co/Comfy-Org/gemma-4/resolve/main/text_encoders/gemma4_e2b_it_bf16.safetensors",
+      "sizeGB": 10.3,
+      "license": "Gemma license (Google). Prompt Enhance model (docs: \"from Comfy-Org/gemma-4, not the LTX-2.5 repo\")."
+    },
+    {
+      "file": "video_depth_anything_vits.pth",
+      "folder": "videodepthanything",
+      "url": "https://huggingface.co/depth-anything/Video-Depth-Anything-Small/blob/main/video_depth_anything_vits.pth",
+      "sizeGB": 0.12,
+      "license": "Apache-2.0 (Video-Depth-Anything Small). Depth annotator; LoadVideoDepthAnythingModel downloads it to models/videodepthanything/ on first run if missing."
+    },
+    {
+      "file": "yolox_l.onnx",
+      "folder": "custom_nodes/comfyui_controlnet_aux/ckpts/yzd-v/DWPose",
+      "url": "https://huggingface.co/yzd-v/DWPose/blob/main/yolox_l.onnx",
+      "sizeGB": 0.22,
+      "license": "Apache-2.0 (DWPose). Pose annotator bbox detector; comfyui_controlnet_aux downloads it on first run if missing."
+    },
+    {
+      "file": "dw-ll_ucoco_384_bs5.torchscript.pt",
+      "folder": "custom_nodes/comfyui_controlnet_aux/ckpts/hr16/DWPose-TorchScript-BatchSize5",
+      "url": "https://huggingface.co/hr16/DWPose-TorchScript-BatchSize5/blob/main/dw-ll_ucoco_384_bs5.torchscript.pt",
+      "sizeGB": 0.14,
+      "license": "Apache-2.0 (DWPose). Pose estimator; comfyui_controlnet_aux downloads it on first run if missing."
+    }
+  ],
+  "requiredNodes": [
+    {
+      "name": "ComfyUI-LTXVideo",
+      "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+    },
+    {
+      "name": "ComfyUI-Video-Depth-Anything",
+      "url": "https://github.com/yuvraj108c/ComfyUI-Video-Depth-Anything"
+    },
+    {
+      "name": "comfyui_controlnet_aux",
+      "url": "https://github.com/Fannovel16/comfyui_controlnet_aux"
+    },
+    {
+      "name": "ComfyMath",
+      "url": "https://github.com/evanspearman/ComfyMath"
+    }
+  ],
+  "notes": [
+    "= Lightricks' official LTX-2.5_ICLoRA_Union_Control_Distilled.json (union path built by scripts/ltx-recipes/maker/control.py, same as video-union-control) on the source performance clip.",
+    "Stage 2 (U subgraph \"Upscale and re-sampler\"): LTXVCropGuides 5013 \u2192 LTXVLatentUpsampler 4975 (x2) \u2192 LTXVImgToVideoInplace 4970 (1.0, same picture/bypass as stage 1) \u2192 LTXVConcatAVLatent 4969 (stage-1 audio) \u2192 CFGGuider 4964 (cfg 1, cropped conditioning) + RandomNoise 4967 (42) + euler_ancestral 4976 + ManualSigmas 4985 \"0.909375, 0.725, 0.421875, 0.0\" \u2192 4971 \u2192 4973 \u2192 decode 4851/4848. The U 5517 instance also stores a sampler widget \"euler\"; the node itself (4976) says euler_ancestral, used here.",
+    "Size: stage 1 = the annotator output scaled to a multiple of 32 x the LoRA downscale factor (ref0.5 = 2 \u2192 64), center cover-crop (U 5028/5034); final = 2x. Depth: 544 short side, then Video Depth Anything caps the long side at 960 (max_res); Canny/Pose: 512 short side (resolution 512).",
+    "Control type: U wires Depth by default and switches by re-wiring 5028 by hand; here two lazy switches (9101 canny?, 9102 pose?) pick it, set by the controlType setting. Only the picked annotator runs.",
+    "No LTXVPreprocess (img_compression) in U, so none here.",
+    "REMOVED 2026-11-14: the Motion-Track IC-LoRA 6011 (loaded at 1.0 while its guide 6012 was 0 = weights changed for nothing) and its guide/tracks 6012/6031. Not an official combination. Roles motion_strength / motion_tracks are dead (kept so old callers do not break; their node is gone, so they are skipped).",
+    "The documented tool for \"a look still + a driving clip\" is Motion Transfer (LTX-2.5_ICLoRA_Motion_Transfer_Distilled.json, named on https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility). Lightricks has NOT published it (ComfyUI-LTXVideo master tree + HF Lightricks models checked 2026-11-14), so it is not built here.",
+    "Lips control is not included (no LTX-2.5 Dub-It IC-LoRA for this path; see video-lipsync-ltx25)."
+  ],
+  "officialRecipe": "https://github.com/Lightricks/ComfyUI-LTXVideo/tree/master/example_workflows/2.5/LTX-2.5_ICLoRA_Union_Control_Distilled.json",
+  "officialRecipeNote": "Official Union Control template, unchanged in structure; only the app's inputs differ (source performance clip + optional who-to-become picture).",
+  "effectivePromptNode": "5544",
+  "enhancerSystemPrompt": "ltx2-i2v",
+  "settings": [
+    {
+      "key": "modelBuild",
+      "label": "Model build",
+      "makerDefault": "bf16",
+      "doc": "https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\" = the reference stack; \"Lower-VRAM ComfyUI configuration\" = the three INT8/conv files together)",
+      "options": [
+        {
+          "value": "bf16",
+          "label": "Full quality (BF16)",
+          "writes": [
+            {
+              "nodeId": "5023",
+              "fieldName": "clip_name",
+              "value": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors"
+            },
+            {
+              "nodeId": "5004:5571",
+              "fieldName": "vae_name",
+              "value": "ltx-2.5-video-vae-bf16.safetensors"
+            },
+            {
+              "nodeId": "5004:5569",
+              "fieldName": "unet_name",
+              "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+            }
+          ]
+        },
+        {
+          "value": "int8",
+          "label": "Low memory (INT8)",
+          "writes": [
+            {
+              "nodeId": "5023",
+              "fieldName": "clip_name",
+              "value": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+            },
+            {
+              "nodeId": "5004:5571",
+              "fieldName": "vae_name",
+              "value": "ltx-2.5-video-vae-conv-bf16.safetensors"
+            },
+            {
+              "nodeId": "5004:5569",
+              "fieldName": "unet_name",
+              "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+            }
+          ]
+        }
+      ],
+      "note": "BF16 = the docs' reference stack. INT8 = their lower-VRAM build: the INT8 transformer and Gemma encoder plus the lighter conv video VAE, swapped together."
+    },
+    {
+      "key": "enhancePrompt",
+      "label": "Prompt Enhance",
+      "makerDefault": false,
+      "doc": "LTX-2.5_ICLoRA_Union_Control_Distilled.json Input Parameters (5014) \"enhance positive prompt\" = off (switch 5556)",
+      "targets": [
+        {
+          "nodeId": "5556",
+          "fieldName": "switch"
+        }
+      ],
+      "note": "Off by the maker. On: Gemma rewrites your words first; you see the exact words used."
+    },
+    {
+      "key": "controlType",
+      "label": "Control type",
+      "makerDefault": "depth",
+      "doc": "https://docs.ltx.io/open-source-model/feature-guides/structural-control/union-control (\"Depth (Video Depth Anything) is wired by default\"; Canny 4991 92/200, DWPose 4986)",
+      "options": [
+        {
+          "value": "depth",
+          "label": "Depth",
+          "writes": [
+            {
+              "nodeId": "9101",
+              "fieldName": "switch",
+              "value": false
+            },
+            {
+              "nodeId": "9102",
+              "fieldName": "switch",
+              "value": false
+            }
+          ]
+        },
+        {
+          "value": "canny",
+          "label": "Edges (Canny)",
+          "writes": [
+            {
+              "nodeId": "9101",
+              "fieldName": "switch",
+              "value": true
+            },
+            {
+              "nodeId": "9102",
+              "fieldName": "switch",
+              "value": false
+            }
+          ]
+        },
+        {
+          "value": "pose",
+          "label": "Pose (DWPose)",
+          "writes": [
+            {
+              "nodeId": "9101",
+              "fieldName": "switch",
+              "value": false
+            },
+            {
+              "nodeId": "9102",
+              "fieldName": "switch",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "note": "Depth for places and layers, Edges for hard shapes, Pose for people moving."
+    },
+    {
+      "key": "imageStrength",
+      "label": "Picture strength",
+      "makerDefault": 1.0,
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "doc": "LTX-2.5_ICLoRA_Union_Control_Distilled.json Preprocess node 3159 LTXVImgToVideoInplace (strength 1.0)",
+      "targets": [
+        {
+          "nodeId": "S_imageStrength",
+          "fieldName": "value"
+        }
+      ],
+      "note": "Only when you give a start picture. Stage 2 keeps the maker's 1.0."
+    },
+    {
+      "key": "loraStrength",
+      "label": "Control LoRA strength",
+      "makerDefault": 1.0,
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "doc": "https://docs.ltx.io/open-source-model/feature-guides/structural-control/union-control (IC-LoRA strength: \"loads at strength 1.0 ... 0.5-0.8 produces a softer guide\"); LTX-2.5_ICLoRA_Union_Control_Distilled.json node 5607 (LoRA strength 1)",
+      "targets": [
+        {
+          "nodeId": "5011",
+          "fieldName": "strength_model"
+        }
+      ],
+      "note": "Lower = looser; the maker says 0.5-0.8 for a soft guide."
+    },
+    {
+      "key": "guideStrength",
+      "label": "Guide strength",
+      "makerDefault": 1.0,
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "doc": "LTX-2.5_ICLoRA_Union_Control_Distilled.json Preprocess node 5012 LTXAddVideoICLoRAGuide (strength 1)",
+      "targets": [
+        {
+          "nodeId": "5012",
+          "fieldName": "strength"
+        }
+      ]
+    },
+    {
+      "key": "negativePrompt",
+      "label": "Negative prompt",
+      "makerDefault": "",
+      "doc": "LTX-2.5_ICLoRA_Union_Control_Distilled.json node 5509 \"Prompt (negative)\" = empty",
+      "targets": [
+        {
+          "nodeId": "2612",
+          "fieldName": "text"
+        }
+      ]
+    },
+    {
+      "key": "cfg",
+      "label": "CFG",
+      "makerDefault": 1,
+      "min": 1,
+      "max": 1.5,
+      "step": 0.05,
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+      "targets": [
+        {
+          "nodeId": "4828",
+          "fieldName": "cfg"
+        },
+        {
+          "nodeId": "4964",
+          "fieldName": "cfg"
+        }
+      ],
+      "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+    }
+  ]
+}

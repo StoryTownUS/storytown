@@ -1,0 +1,1253 @@
+/* ═══════════════════════════════════════════════════════════════
+   Mobile Companion — Styles
+   
+   Dark, minimal, premium. No emojis. SVG icons only.
+   Designed for iPhone Safari PWA.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Root background — fills safe-area gap below home indicator ── */
+html, body {
+    background: #131620 !important;
+}
+
+/* ── Shell ── */
+.mobile-shell {
+    position: fixed;
+    inset: 0;
+    background: #131620;
+    color: #E0E0E0;
+    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ── Loading ── */
+.mobile-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    background: #131620;
+}
+.mobile-loading-spinner {
+    width: 24px;
+    height: 24px;
+    border: 2px solid rgba(255,255,255,0.1);
+    border-top-color: #f59e0b;
+    border-radius: 50%;
+    animation: mobile-spin 0.8s linear infinite;
+}
+@keyframes mobile-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Login
+   ═══════════════════════════════════════════════════════════════ */
+
+.mobile-login {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 32px 24px;
+    gap: 32px;
+}
+
+.mobile-login-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.mobile-login-logo {
+    width: 56px;
+    height: 56px;
+    filter: drop-shadow(0 4px 12px rgba(245, 158, 11, 0.3));
+}
+
+.mobile-login-title {
+    font-family: var(--font-serif, Georgia, serif);
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: #E0E0E0;
+    letter-spacing: -0.02em;
+    margin: 0;
+}
+
+.mobile-login-subtitle {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.4);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    margin: 0;
+}
+
+.mobile-login-google {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 28px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.06);
+    color: #a8a29e;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+}
+.mobile-login-google:hover,
+.mobile-login-google:active {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.2);
+}
+.mobile-login-google:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.mobile-login-footer {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.25);
+    text-align: center;
+    margin: 0;
+    font-style: italic;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Projects
+   ═══════════════════════════════════════════════════════════════ */
+
+.mobile-projects {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 0 16px;
+    padding-top: env(safe-area-inset-top, 20px);
+}
+
+.mobile-projects-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+    flex-shrink: 0;
+}
+
+.mobile-projects-title {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: #d6d3d1;
+    margin: 0;
+    letter-spacing: -0.02em;
+}
+
+.mobile-projects-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.mobile-icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+}
+.mobile-icon-btn:active {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+}
+
+.mobile-projects-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 16px;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mobile-project-card {
+    display: flex;
+    align-items: center;
+    padding: 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    background: #1e222e;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+    font-family: inherit;
+    color: inherit;
+    -webkit-tap-highlight-color: transparent;
+    width: 100%;
+}
+.mobile-project-card:active {
+    background: #252a38;
+    border-color: rgba(148, 163, 184, 0.22);
+}
+
+.mobile-project-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mobile-project-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #E0E0E0;
+}
+
+.mobile-project-date {
+    font-size: 0.75rem;
+    color: rgba(148, 163, 184, 0.6);
+}
+
+.mobile-project-arrow {
+    color: rgba(255,255,255,0.2);
+    flex-shrink: 0;
+}
+
+.mobile-projects-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: rgba(255,255,255,0.3);
+}
+.mobile-projects-empty p { margin: 0; }
+.mobile-projects-empty-sub { font-size: 0.8rem; color: rgba(255,255,255,0.2); }
+
+.mobile-projects-footer {
+    padding: 4px 16px 0;
+    text-align: center;
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.2);
+    flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Chat
+   ═══════════════════════════════════════════════════════════════ */
+
+.mobile-chat {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.mobile-chat-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    padding-top: calc(12px + env(safe-area-inset-top, 20px));
+    border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+    flex-shrink: 0;
+    background: rgba(19, 22, 32, 0.95);
+    backdrop-filter: blur(12px);
+}
+
+.mobile-chat-back {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: none;
+    color: rgba(255,255,255,0.6);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-chat-header-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.mobile-chat-project-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #d6d3d1;
+}
+
+.mobile-chat-header-sub {
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.35);
+}
+
+/* Messages */
+.mobile-chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mobile-chat-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+}
+.mobile-chat-empty-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #E0E0E0;
+    margin: 0;
+}
+.mobile-chat-empty-sub {
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.45);
+    margin: 0;
+    max-width: 260px;
+    line-height: 1.5;
+}
+
+.mobile-chat-msg {
+    display: flex;
+    gap: 8px;
+    max-width: 92%;
+    transition: opacity 0.3s ease;
+}
+.mobile-chat-msg-user {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+}
+.mobile-chat-msg-assistant {
+    align-self: flex-start;
+}
+
+.mobile-chat-ai-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.mobile-chat-bubble {
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.mobile-chat-msg-user .mobile-chat-bubble {
+    background: #1e222e;
+    color: #E0E0E0;
+    border-bottom-right-radius: 4px;
+}
+.mobile-chat-msg-assistant .mobile-chat-bubble {
+    background: rgba(30, 34, 46, 0.6);
+    color: #E0E0E0;
+    border: 1px solid rgba(148, 163, 184, 0.1);
+    border-bottom-left-radius: 4px;
+}
+
+/* Typing indicator */
+.mobile-chat-typing {
+    display: flex;
+    gap: 4px;
+    padding: 12px 16px;
+}
+.mobile-chat-typing span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+    animation: mobile-typing 1.4s infinite;
+}
+.mobile-chat-typing span:nth-child(2) { animation-delay: 0.2s; }
+.mobile-chat-typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes mobile-typing {
+    0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+    30% { opacity: 1; transform: translateY(-4px); }
+}
+
+/* Input bar */
+.mobile-chat-input-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 8px 12px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px) + 16px);
+    border-top: 1px solid rgba(148, 163, 184, 0.08);
+    background: rgba(19, 22, 32, 0.95);
+    backdrop-filter: blur(12px);
+    flex-shrink: 0;
+}
+
+/* Typing focus — dim previous messages when input is active */
+.mobile-chat.mobile-chat-typing-active .mobile-chat-messages .mobile-chat-msg:not(:last-of-type) {
+    opacity: 0.35;
+}
+
+.mobile-chat-input {
+    flex: 1;
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    background: rgba(30, 34, 46, 0.8);
+    color: #E0E0E0;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    resize: none;
+    outline: none;
+    min-height: 40px;
+    max-height: 120px;
+    line-height: 1.4;
+    -webkit-appearance: none;
+    appearance: none;
+}
+.mobile-chat-input::placeholder {
+    color: rgba(255,255,255,0.4);
+}
+.mobile-chat-input:focus {
+    border-color: rgba(245, 158, 11, 0.3);
+}
+
+.mobile-chat-send {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: opacity 0.15s;
+    -webkit-tap-highlight-color: transparent;
+}
+.mobile-chat-send:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+/* Commit bar */
+.mobile-chat-commit-bar {
+    padding: 8px 12px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px) + 16px);
+    flex-shrink: 0;
+    background: #131620;
+}
+
+.mobile-chat-commit {
+    width: 100%;
+    padding: 14px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.01em;
+    -webkit-tap-highlight-color: transparent;
+}
+.mobile-chat-commit:active {
+    transform: scale(0.98);
+}
+.mobile-chat-commit:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+/* New project */
+.mobile-new-project-bar {
+    padding: 12px 16px;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 20px));
+    flex-shrink: 0;
+}
+.mobile-new-project-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    background: rgba(245, 158, 11, 0.08);
+    color: #f59e0b;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+}
+.mobile-new-project-btn:active {
+    background: rgba(245, 158, 11, 0.15);
+}
+.mobile-new-project-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* Utility */
+.spin-icon {
+    animation: mobile-spin 0.9s linear infinite;
+}
+
+/* Mic button */
+.mobile-chat-mic {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+}
+.mobile-chat-mic-active {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #ef4444;
+    animation: mobile-pulse 1.5s ease-in-out infinite;
+}
+@keyframes mobile-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.3); }
+    50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+}
+
+/* Speak button on AI messages */
+.mobile-chat-speak-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: rgba(255,255,255,0.06);
+    border-radius: 8px;
+    color: rgba(255,255,255,0.4);
+    cursor: pointer;
+    margin-left: 8px;
+    vertical-align: middle;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.15s;
+}
+.mobile-chat-speak-btn.active {
+    background: rgba(245, 158, 11, 0.15);
+    color: #f59e0b;
+}
+.mobile-chat-speak-btn:active {
+    transform: scale(0.9);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Project Tabs (Capture | Chat)
+   ═══════════════════════════════════════════════════════════════ */
+
+.mobile-project-tabs {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.mobile-tabs-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    padding-top: calc(12px + env(safe-area-inset-top, 20px));
+    border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+    flex-shrink: 0;
+    background: rgba(19, 22, 32, 0.95);
+    backdrop-filter: blur(12px);
+    z-index: 10;
+}
+
+.mobile-tabs-header-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.mobile-tabs-content {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Bottom Tab Bar */
+.mobile-tab-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 8px 0;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid rgba(148, 163, 184, 0.08);
+    background: rgba(19, 22, 32, 0.95);
+    backdrop-filter: blur(12px);
+    flex-shrink: 0;
+    z-index: 10;
+}
+
+.mobile-tab-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 20px;
+    border: none;
+    background: none;
+    color: rgba(255,255,255,0.35);
+    font-size: 0.68rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.15s;
+}
+
+.mobile-tab-active {
+    color: #f59e0b;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Capture Screen — CAMERA INTERFACE, NOT WEB LAYOUT
+   
+   Rule: Everything that is not the image is temporary.
+   
+   Layout: Z-axis layers, not Y-axis stacks.
+   - Layer 0: Viewfinder (fills entirety of available space)
+   - Layer 1: Context bar (top overlay, semi-transparent)
+   - Layer 2: Camera controls (right edge overlay)
+   - Layer 3: Zoom strip (bottom-center overlay)
+   - Layer 4: ACTION/CUT (bottom center, thumb zone)
+   - Layer 5: Takes strip (review mode overlay)
+   
+   Auto-fade: controls appear on touch, fade after 2.5s idle.
+   ═══════════════════════════════════════════════════════════════ */
+
+.capture-screen {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    background: #000;
+    touch-action: none; /* prevent pull-to-refresh, scroll interference */
+    -webkit-touch-callout: none;
+    user-select: none;
+}
+
+/* ── Auto-fade system ── */
+.capture-screen .capture-auto-fade {
+    transition: opacity 0.4s ease;
+}
+.capture-screen.capture-faded .capture-auto-fade {
+    opacity: 0;
+    pointer-events: none;
+}
+.capture-screen.capture-faded .capture-auto-fade--persist {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* ── Viewfinder: THE world ── */
+.capture-viewfinder {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 0;
+}
+
+.capture-video-live,
+.capture-video-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.capture-video-preview {
+    object-fit: contain;
+    background: #000;
+}
+
+/* ── Context Bar: floating on top of viewfinder ── */
+.capture-context {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    padding-top: calc(10px + env(safe-area-inset-top, 12px));
+    font-size: 0.78rem;
+    background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, transparent 100%);
+    z-index: 2;
+}
+
+.capture-context-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    flex-shrink: 0;
+    animation: capture-dot-pulse 2s ease-in-out infinite;
+}
+@keyframes capture-dot-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.capture-context-text {
+    color: #fff;
+    font-weight: 600;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+}
+
+.capture-context-expired {
+    color: #f59e0b;
+    font-style: italic;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+}
+
+.capture-context-none {
+    color: rgba(255,255,255,0.5);
+    font-style: italic;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+}
+
+/* Back button inside context bar */
+.capture-nav-btn {
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(8px);
+    border-radius: 50%;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    flex-shrink: 0;
+}
+.capture-nav-btn:active {
+    background: rgba(0, 0, 0, 0.6);
+    transform: scale(0.9);
+}
+
+/* Chat switch pill — bottom-right floating button */
+.capture-switch-chat {
+    position: absolute;
+    bottom: calc(24px + env(safe-area-inset-bottom, 16px));
+    right: 20px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 20px;
+    border: none;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(12px);
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    z-index: 5;
+}
+.capture-switch-chat:active {
+    background: rgba(0, 0, 0, 0.7);
+    transform: scale(0.95);
+}
+
+/* ── Recording Indicator — always visible during recording ── */
+.capture-recording-indicator {
+    position: absolute;
+    top: calc(12px + env(safe-area-inset-top, 12px));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-radius: 20px;
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(12px);
+    z-index: 10;
+}
+
+.capture-rec-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ef4444;
+    animation: capture-rec-blink 1s ease-in-out infinite;
+}
+@keyframes capture-rec-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+}
+
+.capture-rec-time {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+}
+
+/* ── Camera Error ── */
+.capture-error {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: rgba(0,0,0,0.85);
+    color: rgba(255,255,255,0.6);
+    font-size: 0.85rem;
+    text-align: center;
+    padding: 24px;
+    z-index: 20;
+}
+.capture-error button {
+    padding: 8px 20px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-size: 0.85rem;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Controls — All overlaid on viewfinder, thumb-zone anchored
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ACTION / CUT — the core interaction. Big, centered, thumb-zone */
+.capture-controls {
+    position: absolute;
+    bottom: calc(20px + env(safe-area-inset-bottom, 16px));
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 4;
+}
+
+.capture-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border: none;
+    font-family: inherit;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.15s;
+}
+.capture-btn:active {
+    transform: scale(0.93);
+}
+.capture-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+/* ACTION button — large circle, green, unmistakable */
+.capture-btn-action {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: transparent;
+    border: 4px solid rgba(255,255,255,0.7) !important;
+    padding: 0;
+    position: relative;
+    flex-direction: column;
+    gap: 0;
+    font-size: 0;
+}
+.capture-btn-action .capture-btn-circle {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    box-shadow: 0 4px 24px rgba(34, 197, 94, 0.4);
+    transition: transform 0.15s;
+}
+.capture-btn-action:active .capture-btn-circle {
+    transform: scale(0.9);
+}
+.capture-btn-action-label {
+    position: absolute;
+    bottom: -22px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: rgba(255,255,255,0.7);
+    letter-spacing: 0.1em;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+}
+
+/* CUT button — red square, same position */
+.capture-btn-cut {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: transparent;
+    border: 4px solid rgba(239, 68, 68, 0.6) !important;
+    padding: 0;
+    position: relative;
+    flex-direction: column;
+    gap: 0;
+    font-size: 0;
+    animation: capture-cut-pulse 1.5s ease-in-out infinite;
+}
+@keyframes capture-cut-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.3); }
+    50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+}
+.capture-btn-cut .capture-btn-square {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: #ef4444;
+    box-shadow: 0 4px 24px rgba(239, 68, 68, 0.4);
+}
+.capture-btn-cut-label {
+    position: absolute;
+    bottom: -22px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: rgba(255,255,255,0.7);
+    letter-spacing: 0.1em;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+}
+
+/* Review actions — overlaid at bottom */
+.capture-review-actions {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    max-width: 320px;
+    padding: 0 24px;
+}
+
+.capture-btn-retake {
+    flex: 1;
+    padding: 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(12px);
+    color: #E0E0E0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.capture-btn-select {
+    flex: 1.5;
+    padding: 14px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.capture-btn-select:disabled,
+.capture-btn-retake:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* ── Takes Strip — overlays from bottom in review ── */
+.capture-takes-strip {
+    position: absolute;
+    bottom: calc(116px + env(safe-area-inset-bottom, 16px));
+    left: 0;
+    right: 0;
+    display: flex;
+    gap: 8px;
+    padding: 10px 16px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    background: linear-gradient(0deg, rgba(0,0,0,0.5) 0%, transparent 100%);
+    z-index: 3;
+    touch-action: pan-x; /* allow horizontal scroll on takes */
+}
+
+.capture-take-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(8px);
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+}
+.capture-take-chip:active {
+    background: rgba(0,0,0,0.7);
+}
+
+.capture-take-selected {
+    border-color: rgba(245, 158, 11, 0.5);
+    background: rgba(245, 158, 11, 0.1);
+}
+
+.capture-take-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #fff;
+}
+
+.capture-take-duration {
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.45);
+    font-variant-numeric: tabular-nums;
+}
+
+.capture-take-check {
+    font-size: 0.75rem;
+    color: #f59e0b;
+    font-weight: 700;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Camera Controls — right edge overlay
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Right edge control strip — overlaid on viewfinder */
+.capture-cam-controls-edge {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 3;
+}
+
+.capture-cam-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(12px);
+    color: rgba(255, 255, 255, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.15s;
+    position: relative;
+}
+.capture-cam-btn:active {
+    transform: scale(0.88);
+    background: rgba(0, 0, 0, 0.7);
+}
+.capture-cam-btn-active {
+    background: rgba(245, 158, 11, 0.25);
+    color: #f59e0b;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.capture-cam-badge {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    font-size: 0.55rem;
+    font-weight: 800;
+    color: #f59e0b;
+    background: rgba(0, 0, 0, 0.7);
+    padding: 1px 3px;
+    border-radius: 3px;
+    line-height: 1;
+}
+
+/* Settings Panel — overlaid on viewfinder, next to gear button */
+.capture-settings-panel {
+    position: absolute;
+    right: 64px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(16px);
+    z-index: 6;
+    min-width: 160px;
+}
+
+.capture-settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.capture-settings-row:last-child {
+    border-bottom: none;
+}
+
+.capture-settings-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.capture-settings-value {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+}
+
+.capture-settings-toggle {
+    padding: 4px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.15s;
+}
+.capture-settings-toggle-on {
+    background: rgba(245, 158, 11, 0.2);
+    border-color: rgba(245, 158, 11, 0.4);
+    color: #f59e0b;
+}
+.capture-settings-toggle:active {
+    transform: scale(0.92);
+}
+
+/* Zoom strip — floating inside viewfinder, near bottom */
+.capture-zoom-strip {
+    position: absolute;
+    bottom: calc(110px + env(safe-area-inset-bottom, 16px));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 24px;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(12px);
+    z-index: 3;
+}
+
+.capture-zoom-btn {
+    padding: 6px 12px;
+    border-radius: 16px;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.15s;
+    min-width: 42px;
+    text-align: center;
+}
+.capture-zoom-btn:active {
+    transform: scale(0.92);
+}
+.capture-zoom-active {
+    background: rgba(245, 158, 11, 0.2);
+    color: #f59e0b;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Capture Mode — Shell Overrides
+   When in capture mode, the camera IS the screen.
+   Hide ALL shell chrome. The viewfinder owns everything.
+   ═══════════════════════════════════════════════════════════════ */
+
+.mobile-project-tabs[data-tab="capture"] .mobile-tabs-header {
+    display: none;
+}
+
+.mobile-project-tabs[data-tab="capture"] .mobile-tabs-content {
+    position: absolute;
+    inset: 0;
+}
+
+.mobile-project-tabs[data-tab="capture"] .mobile-tab-bar {
+    display: none;
+}
+

@@ -1,0 +1,445 @@
+{
+ "M_unet": {
+  "inputs": {
+   "unet_name": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+   "weight_dtype": "default"
+  },
+  "class_type": "UNETLoader",
+  "_meta": {
+   "title": "LTX-2.5 transformer"
+  }
+ },
+ "M_clip": {
+  "inputs": {
+   "clip_name": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+   "type": "ltxv",
+   "device": "default"
+  },
+  "class_type": "CLIPLoader",
+  "_meta": {
+   "title": "LTX-2.5 text encoder"
+  }
+ },
+ "M_vae": {
+  "inputs": {
+   "vae_name": "ltx-2.5-video-vae-bf16.safetensors"
+  },
+  "class_type": "VAELoader",
+  "_meta": {
+   "title": "LTX-2.5 video VAE"
+  }
+ },
+ "5508": {
+  "inputs": {
+   "value": ""
+  },
+  "class_type": "PrimitiveStringMultiline",
+  "_meta": {
+   "title": "Prompt"
+  }
+ },
+ "5509": {
+  "inputs": {
+   "value": "pc game, console game, video game, cartoon, childish, ugly"
+  },
+  "class_type": "PrimitiveStringMultiline",
+  "_meta": {
+   "title": "Negative prompt (setting negativePrompt)"
+  }
+ },
+ "T_pos": {
+  "inputs": {
+   "text": [
+    "5508",
+    0
+   ],
+   "clip": [
+    "M_clip",
+    0
+   ]
+  },
+  "class_type": "CLIPTextEncode",
+  "_meta": {
+   "title": "Encode prompt"
+  }
+ },
+ "T_neg": {
+  "inputs": {
+   "text": [
+    "5509",
+    0
+   ],
+   "clip": [
+    "M_clip",
+    0
+   ]
+  },
+  "class_type": "CLIPTextEncode",
+  "_meta": {
+   "title": "Encode negative"
+  }
+ },
+ "5544": {
+  "inputs": {
+   "source": [
+    "5508",
+    0
+   ]
+  },
+  "class_type": "PreviewAny",
+  "_meta": {
+   "title": "Words sent to the model (no enhancer in this graph)"
+  }
+ },
+ "S_cfg": {
+  "inputs": {
+   "value": "1"
+  },
+  "class_type": "PrimitiveString",
+  "_meta": {
+   "title": "CFG (setting cfg)"
+  }
+ },
+ "K_noise": {
+  "inputs": {
+   "noise_seed": 42
+  },
+  "class_type": "RandomNoise",
+  "_meta": {
+   "title": "Seed"
+  }
+ },
+ "K_sampler": {
+  "inputs": {
+   "sampler_name": "euler_ancestral"
+  },
+  "class_type": "KSamplerSelect",
+  "_meta": {
+   "title": "Sampler (distilled template)"
+  }
+ },
+ "K_sigmas": {
+  "inputs": {
+   "sigmas": "1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0"
+  },
+  "class_type": "ManualSigmas",
+  "_meta": {
+   "title": "Distilled sigmas (template stage 1)"
+  }
+ },
+ "5001": {
+  "inputs": {
+   "file": ""
+  },
+  "class_type": "LoadVideo",
+  "_meta": {
+   "title": "The clip"
+  }
+ },
+ "X_comp": {
+  "inputs": {
+   "video": [
+    "5001",
+    0
+   ]
+  },
+  "class_type": "GetVideoComponents",
+  "_meta": {
+   "title": "Clip frames, sound, fps"
+  }
+ },
+ "X_fit": {
+  "inputs": {
+   "resize_type": "scale to multiple",
+   "resize_type.multiple": 32,
+   "scale_method": "lanczos",
+   "input": [
+    "X_comp",
+    0
+   ]
+  },
+  "class_type": "ResizeImageMaskNode",
+  "_meta": {
+   "title": "Fit to /32 (LTX needs it)"
+  }
+ },
+ "X_size": {
+  "inputs": {
+   "image": [
+    "X_fit",
+    0
+   ]
+  },
+  "class_type": "GetImageSize",
+  "_meta": {
+   "title": "Clip size + frames"
+  }
+ },
+ "X_n": {
+  "inputs": {
+   "expression": "1 + floor((a - 1) / 8) * 8",
+   "values.a": [
+    "X_size",
+    2
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "Old frames used = 1 + 8k (VAE grid)"
+  }
+ },
+ "X_trim": {
+  "inputs": {
+   "image": [
+    "X_fit",
+    0
+   ],
+   "batch_index": 0,
+   "length": [
+    "X_n",
+    1
+   ]
+  },
+  "class_type": "ImageFromBatch",
+  "_meta": {
+   "title": "Trim to 1 + 8k frames"
+  }
+ },
+ "X_enc": {
+  "inputs": {
+   "pixels": [
+    "X_trim",
+    0
+   ],
+   "vae": [
+    "M_vae",
+    0
+   ],
+   "tile_size": 512,
+   "overlap": 64,
+   "temporal_size": 128,
+   "temporal_overlap": 32
+  },
+  "class_type": "VAEEncodeTiled",
+  "_meta": {
+   "title": "Encode the clip (as ltx-upscale-2x)"
+  }
+ },
+ "T_cond": {
+  "inputs": {
+   "positive": [
+    "T_pos",
+    0
+   ],
+   "negative": [
+    "T_neg",
+    0
+   ],
+   "frame_rate": [
+    "X_comp",
+    2
+   ]
+  },
+  "class_type": "LTXVConditioning",
+  "_meta": {
+   "title": "Frame rate = the clip"
+  }
+ },
+ "K_guider": {
+  "inputs": {
+   "model": [
+    "M_unet",
+    0
+   ],
+   "positive": [
+    "T_cond",
+    0
+   ],
+   "negative": [
+    "T_cond",
+    1
+   ],
+   "skip_steps_sigma_threshold": 0.998,
+   "cfg_star_rescale": true,
+   "sigmas": "1.0",
+   "cfg_values": [
+    "S_cfg",
+    0
+   ],
+   "stg_scale_values": "0",
+   "stg_rescale_values": "1",
+   "stg_layers_indices": "[28]"
+  },
+  "class_type": "STGGuiderAdvanced",
+  "_meta": {
+   "title": "STG guider (the node docs require it) at the distilled rule"
+  }
+ },
+ "S_extendSeconds": {
+  "inputs": {
+   "value": 3.33
+  },
+  "class_type": "PrimitiveFloat",
+  "_meta": {
+   "title": "Seconds to add (setting extendSeconds)"
+  }
+ },
+ "X_new": {
+  "inputs": {
+   "expression": "8 * ceil(a * b / 8)",
+   "values.a": [
+    "S_extendSeconds",
+    0
+   ],
+   "values.b": [
+    "X_comp",
+    2
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "New frames = 8\u00b7ceil(seconds\u00b7fps / 8)"
+  }
+ },
+ "S_frameOverlap": {
+  "inputs": {
+   "value": 16
+  },
+  "class_type": "PrimitiveInt",
+  "_meta": {
+   "title": "Overlap frames (setting frameOverlap)"
+  }
+ },
+ "X_ext": {
+  "inputs": {
+   "model": [
+    "M_unet",
+    0
+   ],
+   "vae": [
+    "M_vae",
+    0
+   ],
+   "latents": [
+    "X_enc",
+    0
+   ],
+   "num_new_frames": [
+    "X_new",
+    1
+   ],
+   "frame_overlap": [
+    "S_frameOverlap",
+    0
+   ],
+   "guider": [
+    "K_guider",
+    0
+   ],
+   "sampler": [
+    "K_sampler",
+    0
+   ],
+   "sigmas": [
+    "K_sigmas",
+    0
+   ],
+   "noise": [
+    "K_noise",
+    0
+   ],
+   "strength": 0.5
+  },
+  "class_type": "LTXVExtendSampler",
+  "_meta": {
+   "title": "Extend (node docs defaults)"
+  }
+ },
+ "X_dec": {
+  "inputs": {
+   "samples": [
+    "X_ext",
+    0
+   ],
+   "vae": [
+    "M_vae",
+    0
+   ],
+   "tile_size": 512,
+   "overlap": 64,
+   "temporal_size": 128,
+   "temporal_overlap": 32
+  },
+  "class_type": "VAEDecodeTiled",
+  "_meta": {
+   "title": "Decode"
+  }
+ },
+ "X_video": {
+  "inputs": {
+   "images": [
+    "X_dec",
+    0
+   ],
+   "audio": [
+    "X_comp",
+    1
+   ],
+   "fps": [
+    "X_comp",
+    2
+   ],
+   "bit_depth": 8,
+   "color_space": "sRGB"
+  },
+  "class_type": "CreateVideo",
+  "_meta": {
+   "title": "Old + new frames, the clip's sound"
+  }
+ },
+ "4852": {
+  "inputs": {
+   "video": [
+    "X_video",
+    0
+   ],
+   "filename_prefix": "storytown/ltx-extend",
+   "format": "auto",
+   "codec": "auto",
+   "format.codec": "auto"
+  },
+  "class_type": "SaveVideo",
+  "_meta": {
+   "title": "Save"
+  }
+ },
+ "X_tot": {
+  "inputs": {
+   "expression": "a + b",
+   "values.a": [
+    "X_n",
+    1
+   ],
+   "values.b": [
+    "X_new",
+    1
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "Frames made = old + window - overlap = old + new"
+  }
+ },
+ "L_framesOut": {
+  "inputs": {
+   "source": [
+    "X_tot",
+    1
+   ]
+  },
+  "class_type": "PreviewAny",
+  "_meta": {
+   "title": "Length read-back: frames made (the whole clip)"
+  }
+ }
+}

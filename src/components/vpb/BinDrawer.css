@@ -1,0 +1,2032 @@
+/* ═══════════════════════════════════════════════════════════════
+   BinDrawer.css — Right-side slide-out panel styles
+
+   Design system: matches the Muybridge tools-drawer glass aesthetic.
+   Positioned fixed on the right edge of the viewport (app-shell level).
+   Transition: slides in/out via translateX.
+   Phase 2: width driven by --bin-width CSS variable for perf-safe resize.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── Drawer container ─── */
+.bin-drawer {
+    position: fixed;
+    top: 44px;   /* below AppHeader */
+    /* Never over the AD's text (ad-drawer-2, 2026-11-15): docked → the Bin opens beside the AD, to its left
+       (--ad-dock-w); floating → --ad-float-right / --ad-float-max (set by the AD window, binBesideFloatingAD). */
+    right: calc(var(--ad-dock-w, 0px) + var(--ad-float-right, 0px));
+    max-width: var(--ad-float-max, calc(100vw - var(--ad-dock-w, 0px)));
+    bottom: 0;
+    width: var(--bin-width, 300px);
+    z-index: 10001; /* Bin must always be fully functional above all overlays */
+    display: flex;
+    flex-direction: column;
+    background: rgba(10, 12, 16, 0.92);
+    border-left: 1px solid rgba(var(--tint-rgb), 0.06);
+    box-shadow: -4px 0 24px rgba(0, 0, 0, 0.3);
+    /* Closed = slid fully off the screen's right edge (past the AD too), never parked over the docked AD. */
+    transform: translateX(calc(100% + var(--ad-dock-w, 0px) + var(--ad-float-right, 0px)));
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+                width 0s;   /* width changes are instant (driven by drag) */
+    pointer-events: auto;
+    overflow: hidden;
+}
+
+.bin-drawer--open {
+    transform: translateX(0);
+}
+
+/* ─── Resize handle (left edge) ─── */
+.bin-drawer__resize-handle {
+    position: absolute;
+    top: 0;
+    left: -3px;
+    width: 6px;
+    height: 100%;
+    cursor: col-resize;
+    z-index: 2;
+    /* ReactFlow isolation */
+    touch-action: none;
+}
+
+.bin-drawer__resize-handle::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 2px;
+    transform: translateY(-50%);
+    width: 2px;
+    height: 32px;
+    border-radius: 1px;
+    background: rgba(var(--tint-rgb), 0.08);
+    transition: background 0.15s ease, height 0.15s ease;
+}
+
+.bin-drawer__resize-handle:hover::after,
+.bin-drawer--resizing .bin-drawer__resize-handle::after {
+    background: rgba(100, 160, 255, 0.4);
+    height: 48px;
+}
+
+/* During drag: suppress text selection and lock cursor globally */
+body.bin-drawer-resizing {
+    cursor: col-resize !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+}
+body.bin-drawer-resizing * {
+    cursor: col-resize !important;
+}
+
+/* ─── Header ─── */
+.bin-drawer__header {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px 8px;
+    border-bottom: 1px solid rgba(var(--tint-rgb), 0.05);
+}
+
+.bin-drawer__title-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.bin-drawer__title {
+    font-size: 12px;
+    font-weight: 700;
+    color: rgba(var(--tint-rgb), 0.85);
+    letter-spacing: 0.02em;
+}
+
+.bin-drawer__count {
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255, 215, 0, 0.6);
+    background: rgba(255, 215, 0, 0.08);
+    padding: 1px 6px;
+    border-radius: 8px;
+    margin-left: 2px;
+}
+
+.bin-drawer__import {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 22px;
+    padding: 0 9px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 215, 0, 0.35);
+    background: rgba(255, 215, 0, 0.10);
+    color: rgba(255, 215, 0, 0.85);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s ease;
+}
+
+.bin-drawer__import:hover:not(:disabled) {
+    background: rgba(255, 215, 0, 0.18);
+    color: rgba(255, 225, 80, 0.95);
+}
+
+.bin-drawer__import:disabled {
+    opacity: 0.5;
+    cursor: progress;
+}
+
+.bin-drawer__close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    border: none;
+    background: rgba(var(--tint-rgb), 0.04);
+    color: rgba(var(--tint-rgb), 0.45);
+    cursor: pointer;
+    transition: all 0.12s ease;
+}
+
+.bin-drawer__close:hover {
+    background: rgba(255, 60, 60, 0.12);
+    color: rgba(255, 100, 100, 0.9);
+}
+
+/* ─── Search ─── */
+.bin-drawer__search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(var(--tint-rgb), 0.03);
+    border: 1px solid rgba(var(--tint-rgb), 0.06);
+    border-radius: 5px;
+    padding: 4px 8px;
+    transition: border-color 0.15s ease;
+}
+
+.bin-drawer__search:focus-within {
+    border-color: rgba(100, 160, 255, 0.3);
+}
+
+.bin-drawer__search-input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    font-size: 11px;
+    color: rgba(var(--tint-rgb), 0.8);
+    font-family: inherit;
+}
+
+.bin-drawer__search-input::placeholder {
+    color: rgba(var(--tint-rgb), 0.25);
+}
+
+.bin-drawer__search-clear {
+    background: none;
+    border: none;
+    color: rgba(var(--tint-rgb), 0.3);
+    cursor: pointer;
+    font-size: 10px;
+    padding: 0 2px;
+    transition: color 0.12s ease;
+}
+
+.bin-drawer__search-clear:hover {
+    color: rgba(var(--tint-rgb), 0.7);
+}
+
+/* ─── Filter chips ─── */
+.bin-drawer__filters {
+    display: flex;
+    gap: 3px;
+    flex-wrap: wrap;
+}
+
+.bin-drawer__chip {
+    padding: 2px 8px;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    border-radius: 10px;
+    border: 1px solid rgba(var(--tint-rgb), 0.06);
+    background: rgba(var(--tint-rgb), 0.03);
+    color: rgba(var(--tint-rgb), 0.45);
+    cursor: pointer;
+    transition: all 0.12s ease;
+    white-space: nowrap;
+}
+
+.bin-drawer__chip:hover {
+    background: rgba(var(--tint-rgb), 0.06);
+    color: rgba(var(--tint-rgb), 0.7);
+}
+
+.bin-drawer__chip--active {
+    background: rgba(100, 160, 255, 0.12);
+    border-color: rgba(100, 160, 255, 0.3);
+    color: rgba(100, 160, 255, 0.9);
+}
+
+/* ─── Sort row ─── */
+.bin-drawer__sort-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.bin-drawer__result-count {
+    font-size: 10px;
+    color: rgba(var(--tint-rgb), 0.3);
+    font-weight: 500;
+}
+
+.bin-drawer__sort-select {
+    background: rgba(var(--tint-rgb), 0.03);
+    border: 1px solid rgba(var(--tint-rgb), 0.06);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 500;
+    color: rgba(var(--tint-rgb), 0.5);
+    cursor: pointer;
+    outline: none;
+    font-family: inherit;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.bin-drawer__sort-select:focus {
+    border-color: rgba(100, 160, 255, 0.3);
+}
+
+.bin-drawer__sort-select option {
+    background: #1a1c22;
+    color: rgba(var(--tint-rgb), 0.8);
+}
+
+/* ─── Grid ─── */
+.bin-drawer__grid {
+    /* Job 37: the grid is the ONLY part of the drawer that gives up height —
+       it takes what's left (flex 1 1 0, min-height 0) and SCROLLS. */
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--bin-thumb-min, 120px), 1fr));
+    /* Job 37: rows are ALWAYS their content's full height. With plain `auto`
+       rows a card with overflow:hidden has an automatic min-height of 0, so a
+       definite-height grid crushed every row to a ~4px strip instead of
+       overflowing. max-content rows can't be squashed — the grid scrolls. */
+    grid-auto-rows: max-content;
+    gap: 6px;
+    padding: 8px 10px;
+    align-content: start;
+    align-items: start;
+}
+
+/* Job 37: everything above/below the grid keeps its size; only the grid shrinks. */
+.bin-drawer > :not(.bin-drawer__grid):not(.bin-drawer__resize-handle) {
+    flex-shrink: 0;
+}
+
+/* Scrollbar */
+.bin-drawer__grid::-webkit-scrollbar {
+    width: 4px;
+}
+
+.bin-drawer__grid::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.bin-drawer__grid::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 2px;
+}
+
+.bin-drawer__grid::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+/* ─── Empty state ─── */
+.bin-drawer__empty {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 40px 20px;
+    text-align: center;
+    font-size: 11px;
+    color: rgba(var(--tint-rgb), 0.3);
+    font-weight: 500;
+}
+
+.bin-drawer__empty-hint {
+    font-size: 10px;
+    color: rgba(var(--tint-rgb), 0.18);
+    font-weight: 400;
+}
+
+/* ─── Drag-and-drop import ─── */
+.bin-drawer__grid--drag-over {
+    border: 2px dashed rgba(100, 160, 255, 0.4);
+    border-radius: 8px;
+    background: rgba(100, 160, 255, 0.04);
+}
+
+.bin-drawer__drop-zone {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 48px 20px;
+    text-align: center;
+    color: rgba(100, 160, 255, 0.8);
+    pointer-events: none;
+    animation: bin-drop-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.bin-drawer__drop-zone span {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.bin-drawer__drop-zone-hint {
+    font-size: 10px !important;
+    font-weight: 400 !important;
+    color: rgba(100, 160, 255, 0.45) !important;
+}
+
+@keyframes bin-drop-pulse {
+    from { opacity: 0.7; }
+    to   { opacity: 1; }
+}
+
+/* ─── Multi-select bulk action bar ─── */
+.bin-drawer__bulk-bar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: rgba(100, 160, 255, 0.08);
+    border-top: 1px solid rgba(100, 160, 255, 0.15);
+    animation: bin-bulk-in 0.15s ease;
+}
+
+@keyframes bin-bulk-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.bin-drawer__bulk-count {
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(100, 160, 255, 0.9);
+    white-space: nowrap;
+}
+
+.bin-drawer__bulk-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.bin-drawer__bulk-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    border-radius: 5px;
+    background: rgba(var(--tint-rgb), 0.04);
+    color: rgba(var(--tint-rgb), 0.7);
+    font-size: 10px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.12s ease;
+    white-space: nowrap;
+}
+
+.bin-drawer__bulk-btn:hover {
+    background: rgba(var(--tint-rgb), 0.08);
+    color: rgba(var(--tint-rgb), 0.9);
+}
+
+.bin-drawer__bulk-btn--danger {
+    border-color: rgba(255, 100, 100, 0.15);
+    color: rgba(255, 100, 100, 0.7);
+}
+
+.bin-drawer__bulk-btn--danger:hover {
+    background: rgba(255, 60, 60, 0.1);
+    color: rgba(255, 100, 100, 0.9);
+}
+
+.bin-drawer__bulk-btn--ghost {
+    border: none;
+    background: none;
+    color: rgba(var(--tint-rgb), 0.35);
+    padding: 4px 6px;
+    font-size: 12px;
+}
+
+.bin-drawer__bulk-btn--ghost:hover {
+    color: rgba(var(--tint-rgb), 0.7);
+}
+
+/* Folder picker dropdown */
+.bin-drawer__bulk-move-wrap {
+    position: relative;
+}
+
+.bin-drawer__bulk-folder-picker {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    margin-bottom: 4px;
+    min-width: 160px;
+    max-height: 200px;
+    overflow-y: auto;
+    background: rgba(22, 24, 30, 0.98);
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    border-radius: 6px;
+    padding: 4px;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.4);
+    animation: bin-ctx-in 0.1s ease;
+    z-index: 10;
+}
+
+.bin-drawer__bulk-folder-option {
+    display: block;
+    width: 100%;
+    padding: 5px 10px;
+    border: none;
+    background: transparent;
+    color: rgba(var(--tint-rgb), 0.7);
+    font-size: 10px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 4px;
+    text-align: left;
+    transition: background 0.1s ease;
+    white-space: nowrap;
+}
+
+.bin-drawer__bulk-folder-option:hover {
+    background: rgba(var(--tint-rgb), 0.06);
+}
+
+/* ─── Marquee (rubber-band) selection ─── */
+.bin-drawer__marquee {
+    position: absolute;
+    border: 1px solid rgba(100, 160, 255, 0.5);
+    background: rgba(100, 160, 255, 0.08);
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 5;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BinAssetCard — Thumbnail card styles
+   ═══════════════════════════════════════════════════════════════ */
+
+.bin-asset-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    /* Job 37: overflow:hidden zeroes the automatic min-height — pin it to the
+       content so the card can never be crushed. */
+    min-height: min-content;
+    min-width: 0;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    background: rgba(255, 255, 255, 0.02);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.bin-asset-card:hover {
+    border-color: rgba(var(--tint-rgb), 0.1);
+    background: rgba(var(--tint-rgb), 0.04);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+}
+
+.bin-asset-card--selected {
+    border-color: rgba(100, 160, 255, 0.4);
+    background: rgba(100, 160, 255, 0.06);
+    box-shadow: 0 0 0 1px rgba(100, 160, 255, 0.2);
+}
+
+/* ─── "Missing file" placeholder tile ───
+ * An empty "(recovered)" stub that never resolved to real bytes. Not clickable
+ * like a normal card — just a quiet dead-end with an explicit Remove action
+ * (no auto-delete; the user decides). */
+.bin-asset-card--missing {
+    cursor: default;
+    opacity: 0.6;
+    align-items: center;
+    padding-bottom: 8px;
+}
+
+.bin-asset-card--missing .bin-asset-card__label {
+    color: rgba(255, 120, 120, 0.7);
+    text-align: center;
+}
+
+.bin-asset-card__missing-remove {
+    margin-top: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255, 120, 120, 0.85);
+    background: rgba(255, 90, 90, 0.08);
+    border: 1px solid rgba(255, 90, 90, 0.25);
+    border-radius: 6px;
+    padding: 2px 10px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+}
+
+.bin-asset-card__missing-remove:hover {
+    background: rgba(255, 90, 90, 0.16);
+    border-color: rgba(255, 90, 90, 0.4);
+}
+
+/* ─── Thumbnail area ─── */
+.bin-asset-card__thumb {
+    position: relative;
+    width: 100%;
+    flex: 0 0 auto;   /* Job 37: the thumb never shrinks inside the card */
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.bin-asset-card__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    /* Job 37: whole picture, true shape — letterboxed, never cropped. */
+    object-fit: contain;
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.bin-asset-card__placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(var(--tint-rgb), 0.15);
+}
+
+.bin-asset-card__audio-icon {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    color: rgba(100, 210, 130, 0.4);
+    background: rgba(100, 210, 130, 0.04);
+}
+
+/* ─── Resolution-floor warning (bottom-left of thumbnail) ─── */
+.bin-asset-card__res {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    z-index: 4;
+}
+
+/* ─── Used indicator ─── */
+.bin-asset-card__used {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    font-size: 9px;
+    color: rgba(100, 210, 130, 0.8);
+    background: rgba(100, 210, 130, 0.15);
+    border-radius: 50%;
+    width: 14px;
+    height: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+/* ─── Label ─── */
+.bin-asset-card__label {
+    padding: 4px 6px;
+    font-size: 9px;
+    font-weight: 500;
+    color: rgba(var(--tint-rgb), 0.55);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.3;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Phase 3: Folder Tree + Context Menus
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── Tree toggle button ─── */
+.bin-drawer__tree-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    border: none;
+    background: rgba(var(--tint-rgb), 0.04);
+    color: rgba(var(--tint-rgb), 0.35);
+    cursor: pointer;
+    transition: all 0.12s ease;
+    margin-left: auto;
+}
+
+.bin-drawer__tree-toggle:hover {
+    background: rgba(var(--tint-rgb), 0.08);
+    color: rgba(var(--tint-rgb), 0.6);
+}
+
+.bin-drawer__tree-toggle--active {
+    background: rgba(100, 160, 255, 0.1);
+    color: rgba(100, 160, 255, 0.7);
+}
+
+.bin-drawer__close {
+    margin-left: 4px;
+}
+
+/* ─── Folder Tree Container ─── */
+.bin-folder-tree {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    max-height: 200px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    border-bottom: 1px solid rgba(var(--tint-rgb), 0.05);
+    padding: 4px 6px;
+}
+
+.bin-folder-tree::-webkit-scrollbar {
+    width: 3px;
+}
+
+.bin-folder-tree::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.bin-folder-tree::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 2px;
+}
+
+/* ─── Folder Row ─── */
+.bin-folder-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    padding: 3px 8px 3px 12px;
+    border: none;
+    background: transparent;
+    color: rgba(var(--tint-rgb), 0.5);
+    font-size: 10px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.1s ease;
+    text-align: left;
+    white-space: nowrap;
+    min-height: 24px;
+}
+
+.bin-folder-row:hover {
+    background: rgba(var(--tint-rgb), 0.04);
+    color: rgba(var(--tint-rgb), 0.7);
+}
+
+.bin-folder-row--selected {
+    background: rgba(100, 160, 255, 0.08);
+    color: rgba(100, 160, 255, 0.9);
+}
+
+.bin-folder-row--selected:hover {
+    background: rgba(100, 160, 255, 0.12);
+}
+
+.bin-folder-row--add {
+    color: rgba(var(--tint-rgb), 0.25);
+    margin-top: 2px;
+    border: 1px dashed rgba(var(--tint-rgb), 0.06);
+}
+
+.bin-folder-row--add:hover {
+    color: rgba(100, 160, 255, 0.7);
+    border-color: rgba(100, 160, 255, 0.2);
+    background: rgba(100, 160, 255, 0.04);
+}
+
+/* ─── Folder Row: Chevron ─── */
+.bin-folder-row__chevron {
+    flex-shrink: 0;
+    transition: transform 0.15s ease;
+    cursor: pointer;
+    opacity: 0.4;
+}
+
+.bin-folder-row__chevron--expanded {
+    transform: rotate(90deg);
+}
+
+.bin-folder-row__chevron-spacer {
+    width: 8px;
+    flex-shrink: 0;
+}
+
+/* ─── Folder Row: Icon ─── */
+.bin-folder-row__icon {
+    flex-shrink: 0;
+    opacity: 0.5;
+}
+
+.bin-folder-row--selected .bin-folder-row__icon {
+    opacity: 0.8;
+}
+
+/* ─── Folder Row: Label ─── */
+.bin-folder-row__label {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ─── Folder Row: Rename Input ─── */
+.bin-folder-row__rename-input {
+    flex: 1;
+    background: rgba(var(--tint-rgb), 0.06);
+    border: 1px solid rgba(100, 160, 255, 0.3);
+    border-radius: 3px;
+    padding: 1px 4px;
+    font-size: 10px;
+    font-weight: 500;
+    color: rgba(var(--tint-rgb), 0.9);
+    font-family: inherit;
+    outline: none;
+    min-width: 0;
+}
+
+/* ─── Folder Row: Count ─── */
+.bin-folder-row__count {
+    font-size: 9px;
+    font-weight: 600;
+    color: rgba(var(--tint-rgb), 0.2);
+    flex-shrink: 0;
+}
+
+.bin-folder-row--selected .bin-folder-row__count {
+    color: rgba(100, 160, 255, 0.5);
+}
+
+/* ─── Folder Row: Actions (⋯ button) ─── */
+.bin-folder-row__actions {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border: none;
+    background: rgba(var(--tint-rgb), 0.04);
+    color: rgba(var(--tint-rgb), 0.3);
+    font-size: 11px;
+    cursor: pointer;
+    border-radius: 3px;
+    flex-shrink: 0;
+    line-height: 1;
+    transition: all 0.1s ease;
+}
+
+.bin-folder-row:hover .bin-folder-row__actions {
+    display: flex;
+}
+
+.bin-folder-row__actions:hover {
+    background: rgba(var(--tint-rgb), 0.08);
+    color: rgba(var(--tint-rgb), 0.6);
+}
+
+/* ─── Folder Context Menu ─── */
+.bin-folder-context-menu {
+    position: fixed;
+    z-index: 1100;
+    min-width: 140px;
+    background: rgba(22, 24, 30, 0.98);
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    border-radius: 6px;
+    padding: 4px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2);
+    animation: bin-ctx-in 0.1s ease;
+}
+
+@keyframes bin-ctx-in {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.bin-folder-context-menu button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 5px 8px;
+    border: none;
+    background: transparent;
+    color: rgba(var(--tint-rgb), 0.7);
+    font-size: 10px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 4px;
+    text-align: left;
+    transition: background 0.1s ease;
+}
+
+.bin-folder-context-menu button:hover {
+    background: rgba(var(--tint-rgb), 0.06);
+}
+
+.bin-folder-context-menu__divider {
+    height: 1px;
+    background: rgba(var(--tint-rgb), 0.06);
+    margin: 3px 4px;
+}
+
+.bin-folder-context-menu__danger {
+    color: rgba(255, 100, 100, 0.8) !important;
+}
+
+.bin-folder-context-menu__danger:hover {
+    background: rgba(255, 60, 60, 0.1) !important;
+}
+
+/* ─── Asset Context Menu (Move to folder) ─── */
+.bin-asset-context-menu {
+    position: fixed;
+    z-index: 1100;
+    min-width: 160px;
+    max-height: 280px;
+    overflow-y: auto;
+    background: rgba(22, 24, 30, 0.98);
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    border-radius: 6px;
+    padding: 4px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2);
+    animation: bin-ctx-in 0.1s ease;
+}
+
+.bin-asset-context-menu__header {
+    padding: 4px 8px 2px;
+    font-size: 9px;
+    font-weight: 700;
+    color: rgba(var(--tint-rgb), 0.3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.bin-asset-context-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 5px 12px;
+    border: none;
+    background: transparent;
+    color: rgba(var(--tint-rgb), 0.7);
+    font-size: 10px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 4px;
+    text-align: left;
+    transition: background 0.1s ease;
+    white-space: nowrap;
+}
+
+.bin-asset-context-menu__item:hover {
+    background: rgba(var(--tint-rgb), 0.06);
+}
+
+.bin-asset-context-menu__item--current {
+    color: rgba(100, 160, 255, 0.9);
+}
+
+.bin-asset-context-menu__check {
+    margin-left: auto;
+    font-size: 11px;
+    color: rgba(100, 160, 255, 0.7);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Phase 5b: Takes-Grouping Styles
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── Take Count Badge (top-right of thumbnail) ─── */
+.bin-asset-card__take-count {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    font-size: 8px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.85);
+    background: rgba(0, 0, 0, 0.55);
+    padding: 1px 5px;
+    border-radius: 6px;
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    z-index: 1;
+}
+
+/* When used-on-timeline indicator is also present, offset take-count */
+.bin-asset-card__used + .bin-asset-card__take-count,
+.bin-asset-card__take-count:has(~ .bin-asset-card__used) {
+    /* Handled by not rendering both — take-count replaces used indicator position */
+}
+
+/* ─── Lineage Badge (bottom-right of thumbnail) ─── */
+.bin-asset-card__lineage-badge {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    font-size: 7px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: rgba(180, 120, 255, 0.9);
+    background: rgba(180, 120, 255, 0.12);
+    border: 1px solid rgba(180, 120, 255, 0.2);
+    padding: 1px 5px;
+    border-radius: 3px;
+    line-height: 1.4;
+    white-space: nowrap;
+    max-width: 90%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    z-index: 1;
+}
+
+/* ─── Takes Strip (below thumbnail, above label) ─── */
+.bin-asset-card__takes-strip {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 6px;
+    background: rgba(var(--tint-rgb), 0.02);
+    border-top: 1px solid rgba(var(--tint-rgb), 0.03);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;   /* Firefox */
+}
+
+.bin-asset-card__takes-strip::-webkit-scrollbar {
+    display: none;
+}
+
+/* ─── Individual Take Dot ───
+ * Big tap target (20px) with a small visible dot inside (via content-box
+ * background-clip) so selecting a take isn't "threading a needle". */
+.bin-asset-card__take-dot {
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    padding: 6px;                          /* 20 − 2·6 = 8px visible dot */
+    border: none;
+    border-radius: 50%;
+    background: rgba(var(--tint-rgb), 0.22);
+    background-clip: content-box;
+    cursor: pointer;
+    transition: background 0.12s ease, transform 0.1s ease;
+}
+
+.bin-asset-card__take-dot:hover {
+    background: rgba(var(--tint-rgb), 0.4);
+    background-clip: content-box;
+    transform: scale(1.18);
+}
+
+.bin-asset-card__take-dot--active {
+    background: rgba(100, 160, 255, 0.95);
+    background-clip: content-box;
+    box-shadow: 0 0 6px rgba(100, 160, 255, 0.4);
+}
+
+.bin-asset-card__take-dot--active:hover {
+    background: rgba(120, 180, 255, 1);
+    background-clip: content-box;
+}
+
+/* ─── Card actions (kebab) — right-click alternative ─── */
+.bin-asset-card__menu-btn {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.6);
+    color: rgba(var(--tint-rgb), 0.92);
+    cursor: pointer;
+    opacity: 0.6;                          /* always visible (only path to menu w/o right-click); full on hover */
+    transition: opacity 0.12s ease, background 0.12s ease;
+    z-index: 4;
+}
+
+.bin-asset-card:hover .bin-asset-card__menu-btn,
+.bin-asset-card__menu-btn:focus-visible {
+    opacity: 1;
+}
+
+.bin-asset-card__menu-btn:hover {
+    background: rgba(0, 0, 0, 0.82);
+    color: #fff;
+}
+
+/* ─── Takes Strip Label (small "T1 T2 T3" text) ─── */
+.bin-asset-card__takes-label {
+    font-size: 7px;
+    font-weight: 600;
+    color: rgba(var(--tint-rgb), 0.2);
+    letter-spacing: 0.03em;
+    margin-left: auto;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Phase 6: Drag & Drop Feedback
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── Card Dragging State ─── */
+.bin-asset-card--dragging {
+    opacity: 0.4;
+    transform: scale(0.95);
+    box-shadow: 0 0 12px rgba(100, 160, 255, 0.2);
+    outline: 1px dashed rgba(100, 160, 255, 0.3);
+}
+
+/* Cursor when draggable */
+.bin-asset-card {
+    cursor: grab;
+}
+
+.bin-asset-card:active {
+    cursor: grabbing;
+}
+
+/* ─── Folder Row Drag-Over Highlight ─── */
+.bin-folder-row--drag-over {
+    background: rgba(100, 160, 255, 0.12) !important;
+    outline: 1px dashed rgba(100, 160, 255, 0.4);
+    outline-offset: -1px;
+}
+
+.bin-folder-row--drag-over .bin-folder-row__icon {
+    color: rgba(100, 160, 255, 0.9);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Phase 7c: Thumbnail Size Toggle (S/M/L)
+   ═══════════════════════════════════════════════════════════════ */
+
+.bin-drawer__sort-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.bin-drawer__thumb-size-toggle {
+    display: flex;
+    align-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.bin-drawer__thumb-size-btn {
+    padding: 2px 6px;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    border: none;
+    background: rgba(255, 255, 255, 0.02);
+    color: rgba(255, 255, 255, 0.3);
+    cursor: pointer;
+    transition: all 0.12s ease;
+    font-family: inherit;
+}
+
+.bin-drawer__thumb-size-btn:not(:last-child) {
+    border-right: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.bin-drawer__thumb-size-btn:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.bin-drawer__thumb-size-btn--active {
+    background: rgba(100, 160, 255, 0.12);
+    color: rgba(100, 160, 255, 0.9);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Phase 7a: Quick Look Overlay
+   ═══════════════════════════════════════════════════════════════ */
+
+.bin-ql-overlay {
+    position: fixed;
+    inset: 0;
+    /* bin-viewer-top (owner 2026-11-15): the viewer is ALWAYS above the Bin (.bin-drawer = 10001) and the Image
+       editor (--z-modal), below toasts (--z-toast). Was 9999 → the Bin sat on top of its own viewer. */
+    z-index: calc(var(--z-modal) + 1000);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.85);
+    animation: bin-ql-fade-in 0.15s ease;
+}
+
+@keyframes bin-ql-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.bin-ql-overlay__close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(var(--tint-rgb), 0.1);
+    background: rgba(var(--tint-rgb), 0.06);
+    color: rgba(var(--tint-rgb), 0.7);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.bin-ql-overlay__close:hover {
+    background: rgba(255, 60, 60, 0.15);
+    border-color: rgba(255, 60, 60, 0.3);
+    color: rgba(255, 100, 100, 0.9);
+}
+
+.bin-ql-overlay__content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 90vw;
+    max-height: 85vh;
+}
+
+.bin-ql-overlay__media {
+    max-width: 90vw;
+    max-height: 78vh;
+    border-radius: 6px;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+}
+
+video.bin-ql-overlay__media {
+    outline: none;
+}
+
+.bin-ql-overlay__empty {
+    padding: 60px 40px;
+    color: rgba(var(--tint-rgb), 0.3);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.bin-ql-overlay__label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(var(--tint-rgb), 0.8);
+    letter-spacing: 0.01em;
+}
+
+.bin-ql-overlay__type-badge {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(100, 160, 255, 0.12);
+    color: rgba(100, 160, 255, 0.8);
+    border: 1px solid rgba(100, 160, 255, 0.2);
+}
+
+.bin-ql-overlay__counter {
+    font-size: 10px;
+    font-weight: 500;
+    color: rgba(var(--tint-rgb), 0.35);
+    margin-left: 4px;
+}
+
+.bin-ql-overlay__res {
+    font-size: 10px;
+    font-weight: 500;
+    color: rgba(var(--tint-rgb), 0.6);
+    padding: 1px 7px;
+    border-radius: 4px;
+    background: rgba(127, 159, 196, 0.14);
+    border: 1px solid rgba(127, 159, 196, 0.3);
+}
+
+.bin-ql-overlay__provenance {
+    font-size: 10px;
+    font-weight: 400;
+    color: rgba(var(--tint-rgb), 0.45);
+    margin-left: 2px;
+}
+
+.bin-ql-overlay__res--warn {
+    background: rgba(186, 117, 23, 0.28);
+    color: #f5d6a0;
+    border-color: rgba(239, 159, 39, 0.6);
+}
+
+/* ─── Quick Look Toolbar ─── */
+.bin-ql-overlay__toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.bin-ql-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border: 1px solid rgba(var(--tint-rgb), 0.1);
+    border-radius: 8px;
+    background: rgba(var(--tint-rgb), 0.06);
+    color: rgba(var(--tint-rgb), 0.9);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.bin-ql-tool:hover {
+    background: rgba(var(--tint-rgb), 0.13);
+    border-color: rgba(var(--tint-rgb), 0.2);
+    color: #fff;
+}
+
+.bin-ql-tool--active {
+    background: rgba(100, 160, 255, 0.22);
+    border-color: rgba(100, 160, 255, 0.5);
+    color: #fff;
+}
+
+/* ── Danger variant (Remove from Bin) ── */
+.bin-ql-tool--danger {
+    color: rgba(255, 120, 120, 0.9);
+    border-color: rgba(255, 80, 80, 0.2);
+}
+
+.bin-ql-tool--danger:hover {
+    background: rgba(255, 60, 60, 0.15);
+    border-color: rgba(255, 60, 60, 0.35);
+    color: rgba(255, 100, 100, 1);
+}
+
+/* ── Toolbar separator ── */
+.bin-ql-tool-sep {
+    display: inline-block;
+    width: 1px;
+    height: 24px;
+    background: rgba(var(--tint-rgb), 0.1);
+    margin: 0 4px;
+}
+
+/* ── Wrapper for the folder picker (relative position anchor) ── */
+.bin-ql-tool-wrap {
+    position: relative;
+    display: inline-flex;
+}
+
+/* ── Folder picker flyout (above the button) ── */
+.bin-ql-folder-picker {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    min-width: 160px;
+    max-height: 240px;
+    overflow-y: auto;
+    background: rgba(22, 24, 30, 0.98);
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    border-radius: 6px;
+    padding: 4px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+    animation: bin-ctx-in 0.1s ease;
+    z-index: 10;
+}
+
+.bin-ql-folder-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 6px 10px;
+    border: none;
+    background: transparent;
+    color: rgba(var(--tint-rgb), 0.7);
+    font-size: 11px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 4px;
+    text-align: left;
+    transition: background 0.1s ease;
+    white-space: nowrap;
+}
+
+.bin-ql-folder-item:hover {
+    background: rgba(var(--tint-rgb), 0.06);
+}
+
+.bin-ql-folder-item--current {
+    color: rgba(100, 160, 255, 0.9);
+}
+
+.bin-ql-folder-check {
+    margin-left: auto;
+    font-size: 11px;
+    color: rgba(100, 160, 255, 0.7);
+}
+
+/* ─── Quick Look Takes Strip ─── */
+.bin-ql-takes {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.bin-ql-take {
+    min-width: 34px;
+    padding: 5px 10px;
+    border: 1px solid rgba(var(--tint-rgb), 0.12);
+    border-radius: 6px;
+    background: rgba(var(--tint-rgb), 0.05);
+    color: rgba(var(--tint-rgb), 0.7);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.bin-ql-take:hover {
+    background: rgba(var(--tint-rgb), 0.12);
+    color: #fff;
+}
+
+.bin-ql-take--active {
+    background: rgba(100, 160, 255, 0.9);
+    border-color: rgba(100, 160, 255, 0.6);
+    color: #fff;
+}
+
+/* ─── Loupe magnifier ─── */
+.bin-ql-loupe {
+    position: fixed;
+    z-index: 10000;
+    border-radius: 50%;
+    border: 2px solid rgba(var(--tint-rgb), 0.85);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+    background-repeat: no-repeat;
+    background-color: #000;
+    pointer-events: none;   /* never intercept the mouse; the image keeps tracking */
+    image-rendering: auto;
+}
+
+/* ─── Quick Look Arrow Buttons ─── */
+.bin-ql-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    background: rgba(var(--tint-rgb), 0.06);
+    color: rgba(var(--tint-rgb), 0.7);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.bin-ql-arrow:hover {
+    background: rgba(var(--tint-rgb), 0.12);
+    border-color: rgba(var(--tint-rgb), 0.15);
+    color: #fff;
+}
+
+/* The picture's box — the arrows hang just outside its left/right edges, vertically centred on it. */
+.bin-ql-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ‹ previous sits LEFT of the picture, › next RIGHT (2026-11-10: these two were swapped). */
+.bin-ql-arrow--left {
+    right: calc(100% + 12px);
+}
+
+.bin-ql-arrow--right {
+    left: calc(100% + 12px);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Phase 7b: Finder-style Context Menu
+   ═══════════════════════════════════════════════════════════════ */
+
+.bin-ctx-menu {
+    position: fixed;
+    z-index: 10002;  /* Must be above Bin drawer (10001) since portaled to body */
+    min-width: 180px;
+    max-height: 380px;
+    overflow-y: auto;
+    background: rgba(22, 24, 30, 0.98);
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    border-radius: 6px;
+    padding: 4px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+    animation: bin-ctx-in 0.1s ease;
+}
+
+.bin-ctx-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border: none;
+    background: transparent;
+    color: rgba(var(--tint-rgb), 0.75);
+    font-size: 11px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 4px;
+    text-align: left;
+    transition: background 0.1s ease;
+    white-space: nowrap;
+}
+
+.bin-ctx-menu__item:hover {
+    background: rgba(var(--tint-rgb), 0.06);
+}
+
+.bin-ctx-menu__item--indent {
+    padding-left: 18px;
+    font-size: 10px;
+}
+
+.bin-ctx-menu__item--current {
+    color: rgba(100, 160, 255, 0.9);
+}
+
+.bin-ctx-menu__item--danger {
+    color: rgba(255, 100, 100, 0.8);
+}
+
+.bin-ctx-menu__item--danger:hover {
+    background: rgba(255, 60, 60, 0.1);
+}
+
+.bin-ctx-menu__sep {
+    height: 1px;
+    background: rgba(var(--tint-rgb), 0.06);
+    margin: 3px 6px;
+}
+
+.bin-ctx-menu__section-label {
+    padding: 4px 10px 2px;
+    font-size: 9px;
+    font-weight: 700;
+    color: rgba(var(--tint-rgb), 0.25);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.bin-ctx-menu__check {
+    margin-left: auto;
+    font-size: 11px;
+    color: rgba(100, 160, 255, 0.7);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Phase 7b: Get Info Panel
+   ═══════════════════════════════════════════════════════════════ */
+
+.bin-info-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.5);
+    animation: bin-ql-fade-in 0.12s ease;
+}
+
+.bin-info-panel {
+    background: rgba(22, 24, 30, 0.98);
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    border-radius: 10px;
+    min-width: 320px;
+    max-width: 420px;
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+}
+
+.bin-info-panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px 10px;
+    border-bottom: 1px solid rgba(var(--tint-rgb), 0.05);
+}
+
+.bin-info-panel__title {
+    font-size: 12px;
+    font-weight: 700;
+    color: rgba(var(--tint-rgb), 0.85);
+    letter-spacing: 0.02em;
+}
+
+.bin-info-panel__close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    border: none;
+    background: rgba(var(--tint-rgb), 0.04);
+    color: rgba(var(--tint-rgb), 0.4);
+    cursor: pointer;
+    transition: all 0.12s ease;
+}
+
+.bin-info-panel__close:hover {
+    background: rgba(255, 60, 60, 0.12);
+    color: rgba(255, 100, 100, 0.9);
+}
+
+.bin-info-panel__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+}
+
+.bin-info-panel__table td {
+    padding: 6px 16px;
+    border-bottom: 1px solid rgba(var(--tint-rgb), 0.03);
+    vertical-align: top;
+}
+
+.bin-info-panel__table td:first-child {
+    font-weight: 600;
+    color: rgba(var(--tint-rgb), 0.4);
+    white-space: nowrap;
+    width: 90px;
+}
+
+.bin-info-panel__table td:last-child {
+    color: rgba(var(--tint-rgb), 0.75);
+    word-break: break-all;
+}
+
+.bin-info-panel__mono {
+    font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
+    font-size: 10px;
+    color: rgba(255, 215, 0, 0.6) !important;
+}
+
+.bin-info-panel__preview {
+    padding: 12px 16px;
+    border-top: 1px solid rgba(var(--tint-rgb), 0.03);
+}
+
+.bin-info-panel__preview-media {
+    width: 100%;
+    max-height: 200px;
+    object-fit: contain;
+    border-radius: 4px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   DIRECTIVE_UNIFY_IMAGE_EDITOR Lane B: Bin Image Editor Overlay
+   ═══════════════════════════════════════════════════════════════ */
+
+.bin-editor-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.85);
+    animation: bin-ql-fade-in 0.15s ease;
+}
+
+.bin-editor-overlay__content {
+    width: 90vw;
+    max-width: 1200px;
+    height: 85vh;
+    max-height: 900px;
+    overflow: auto;
+    border-radius: 10px;
+    background: rgba(22, 24, 30, 0.98);
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5);
+}
+
+/* ─── #34: Timelines category ───
+   Sits between the folder tree and the grid. Rows, not thumbnails — a cut has no
+   single frame that represents it, and the tab strip below already shows the open one. */
+.bin-drawer__timelines {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px 6px;
+    border-bottom: 1px solid rgba(var(--tint-rgb), 0.05);
+}
+
+.bin-drawer__timelines-head {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(var(--tint-rgb), 0.35);
+    margin-right: 4px;
+}
+
+.bin-drawer__timeline-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 3px 9px;
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    border-radius: 5px;
+    background: rgba(var(--tint-rgb), 0.03);
+    color: rgba(var(--tint-rgb), 0.7);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.bin-drawer__timeline-row:hover {
+    background: rgba(var(--tint-rgb), 0.07);
+    color: rgba(var(--tint-rgb), 0.95);
+}
+
+.bin-drawer__timeline-row.is-active {
+    border-color: rgba(100, 160, 255, 0.45);
+    background: rgba(100, 160, 255, 0.12);
+    color: rgba(160, 200, 255, 0.95);
+}
+
+.bin-drawer__timeline-meta {
+    font-size: 9px;
+    color: rgba(var(--tint-rgb), 0.35);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Pick mode banner (Muybridge reference/audio/clip picking) ── */
+.bin-drawer__pick-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 6px 10px;
+    border: 1px solid rgba(255, 144, 48, 0.45);
+    border-radius: 6px;
+    background: rgba(255, 144, 48, 0.12);
+    color: #ff9030;
+    font-size: 11px;
+    font-weight: 600;
+}
+.bin-drawer__pick-cancel {
+    margin-left: auto;
+    padding: 2px 9px;
+    border: 1px solid rgba(var(--tint-rgb), 0.18);
+    border-radius: 4px;
+    background: transparent;
+    color: rgba(var(--tint-rgb), 0.75);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.bin-drawer__pick-cancel:hover { color: #fff; border-color: rgba(var(--tint-rgb), 0.35); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * LIGHT THEME — additive overrides only (t_44354162). Dark values above are
+ * untouched; every rule here is scoped to :root[data-theme="light"].
+ * Palette: panel #e2e4e7 · card #eceef0 · hover/empty-thumb #dfe2e6 ·
+ * text #1c2330 / secondary #4a5363 / muted #7b8594 · border rgba(30,41,59,.16).
+ * Pictures/video and warning badges are deliberately NOT restyled.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Panel: SOLID — nothing shows through */
+:root[data-theme="light"] .bin-drawer {
+    background: #e2e4e7;
+    border-left: 1px solid rgba(30, 41, 59, 0.16);
+    box-shadow: -4px 0 18px rgba(30, 41, 59, 0.12);
+}
+:root[data-theme="light"] .bin-drawer__resize-handle::after { background: rgba(30, 41, 59, 0.18); }
+:root[data-theme="light"] .bin-drawer__header,
+:root[data-theme="light"] .bin-folder-tree,
+:root[data-theme="light"] .bin-drawer__timelines { border-bottom-color: rgba(30, 41, 59, 0.12); }
+:root[data-theme="light"] .bin-drawer__title { color: #1c2330; }
+
+/* Header pills + buttons */
+:root[data-theme="light"] .bin-drawer__count {
+    color: #4a5363;
+    background: #eceef0;
+    border: 1px solid rgba(30, 41, 59, 0.12);
+}
+:root[data-theme="light"] .bin-drawer__close,
+:root[data-theme="light"] .bin-drawer__tree-toggle { background: #eceef0; color: #4a5363; }
+:root[data-theme="light"] .bin-drawer__tree-toggle:hover { background: #dfe2e6; color: #1c2330; }
+:root[data-theme="light"] .bin-drawer__tree-toggle--active { background: #dfe2e6; color: rgb(37, 99, 200); }
+
+/* Search, chips, sort */
+:root[data-theme="light"] .bin-drawer__search,
+:root[data-theme="light"] .bin-drawer__sort-select,
+:root[data-theme="light"] .bin-drawer__chip {
+    background: #eceef0;
+    border-color: rgba(30, 41, 59, 0.16);
+}
+:root[data-theme="light"] .bin-drawer__search-input { color: #1c2330; }
+:root[data-theme="light"] .bin-drawer__search-input::placeholder { color: #7b8594; }
+:root[data-theme="light"] .bin-drawer__search-clear { color: #7b8594; }
+:root[data-theme="light"] .bin-drawer__search-clear:hover { color: #1c2330; }
+:root[data-theme="light"] .bin-drawer__chip { color: #4a5363; }
+:root[data-theme="light"] .bin-drawer__chip:hover { background: #dfe2e6; color: #1c2330; }
+:root[data-theme="light"] .bin-drawer__chip--active { background: #dfe2e6; }
+:root[data-theme="light"] .bin-drawer__sort-select { color: #4a5363; }
+:root[data-theme="light"] .bin-drawer__sort-select option { background: #eceef0; color: #1c2330; }
+:root[data-theme="light"] .bin-drawer__result-count,
+:root[data-theme="light"] .bin-drawer__empty,
+:root[data-theme="light"] .bin-drawer__empty-hint { color: #7b8594; }
+
+/* S/M/L thumb-size toggle */
+:root[data-theme="light"] .bin-drawer__thumb-size-toggle { border-color: rgba(30, 41, 59, 0.16); }
+:root[data-theme="light"] .bin-drawer__thumb-size-btn { background: #eceef0; color: #7b8594; }
+:root[data-theme="light"] .bin-drawer__thumb-size-btn:not(:last-child) { border-right-color: rgba(30, 41, 59, 0.12); }
+:root[data-theme="light"] .bin-drawer__thumb-size-btn:hover { background: #dfe2e6; color: #1c2330; }
+:root[data-theme="light"] .bin-drawer__thumb-size-btn--active { background: #dfe2e6; }
+
+/* Grid scrollbars */
+:root[data-theme="light"] .bin-drawer__grid::-webkit-scrollbar-thumb,
+:root[data-theme="light"] .bin-folder-tree::-webkit-scrollbar-thumb { background: rgba(30, 41, 59, 0.18); }
+:root[data-theme="light"] .bin-drawer__grid::-webkit-scrollbar-thumb:hover { background: rgba(30, 41, 59, 0.3); }
+
+/* Asset tiles (media itself untouched) */
+:root[data-theme="light"] .bin-asset-card {
+    background: #eceef0;
+    border-color: rgba(30, 41, 59, 0.12);
+}
+:root[data-theme="light"] .bin-asset-card:hover {
+    background: #dfe2e6;
+    border-color: rgba(30, 41, 59, 0.2);
+    box-shadow: 0 3px 10px rgba(30, 41, 59, 0.12);
+}
+:root[data-theme="light"] .bin-asset-card--selected { background: #dfe2e6; }
+:root[data-theme="light"] .bin-asset-card__thumb { background: #dfe2e6; }
+:root[data-theme="light"] .bin-asset-card__placeholder { color: #7b8594; }
+:root[data-theme="light"] .bin-asset-card__label { color: #1c2330; }
+:root[data-theme="light"] .bin-asset-card__takes-strip {
+    background: #e6e8eb;
+    border-top-color: rgba(30, 41, 59, 0.1);
+}
+:root[data-theme="light"] .bin-asset-card__takes-label { color: #7b8594; }
+:root[data-theme="light"] .bin-asset-card__take-dot { background: rgba(30, 41, 59, 0.28); background-clip: content-box; }
+:root[data-theme="light"] .bin-asset-card__take-dot:hover { background: rgba(30, 41, 59, 0.5); background-clip: content-box; }
+
+/* Bulk bar + its folder picker */
+:root[data-theme="light"] .bin-drawer__bulk-btn { background: #eceef0; border-color: rgba(30, 41, 59, 0.16); color: #4a5363; }
+:root[data-theme="light"] .bin-drawer__bulk-btn:hover { background: #dfe2e6; color: #1c2330; }
+:root[data-theme="light"] .bin-drawer__bulk-btn--ghost { background: none; border: none; color: #7b8594; }
+:root[data-theme="light"] .bin-drawer__bulk-btn--danger { border-color: rgba(200, 40, 40, 0.3); color: rgb(190, 40, 40); }
+:root[data-theme="light"] .bin-drawer__bulk-folder-picker { background: #eceef0; border-color: rgba(30, 41, 59, 0.16); box-shadow: 0 -4px 18px rgba(30, 41, 59, 0.14); }
+:root[data-theme="light"] .bin-drawer__bulk-folder-option { color: #1c2330; }
+:root[data-theme="light"] .bin-drawer__bulk-folder-option:hover { background: #dfe2e6; }
+
+/* Folder tree — "All Assets" row: grey hover/selected, accent text kept */
+:root[data-theme="light"] .bin-folder-row { color: #4a5363; }
+:root[data-theme="light"] .bin-folder-row:hover { background: #dfe2e6; color: #1c2330; }
+:root[data-theme="light"] .bin-folder-row--selected,
+:root[data-theme="light"] .bin-folder-row--selected:hover { background: #dfe2e6; }
+:root[data-theme="light"] .bin-folder-row__count { color: #7b8594; }
+:root[data-theme="light"] .bin-folder-row--add { color: #7b8594; border-color: rgba(30, 41, 59, 0.16); }
+:root[data-theme="light"] .bin-folder-row__rename-input { background: #eceef0; color: #1c2330; }
+:root[data-theme="light"] .bin-folder-row__actions { background: #eceef0; color: #4a5363; }
+:root[data-theme="light"] .bin-folder-row__actions:hover { background: #dfe2e6; color: #1c2330; }
+
+/* Right-click menus (folder, asset, generic ctx) + Quick Look folder picker */
+:root[data-theme="light"] .bin-folder-context-menu,
+:root[data-theme="light"] .bin-asset-context-menu,
+:root[data-theme="light"] .bin-ctx-menu,
+:root[data-theme="light"] .bin-ql-folder-picker {
+    background: #eceef0;
+    border-color: rgba(30, 41, 59, 0.16);
+    box-shadow: 0 8px 24px rgba(30, 41, 59, 0.16), 0 2px 6px rgba(30, 41, 59, 0.08);
+}
+:root[data-theme="light"] .bin-folder-context-menu button,
+:root[data-theme="light"] .bin-asset-context-menu__item,
+:root[data-theme="light"] .bin-ctx-menu__item,
+:root[data-theme="light"] .bin-ql-folder-item { color: #1c2330; }
+:root[data-theme="light"] .bin-folder-context-menu button:hover,
+:root[data-theme="light"] .bin-asset-context-menu__item:hover,
+:root[data-theme="light"] .bin-ctx-menu__item:hover,
+:root[data-theme="light"] .bin-ql-folder-item:hover { background: #dfe2e6; }
+:root[data-theme="light"] .bin-asset-context-menu__header,
+:root[data-theme="light"] .bin-ctx-menu__section-label { color: #7b8594; }
+:root[data-theme="light"] .bin-folder-context-menu__divider,
+:root[data-theme="light"] .bin-ctx-menu__sep { background: rgba(30, 41, 59, 0.12); }
+/* keep accent/danger text colours readable on light (re-assert after the item colour above) */
+:root[data-theme="light"] .bin-asset-context-menu__item--current,
+:root[data-theme="light"] .bin-ctx-menu__item--current,
+:root[data-theme="light"] .bin-ql-folder-item--current { color: rgba(100, 160, 255, 0.9); }
+:root[data-theme="light"] .bin-ctx-menu__item--danger { color: rgba(255, 100, 100, 0.8); }
+
+/* Info panel */
+:root[data-theme="light"] .bin-info-overlay { background: rgba(30, 41, 59, 0.25); }
+:root[data-theme="light"] .bin-info-panel {
+    background: #e2e4e7;
+    border-color: rgba(30, 41, 59, 0.16);
+    box-shadow: 0 12px 36px rgba(30, 41, 59, 0.18);
+}
+:root[data-theme="light"] .bin-info-panel__header { border-bottom-color: rgba(30, 41, 59, 0.12); }
+:root[data-theme="light"] .bin-info-panel__title { color: #1c2330; }
+:root[data-theme="light"] .bin-info-panel__close { background: #eceef0; color: #4a5363; }
+:root[data-theme="light"] .bin-info-panel__table td { border-bottom-color: rgba(30, 41, 59, 0.08); }
+:root[data-theme="light"] .bin-info-panel__table td:first-child { color: #7b8594; }
+:root[data-theme="light"] .bin-info-panel__table td:last-child { color: #1c2330; }
+:root[data-theme="light"] .bin-info-panel__mono { color: #4a5363 !important; }
+:root[data-theme="light"] .bin-info-panel__preview { border-top-color: rgba(30, 41, 59, 0.08); }
+
+/* Quick Look frame (media + --warn badge untouched) */
+:root[data-theme="light"] .bin-ql-overlay { background: rgba(226, 228, 231, 0.96); }
+:root[data-theme="light"] .bin-ql-overlay__media { box-shadow: 0 8px 32px rgba(30, 41, 59, 0.22); }
+:root[data-theme="light"] .bin-ql-overlay__close,
+:root[data-theme="light"] .bin-ql-arrow,
+:root[data-theme="light"] .bin-ql-tool,
+:root[data-theme="light"] .bin-ql-take {
+    background: #eceef0;
+    border-color: rgba(30, 41, 59, 0.16);
+    color: #1c2330;
+}
+:root[data-theme="light"] .bin-ql-arrow:hover,
+:root[data-theme="light"] .bin-ql-tool:hover,
+:root[data-theme="light"] .bin-ql-take:hover {
+    background: #dfe2e6;
+    border-color: rgba(30, 41, 59, 0.24);
+    color: #1c2330;
+}
+:root[data-theme="light"] .bin-ql-tool--active { background: rgba(100, 160, 255, 0.22); border-color: rgba(100, 160, 255, 0.5); color: #1c2330; }
+:root[data-theme="light"] .bin-ql-tool--danger { color: rgb(190, 40, 40); }
+:root[data-theme="light"] .bin-ql-take--active { background: rgba(100, 160, 255, 0.9); border-color: rgba(100, 160, 255, 0.6); color: #fff; }
+:root[data-theme="light"] .bin-ql-tool-sep { background: rgba(30, 41, 59, 0.16); }
+:root[data-theme="light"] .bin-ql-overlay__label { color: #1c2330; }
+:root[data-theme="light"] .bin-ql-overlay__counter,
+:root[data-theme="light"] .bin-ql-overlay__empty { color: #7b8594; }
+:root[data-theme="light"] .bin-ql-overlay__provenance { color: #4a5363; }
+:root[data-theme="light"] .bin-ql-overlay__res:not(.bin-ql-overlay__res--warn) { color: #4a5363; }
+
+/* Editor overlay + timelines list + pick-cancel */
+:root[data-theme="light"] .bin-editor-overlay__content { background: #e2e4e7; border-color: rgba(30, 41, 59, 0.16); box-shadow: 0 12px 36px rgba(30, 41, 59, 0.18); }
+:root[data-theme="light"] .bin-drawer__timelines-head,
+:root[data-theme="light"] .bin-drawer__timeline-meta { color: #7b8594; }
+:root[data-theme="light"] .bin-drawer__timeline-row { background: #eceef0; border-color: rgba(30, 41, 59, 0.14); color: #1c2330; }
+:root[data-theme="light"] .bin-drawer__timeline-row:hover { background: #dfe2e6; color: #1c2330; }
+:root[data-theme="light"] .bin-drawer__timeline-row.is-active { color: rgb(37, 99, 200); }
+:root[data-theme="light"] .bin-drawer__pick-cancel { color: #1c2330; border-color: rgba(30, 41, 59, 0.24); }
+
+/* Light: re-assert state colours the base light rules above would otherwise out-specify
+ * (`:root[data-theme] .x` = 0,3,0 beats dark `.x:hover` / `.x--active` = 0,2,0). */
+:root[data-theme="light"] .bin-drawer__close:hover,
+:root[data-theme="light"] .bin-info-panel__close:hover,
+:root[data-theme="light"] .bin-ql-overlay__close:hover { background: rgba(255, 60, 60, 0.12); color: rgb(190, 40, 40); }
+:root[data-theme="light"] .bin-drawer__chip--active { border-color: rgba(100, 160, 255, 0.3); color: rgba(100, 160, 255, 0.9); }
+:root[data-theme="light"] .bin-drawer__thumb-size-btn--active { color: rgba(100, 160, 255, 0.9); }
+:root[data-theme="light"] .bin-folder-row--selected,
+:root[data-theme="light"] .bin-folder-row--selected:hover { color: rgba(100, 160, 255, 0.9); }
+:root[data-theme="light"] .bin-folder-row--selected .bin-folder-row__count { color: rgba(100, 160, 255, 0.5); }
+:root[data-theme="light"] .bin-folder-row--add:hover { color: rgba(100, 160, 255, 0.7); border-color: rgba(100, 160, 255, 0.2); background: #dfe2e6; }
+:root[data-theme="light"] .bin-asset-card--selected { border-color: rgba(100, 160, 255, 0.4); }
+:root[data-theme="light"] .bin-asset-card--missing .bin-asset-card__label { color: rgba(255, 120, 120, 0.7); }
+:root[data-theme="light"] .bin-asset-card__take-dot--active,
+:root[data-theme="light"] .bin-asset-card__take-dot--active:hover { background: rgba(100, 160, 255, 0.95); background-clip: content-box; }
+:root[data-theme="light"] .bin-drawer__bulk-btn--danger:hover,
+:root[data-theme="light"] .bin-ctx-menu__item--danger:hover,
+:root[data-theme="light"] .bin-ql-tool--danger:hover { background: rgba(255, 60, 60, 0.1); color: rgb(190, 40, 40); }
+:root[data-theme="light"] .bin-drawer__timeline-row.is-active { border-color: rgba(100, 160, 255, 0.45); background: rgba(100, 160, 255, 0.12); }
+
+/* ── Inline rename (double-click the card name / context menu "Rename") ── */
+.bin-asset-card__label--editing { padding: 2px 4px; overflow: visible; }
+.bin-asset-card__rename { height: 20px; padding: 0 4px; font-size: 10px; }
+
+/* ── Story Bible shelf (Job 1): the drawer's second tab (BibleShelf.tsx). The Bin parts stay mounted, only hidden. ── */
+.bin-drawer__shelf-tabs { display: inline-flex; gap: 4px; }
+.bin-drawer--bible .bin-drawer__count,
+.bin-drawer--bible .bin-drawer__tree-toggle,
+.bin-drawer--bible .bin-drawer__import,
+.bin-drawer--bible .bin-drawer__search,
+.bin-drawer--bible .bin-drawer__filters,
+.bin-drawer--bible .bin-drawer__sort-row,
+.bin-drawer--bible .bin-folder-tree,
+.bin-drawer--bible .bin-drawer__timelines,
+.bin-drawer--bible .bin-drawer__grid,
+.bin-drawer--bible .bin-drawer__bulk-bar { display: none; }
+.bible-shelf { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 12px; }
+.bible-shelf__empty { font-size: 11px; color: rgba(var(--tint-rgb), 0.55); line-height: 1.5; }
+.bible-shelf__group { display: flex; flex-direction: column; gap: 6px; }
+.bible-shelf__head { font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: rgba(var(--tint-rgb), 0.55); }
+.bible-shelf__item {
+    display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; cursor: grab;
+    border: 1px solid rgba(var(--tint-rgb), 0.06); background: rgba(var(--tint-rgb), 0.03);
+}
+.bible-shelf__item:hover { background: rgba(var(--tint-rgb), 0.06); }
+.bible-shelf__thumb {
+    width: 44px; height: 44px; flex: none; border-radius: 4px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    background: rgba(var(--tint-rgb), 0.05); font-size: 8px; color: rgba(var(--tint-rgb), 0.4); text-align: center;
+}
+.bible-shelf__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.bible-shelf__words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bible-shelf__name { font-size: 12px; font-weight: 600; color: rgba(var(--tint-rgb), 0.88); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bible-shelf__sub { font-size: 10px; color: rgba(var(--tint-rgb), 0.5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bible-shelf__put {
+    flex: none; font-size: 10px; padding: 3px 8px; border-radius: 10px; cursor: pointer;
+    border: 1px solid rgba(100, 160, 255, 0.3); background: rgba(100, 160, 255, 0.1); color: rgba(100, 160, 255, 0.95);
+}
+:root[data-theme="light"] .bible-shelf__item { background: #f4f5f7; border-color: rgba(30, 41, 59, 0.12); }
+:root[data-theme="light"] .bible-shelf__item:hover { background: #eceef0; }
+:root[data-theme="light"] .bible-shelf__thumb { background: #e4e7eb; color: #4a5363; }
+:root[data-theme="light"] .bible-shelf__name { color: #1c2330; }
+:root[data-theme="light"] .bible-shelf__head,
+:root[data-theme="light"] .bible-shelf__sub,
+:root[data-theme="light"] .bible-shelf__empty { color: #4a5363; }
+:root[data-theme="light"] .bible-shelf__put { color: #1d5fc4; border-color: rgba(29, 95, 196, 0.35); background: rgba(29, 95, 196, 0.08); }

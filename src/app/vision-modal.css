@@ -1,0 +1,273 @@
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   VISION CHECK MODAL â€” Story Vision Agent UI (gatekeeper)
+   Uses Design System tokens â€” see .agents/workflows/dev.md
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+
+/* Force vision-modal to always use dark theme (matches Writer's Room) */
+.kbd-modal.vision-modal {
+  background: var(--tc-bg-1a1714);
+  border-color: rgba(var(--tint-rgb), 0.08);
+  color: var(--tc-tx-e8e2da);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.kbd-modal.vision-modal .kbd-modal-header {
+  border-color: rgba(var(--tint-rgb), 0.06);
+}
+
+.kbd-modal.vision-modal .kbd-modal-header h2 {
+  color: var(--tc-tx-e8e2da);
+}
+
+.kbd-modal.vision-modal .kbd-close {
+  color: var(--tc-tx-999999);
+}
+
+.kbd-modal.vision-modal .kbd-close:hover {
+  background: rgba(var(--tint-rgb), 0.06);
+  color: var(--tc-tx-e8e2da);
+}
+
+.vision-modal-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 1.5em 0;
+  justify-content: center;
+  color: var(--text-secondary);
+  font-size: 0.85em;
+}
+
+.vision-modal-clean {
+  padding: var(--space-xl) 0;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.vision-modal-clean p {
+  margin: 0;
+  font-size: 0.9em;
+  color: var(--text-primary);
+}
+
+.vision-modal-intro {
+  font-size: 0.85em;
+  color: var(--text-secondary);
+  margin: 0 0 1em;
+  line-height: 1.5;
+}
+
+.vision-modal-gaps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.vision-modal-gap {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 0.6em 1em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  transition: all var(--transition-fast);
+}
+
+.vision-modal-gap--answered {
+  border-color: var(--gold-020);
+  background: var(--gold-005);
+}
+
+.vision-modal-gap-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.vision-modal-gap-icon {
+  font-size: 0.9em;
+  flex-shrink: 0;
+  margin-top: 0.15em;
+}
+
+.vision-modal-gap-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vision-modal-gap-desc {
+  font-size: 0.8em;
+  color: var(--text-primary);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.vision-modal-gap-question {
+  font-size: 0.75em;
+  color: var(--gold);
+  font-style: italic;
+  line-height: 1.3;
+}
+
+.vision-modal-required {
+  color: var(--accent-red);
+  font-size: 0.9em;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.vision-modal-check {
+  color: var(--gold);
+  font-size: 0.85em;
+  flex-shrink: 0;
+}
+
+/* â”€â”€ Suggested Answer Chips â”€â”€ */
+.vision-modal-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  padding-left: 1.6em;
+}
+
+.vision-modal-chip {
+  padding: 0.25em 0.7em;
+  font-size: 0.7em;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-default);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  text-align: left;
+  line-height: 1.4;
+  max-width: 100%;
+}
+
+.vision-modal-chip:hover {
+  background: var(--bg-input-focus);
+  border-color: var(--gold-020);
+  color: var(--text-primary);
+}
+
+.vision-modal-chip--active {
+  background: var(--gold-010);
+  border-color: var(--gold-040);
+  color: var(--gold);
+}
+
+/* â”€â”€ Answer Textarea â”€â”€ */
+.vision-modal-answer {
+  margin-left: 1.6em;
+  padding: 0.5em;
+  background: var(--bg-input);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 0.8em;
+  font-family: inherit;
+  resize: vertical;
+  min-height: 2.5em;
+  transition: border-color var(--transition-fast);
+}
+
+.vision-modal-answer:focus {
+  outline: none;
+  border-color: var(--gold-030);
+  background: var(--bg-input-focus);
+}
+
+.vision-modal-answer::placeholder {
+  color: var(--text-muted);
+}
+
+/* â”€â”€ Progress Bar â”€â”€ */
+.vision-modal-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-top: var(--space-xs);
+}
+
+.vision-modal-progress span {
+  font-size: 0.7em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.vision-modal-progress-bar {
+  flex: 1;
+  height: 2px;
+  background: var(--border-subtle);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.vision-modal-progress-fill {
+  height: 100%;
+  background: var(--gold);
+  border-radius: 1px;
+  transition: width 0.3s var(--ease-out);
+}
+
+/* â”€â”€ Footer â”€â”€ */
+.vision-modal-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  justify-content: space-between;
+  padding: var(--space-sm) var(--space-md);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.vision-modal-skip {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.8em;
+  cursor: pointer;
+  padding: 0.3em 0.5em;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+.vision-modal-skip:hover {
+  background: var(--bg-input);
+  color: var(--text-secondary);
+}
+
+.vision-modal-continue {
+  padding: 0.3em 1em;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-input);
+  color: var(--text-muted);
+  font-size: 0.8em;
+  cursor: not-allowed;
+  opacity: 0.5;
+  transition: all var(--transition-fast);
+}
+
+.vision-modal-continue--ready {
+  background: var(--gold-015);
+  border-color: var(--gold-030);
+  color: var(--gold);
+  cursor: pointer;
+  opacity: 1;
+}
+
+.vision-modal-continue--ready:hover {
+  background: var(--gold-020);
+}
+
+/* ── Enrichment result fade-in ── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}

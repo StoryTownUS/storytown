@@ -1,0 +1,31 @@
+{
+  "recipe": "ltx-outpaint",
+  "official": "2.3/LTX-2.3_ICLoRA_Outpaint_Two_Stage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "2004",
+      "input": "image",
+      "official": "example.png",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your own picture; LTX's file names its example image \"example.png\"."
+    },
+    {
+      "nodeId": "5368",
+      "input": "file",
+      "official": "outpainting_input.mp4",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your own clip; LTX's file names its example clip \"outpainting_input.mp4\"."
+    },
+    {
+      "nodeId": "5228",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/ltx-reframe",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    }
+  ]
+}

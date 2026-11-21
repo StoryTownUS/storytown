@@ -1,0 +1,257 @@
+/* ═══════════════════════════════════════════════════════════════
+   KEY GATE — forced first-run API-key onboarding (hard gate)
+   Below Settings (--z-system: 100000) so the Settings escape sits on top.
+   ═══════════════════════════════════════════════════════════════ */
+
+.keygate-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--tc-bg-070a10-92);
+    backdrop-filter: blur(8px);
+    animation: keygate-fade 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow-y: auto;
+    font-family: var(--font-sans, 'DM Sans', sans-serif);
+}
+
+@keyframes keygate-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.keygate-card {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    background: var(--tc-bg-0b1018);
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    border-radius: 16px;
+    padding: 32px 32px 24px;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+    animation: keygate-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
+}
+
+.keygate-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    line-height: 1;
+    color: var(--tc-tx-94a3b8-60);
+    background: none;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.keygate-close:hover {
+    color: rgba(var(--tint-rgb), 0.9);
+    background: rgba(var(--tint-rgb), 0.06);
+}
+
+@keyframes keygate-rise {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── Header ─── */
+.keygate-head { text-align: center; margin-bottom: 22px; }
+
+.keygate-title {
+    font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+    font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+    font-weight: 700;
+    margin: 0 0 10px;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #ffedd5 0%, #fb923c 40%, #ea580c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 20px rgba(249, 115, 22, 0.18));
+}
+
+.keygate-sub {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--tc-tx-cbd5e1-62);
+    margin: 0 auto;
+    max-width: 440px;
+}
+
+/* ─── Slideshow ─── */
+.keygate-slideshow { margin-bottom: 22px; }
+
+.keygate-shot {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid rgba(var(--tint-rgb), 0.07);
+    background: var(--tc-bg-060a12);
+}
+
+.keygate-step { text-align: center; padding: 16px 4px 4px; }
+
+.keygate-step__num {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--tc-tx-f97316-85);
+    margin-bottom: 6px;
+}
+
+.keygate-step__title {
+    font-size: 17px;
+    font-weight: 600;
+    color: rgba(var(--tint-rgb), 0.92);
+    margin: 0 0 6px;
+}
+
+.keygate-step__body {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--tc-tx-cbd5e1-60);
+    margin: 0 auto;
+    max-width: 420px;
+}
+
+/* ─── Dots ─── */
+.keygate-dots {
+    display: flex;
+    justify-content: center;
+    gap: 7px;
+    margin: 16px 0;
+}
+
+.keygate-dot {
+    width: 7px; height: 7px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(var(--tint-rgb), 0.18);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.keygate-dot.is-active {
+    background: #f97316;
+    transform: scale(1.25);
+}
+
+/* ─── Nav buttons ─── */
+.keygate-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.keygate-btn {
+    flex: 1;
+    padding: 11px 18px;
+    font-family: var(--font-sans, 'DM Sans', sans-serif);
+    font-size: 13.5px;
+    font-weight: 600;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    text-align: center;
+    text-decoration: none;
+    line-height: 1.2;
+}
+
+.keygate-btn--ghost {
+    background: rgba(var(--tint-rgb), 0.04);
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    color: rgba(var(--tint-rgb), 0.75);
+}
+.keygate-btn--ghost:hover:not(:disabled) { background: rgba(var(--tint-rgb), 0.08); }
+
+.keygate-btn--primary {
+    background: linear-gradient(135deg, #ea580c 0%, #c2410c 50%, #f97316 100%);
+    border: none;
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 4px 14px rgba(249, 115, 22, 0.22);
+}
+.keygate-btn--primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgba(var(--tint-rgb), 0.15), 0 8px 26px rgba(249, 115, 22, 0.38);
+}
+
+.keygate-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* ─── Paste box ─── */
+.keygate-paste {
+    border-top: 1px solid rgba(var(--tint-rgb), 0.07);
+    padding-top: 20px;
+    text-align: center;
+}
+
+.keygate-open-link {
+    display: inline-block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--tc-tx-fb923c);
+    text-decoration: none;
+    margin-bottom: 12px;
+}
+.keygate-open-link:hover { text-decoration: underline; }
+
+.keygate-paste__row {
+    display: flex;
+    gap: 8px;
+}
+
+.keygate-input {
+    flex: 1;
+    min-width: 0;
+    padding: 11px 14px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 13px;
+    color: rgba(var(--tint-rgb), 0.92);
+    background: rgba(var(--tint-rgb), 0.04);
+    border: 1px solid rgba(var(--tint-rgb), 0.1);
+    border-radius: 9px;
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+.keygate-input::placeholder { color: var(--tc-tx-94a3b8-50); font-family: var(--font-sans, sans-serif); }
+.keygate-input:focus { border-color: rgba(249, 115, 22, 0.5); }
+
+.keygate-paste__row .keygate-btn { flex: 0 0 auto; }
+
+.keygate-error {
+    font-size: 12px;
+    color: var(--tc-tx-f87171);
+    margin: 10px 0 0;
+}
+
+/* ─── Advanced escape ─── */
+.keygate-advanced {
+    display: block;
+    width: 100%;
+    margin-top: 18px;
+    padding: 4px;
+    background: none;
+    border: none;
+    font-family: var(--font-sans, 'DM Sans', sans-serif);
+    font-size: 12px;
+    color: var(--tc-tx-94a3b8-55);
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+.keygate-advanced:hover { color: var(--tc-tx-cbd5e1-85); }
+
+@media (max-width: 520px) {
+    .keygate-card { padding: 24px 20px 20px; }
+    .keygate-paste__row { flex-direction: column; }
+    .keygate-paste__row .keygate-btn { width: 100%; }
+}

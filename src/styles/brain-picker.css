@@ -1,0 +1,227 @@
+/* ═══════════════════════════════════════════════════════════════
+   BrainPicker — LLM brain selector styles
+   Same grammar as the Muybridge engine pill: dot + label + chevron.
+   ═══════════════════════════════════════════════════════════════ */
+
+.brain-picker {
+    position: relative;
+    display: inline-flex;
+    z-index: 50;
+}
+
+/* ─── Trigger Pill ─── */
+
+.brain-picker__trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-sizing: border-box;
+    height: 24px;
+    padding: 0 10px 0 8px;
+    border-radius: 4px; /* bar button — DESIGN-SYSTEM §6 (was a 20px pill) */
+    border: 1px solid rgba(127, 159, 196, 0.30);
+    background: var(--tc-bg-171e2e);
+    color: var(--tc-tx-dfe5f0);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+}
+
+.brain-picker__trigger:hover {
+    border-color: rgba(127, 159, 196, 0.55);
+    background: var(--tc-bg-1d2639);
+    color: #fff;
+}
+
+.brain-picker__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.brain-picker__label {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.brain-picker__chevron {
+    transition: transform 0.2s ease;
+    opacity: 0.5;
+    flex-shrink: 0;
+}
+
+/* ─── Compact mode ─── */
+
+.brain-picker--compact .brain-picker__trigger {
+    padding: 0 8px 0 7px;
+    font-size: 11px;
+    gap: 5px;
+}
+
+.brain-picker--compact .brain-picker__dot {
+    width: 5px;
+    height: 5px;
+}
+
+/* ─── Dropdown ─── */
+
+.brain-picker__dropdown {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 0;
+    min-width: 340px; /* ONE MENU LOOK live check 2026-11-14: 220px wrapped every row into 3 lines */
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle, rgba(var(--tint-rgb), 0.08));
+    background: var(--surface-panel, var(--tc-bg-141418-96));
+    backdrop-filter: blur(20px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6), 0 2px 8px rgba(0,0,0,0.3);
+    animation: brainPickerSlideUp 0.15s ease;
+}
+
+@keyframes brainPickerSlideUp {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── Divider ─── */
+
+.brain-picker__divider {
+    height: 1px;
+    margin: 3px 6px;
+    background: var(--border-subtle, rgba(var(--tint-rgb), 0.06));
+}
+
+/* ─── Group ─── */
+
+.brain-picker__group {
+    padding: 2px 0;
+}
+
+.brain-picker__group-label {
+    display: block;
+    padding: 4px 10px 2px;
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted, rgba(var(--tint-rgb), 0.35));
+}
+
+/* ─── Option ─── */
+
+.brain-picker__option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary, rgba(var(--tint-rgb), 0.7));
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.1s ease;
+    text-align: left;
+}
+
+.brain-picker__option:hover:not(:disabled) {
+    background: var(--surface-hover, rgba(var(--tint-rgb), 0.06));
+    color: var(--text-primary, rgba(var(--tint-rgb), 0.95));
+}
+
+.brain-picker__option--active {
+    background: var(--surface-active, rgba(var(--tint-rgb), 0.08));
+    color: var(--text-primary, rgba(var(--tint-rgb), 0.95));
+}
+
+.brain-picker__option--disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.brain-picker__option-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.brain-picker__option-label {
+    flex: 1;
+    font-weight: 500;
+}
+
+.brain-picker__option-hint {
+    font-size: 10px;
+    color: var(--text-muted, rgba(var(--tint-rgb), 0.35));
+    font-style: italic;
+    flex-shrink: 0;
+}
+
+/* ─── Beta Tag ─── */
+
+.brain-picker__beta-tag {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-size: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: rgba(251, 146, 60, 0.15);
+    color: var(--tc-tx-fb923c-85);
+    border: 1px solid var(--tc-ln-fb923c-25);
+    vertical-align: middle;
+}
+
+/* ─── Route label + group note (t_18de244f, "Brain via fal.ai") ─── */
+/* Plain text, same convention as the image picker's route labels — no box/badge. */
+
+.brain-picker__option-route {
+    font-weight: 400;
+    color: var(--text-muted, rgba(var(--tint-rgb), 0.5));
+}
+
+.brain-picker__group-note {
+    display: block;
+    font-size: 10px;
+    font-style: italic;
+    color: var(--text-muted, rgba(var(--tint-rgb), 0.45));
+    padding: 2px 8px 4px;
+}
+
+/* ─── Cost icon (fal brain: cost icon, owner 2026-11-03) ─── */
+/* Plain icon only — no badge/box (owner: minimal DaVinci look). */
+
+.brain-picker__cost-icon-wrap {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: -1px;
+    margin-left: 4px;
+    cursor: default;
+}
+
+.brain-picker__cost-icon {
+    color: #d97706;
+}
+
+:root[data-theme="dark"] .brain-picker__cost-icon {
+    color: #f59e0b;
+}
+
+/* Light: solid panel grey — the 96% + blur let the AD chat text show through the menu (owner 2026-11-03). */
+:root[data-theme="light"] .brain-picker__dropdown {
+    background: #e2e4e7;
+    backdrop-filter: none;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.22), 0 2px 8px rgba(15, 23, 42, 0.12);
+}

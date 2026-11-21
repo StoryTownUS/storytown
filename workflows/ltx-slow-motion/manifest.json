@@ -1,0 +1,366 @@
+{
+ "id": "ltx-slow-motion",
+ "capability": "video-slow-motion",
+ "title": "LTX-2.5 Slow Motion (speed control)",
+ "workflowFile": "ltx-slow-motion/workflow.json",
+ "source": {
+  "file": "vendor/ltx-official/hf/LTX-2.5-22b-LoRA-Slow-Motion-Control/LTX-2.5_I2V_Speed_Control_flow.json",
+  "revision": "5a5465f02d2a8f3a72d437cca60f159dd4a00ccb",
+  "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Slow-Motion-Control",
+  "basis": "official"
+ },
+ "makerDifferences": [
+  {
+   "reason": "The app sends your shot's size / length; LTX's file has 960 as an example.",
+   "places": 1
+  },
+  {
+   "reason": "The app sends your shot's size / length; LTX's file has 544 as an example.",
+   "places": 1
+  },
+  {
+   "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\".",
+   "places": 1
+  },
+  {
+   "reason": "The app sends your prompt; LTX's file has its own example words.",
+   "places": 1
+  },
+  {
+   "reason": "Your prompt is wired in here; LTX's file has its own example words typed into this node.",
+   "places": 4
+  },
+  {
+   "reason": "The app sends your own picture; LTX's file names its example image \"5c7b5f61-94cb-4c65-8a32-135e4194af5b.png\".",
+   "places": 1
+  },
+  {
+   "reason": "The app sends the FINAL size you asked for; these halve it for stage 1, the way the ComfyUI templates do (Width/Height -> a/2).",
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (the template: \"the final output is double the width and height you set\")",
+   "places": 4
+  }
+ ],
+ "version": "1.0.0",
+ "description": "A still (the clip's first frame) -> a slow-motion take: speed < 1 = slower motion at the same playback fps.",
+ "officialRecipe": "https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Slow-Motion-Control/blob/main/LTX-2.5_I2V_Speed_Control_flow.json",
+ "inputs": [
+  {
+   "nodeId": "2004",
+   "fieldName": "image",
+   "type": "image",
+   "role": "source_image",
+   "required": true,
+   "description": "First frame."
+  },
+  {
+   "nodeId": "5508",
+   "fieldName": "value",
+   "type": "text",
+   "role": "prompt",
+   "required": true,
+   "description": "Regular caption (no trigger)."
+  },
+  {
+   "nodeId": "5585",
+   "fieldName": "value",
+   "type": "number",
+   "role": "speed",
+   "required": false,
+   "description": "Speed (official 0.2 = 5x slower)."
+  },
+  {
+   "nodeId": "5512",
+   "fieldName": "value",
+   "type": "number",
+   "role": "duration",
+   "required": false,
+   "description": "Seconds (official 5)."
+  },
+  {
+   "nodeId": "5511",
+   "fieldName": "value",
+   "type": "number",
+   "role": "fps",
+   "required": false,
+   "description": "Playback fps (24)."
+  },
+  {
+   "nodeId": "5516:4832",
+   "fieldName": "noise_seed",
+   "type": "number",
+   "role": "seed",
+   "required": false,
+   "description": "Seed."
+  },
+  {
+   "nodeId": "372",
+   "fieldName": "value",
+   "role": "width",
+   "type": "number",
+   "required": false,
+   "description": "FINAL width (what comes out). Multiple of 64: stage 1 = width/2 inside the graph (official flow ships stage 1 = 960x544; card: /64, 1920x1088 tested)."
+  },
+  {
+   "nodeId": "360",
+   "fieldName": "value",
+   "role": "height",
+   "type": "number",
+   "required": false,
+   "description": "FINAL height (what comes out). Multiple of 64: stage 1 = height/2 inside the graph (official flow ships stage 1 = 960x544; card: /64, 1920x1088 tested)."
+  }
+ ],
+ "outputs": [
+  {
+   "nodeId": "4852",
+   "type": "video",
+   "description": "MP4 (two-stage, 2x the 960x544 base)."
+  }
+ ],
+ "notes": [],
+ "models": [
+  {
+   "file": "ltx-2.5-audio-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-video-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+   "folder": "latent_upscale_models",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "gemma4_e2b_it_bf16.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+   "folder": "diffusion_models",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-22b-lora-slow-motion-control-1.0.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  }
+ ],
+ "requiredNodes": [
+  {
+   "name": "ComfyUI-LTXVideo",
+   "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+  }
+ ],
+ "effectivePromptNode": "5544",
+ "enhancerSystemPrompt": "ltx2-i2v",
+ "settings": [
+  {
+   "key": "modelBuild",
+   "label": "Model build",
+   "makerDefault": "bf16",
+   "doc": "https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\" = the reference stack; \"Lower-VRAM ComfyUI configuration\" = the three INT8/conv files together)",
+   "options": [
+    {
+     "value": "bf16",
+     "label": "Full quality (BF16)",
+     "writes": [
+      {
+       "nodeId": "5575:5571",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-bf16.safetensors"
+      },
+      {
+       "nodeId": "5575:5574",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors"
+      },
+      {
+       "nodeId": "5575:5569",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "5014:5504",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "5014:5505",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      }
+     ]
+    },
+    {
+     "value": "int8",
+     "label": "Low memory (INT8)",
+     "writes": [
+      {
+       "nodeId": "5575:5571",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-conv-bf16.safetensors"
+      },
+      {
+       "nodeId": "5575:5574",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5575:5569",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5014:5504",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5014:5505",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      }
+     ]
+    }
+   ],
+   "note": "BF16 = the docs' reference stack. INT8 = their lower-VRAM build: the INT8 transformer and Gemma encoder plus the lighter conv video VAE, swapped together."
+  },
+  {
+   "key": "enhancePrompt",
+   "label": "Prompt Enhance",
+   "makerDefault": true,
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Slow-Motion-Control/blob/main/LTX-2.5_I2V_Speed_Control_flow.json (Prompt Enhance on)",
+   "targets": [
+    {
+     "nodeId": "5014:5556",
+     "fieldName": "switch"
+    }
+   ],
+   "note": "Maker default is ON. The card says: a normal caption, no speed words \u2014 the speed value alone slows it."
+  },
+  {
+   "key": "speed",
+   "label": "Speed",
+   "makerDefault": 0.2,
+   "min": 0.025,
+   "max": 1,
+   "step": 0.025,
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Slow-Motion-Control (speed node ships at 0.2; table 1.0 real time \u2026 0.025 = 40x slow)",
+   "targets": [
+    {
+     "nodeId": "5585",
+     "fieldName": "value"
+    }
+   ],
+   "note": "1 = real time, 0.5 = 2x slower, 0.2 = 5x, 0.05 = 20x."
+  },
+  {
+   "key": "loraStrength",
+   "label": "LoRA strength",
+   "makerDefault": 1,
+   "step": 0.05,
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Slow-Motion-Control (LoRA strength 1.0)",
+   "targets": [
+    {
+     "nodeId": "5575:5584",
+     "fieldName": "strength_model"
+    }
+   ],
+   "note": "The card gives 1.0 only (no range)."
+  },
+  {
+   "key": "imageStrength",
+   "label": "Picture strength",
+   "makerDefault": 0.7,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Slow-Motion-Control flow node 5514:3159 (strength 0.7; stage 2 = 1.0)",
+   "targets": [
+    {
+     "nodeId": "5514:3159",
+     "fieldName": "strength"
+    }
+   ],
+   "note": "How tightly the video holds your picture. Lower = more motion, less likeness."
+  },
+  {
+   "key": "imageCompression",
+   "label": "Picture compression",
+   "makerDefault": 18,
+   "min": 0,
+   "max": 100,
+   "step": 1,
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Slow-Motion-Control flow node 5514:3336 (18)",
+   "targets": [
+    {
+     "nodeId": "5514:3336",
+     "fieldName": "img_compression"
+    }
+   ],
+   "note": "A little compression on the picture so it moves like video. 0 = none."
+  },
+  {
+   "key": "fps",
+   "label": "Frame rate",
+   "makerDefault": 24,
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Slow-Motion-Control (playback fps \"always 24\")",
+   "options": [
+    {
+     "value": 24,
+     "label": "24 fps"
+    }
+   ],
+   "targets": [
+    {
+     "nodeId": "5511",
+     "fieldName": "value"
+    }
+   ],
+   "note": "The card keeps playback at 24; speed does the slowing."
+  },
+  {
+   "key": "cfg",
+   "label": "CFG",
+   "makerDefault": 1,
+   "min": 1,
+   "max": 1.5,
+   "step": 0.05,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+   "targets": [
+    {
+     "nodeId": "5516:4828",
+     "fieldName": "cfg"
+    },
+    {
+     "nodeId": "5517:4964",
+     "fieldName": "cfg"
+    }
+   ],
+   "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+  }
+ ]
+}

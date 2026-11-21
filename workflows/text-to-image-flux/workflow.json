@@ -1,0 +1,166 @@
+{
+  "46": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "flux1-dev.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "47": {
+    "class_type": "DualCLIPLoader",
+    "inputs": {
+      "clip_name1": "clip_l.safetensors",
+      "clip_name2": "t5xxl_fp16.safetensors",
+      "type": "flux",
+      "device": "default"
+    }
+  },
+  "45": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors"
+    }
+  },
+  "49": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "47",
+        0
+      ],
+      "text": ""
+    }
+  },
+  "53": {
+    "class_type": "FluxGuidance",
+    "inputs": {
+      "conditioning": [
+        "49",
+        0
+      ],
+      "guidance": 3.0
+    }
+  },
+  "52": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": [
+        "49",
+        0
+      ]
+    }
+  },
+  "48": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "width": 1920,
+      "height": 960,
+      "batch_size": 1
+    }
+  },
+  "54": {
+    "class_type": "ModelSamplingFlux",
+    "inputs": {
+      "model": [
+        "46",
+        0
+      ],
+      "max_shift": 1.15,
+      "base_shift": 0.5,
+      "width": 1920,
+      "height": 960
+    }
+  },
+  "50": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "54",
+        0
+      ],
+      "positive": [
+        "53",
+        0
+      ],
+      "negative": [
+        "52",
+        0
+      ],
+      "latent_image": [
+        "48",
+        0
+      ],
+      "seed": 42,
+      "steps": 30,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "beta",
+      "denoise": 1
+    }
+  },
+  "51": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "50",
+        0
+      ],
+      "vae": [
+        "45",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "51",
+        0
+      ],
+      "filename_prefix": "storytown/flux-dev"
+    }
+  },
+  "90": {
+    "class_type": "UpscaleModelLoader",
+    "inputs": {
+      "model_name": "4x-UltraSharp.pth"
+    }
+  },
+  "91": {
+    "class_type": "ImageUpscaleWithModel",
+    "inputs": {
+      "upscale_model": [
+        "90",
+        0
+      ],
+      "image": [
+        "51",
+        0
+      ]
+    }
+  },
+  "93": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": [
+        "91",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "width": 3840,
+      "height": 0,
+      "crop": "disabled"
+    }
+  },
+  "92": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "93",
+        0
+      ],
+      "filename_prefix": "storytown/flux-dev-4k"
+    }
+  }
+}

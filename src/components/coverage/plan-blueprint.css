@@ -1,0 +1,72 @@
+/* ═══════════════════════════════════════════════════════════════
+   The floor-plan look = "Blueprint" (owner pick, plan-design option C). Imported by RoomDrawing.tsx, so it is
+   on wherever the plan is drawn: Coverage FloorPlanPanel, BlockingDiagram, the Muybridge plan windows.
+   Dark: deep blue-black ground, pale cyan linework, minimal fills, faint metre grid.
+   Light: navy ink on pale blue paper — colours only, same shapes.
+   Vars: --fp-paper (around the room) · floor · grid · wall · glass · door · dim (size lines) · text · label-bg ·
+   per kind --fp-<kind> + --fp-<kind>-line (booth stool counter zone table seat other) · --fp-zone-hatch · --fp-field ·
+   --fp-mark / --fp-mark-ink (Blocking's people + cameras: warm, solid, on top).
+   Pieces use a softer, more saturated line than the walls (and hairline vs the 0.2 m wall) so they never read as walls.
+   ═══════════════════════════════════════════════════════════════ */
+
+[data-floor-plan], [data-blocking-diagram] {
+    --fp-paper: #0a1628; --fp-floor: #0d1c33; --fp-grid: rgba(125, 211, 252, 0.08); --fp-wall: #9fd6ee;
+    --fp-glass: #7dd3fc; --fp-door: #9fd6ee; --fp-dim: rgba(165, 220, 245, 0.55); --fp-text: #cdeefc; --fp-label-bg: rgba(10, 22, 40, 0.86);
+    --fp-booth: rgba(125, 211, 252, 0.05); --fp-booth-line: rgba(96, 186, 230, 0.8);
+    --fp-table: rgba(125, 211, 252, 0.1); --fp-table-line: rgba(96, 186, 230, 0.7);
+    --fp-stool: transparent; --fp-stool-line: rgba(96, 186, 230, 0.85);
+    --fp-counter: rgba(125, 211, 252, 0.1); --fp-counter-line: rgba(140, 205, 238, 0.9);
+    --fp-zone: transparent; --fp-zone-line: rgba(165, 220, 245, 0.4); --fp-zone-hatch: rgba(125, 211, 252, 0.13);
+    --fp-seat: var(--fp-booth); --fp-seat-line: var(--fp-booth-line);
+    --fp-other: rgba(125, 211, 252, 0.04); --fp-other-line: rgba(96, 186, 230, 0.65);
+    --fp-field: #0a1628;
+    --fp-mark: #fbbf24; --fp-mark-ink: #0a1628;
+}
+:root[data-theme="light"] :is([data-floor-plan], [data-blocking-diagram]) {
+    --fp-paper: #eaf2f9; --fp-floor: #f7fbfe; --fp-grid: rgba(30, 90, 138, 0.08); --fp-wall: #1e4f7a;
+    --fp-glass: #2f7ab8; --fp-door: #1e4f7a; --fp-dim: rgba(30, 79, 122, 0.6); --fp-text: #163d5e; --fp-label-bg: rgba(247, 251, 254, 0.92);
+    --fp-booth: rgba(30, 90, 138, 0.05); --fp-booth-line: #4f8fc2;
+    --fp-table: rgba(30, 90, 138, 0.08); --fp-table-line: #4f8fc2;
+    --fp-stool: transparent; --fp-stool-line: #4f8fc2;
+    --fp-counter: rgba(30, 90, 138, 0.09); --fp-counter-line: #2b6596;
+    --fp-zone: transparent; --fp-zone-line: rgba(30, 79, 122, 0.4); --fp-zone-hatch: rgba(30, 90, 138, 0.14);
+    --fp-other: rgba(30, 90, 138, 0.04); --fp-other-line: rgba(43, 101, 150, 0.7);
+    --fp-field: #ffffff;
+    --fp-mark: #d97706; --fp-mark-ink: #ffffff;
+}
+
+/* the drawing: its ground, text face, piece names on hover / pick only */
+[data-room-drawing] text { font-family: inherit; letter-spacing: 0.01em; }
+[data-room-drawing] .fp-piece-name { opacity: 0; transition: opacity 0.12s; }
+[data-room-drawing] [data-piece]:hover .fp-piece-name,
+[data-room-drawing] [data-piece][data-picked] .fp-piece-name { opacity: 1; }
+[data-floor-plan] > svg, [data-blocking-diagram] svg[role="img"] { background: var(--fp-paper); border-radius: 8px; }
+/* Blocking: people and cameras are the point — the room's group words step back */
+[data-blocking-diagram] [data-piece-group] { opacity: 0.4; }
+
+/* the controls under the plan: small-caps labels, 28px fields, ruled sections */
+[data-floor-plan] { gap: 0; padding: 10px 14px 14px; font-size: 12px; color: var(--tc-txt, var(--text-primary)); }
+[data-floor-plan] > svg { margin-bottom: 8px; }
+[data-plan-help] { font-size: 11px; color: var(--tc-faint, var(--text-muted)); padding-bottom: 6px; }
+[data-plan-set-words] { font-size: 11px; color: var(--tc-dim, var(--text-secondary)); font-variant-numeric: tabular-nums; padding-bottom: 8px; }
+[data-floor-plan] > :is(label, div):not([data-plan-help], [data-plan-set-words], [data-plan-picked]) {
+    padding: 8px 0; border-top: 1px solid var(--tc-line, var(--border-subtle)); gap: 8px;
+}
+[data-floor-plan] :is(label > span, [data-plan-room-size] > span:first-child, [data-plan-room-things] > div:first-child > span, [data-plan-background] > div:first-child, .grid > label) {
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tc-faint, var(--text-muted));
+}
+[data-floor-plan] :is(label > span, [data-plan-room-size] > span:first-child, .grid > label) { min-width: 84px; }
+[data-floor-plan] :is(input, select) {
+    height: 28px; border-radius: 6px; border: 1px solid var(--tc-line, var(--border-default)); background: var(--fp-field);
+    color: var(--tc-txt, var(--text-primary)); font-size: 12px; padding: 0 8px; box-shadow: none;
+}
+[data-floor-plan] :is(input, select):focus { outline: none; border-color: var(--border-focus); }
+[data-floor-plan] .grid { row-gap: 6px; column-gap: 12px; }
+[data-plan-setting] {
+    display: inline-flex; width: max-content; padding: 2px; gap: 2px; border-radius: 8px; border: 1px solid var(--tc-line, var(--border-default));
+    background: var(--fp-field); margin: 8px 0;
+}
+[data-floor-plan] > [data-plan-setting] { padding: 2px; border-top: 1px solid var(--tc-line, var(--border-default)); }
+[data-plan-setting] button { height: 24px; border-radius: 6px; font-size: 12px; padding: 0 12px; }
+[data-add-piece] { height: 24px; border-radius: 6px; border: 1px solid var(--tc-line, var(--border-default)); padding: 0 10px; font-size: 12px; }
+[data-plan-piece] > span { display: none; }

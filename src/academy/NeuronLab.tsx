@@ -1,0 +1,15 @@
+"use client";
+import {useState} from "react";
+import {neuronOutput,type Activation} from "./neuron-lab";
+import { StSelect } from '@/components/ui/select';
+export default function NeuronLab(){
+ const [inputs,setInputs]=useState([1,0.5,0.2]),[weights,setWeights]=useState([0.8,-0.6,0.5]),[bias,setBias]=useState(-0.1),[activation,setActivation]=useState<Activation>("relu");
+ const r=neuronOutput(inputs,weights,bias,activation);
+ return <div className="aca-resource aca-teaching"><p className="aca-kicker">ONE ARTIFICIAL NEURON · MANUAL PARAMETERS</p><h3>Multiply, add, then activate</h3><p>Adjust these numbers yourself. Each contribution is input × weight. Nothing is trained here: manual slider edits are parameter changes made by you, not an algorithm learning from experience.</p>
+ <div style={{display:"grid",gap:12}}>{[0,1,2].map(i=><fieldset key={`connection-${i+1}`}><legend>Connection {i+1}</legend><label htmlFor={`neuron-x-${i}`}>Input x{i+1}: {inputs[i].toFixed(2)}</label><input id={`neuron-x-${i}`} type="range" min="0" max="1" step="0.1" value={inputs[i]} onChange={e=>setInputs(inputs.map((x,j)=>j===i?Number(e.target.value):x))} style={{width:"100%"}}/><label htmlFor={`neuron-w-${i}`}>Weight w{i+1}: {weights[i].toFixed(2)}</label><input id={`neuron-w-${i}`} type="range" min="-2" max="2" step="0.1" value={weights[i]} onChange={e=>setWeights(weights.map((w,j)=>j===i?Number(e.target.value):w))} style={{width:"100%"}}/><p>Contribution: {inputs[i].toFixed(2)} × {weights[i].toFixed(2)} = <strong>{r.contributions[i].toFixed(3)}</strong>.</p></fieldset>)}</div>
+ <label htmlFor="neuron-bias">Bias b: {bias.toFixed(2)}</label><input id="neuron-bias" type="range" min="-2" max="2" step="0.1" value={bias} onChange={e=>setBias(Number(e.target.value))} style={{width:"100%"}}/>
+ <label htmlFor="neuron-activation">Activation f</label>{" "}<StSelect id="neuron-activation" value={activation} onChange={e=>setActivation(e.target.value as Activation)}><option value="relu">ReLU: max(0, sum)</option><option value="sigmoid">Sigmoid: 1 / (1 + exp(−sum))</option><option value="linear">Linear: sum</option></StSelect>
+ <div role="status" className="aca-feedback"><p>Weighted sum plus bias: <strong>{r.sum.toFixed(3)}</strong>.</p><p>Output after {activation}: <strong>{r.output.toFixed(3)}</strong>.</p></div>
+ <p>Try making the weighted sum negative. ReLU returns zero, while a linear activation preserves the negative sum and sigmoid returns a value between zero and one. Sigmoid’s numeric range alone does not make the output a calibrated probability.</p>
+ <p className="aca-footnote">This small deterministic calculation is not a biological neuron, spiking simulation, trained network, transformer or artificial collaborator. Weight signs are numeric signs, not electrical charges passed between simulated neurons. The example inputs are nonnegative; in general a contribution’s sign depends on both input and weight. The training demonstration later in this lesson adds a loss and optimizer; this calculator does not train.</p></div>;
+}

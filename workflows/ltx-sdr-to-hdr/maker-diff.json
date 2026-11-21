@@ -1,0 +1,320 @@
+{
+  "recipe": "ltx-sdr-to-hdr",
+  "official": "2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "5518:9111",
+      "input": "source",
+      "official": "linear ACEScg",
+      "ours": "HDR ACEScct",
+      "kind": "doc",
+      "reason": "NOT YET MATCHED: our HDR tail is LTX's previous version of this file (decode in ACEScct, LTXVHDRDecodePostprocess writes the EXRs + HLG master). The current file converts to linear ACEScg and saves with Save Image Advanced. Moving needs a GPU test.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/sdr-to-hdr (\"Both surfaces use ACEScct internally. The current ComfyUI workflow saves scene-linear ACEScg EXR by default\")"
+    },
+    {
+      "nodeId": "5518:9130",
+      "input": "*",
+      "official": "ImageColorSpace",
+      "ours": null,
+      "kind": "doc",
+      "reason": "NOT YET MATCHED: part of LTX's previous version of this file (its HDR post-process tail and a silent sound latent); the current file dropped them. Moving needs a GPU test.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/sdr-to-hdr"
+    },
+    {
+      "nodeId": "5004:9112",
+      "input": "*",
+      "official": "VAEComputeDtype",
+      "ours": "LTXVVAEForceFloat32",
+      "kind": "doc",
+      "reason": "Keeps the video decoder in full 32-bit precision, as LTX's node does; our GPU's node set has LTXVVAEForceFloat32, not the newer VAEComputeDtype.",
+      "doc": "workflows/ltx-pod-snapshot.json (no VAEComputeDtype on our GPU)"
+    },
+    {
+      "nodeId": "5548:9124",
+      "input": "*",
+      "official": "PadImageNode",
+      "ours": null,
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "9108",
+      "input": "chroma_subsampling",
+      "official": "none",
+      "ours": null,
+      "kind": "doc",
+      "reason": "Our GPU runs ComfyUI 0.41, whose Create Video has no \"chroma subsampling\" choice yet; it keeps the node's own colour sampling.",
+      "doc": "https://github.com/Comfy-Org/ComfyUI/blob/v0.41.0/comfy_extras/nodes_video.py (CreateVideo, the version on our GPU)"
+    },
+    {
+      "nodeId": "9109",
+      "input": "filename_prefix",
+      "official": "hdr/hlg",
+      "ours": "storytown/hdr_hlg",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"hdr/hlg\"."
+    },
+    {
+      "nodeId": "9131",
+      "input": "*",
+      "official": "SaveImageAdvanced",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's output / preview node (SaveImageAdvanced); the app saves the result with its own output node instead."
+    },
+    {
+      "nodeId": "9117",
+      "input": "*",
+      "official": null,
+      "ours": "LTXVHDRDecodePostprocess",
+      "kind": "doc",
+      "reason": "NOT YET MATCHED: part of LTX's previous version of this file (its HDR post-process tail and a silent sound latent); the current file dropped them. Moving needs a GPU test.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/sdr-to-hdr"
+    },
+    {
+      "nodeId": "5004:5600",
+      "input": "*",
+      "official": null,
+      "ours": "VAELoader",
+      "kind": "doc",
+      "reason": "NOT YET MATCHED: part of LTX's previous version of this file (its HDR post-process tail and a silent sound latent); the current file dropped them. Moving needs a GPU test.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/sdr-to-hdr"
+    },
+    {
+      "nodeId": "9002:4528",
+      "input": "*",
+      "official": null,
+      "ours": "LTXVConcatAVLatent",
+      "kind": "doc",
+      "reason": "NOT YET MATCHED: part of LTX's previous version of this file (its HDR post-process tail and a silent sound latent); the current file dropped them. Moving needs a GPU test.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/sdr-to-hdr"
+    },
+    {
+      "nodeId": "9002:9009",
+      "input": "*",
+      "official": null,
+      "ours": "LTXVEmptyLatentAudio",
+      "kind": "doc",
+      "reason": "NOT YET MATCHED: part of LTX's previous version of this file (its HDR post-process tail and a silent sound latent); the current file dropped them. Moving needs a GPU test.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/sdr-to-hdr"
+    },
+    {
+      "nodeId": "5516:4845",
+      "input": "*",
+      "official": null,
+      "ours": "LTXVSeparateAVLatent",
+      "kind": "doc",
+      "reason": "NOT YET MATCHED: part of LTX's previous version of this file (its HDR post-process tail and a silent sound latent); the current file dropped them. Moving needs a GPU test.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/sdr-to-hdr"
+    },
+    {
+      "nodeId": "5548:MP_size",
+      "input": "*",
+      "official": null,
+      "ours": "GetImageSize",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_totw",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_farw",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_offw",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_lenw",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_stripwa",
+      "input": "*",
+      "official": null,
+      "ours": "ImageCrop",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_flipwa",
+      "input": "*",
+      "official": null,
+      "ours": "ImageFlip",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_stripwb",
+      "input": "*",
+      "official": null,
+      "ours": "ImageCrop",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_flipwb",
+      "input": "*",
+      "official": null,
+      "ours": "ImageFlip",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_stw1",
+      "input": "*",
+      "official": null,
+      "ours": "ImageStitch",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_stw2",
+      "input": "*",
+      "official": null,
+      "ours": "ImageStitch",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_cw",
+      "input": "*",
+      "official": null,
+      "ours": "ImageCrop",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_toth",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_farh",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_offh",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_lenh",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_stripha",
+      "input": "*",
+      "official": null,
+      "ours": "ImageCrop",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_flipha",
+      "input": "*",
+      "official": null,
+      "ours": "ImageFlip",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_striphb",
+      "input": "*",
+      "official": null,
+      "ours": "ImageCrop",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_fliphb",
+      "input": "*",
+      "official": null,
+      "ours": "ImageFlip",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_sth1",
+      "input": "*",
+      "official": null,
+      "ours": "ImageStitch",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_sth2",
+      "input": "*",
+      "official": null,
+      "ours": "ImageStitch",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    },
+    {
+      "nodeId": "5548:MP_ch",
+      "input": "*",
+      "official": null,
+      "ours": "ImageCrop",
+      "kind": "doc",
+      "reason": "LTX's mirror pad to /32 (PadImageNode, not on our GPU) rebuilt from core crop / flip / stitch nodes: the same pixels.",
+      "doc": "workflows/ltx-pod-snapshot.json (no PadImageNode on our GPU) + scripts/ltx-recipes/maker/v2v.py selfcheck() (same indices as ComfyUI pad_mirror)"
+    }
+  ]
+}

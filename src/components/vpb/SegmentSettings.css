@@ -1,0 +1,272 @@
+/* ═══════════════════════════════════════════════════════════════
+   Shot PROPERTIES panel — polish layer (owner 2026-11-13: "blocky… cheap… the spaces are wrong…
+   bring that panel up to the standards of the rest of the app").
+
+   Loaded AFTER segment-card.css (imported by SegmentSettings.tsx), so it wins over the older
+   layers there (v1.44 Inspector → v2 minimal → v3 tabs). Every rule is scoped under `.seg-settings`
+   and, where an older rule is `!important`, carries `!important` too. Layout + colour only.
+
+   The rules of this layer (docs/design/DESIGN-SYSTEM.md + the UI conventions skill):
+   - ONE panel padding (--sp-pad) for every block, header to footer — nothing flush to the edge.
+   - ONE two-column grid for every label/value row on every tab (settings rows, input rows, the
+     "This take" rows): same label width, labels left-aligned and muted, one value column, one row height.
+   - ONE section-heading style (10px caps, dim), same space above/below.
+   - Unavailable rows stay (never hidden) but quiet: one muted "Not on this model" line, never cut.
+   - Toggles + tabs: the house selection look (`--st-sel` / its orange line).
+   - Footer: one row inside the padding — orange main action + a secondary beside it.
+   - DM Sans everywhere; corners ≤ 6px; solid surfaces; nothing scrolls sideways.
+   ═══════════════════════════════════════════════════════════════ */
+
+.seg-settings {
+  --sp-pad: 14px;          /* the ONE panel padding */
+  --sp-label: 104px;       /* the ONE label column */
+  --sp-gap: 12px;          /* label ↔ value */
+  --sp-row: 28px;          /* the ONE row height */
+  --sp-tx: #e6e9f0;
+  --sp-label-c: #8d939e;
+  --sp-faint: #6b717c;
+  --sp-line: rgba(var(--tint-rgb), .07);
+  --sp-line2: rgba(127, 159, 196, .30);
+  --sp-field: rgba(var(--tint-rgb), .04);
+  --sp-btn: #171e2e;
+  --sp-btn-hover: #1d2639;
+  --sp-main: #f97316;
+  --sp-main-hover: #ea580c;
+  font-family: var(--font-sans);
+}
+:root[data-theme="light"] .seg-settings {
+  --sp-tx: #1c2330;
+  --sp-label-c: #5f6977;
+  --sp-faint: #8a93a0;
+  --sp-line: rgba(30, 41, 59, .12);
+  --sp-line2: rgba(30, 41, 59, .22);
+  --sp-field: #f3f4f6;
+  --sp-btn: #f3f4f6;
+  --sp-btn-hover: #e4e6e9;
+}
+.seg-settings button, .seg-settings input, .seg-settings select { font-family: inherit; }
+
+/* ── Header: "Shot T" in the app's panel-header style ── */
+.seg-settings .seg-settings__head {
+  min-height: 40px; padding: 0 var(--sp-pad); gap: 6px; border-bottom: 1px solid var(--sp-line) !important;
+}
+.seg-settings__kind { font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--sp-label-c); }
+.seg-settings .seg-settings__head .segment-card__num {
+  color: var(--sp-tx) !important; font-size: 13px; font-weight: 600; border: 0;
+}
+
+/* ── Tabs (owner GO 2026-11-13): the 4 tabs share the width EQUALLY (a grid of 4), normal case, no letter-spacing,
+   selected = the house orange line (--st-sel-line). Never touching at the 300 px panel. ── */
+.seg-settings .seg-tabs {
+  display: grid; column-gap: 4px;   /* the 4 equal columns: segment-card.css `.seg-tabs` */
+  padding: 0 var(--sp-pad); border-bottom: 1px solid var(--sp-line);
+}
+.seg-settings .seg-tabs button {
+  height: 36px; padding: 0 2px; font-size: 12px; font-weight: 500; letter-spacing: normal; text-transform: none;
+  text-align: center; color: var(--sp-label-c); border-bottom: 2px solid transparent; transition: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.seg-settings .seg-tabs button:hover { color: var(--sp-tx); }
+.seg-settings .seg-tabs button.is-on { color: var(--sp-tx); border-bottom-color: var(--st-sel-line, #f97316); }
+
+/* ── Body: the ONE padding; sections space themselves ── */
+.seg-settings .seg-settings__body { padding: 0 var(--sp-pad) 16px !important; gap: 0; overflow-x: hidden; }
+.seg-settings .seg-tabpane { padding-top: 0; min-width: 0; }
+
+/* ── Section headings: one small-caps style, same space above/below ── */
+.seg-settings .dv-sect { padding: 0 !important; border: 0 !important; min-width: 0; }
+.seg-settings .dv-sect__head {
+  padding: 16px 0 6px !important; font-size: 10px !important; font-weight: 600 !important;
+  letter-spacing: .05em; text-transform: uppercase; color: var(--sp-label-c) !important;
+}
+.seg-settings .seg-settings__extras { padding-top: 0; border-top: 0; gap: 0; }
+
+/* ── THE grid: every label/value row on every tab ── */
+.seg-settings .seg-settings__body .dv-row,
+.seg-settings .seg-settings__body .seg-asset,
+.seg-settings .seg-settings__body .take-settings__row {
+  display: grid; grid-template-columns: var(--sp-label) minmax(0, 1fr) !important;
+  column-gap: var(--sp-gap) !important; align-items: center;
+  min-height: var(--sp-row) !important; padding: 2px 0 !important; border: 0;
+  font-size: 12px; line-height: 1.35; color: var(--sp-tx);
+}
+.seg-settings .dv-row__k,
+.seg-settings .seg-asset__name,
+.seg-settings .take-settings__k {
+  text-align: left; color: var(--sp-label-c) !important; font-size: 12px; font-weight: 400;
+  white-space: nowrap; text-overflow: ellipsis; min-width: 0;
+}
+.seg-settings .seg-asset__name { display: flex; align-items: center; gap: 6px; }
+.seg-settings .seg-asset__icon { flex: none; width: 14px; display: inline-flex; align-items: center; justify-content: center; color: var(--sp-label-c); }
+.seg-settings .dv-row__v,
+.seg-settings .seg-asset__ctl,
+.seg-settings .take-settings__v {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px !important; min-width: 0;
+  padding: 0 !important; color: var(--sp-tx); overflow-wrap: anywhere;
+}
+.seg-settings .seg-asset__role,
+.seg-settings .seg-asset__wire { font-size: 11.5px; font-style: normal; color: var(--sp-faint) !important; }
+
+/* ── Unavailable = quiet: label faint, value one muted line, never cut mid-word ── */
+.seg-settings .dv-row.is-off,
+.seg-settings .seg-asset.is-off { opacity: 1 !important; }
+.seg-settings .dv-row.is-off .dv-row__k,
+.seg-settings .seg-asset.is-off .seg-asset__name { color: var(--sp-faint) !important; pointer-events: auto; }
+.seg-settings .seg-asset.is-off .seg-asset__icon { opacity: .6; }
+.seg-settings .dv-row.is-off .dv-row__v > :not(.dv-pending) { opacity: .45; }
+.seg-settings .dv-pending,
+.seg-settings .dv-hint { font-size: 11.5px; color: var(--sp-faint) !important; white-space: normal; }
+
+/* ── "This take": the same rows, no extra block chrome ── */
+.seg-settings .take-settings { padding: 0; font-size: 12px; }
+.seg-settings .take-settings--none { padding: 4px 0; font-style: normal; color: var(--sp-faint) !important; }
+/* FIX N1 (Klotho check 9 A5 #3, 2026-11-18): "Words sent to the model:", "Words you typed:", "StoryTown rewrite:" were 11px at 50% white —
+   in the panel they are the panel's own readable text (12px, like the tabs), the label a touch bolder than its words. */
+.seg-settings .take-words { font-size: 12px; color: var(--sp-tx); }
+.seg-settings .take-words__k { color: var(--sp-tx); font-weight: 600; }
+.seg-settings .take-words summary { color: var(--sp-tx); }
+
+/* ── Fields ── */
+.seg-settings .dv-input {
+  box-sizing: border-box; height: 24px; width: 100% !important; max-width: 100%; min-width: 0;
+  padding: 0 8px !important; border: 1px solid var(--sp-line2) !important; border-radius: var(--radius-md, 4px) !important;
+  background: var(--sp-field) !important; color: var(--sp-tx) !important; font-size: 12px;
+}
+.seg-settings .dv-input:hover { border-color: rgba(127, 159, 196, .55) !important; }
+.seg-settings .dv-input:focus { outline: none; border-color: var(--st-sel-line, #f97316) !important; }
+.seg-settings .dv-input::placeholder { color: var(--sp-faint); }
+.seg-settings .dv-input--num { width: 80px !important; flex: none; }
+.seg-settings .kf-line__t { width: 56px !important; text-align: right !important; }
+
+/* The shared drop-down (StSelect — look in st-design.css "ONE MENU LOOK"), sized to the value column */
+.seg-settings .seg-select { width: 100%; }
+
+/* The shot's main pickers (Model / Duration / Aspect ratio / Resolution) are the CARD's own `CardPicker` components
+   (owner GO 2026-11-13: one component, two doors). In the panel the button takes the house select look, sized to the
+   value column; its list is the same portal the card opens. */
+.seg-settings .seg-pick { display: flex; width: 100%; min-width: 0; }
+.seg-settings .seg-pick .segment-card__take-btn {
+  box-sizing: border-box; display: flex; justify-content: space-between; width: 100%; max-width: 100%; min-width: 0; height: 24px;
+  padding: 0 6px 0 8px; border: 1px solid var(--sp-line2); border-radius: var(--radius-md, 4px);
+  background: var(--sp-field); color: var(--sp-tx); font-size: 12px; font-weight: 400;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
+}
+.seg-settings .seg-pick .segment-card__take-btn:hover { border-color: rgba(127, 159, 196, .55); background: var(--sp-field); color: var(--sp-tx); }
+.seg-settings .seg-pick .segment-card__take-btn span[aria-hidden] { flex: none; margin-left: 6px; color: var(--sp-label-c); }
+/* FIX N1 (KC9-6): the value ellipsises inside the box, the ▾ never leaves it; Resolution's exact pixels are a line under
+   the box ("1584×672 sent"), in the panel's body text. */
+.seg-settings .seg-pick .segment-card__take-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seg-settings .seg-res-px { flex-basis: 100%; color: var(--sp-tx); font-size: 12px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+/* ── Toggles (On/Off, Low/High, Off/Depth/Edges/Pose, Auto/24…): the house selection look ── */
+.seg-settings .dv-seg { gap: 2px !important; margin-left: -8px; flex-wrap: wrap; }
+.seg-settings .dv-seg button {
+  height: 24px; padding: 0 8px !important; border-radius: 0 !important;
+  color: var(--sp-label-c) !important; font-size: 12px !important; transition: none; box-shadow: none !important;
+}
+.seg-settings .dv-seg button:hover:not(:disabled) { color: var(--sp-tx) !important; }
+.seg-settings .dv-seg button.is-on { background: var(--st-sel) !important; color: var(--sp-tx) !important; }
+
+/* ── Small buttons (Connect…, + Add pictures, Draw on the first picture…): the house bar button ── */
+.seg-settings .dv-btn {
+  box-sizing: border-box; display: inline-flex; align-items: center; height: 24px; max-width: 100%;
+  padding: 0 10px !important; border: 1px solid var(--sp-line2) !important; border-radius: var(--radius-md, 4px) !important;
+  background: var(--sp-btn) !important; color: var(--sp-tx) !important; text-decoration: none;
+  font-size: 11.5px !important; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.seg-settings .dv-btn:hover:not(:disabled) { background: var(--sp-btn-hover) !important; }
+
+/* ── Sliders ── */
+.seg-settings .dv-slider { gap: 10px; min-width: 0; }
+.seg-settings .dv-slider input[type=range] { min-width: 0; accent-color: var(--st-sel-line, #f97316); }
+.seg-settings .dv-num { min-width: 34px !important; color: var(--sp-tx) !important; font-variant-numeric: tabular-nums; }
+
+/* ── Frames: two drop targets in the value column ── */
+.seg-settings .dv-frames { gap: 8px; flex-wrap: wrap; padding: 2px 0; }
+.seg-settings .dv-frame { border-radius: var(--radius-md, 4px); border: 1px solid var(--sp-line2) !important; background: var(--sp-field); }
+.seg-settings .dv-frame.is-empty { border-style: dashed !important; display: flex; align-items: center; justify-content: center; }
+.seg-settings .dv-frame.is-empty span { position: static; color: var(--sp-faint); font-size: 11px; }
+.seg-settings .dv-frame.is-empty:hover:not(.is-off) { border-color: rgba(127, 159, 196, .6) !important; }
+.seg-settings .dv-frame.is-empty:hover:not(.is-off) span { color: var(--sp-tx); }
+.seg-settings .dv-frame.is-over { border-style: solid !important; border-color: var(--st-sel-line, #f97316) !important; background: rgba(249, 115, 22, .08); }
+.seg-settings .dv-frame.is-off { opacity: .4; }
+.seg-settings .dv-row:has(.dv-frames) { align-items: start; }
+.seg-settings .dv-row:has(.dv-frames) .dv-row__k { padding-top: 6px; }
+
+/* ── Keyframe pictures: head = a grid row, the list sits in the value column ── */
+.seg-settings .kf-row { padding: 0; border: 0; }
+.seg-settings .kf-list { gap: 6px; padding: 2px 0 4px calc(var(--sp-label) + var(--sp-gap)); }
+.seg-settings .kf-line { gap: 8px; min-width: 0; color: var(--sp-tx); }
+.seg-settings .kf-line__thumb { border-radius: 3px; border-color: var(--sp-line2); background: var(--sp-field); }
+.seg-settings .kf-line__x { margin-left: auto; }
+.seg-settings .kf-add { align-self: flex-start; }
+
+/* ── Notes / notices / warnings: inside the padding ── */
+.seg-settings .dv-note { padding: 8px 0 2px !important; color: var(--sp-faint); font-size: 11.5px; }
+.seg-settings .seg-notice { margin: 12px 0 2px; padding: 6px 10px; border-radius: var(--radius-md, 4px); font-size: 11.5px; }
+.seg-settings .dv-warn { margin: 4px 0; border-radius: var(--radius-md, 4px); }
+
+/* ── Tools tab: menu rows, icons in one column, house menu hover ── */
+.seg-settings .seg-tabpane .seg-settings__tools { gap: 0; margin: 0 calc(-1 * var(--sp-pad) + 6px); }
+.seg-settings .seg-tabpane .seg-settings__tool {
+  min-height: var(--sp-row); height: var(--sp-row); padding: 0 calc(var(--sp-pad) - 6px); gap: 10px;
+  border-radius: 0; transition: none;
+}
+.seg-settings .seg-tabpane .seg-settings__tool:hover:not(:disabled) { background: var(--st-sel); }
+.seg-settings .seg-settings__tool img { flex: none; }
+.seg-settings .seg-settings__tool-name { color: var(--sp-tx); }
+.seg-settings .seg-settings__tool:disabled { opacity: 1; }
+.seg-settings .seg-settings__tool:disabled img { opacity: .4; }
+.seg-settings .seg-settings__tool:disabled .seg-settings__tool-name { color: var(--sp-faint); }
+
+/* ── Footer: ONE row inside the padding — orange main action + one secondary beside it ── */
+.seg-settings .seg-settings__foot { padding: 10px var(--sp-pad); gap: 8px; border-top: 1px solid var(--sp-line) !important; }
+.seg-settings .seg-settings__foot .segment-card__btn {
+  box-sizing: border-box; height: 28px; padding: 0 12px; border-radius: var(--radius-md, 4px);
+  font-size: 12px; font-weight: 600; white-space: nowrap; transition: background .15s ease, border-color .15s ease;
+}
+.seg-settings .seg-settings__foot .segment-card__btn--go:not(:disabled) {
+  background: var(--sp-main) !important; border-color: var(--sp-main) !important; color: #fff !important;
+}
+.seg-settings .seg-settings__foot .segment-card__btn--go:hover:not(:disabled) { background: var(--sp-main-hover) !important; border-color: var(--sp-main-hover) !important; }
+.seg-settings .seg-settings__foot .segment-card__btn--go:disabled { opacity: .55; color: var(--sp-tx); }
+.seg-settings .seg-settings__foot .seg-settings__upscale4k {
+  flex: none; background: var(--sp-btn) !important; border: 1px solid var(--sp-line2) !important; color: var(--sp-tx) !important;
+}
+.seg-settings .seg-settings__foot .seg-settings__upscale4k:hover:not(:disabled) { background: var(--sp-btn-hover) !important; }
+
+/* ── Hover tips on a row's name open to the RIGHT of the label (from its left edge), so a tip on the
+   left-most column never runs past the panel's left side and gets clipped. ── */
+.seg-settings .dv-tip::after { left: 0; transform: translate(0, -6px); max-width: min(240px, 80vw); }
+
+/* One font (DM Sans) — the shot name was inheriting the card badge's mono face. */
+.seg-settings .seg-settings__head .segment-card__num { font-family: inherit; }
+/* Light: the amber notice keeps an amber you can read on the light panel. */
+:root[data-theme="light"] .seg-settings .seg-notice.is-warn { color: #8a5a00; }
+
+/* ── VIDEO-J3 (owner 2026-11-17): Start from TABS — First frame | Ingredients, a segmented bar at the top of a
+   Storyboard shot's settings (real buttons, normal-size text); under it only the picked tool's pictures ── */
+.seg-settings .sf-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin: 10px 0 8px; padding: 2px;
+  border: 1px solid var(--sp-line2); border-radius: var(--radius-md, 4px); background: var(--sp-field);
+}
+.seg-settings .sf-tabs button {
+  height: 28px; border: 0; border-radius: 3px; background: transparent; color: var(--sp-label-c);
+  font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.seg-settings .sf-tabs button:hover { color: var(--sp-tx); }
+.seg-settings .sf-tabs button.is-on { background: var(--st-sel); color: var(--sp-tx); }
+.seg-settings .sf-line { padding: 4px 0 8px; color: var(--sp-tx); font-size: 12px; }
+.seg-settings .sf-pics { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; padding: 2px 0 8px; }
+/* VIDEO-J4 (owner 2026-11-18): every Bible thumb = ONE even box — same width, same 56px height, the picture contained
+   inside at its real shape (never stretched, never cropped); the name under it in body text, wrapping (no ellipsis). */
+.seg-settings .sf-thumb { display: flex; flex-direction: column; gap: 3px; width: 96px; min-width: 0; }
+.seg-settings .sf-thumb__pic {
+  height: 56px; width: 100%; aspect-ratio: auto;
+  border: 1px solid var(--sp-line2); border-radius: 3px; background: var(--sp-field);
+}
+.seg-settings .sf-thumb__name { color: var(--sp-tx); font-size: 12px; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; }
+/* First frame: the storyboard picture at a readable size (its real shape), its pixel size under it. */
+.seg-settings .sf-thumb--big { width: 100%; max-width: 280px; }
+.seg-settings .sf-thumb--big .sf-thumb__pic { height: auto; aspect-ratio: var(--card-ar, 16 / 9); }
+.seg-settings .sf-thumb__px { color: var(--sp-tx); font-size: 12px; font-variant-numeric: tabular-nums; }

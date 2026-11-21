@@ -1,0 +1,850 @@
+/* ═══════════════════════════════════════════════════════════════
+   WELCOME PAGE — Entering the Studio
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── Ambient noise canvas (21st.dev-style grain layer) ─── */
+.welcome-environment {
+    position: fixed;
+    inset: 0;
+    z-index: 99998;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--tc-bg-0b1018);
+    opacity: 0;
+    transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow: hidden;
+}
+
+/* Radial ambient glow — cinematic orange pulse from center (ENHANCED) */
+.welcome-environment::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        /* primary glow — tighter, brighter */
+        radial-gradient(ellipse 60% 50% at 50% 48%,
+            rgba(249, 115, 22, 0.18) 0%,
+            rgba(249, 115, 22, 0.06) 45%,
+            transparent 80%),
+        /* secondary glow — wider, softer warmth */
+        radial-gradient(ellipse 90% 70% at 50% 55%,
+            rgba(232, 168, 76, 0.06) 0%,
+            rgba(194, 65, 12, 0.02) 50%,
+            transparent 100%);
+    animation: ambient-breathe 5s ease-in-out infinite;
+    pointer-events: none;
+}
+
+/* SVG-filter grain overlay — the "film noise" feel */
+.welcome-environment::after {
+    content: '';
+    position: absolute;
+    inset: -50%;
+    width: 200%;
+    height: 200%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='250' height='250'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='250' height='250' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+    opacity: 0.55;
+    pointer-events: none;
+    animation: grain-drift 0.15s steps(1) infinite;
+}
+
+@keyframes ambient-breathe {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.65; transform: scale(1.08); }
+}
+
+@keyframes grain-drift {
+    0%  { transform: translate(0, 0); }
+    10% { transform: translate(-2%, -3%); }
+    20% { transform: translate(3%, 1%); }
+    30% { transform: translate(-1%, 4%); }
+    40% { transform: translate(4%, -2%); }
+    50% { transform: translate(-3%, 2%); }
+    60% { transform: translate(2%, -4%); }
+    70% { transform: translate(-4%, 1%); }
+    80% { transform: translate(1%, 3%); }
+    90% { transform: translate(3%, -1%); }
+}
+
+.welcome--visible {
+    opacity: 1;
+}
+
+/* ─── Perspective grid overlay — 21st.dev depth effect ─── */
+.welcome-grid {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, black 10%, transparent 70%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, black 10%, transparent 70%);
+}
+
+.welcome-grid::before {
+    content: '';
+    position: absolute;
+    inset: -20%;
+    width: 140%;
+    height: 140%;
+    background-image:
+        /* vertical lines */
+        repeating-linear-gradient(
+            90deg,
+            rgba(232, 168, 76, 0.04) 0px,
+            rgba(232, 168, 76, 0.04) 1px,
+            transparent 1px,
+            transparent 80px
+        ),
+        /* horizontal lines */
+        repeating-linear-gradient(
+            0deg,
+            rgba(232, 168, 76, 0.03) 0px,
+            rgba(232, 168, 76, 0.03) 1px,
+            transparent 1px,
+            transparent 80px
+        );
+    transform: perspective(600px) rotateX(45deg) scale(2.5);
+    transform-origin: center 70%;
+    animation: grid-pulse 8s ease-in-out infinite;
+}
+
+@keyframes grid-pulse {
+    0%, 100% { opacity: 0.6; }
+    50%       { opacity: 1; }
+}
+
+/* ─── Floating gold particles — "dust in the projector light" ─── */
+.welcome-particles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.welcome-particles span {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: rgba(232, 168, 76, 0.5);
+    box-shadow: 0 0 6px rgba(232, 168, 76, 0.3);
+    animation: particle-float linear infinite;
+}
+
+.welcome-particles span:nth-child(1) {
+    left: 20%;
+    top: 70%;
+    width: 2px;
+    height: 2px;
+    animation-duration: 14s;
+    animation-delay: 0s;
+}
+
+.welcome-particles span:nth-child(2) {
+    left: 55%;
+    top: 80%;
+    width: 3px;
+    height: 3px;
+    animation-duration: 18s;
+    animation-delay: -4s;
+}
+
+.welcome-particles span:nth-child(3) {
+    left: 75%;
+    top: 65%;
+    width: 2px;
+    height: 2px;
+    background: rgba(251, 191, 36, 0.4);
+    animation-duration: 12s;
+    animation-delay: -7s;
+}
+
+.welcome-particles span:nth-child(4) {
+    left: 35%;
+    top: 75%;
+    width: 2.5px;
+    height: 2.5px;
+    animation-duration: 16s;
+    animation-delay: -2s;
+}
+
+@keyframes particle-float {
+    0% {
+        transform: translateY(0) translateX(0);
+        opacity: 0;
+    }
+    10% {
+        opacity: 0.7;
+    }
+    50% {
+        opacity: 0.4;
+    }
+    90% {
+        opacity: 0.6;
+    }
+    100% {
+        transform: translateY(-60vh) translateX(30px);
+        opacity: 0;
+    }
+}
+
+/* ─── Content block ─── */
+.welcome-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    text-align: center;
+    position: relative;
+    /* NO z-index and NO animation on this block: an animating opacity/transform makes it its own stacking
+       group for the whole entrance, and the Storyi artwork's blend modes then blend with nothing → black
+       box (seen in Firefox while signing in loads). The entrance rise runs on each child instead; the
+       artwork fades in by itself once its pictures are ready (.storyi-art--ready). */
+}
+.welcome-content > :not(.storyi-art) {
+    animation: welcome-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+
+@keyframes welcome-rise {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── Title — BRIGHTER gradient with shimmer scan + white flash ─── */
+.welcome-title {
+    font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+    font-size: clamp(3rem, 6vw, 4.5rem);
+    font-weight: 700;
+    margin: 0 0 12px;
+    letter-spacing: -0.03em;
+    /* Gradient: warm cream → bright orange → peach highlight → amber → orange */
+    background: linear-gradient(
+        135deg,
+        #ffedd5 0%,
+        #fb923c 18%,
+        #f97316 35%,
+        #ffffff 50%,
+        #fed7aa 58%,
+        #fbbf24 72%,
+        #f97316 85%,
+        #ea580c 100%
+    );
+    background-size: 400% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: title-shimmer 5s ease-in-out infinite;
+    /* subtle text glow for depth */
+    filter: drop-shadow(0 0 30px rgba(249, 115, 22, 0.25));
+}
+
+@keyframes title-shimmer {
+    0%   { background-position: 100% 0; }
+    50%  { background-position: 0% 0; }
+    100% { background-position: 100% 0; }
+}
+
+/* ─── Tagline — animated cycling verb ─── */
+.welcome-tagline {
+    font-family: var(--font-sans, 'DM Sans', sans-serif);
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--tc-tx-cbd5e1);
+    margin: 0 0 44px;
+    letter-spacing: 0.06em;
+    text-transform: lowercase;
+    font-style: italic;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35em;
+}
+
+.welcome-tagline__static {
+    opacity: 0.85;
+}
+
+.welcome-tagline__verb {
+    display: inline-block;
+    color: var(--tc-tx-fb923c);
+    font-weight: 500;
+    min-width: 5ch;
+    text-align: left;
+}
+
+.welcome-tagline__cursor {
+    display: inline-block;
+    color: var(--tc-tx-fb923c);
+    font-weight: 300;
+    opacity: 1;
+    animation: cursor-blink 0.7s steps(1) infinite;
+    margin-left: 1px;
+}
+
+@keyframes cursor-blink {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0; }
+}
+
+/* ─── Start a Story button ─── */
+.welcome-cta {
+    padding: 10px 32px;
+    font-family: var(--font-sans, 'DM Sans', sans-serif);
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    background: var(--gradient-cta, linear-gradient(135deg, #ea580c 0%, #c2410c 50%, #f97316 100%));
+    border: none;
+    border-radius: var(--radius-md, 10px);
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    letter-spacing: 0.02em;
+    margin-bottom: 36px;
+    position: relative;
+    /* subtle inner glow ring */
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 4px 16px rgba(249, 115, 22, 0.20);
+}
+
+.welcome-cta:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow:
+        inset 0 1px 0 rgba(var(--tint-rgb), 0.15),
+        0 8px 32px rgba(249, 115, 22, 0.40),
+        0 0 60px rgba(249, 115, 22, 0.15);
+    filter: brightness(1.08);
+}
+
+.welcome-cta:active {
+    transform: translateY(0) scale(0.99);
+}
+
+/* Studio variant — translucent ghost button like Google sign-in */
+.welcome-cta--studio {
+    background: transparent;
+    border: 1px solid var(--tc-ln-94a3b8-15);
+    box-shadow: none;
+    margin-top: 16px;
+    margin-bottom: 0;
+    color: var(--tc-tx-e2e8f0-70);
+    font-weight: 500;
+    font-size: 12px;
+    letter-spacing: 0.01em;
+    padding: 9px 28px;
+}
+
+.welcome-cta--studio:hover {
+    background: rgba(var(--tint-rgb), 0.05);
+    border-color: var(--tc-ln-94a3b8-25);
+    color: var(--tc-tx-e2e8f0-90);
+    box-shadow: none;
+    filter: none;
+    transform: translateY(-2px) scale(1.02);
+}
+
+/* Chat variant — "Tell Your Story" — Canvas water physics CTA */
+.welcome-cta--chat {
+    background: transparent;
+    border: 1px solid var(--tc-ln-f97316-35);
+    box-shadow: 0 0 20px rgba(249, 115, 22, 0.12);
+    margin-bottom: 0;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 0.03em;
+    padding: 14px 44px;
+    position: relative;
+    overflow: hidden;
+    z-index: 1;
+    transition: border-color 0.3s, box-shadow 0.4s, transform 0.3s, filter 0.3s;
+}
+
+/* Canvas fills the button — rendered by JS spring-mass sim */
+.welcome-water-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: -1;
+}
+
+/* Button text sits above the canvas */
+.welcome-cta-label {
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* Hover — glow + lift (canvas handles the water fill animation) */
+.welcome-cta--chat:hover {
+    border-color: rgba(249, 115, 22, 0.6);
+    transform: translateY(-2px) scale(1.02);
+    box-shadow:
+        inset 0 1px 0 rgba(var(--tint-rgb), 0.15),
+        0 8px 32px rgba(249, 115, 22, 0.45),
+        0 0 60px rgba(249, 115, 22, 0.20);
+    filter: brightness(1.08);
+}
+
+.welcome-cta--chat:active {
+    transform: translateY(0) scale(0.99);
+}
+
+/* ─── Expert / writing link block ─── */
+.welcome-expert-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-xs);
+    margin-top: 20px;
+}
+
+.welcome-expert-label {
+    font-family: var(--font-sans, 'DM Sans', sans-serif);
+    font-size: 11px;
+    color: var(--tc-tx-94a3b8-25);
+    letter-spacing: 0.02em;
+}
+
+.welcome-expert-link {
+    font-family: var(--font-sans, 'DM Sans', sans-serif);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--tc-tx-94a3b8-40);
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--tc-tx-94a3b8-15);
+    padding: 2px 4px;
+    transition: color 0.2s;
+}
+
+.welcome-expert-link:hover {
+    color: var(--tc-tx-94a3b8-70);
+    text-decoration-color: var(--tc-tx-94a3b8-40);
+}
+
+/* ─── Load a project link ─── */
+.welcome-load-block {
+    margin-top: 20px;
+}
+
+.welcome-load-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-sans, 'DM Sans', sans-serif);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--tc-tx-94a3b8-30);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 8px;
+    transition: color 0.2s, text-decoration-color 0.2s;
+    text-decoration: none;
+    letter-spacing: 0.02em;
+}
+
+.welcome-load-link:hover {
+    color: var(--tc-tx-f97316-70);
+}
+
+.welcome-load-link svg {
+    opacity: 0.6;
+    transition: opacity 0.2s;
+}
+
+.welcome-load-link:hover svg {
+    opacity: 1;
+}
+
+/* ─── Language switcher — subtle bottom link ─── */
+.welcome-lang-switch {
+    margin-top: 20px;
+}
+
+.welcome-lang-switch__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-sans, 'DM Sans', sans-serif);
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--tc-tx-94a3b8-25);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 8px;
+    transition: color 0.2s;
+    letter-spacing: 0.04em;
+}
+
+.welcome-lang-switch__btn:hover {
+    color: var(--tc-tx-f97316-60);
+}
+
+.welcome-lang-switch__btn svg {
+    opacity: 0.5;
+    transition: opacity 0.2s;
+}
+
+.welcome-lang-switch__btn:hover svg {
+    opacity: 1;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   AUTH GATE — Sign in / Sign up on Welcome Page
+   ═══════════════════════════════════════════════════════════════ */
+
+.welcome-auth-gate {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    max-width: 260px;
+    margin-bottom: 32px;
+}
+
+/* ── Google Button — ghost style, secondary ── */
+.welcome-google-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 10px 24px;
+    font-family: var(--font-sans, 'DM Sans', sans-serif);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--tc-tx-e2e8f0-70);
+    background: transparent;
+    border: 1px solid var(--tc-ln-94a3b8-15);
+    border-radius: var(--radius-md, 10px);
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    letter-spacing: 0.01em;
+}
+
+.welcome-google-btn svg {
+    opacity: 0.6;
+    transition: opacity 0.2s;
+}
+
+.welcome-google-btn:hover {
+    background: rgba(var(--tint-rgb), 0.05);
+    border-color: var(--tc-ln-94a3b8-25);
+    color: var(--tc-tx-e2e8f0-90);
+}
+
+.welcome-google-btn:hover svg {
+    opacity: 0.9;
+}
+
+.welcome-google-btn:active {
+    transform: scale(0.99);
+}
+
+/* ── Desktop Safari "use Chrome" note (SafariSoftStop.tsx) — sits above a .welcome-google-btn ── */
+.welcome-safari-note {
+    margin: 0;
+    font-family: var(--font-sans, 'DM Sans', sans-serif);
+    font-size: 12px;
+    line-height: 1.5;
+    text-wrap: balance;
+    color: var(--tc-tx-e2e8f0-90);
+    letter-spacing: 0.01em;
+}
+/* Download Chrome: the page's orange (same as the tagline's moving word) so it reads as the way forward */
+.welcome-email-toggle.welcome-safari-chrome { color: var(--tc-tx-fb923c); text-decoration-color: rgba(249, 115, 22, 0.35); }
+.welcome-email-toggle.welcome-safari-chrome:hover { color: var(--tc-tx-fb923c); text-decoration-color: currentColor; }
+
+/* ── Auth Divider ── */
+.welcome-auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    color: var(--tc-tx-94a3b8-30);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+}
+
+.welcome-auth-divider::before,
+.welcome-auth-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(148, 163, 184, 0.12);
+}
+
+/* ── Email Toggle ── */
+.welcome-email-toggle {
+    font-family: var(--font-sans, 'DM Sans', sans-serif);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--tc-tx-94a3b8-50);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 8px;
+    transition: color 0.2s;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--tc-tx-94a3b8-15);
+}
+
+.welcome-email-toggle:hover {
+    color: var(--tc-tx-94a3b8-80);
+}
+
+/* ── Email Form ── */
+.welcome-email-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    animation: welcome-rise 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.welcome-email-input {
+    width: 100%;
+    padding: 10px 14px;
+    font-family: var(--font-sans, 'DM Sans', sans-serif);
+    font-size: 13px;
+    color: var(--tc-tx-e2e8f0);
+    background: rgba(var(--tint-rgb), 0.06);
+    border: 1px solid var(--tc-ln-94a3b8-15);
+    border-radius: var(--radius-md, 10px);
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+    box-sizing: border-box;
+}
+
+.welcome-email-input::placeholder {
+    color: var(--tc-tx-94a3b8-35);
+}
+
+.welcome-email-input:focus {
+    border-color: rgba(249, 115, 22, 0.5);
+    background: rgba(var(--tint-rgb), 0.08);
+}
+
+.welcome-email-submit {
+    padding: 10px 24px;
+    font-family: var(--font-sans, 'DM Sans', sans-serif);
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    background: var(--gradient-cta, linear-gradient(135deg, #ea580c 0%, #c2410c 50%, #f97316 100%));
+    border: none;
+    border-radius: var(--radius-md, 10px);
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 2px 8px rgba(249, 115, 22, 0.2);
+}
+
+.welcome-email-submit:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(249, 115, 22, 0.35);
+}
+
+.welcome-email-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.welcome-auth-switch {
+    font-family: var(--font-sans, 'DM Sans', sans-serif);
+    font-size: 11px;
+    color: var(--tc-tx-94a3b8-40);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    transition: color 0.2s;
+}
+
+.welcome-auth-switch:hover {
+    color: var(--tc-tx-f97316-70);
+}
+
+.welcome-auth-error {
+    font-size: 12px;
+    color: #ef4444;
+    margin: 0;
+    padding: 6px 10px;
+    background: rgba(239, 68, 68, 0.08);
+    border-radius: 6px;
+    border: 1px solid var(--tc-ln-ef4444-15);
+}
+
+.welcome-auth-success {
+    text-align: center;
+}
+
+.welcome-auth-success p {
+    font-size: 13px;
+    color: var(--tc-tx-34d399);
+    margin: 0 0 10px;
+}
+
+/* ── Signed In Indicator ── */
+.welcome-signed-in {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    padding: 6px 14px 6px 6px;
+    background: rgba(var(--tint-rgb), 0.05);
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    border-radius: 24px;
+}
+
+.welcome-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.welcome-signed-in__name {
+    font-family: var(--font-sans, 'DM Sans', sans-serif);
+    font-size: 12px;
+    color: var(--tc-tx-e2e8f0-70);
+    font-weight: 500;
+}
+
+/* ── Loading Spinner ── */
+.welcome-auth-loading {
+    margin-bottom: 32px;
+}
+
+.welcome-auth-spinner {
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--tc-ln-f97316-15);
+    border-top-color: #f97316;
+    border-radius: 50%;
+    animation: auth-spin 0.6s linear infinite;
+}
+
+@keyframes auth-spin {
+    to { transform: rotate(360deg); }
+}
+/* ─── Storyi living artwork (replaces the text title) — StoryiEntranceArt.tsx ───
+   Look LOCKED to Alejandro's layer-bench settings (design-refs/storyi-logo/storyi-look-v1.json).
+   Several layers are meant to be barely visible: subtlety is the design. Don't "fix" them.
+   Every layer is a DIRECT child of .storyi-art and nothing up to .welcome-environment may create a
+   stacking group (z-index, transform, opacity<1, filter, isolation), or the blends turn into black boxes. */
+/* Soft entrance: every layer's opacity is multiplied by --storyi-fade (0 → 1 when the pictures are ready).
+   Fading each layer, not the box, keeps the blends alive during the fade (a faded box = black box). */
+@property --storyi-fade { syntax: '<number>'; inherits: true; initial-value: 0; }
+.storyi-art {
+    --storyi-fade: 0;
+    transition: --storyi-fade 1.4s cubic-bezier(0.33, 0, 0.2, 1);
+    position: relative;
+    width: min(520px, 86vw);
+    aspect-ratio: 2752 / 1536;
+    margin: 0 0 4px;
+    pointer-events: none;
+    user-select: none;
+}
+.storyi-art--ready { --storyi-fade: 1; }
+.storyi-art > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.storyi-art video { display: block; object-fit: fill; }
+/* Safari only: anything animated behind the art (glow, grain, grid, particles) gets its own graphics layer in
+   Safari, which pushes the art onto a separate layer where the blends see nothing → black box. Giving each layer
+   its own graphics layer makes Safari's compositor blend it straight onto the page instead. Chrome never gets this. */
+.storyi-art--safari > * { will-change: transform; }
+
+.storyi-art__scene { display: block; object-fit: fill; mix-blend-mode: screen; opacity: var(--storyi-fade); }
+
+.storyi-art__door { mix-blend-mode: multiply; opacity: calc(.7 * var(--storyi-fade)); }
+.storyi-art__door::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 4.5% 30% at 78.8% 52%, rgba(255,220,160,.9) 0%, rgba(249,115,22,.45) 45%, transparent 100%);
+    animation: storyi-door 5s ease-in-out infinite;
+}
+@keyframes storyi-door { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+
+.storyi-art__floor {
+    mix-blend-mode: multiply; opacity: calc(.7 * var(--storyi-fade));
+    top: 72.6% !important; height: 1.6% !important; filter: blur(1.5px);
+    background: linear-gradient(90deg, transparent 0%, rgba(255,200,130,0) 20%, rgba(255,215,160,.95) 50%, rgba(255,200,130,0) 80%, transparent 100%);
+    background-size: 250% 100%;
+    animation: storyi-floor 9s ease-in-out infinite;
+}
+@keyframes storyi-floor { 0% { background-position: 100% 0; } 100% { background-position: 0% 0; } }
+
+/* her clip: cut-out box where she stands in the artwork, nudged (-45, -40 artwork px) onto the beam */
+.storyi-art > .storyi-art__walk {
+    inset: auto; left: 70.49%; top: 40.36%; width: 17.44%; height: 41.67%;
+    translate: -9.375% -6.25%;
+}
+.storyi-art__walk--b  { mix-blend-mode: soft-light; filter: brightness(2.5); opacity: var(--storyi-fade); }
+.storyi-art__walk--a  { mix-blend-mode: screen;     filter: brightness(2.5) blur(2px); opacity: var(--storyi-fade); }
+.storyi-art__walk--a2 { mix-blend-mode: multiply;   filter: brightness(1.59) blur(.4px); opacity: calc(.05 * var(--storyi-fade)); }
+
+.storyi-art__film--run   { mix-blend-mode: soft-light; opacity: calc(.7 * var(--storyi-fade)); }
+.storyi-art__film--glint { mix-blend-mode: screen;     opacity: calc(.9 * var(--storyi-fade)); }
+
+.storyi-art__shine {
+    mix-blend-mode: color-dodge; opacity: calc(.8 * var(--storyi-fade));
+    background: linear-gradient(115deg, transparent 42%, rgba(255,236,200,.95) 50%, transparent 58%);
+    background-size: 300% 100%;
+    animation: storyi-sweep 6s ease-in-out infinite;
+    -webkit-mask: url(/brand/storyi-entrance/gold-mask.png) 0 0 / 100% 100% no-repeat;
+    mask: url(/brand/storyi-entrance/gold-mask.png) 0 0 / 100% 100% no-repeat;
+}
+@keyframes storyi-sweep { 0% { background-position: 120% 0; } 60%,100% { background-position: -20% 0; } }
+
+/* flare on the ring: hot core pulses; two 4-point ray sets turn on their own axis */
+.storyi-art__flare { mix-blend-mode: soft-light; opacity: calc(.9 * var(--storyi-fade)); }
+.storyi-art__core, .storyi-art__rays {
+    position: absolute; left: 81.75%; top: 19.1%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+}
+.storyi-art__core {
+    width: 5%;
+    background: radial-gradient(circle, rgba(255,252,240,1) 0%, rgba(255,200,120,.65) 30%, transparent 70%);
+    animation: storyi-core 4.5s ease-in-out infinite;
+}
+.storyi-art__rays {
+    width: 20%;
+    -webkit-mask: radial-gradient(circle, #000 0%, rgba(0,0,0,.5) 25%, transparent 70%);
+    mask: radial-gradient(circle, #000 0%, rgba(0,0,0,.5) 25%, transparent 70%);
+}
+.storyi-art__rays--1 {
+    background: conic-gradient(from -1.2deg, rgba(255,235,200,.95) 0 2.4deg, transparent 2.4deg 90deg, rgba(255,235,200,.95) 90deg 92.4deg, transparent 92.4deg 180deg, rgba(255,235,200,.95) 180deg 182.4deg, transparent 182.4deg 270deg, rgba(255,235,200,.95) 270deg 272.4deg, transparent 272.4deg);
+    animation: storyi-spin 22s linear infinite;
+}
+.storyi-art__rays--2 {
+    width: 13%; opacity: .55;
+    background: conic-gradient(from 43.8deg, rgba(255,210,150,.9) 0 2.4deg, transparent 2.4deg 90deg, rgba(255,210,150,.9) 90deg 92.4deg, transparent 92.4deg 180deg, rgba(255,210,150,.9) 180deg 182.4deg, transparent 182.4deg 270deg, rgba(255,210,150,.9) 270deg 272.4deg, transparent 272.4deg);
+    animation: storyi-spin 34s linear infinite reverse;
+}
+@keyframes storyi-spin { to { rotate: 360deg; } }
+@keyframes storyi-core { 0%,100% { opacity: .55; scale: .9; } 50% { opacity: 1; scale: 1.1; } }
+
+.storyi-art__sparks { mix-blend-mode: screen; opacity: calc(.9 * var(--storyi-fade)); }
+.storyi-art__sparks i {
+    position: absolute; width: .45%; aspect-ratio: 1; border-radius: 50%; top: 72%; opacity: 0;
+    background: #ffd9a0; box-shadow: 0 0 4px 1px rgba(255,170,80,.8);
+    animation: storyi-spark linear infinite;
+}
+@keyframes storyi-spark { 0% { opacity: 0; transform: translate(0,0); } 10% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--sx), -55%); } }
+
+/* motion off on the visitor's computer → the still artwork */
+.storyi-art--still *, .storyi-art--still *::before { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .storyi-art *, .storyi-art *::before { animation: none !important; } }
+
+.storyi-visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}

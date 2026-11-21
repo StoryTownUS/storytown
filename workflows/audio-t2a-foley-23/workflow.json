@@ -1,0 +1,338 @@
+{
+ "3940": {
+  "class_type": "CheckpointLoaderSimple",
+  "inputs": {
+   "ckpt_name": "ltx-2.3-22b-dev.safetensors"
+  },
+  "_meta": {
+   "title": "LTX-2.3 checkpoint (T2A3 3940)"
+  }
+ },
+ "4922": {
+  "class_type": "LoraLoaderModelOnly",
+  "inputs": {
+   "model": [
+    "3940",
+    0
+   ],
+   "lora_name": "ltx-2.3-22b-distilled-lora-384-1.1.safetensors",
+   "strength_model": 0.5
+  },
+  "_meta": {
+   "title": "distilled LoRA 0.5 (T2A3 4922)"
+  }
+ },
+ "5006": {
+  "class_type": "LoraLoaderModelOnly",
+  "inputs": {
+   "model": [
+    "4922",
+    0
+   ],
+   "lora_name": "ltx-2.3-22b-lora-foley-v2a-1.0.safetensors",
+   "strength_model": 1.0
+  },
+  "_meta": {
+   "title": "Foley LoRA (T2A3 5006 slot; card 0.8-1.0)"
+  }
+ },
+ "9014": {
+  "class_type": "LTXVAudioOnlyModel",
+  "inputs": {
+   "model": [
+    "5006",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "audio-only model (T2A3 9014)"
+  }
+ },
+ "4982": {
+  "class_type": "LTXAVTextEncoderLoader",
+  "inputs": {
+   "text_encoder": "comfy_gemma_3_12B_it.safetensors",
+   "ckpt_name": "ltx-2.3-22b-dev.safetensors",
+   "device": "default"
+  },
+  "_meta": {
+   "title": "Gemma 3 text encoder (T2A3 4982)"
+  }
+ },
+ "4010": {
+  "class_type": "LTXVAudioVAELoader",
+  "inputs": {
+   "ckpt_name": "ltx-2.3-22b-dev.safetensors"
+  },
+  "_meta": {
+   "title": "audio VAE (T2A3 4010)"
+  }
+ },
+ "2483": {
+  "class_type": "CLIPTextEncode",
+  "inputs": {
+   "text": "",
+   "clip": [
+    "4982",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "positive (T2A3 2483)"
+  }
+ },
+ "2612": {
+  "class_type": "CLIPTextEncode",
+  "inputs": {
+   "text": "music, melody, song, singing, vocals, score, soundtrack, beat, rhythm bed, instrumental backing, speech, dialogue, talking, narration, tinny, thin, harsh, clipped, distorted, low bitrate",
+   "clip": [
+    "4982",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "negative (Foley card; T2A3 2612 ships the pc-game one)"
+  }
+ },
+ "4989": {
+  "class_type": "PrimitiveFloat",
+  "inputs": {
+   "value": 24
+  },
+  "_meta": {
+   "title": "fps (T2A3 4989)"
+  }
+ },
+ "D1": {
+  "class_type": "PrimitiveFloat",
+  "inputs": {
+   "value": 6.7
+  },
+  "_meta": {
+   "title": "duration in seconds (6.7 -> 161 frames = T2A3 4988)"
+  }
+ },
+ "D2": {
+  "class_type": "ComfyMathExpression",
+  "inputs": {
+   "expression": "1 + floor(a*b/8)*8",
+   "values.a": [
+    "4989",
+    0
+   ],
+   "values.b": [
+    "D1",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "frames = 1 + 8k (as the 2.5 T2A 5561)"
+  }
+ },
+ "4988": {
+  "class_type": "PrimitiveInt",
+  "inputs": {
+   "value": [
+    "D2",
+    1
+   ]
+  },
+  "_meta": {
+   "title": "number of frames (T2A3 4988)"
+  }
+ },
+ "5000": {
+  "class_type": "LTXFloatToInt",
+  "inputs": {
+   "a": [
+    "4989",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "fps -> int (T2A3 5000)"
+  }
+ },
+ "1241": {
+  "class_type": "LTXVConditioning",
+  "inputs": {
+   "positive": [
+    "2483",
+    0
+   ],
+   "negative": [
+    "2612",
+    0
+   ],
+   "frame_rate": [
+    "4989",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "T2A3 1241"
+  }
+ },
+ "9015": {
+  "class_type": "LTXVAudioOnlyEmptyVideoLatent",
+  "inputs": {},
+  "_meta": {
+   "title": "dummy video latent (T2A3 9015)"
+  }
+ },
+ "9004": {
+  "class_type": "LTXVEmptyLatentAudio",
+  "inputs": {
+   "frames_number": [
+    "4988",
+    0
+   ],
+   "frame_rate": [
+    "5000",
+    0
+   ],
+   "batch_size": 1,
+   "audio_vae": [
+    "4010",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "empty audio latent (T2A3 9004)"
+  }
+ },
+ "9006": {
+  "class_type": "LTXVConcatAVLatent",
+  "inputs": {
+   "video_latent": [
+    "9015",
+    0
+   ],
+   "audio_latent": [
+    "9004",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "T2A3 9006"
+  }
+ },
+ "4832": {
+  "class_type": "RandomNoise",
+  "inputs": {
+   "noise_seed": 42
+  },
+  "_meta": {
+   "title": "noise (T2A3 4832, fixed 42)"
+  }
+ },
+ "4828": {
+  "class_type": "CFGGuider",
+  "inputs": {
+   "cfg": 1,
+   "model": [
+    "9014",
+    0
+   ],
+   "positive": [
+    "1241",
+    0
+   ],
+   "negative": [
+    "1241",
+    1
+   ]
+  },
+  "_meta": {
+   "title": "T2A3 4828 (cfg 1)"
+  }
+ },
+ "4831": {
+  "class_type": "KSamplerSelect",
+  "inputs": {
+   "sampler_name": "euler_ancestral_cfg_pp"
+  },
+  "_meta": {
+   "title": "T2A3 4831"
+  }
+ },
+ "4984": {
+  "class_type": "ManualSigmas",
+  "inputs": {
+   "sigmas": "1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0"
+  },
+  "_meta": {
+   "title": "T2A3 4984 (8 steps)"
+  }
+ },
+ "4829": {
+  "class_type": "SamplerCustomAdvanced",
+  "inputs": {
+   "noise": [
+    "4832",
+    0
+   ],
+   "guider": [
+    "4828",
+    0
+   ],
+   "sampler": [
+    "4831",
+    0
+   ],
+   "sigmas": [
+    "4984",
+    0
+   ],
+   "latent_image": [
+    "9006",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "T2A3 4829"
+  }
+ },
+ "4845": {
+  "class_type": "LTXVSeparateAVLatent",
+  "inputs": {
+   "av_latent": [
+    "4829",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "T2A3 4845"
+  }
+ },
+ "5008": {
+  "class_type": "LTXVAudioVAEDecode",
+  "inputs": {
+   "samples": [
+    "4845",
+    1
+   ],
+   "audio_vae": [
+    "4010",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "T2A3 5008"
+  }
+ },
+ "24": {
+  "class_type": "SaveAudioMP3",
+  "inputs": {
+   "audio": [
+    "5008",
+    0
+   ],
+   "filename_prefix": "storytown/ltx-t2a-foley",
+   "quality": "V0"
+  },
+  "_meta": {
+   "title": "MP3 (as ltx-foley; T2A3 ends in PreviewAudio)"
+  }
+ }
+}

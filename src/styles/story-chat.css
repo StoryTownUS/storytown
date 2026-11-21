@@ -1,0 +1,1297 @@
+/* ═══════════════════════════════════════════════════════════════
+   Story Chat — "The Warm Room"
+   Premium conversational interface. macOS-native feel.
+   Inspired by 21st.dev/easemize AI prompt box.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── Unified AppHeader in chat mode ─── */
+/* The AppHeader uses the global dark background (see globals.css .app-header-bar).
+   No chat-specific overrides needed — all surfaces share one consistent header. */
+
+/* ─── Root Layout ─── */
+
+.sc-root {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    /* The gradient lives on the root so the toolbar glass sees it */
+    background:
+        radial-gradient(ellipse 55% 45% at 50% 90%,
+            rgba(249, 150, 50, 0.65) 0%,
+            rgba(249, 115, 22, 0.25) 40%,
+            transparent 70%),
+        radial-gradient(ellipse 60% 50% at 20% 30%,
+            rgba(244, 163, 188, 0.45) 0%,
+            rgba(236, 130, 170, 0.12) 50%,
+            transparent 80%),
+        radial-gradient(ellipse 55% 50% at 80% 25%,
+            rgba(180, 170, 225, 0.5) 0%,
+            rgba(160, 150, 210, 0.15) 50%,
+            transparent 80%),
+        radial-gradient(ellipse 70% 60% at 50% 50%,
+            rgba(230, 170, 195, 0.25) 0%,
+            rgba(220, 140, 180, 0.08) 50%,
+            transparent 80%),
+        linear-gradient(180deg,
+            #c5bcd4 0%, #d8b5c5 30%, #e5c3b2 55%, #daa86d 100%);
+}
+
+/* ─── Chat Environment (fills below toolbar) ─── */
+
+.sc-environment {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    /* No background — inherits from sc-root */
+    background: transparent;
+    color: #1a1a1a;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+    /* Clear space for the fixed ingredients bar at the bottom */
+    padding-bottom: 36px;
+}
+
+/* ─── Ambient glow (pulsing sun at bottom) ─── */
+
+.sc-glow {
+    position: absolute;
+    bottom: -5%;
+    left: 50%;
+    width: 700px;
+    height: 350px;
+    transform: translateX(-50%);
+    background: radial-gradient(
+        ellipse at center,
+        rgba(249, 150, 50, 0.2) 0%,
+        rgba(249, 115, 22, 0.08) 40%,
+        transparent 70%
+    );
+    pointer-events: none;
+    z-index: 0;
+    animation: sc-glow-breathe 8s ease-in-out infinite;
+}
+
+@keyframes sc-glow-breathe {
+    0%, 100% { opacity: 1; transform: translateX(-50%) scale(1); }
+    50% { opacity: 0.5; transform: translateX(-50%) scale(1.15); }
+}
+
+/* ─── Chat Body ─── */
+
+.sc-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    z-index: 1;
+    max-width: 700px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 28px;
+    min-height: 0;
+}
+
+/* ─── Story DNA Bar (now lives ONLY in the status bar at the bottom — keeping CSS for reference) ─── */
+
+/* ─── Messages ─── */
+
+.sc-messages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 12px 0 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+/* Push messages to the bottom when few messages exist.
+   pointer-events: none prevents the dead-zone click issue. */
+.sc-messages::before {
+    content: '';
+    flex: 1;
+    pointer-events: none;
+}
+
+.sc-messages::-webkit-scrollbar {
+    display: none;
+}
+
+.sc-message {
+    display: flex;
+    max-width: 100%;
+}
+
+.sc-message--user {
+    justify-content: flex-end;
+}
+
+.sc-message--assistant {
+    justify-content: flex-start;
+}
+
+/* ─── Bubbles ─── */
+
+.sc-message-bubble {
+    max-width: 78%;
+    line-height: 1.7;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+    font-size: 14.5px;
+    letter-spacing: -0.01em;
+}
+
+.sc-message-bubble--assistant {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: rgba(20, 18, 15, 0.8);
+    padding: 16px 22px;
+    background: rgba(var(--tint-rgb), 0.5);
+    backdrop-filter: blur(24px) saturate(1.4);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    border: 0.5px solid rgba(var(--tint-rgb), 0.6);
+    border-radius: 22px 22px 22px 6px;
+    box-shadow:
+        0 1px 3px rgba(0, 0, 0, 0.03),
+        0 4px 16px rgba(0, 0, 0, 0.02);
+}
+
+.sc-message-bubble--user {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: #f4f4f4;
+    background: rgba(25, 25, 30, 0.88);
+    border: 0.5px solid rgba(80, 80, 90, 0.4);
+    border-radius: 22px 22px 6px 22px;
+    padding: 14px 22px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow:
+        0 4px 20px rgba(0, 0, 0, 0.12),
+        0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+/* ─── Typing Indicator ─── */
+
+.sc-typing {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 4px;
+}
+
+.sc-typing span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(80, 50, 20, 0.3);
+    animation: sc-typing-bounce 1.4s infinite ease-in-out both;
+}
+
+.sc-typing span:nth-child(1) { animation-delay: -0.32s; }
+.sc-typing span:nth-child(2) { animation-delay: -0.16s; }
+.sc-typing span:nth-child(3) { animation-delay: 0s; }
+
+@keyframes sc-typing-bounce {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.3; }
+    40% { transform: scale(1); opacity: 0.8; }
+}
+
+/* ─── Bottom Area ─── */
+
+.sc-bottom {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 28px 28px;
+    max-width: 700px;
+    width: 100%;
+    margin: 0 auto;
+    position: relative;
+    z-index: 2;
+}
+
+/* ─── Continue Buttons ─── */
+
+.sc-continue-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    width: 100%;
+    justify-content: center;
+}
+
+.sc-continue-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 22px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    border: none;
+}
+
+.sc-continue-btn--writer {
+    background: rgba(25, 25, 30, 0.88);
+    color: #f4f4f4;
+    border: 0.5px solid rgba(80, 80, 90, 0.4);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.sc-continue-btn--writer:hover {
+    background: rgba(25, 25, 30, 0.95);
+    box-shadow: 0 6px 28px rgba(0, 0, 0, 0.2);
+    transform: translateY(-2px);
+}
+
+.sc-continue-btn--pipeline {
+    background: rgba(var(--tint-rgb), 0.4);
+    color: rgba(40, 30, 20, 0.6);
+    border: 0.5px solid rgba(var(--tint-rgb), 0.5);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.sc-continue-btn--pipeline:hover {
+    background: rgba(var(--tint-rgb), 0.55);
+    color: rgba(40, 30, 20, 0.85);
+    transform: translateY(-1px);
+}
+
+/* ─── Prompt Input Box (the hero element) ─── */
+
+.sc-input-container {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    width: 100%;
+    padding: 16px 20px;
+    border-radius: 26px;
+    border: 0.5px solid rgba(60, 60, 70, 0.4);
+    background: rgba(25, 25, 30, 0.9);
+    box-shadow:
+        0 12px 40px rgba(0, 0, 0, 0.18),
+        0 4px 12px rgba(0, 0, 0, 0.06),
+        inset 0 0.5px 0 rgba(var(--tint-rgb), 0.06);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+}
+
+.sc-input-container:focus-within {
+    border-color: rgba(100, 100, 110, 0.5);
+    box-shadow:
+        0 12px 40px rgba(0, 0, 0, 0.22),
+        0 4px 12px rgba(0, 0, 0, 0.08),
+        0 0 0 3px rgba(var(--tint-rgb), 0.04),
+        inset 0 0.5px 0 rgba(var(--tint-rgb), 0.08);
+}
+
+.sc-input-container--streaming {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.sc-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: rgba(240, 240, 240, 0.95);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    resize: none;
+    min-height: 24px;
+    max-height: 160px;
+    padding: 2px 6px;
+}
+
+.sc-input::placeholder {
+    color: rgba(160, 160, 170, 0.5);
+    font-weight: 400;
+}
+
+/* ─── Send Button ─── */
+
+.sc-send-btn {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(var(--tint-rgb), 0.06);
+    color: rgba(160, 160, 170, 0.4);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.sc-send-btn--active {
+    background: #ffffff;
+    color: #1a1a1e;
+}
+
+.sc-send-btn--active:hover {
+    background: rgba(var(--surface-rgb), 0.88);
+    transform: scale(1.06);
+}
+
+.sc-send-btn:disabled {
+    cursor: default;
+    opacity: 0.3;
+}
+
+.sc-send-spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(var(--tint-rgb), 0.12);
+    border-top-color: rgba(var(--tint-rgb), 0.65);
+    border-radius: 50%;
+    animation: sc-spin 0.8s linear infinite;
+}
+
+@keyframes sc-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ─── Readiness bar + Brain Picker row ─── */
+
+.sc-readiness-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: 8px;
+}
+
+.sc-readiness-row .sc-readiness {
+    margin-top: 0;
+}
+
+.sc-readiness {
+    width: 100%;
+    height: 2px;
+    margin-top: 10px;
+    border-radius: 1px;
+    background: transparent;
+    overflow: hidden;
+}
+
+.sc-readiness-fill {
+    height: 100%;
+    border-radius: 1px;
+    background: linear-gradient(90deg, #ea580c, #f59e0b);
+    transition: width 0.6s ease;
+    box-shadow: 0 0 6px rgba(249, 115, 22, 0.3);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Ingredients Status Bar — Bottom bar on Develop page
+   Mirrors the Writer's Room spe-statusbar aesthetic.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ═══════════════════════════════════════════════════════════════
+   Ingredients Status Bar — matches Writer's Room spe-statusbar
+   Same font, same height, same background, flat text items.
+   ═══════════════════════════════════════════════════════════════ */
+
+.sc-ingredients-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: var(--space-lg, 16px);
+    justify-content: space-between;
+    padding: 8px max(24px, calc((100% - 1400px) / 2));
+    width: 100%;
+    background: #131620;
+    border-top: 1px solid rgba(148, 163, 184, 0.10);
+    flex-shrink: 0;
+}
+
+.sc-ingredients-left {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.sc-ingredients-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-shrink: 0;
+}
+
+/* ─── Ingredient Items — flat text, no pills ─── */
+
+.sc-ingredient {
+    font-family: 'Courier Prime', 'Courier New', Courier, monospace;
+    font-size: 11px;
+    color: #B0BEC5;
+    letter-spacing: 0.3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    user-select: none;
+}
+
+.sc-ingredient--empty {
+    color: rgba(148, 163, 184, 0.45);
+}
+
+.sc-ingredient--filled {
+    color: #B0BEC5;
+}
+
+.sc-ingredient-label {
+    opacity: 0.5;
+}
+
+.sc-ingredient--filled .sc-ingredient-label {
+    opacity: 0.7;
+}
+
+.sc-ingredient-value {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Separator dots — not needed in statusbar style */
+.sc-ingredient-sep {
+    display: none;
+}
+
+/* Dot indicator — not needed in statusbar style */
+.sc-ingredient-dot {
+    display: none;
+}
+
+/* ─── Accept Story Button ─── */
+
+.sc-accept-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 16px;
+    border-radius: 100px;
+    border: none;
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    background: linear-gradient(135deg, #E8A84C, #D4943C);
+    color: #1a1a1e;
+    box-shadow: 0 2px 8px rgba(232, 168, 76, 0.25);
+}
+
+.sc-accept-btn:hover {
+    background: linear-gradient(135deg, #F0B860, #E8A84C);
+    box-shadow: 0 4px 14px rgba(232, 168, 76, 0.35);
+    transform: translateY(-1px);
+}
+
+.sc-accept-btn:active {
+    transform: translateY(0);
+}
+
+.sc-accept-btn svg {
+    flex-shrink: 0;
+}
+
+/* ─── Inline Accept (inside message area) ─── */
+
+.sc-inline-accept {
+    display: flex;
+    justify-content: flex-start;
+    padding: 4px 0 8px;
+}
+
+.sc-accept-btn--inline {
+    font-size: 12.5px;
+    padding: 8px 22px;
+    box-shadow: 0 4px 16px rgba(232, 168, 76, 0.3);
+}
+
+/* ─── Treatment Badge in Chat ─── */
+
+.sc-treatment-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 10px;
+    padding: 4px 12px;
+    border-radius: 100px;
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+}
+
+.sc-treatment-badge--selected {
+    background: rgba(4, 120, 87, 0.15);
+    color: #10B981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.sc-treatment-badge--unselected {
+    background: rgba(148, 163, 184, 0.08);
+    color: rgba(148, 163, 184, 0.5);
+    border: 1px solid rgba(148, 163, 184, 0.15);
+}
+
+.sc-treatment-badge--unselected:hover {
+    background: rgba(148, 163, 184, 0.12);
+    color: rgba(148, 163, 184, 0.7);
+}
+
+/* ─── Light Theme — Ingredients Bar ─── */
+
+[data-theme="light"] .sc-ingredients-bar {
+    background: rgba(255, 255, 255, 0.9);
+    border-top-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .sc-ingredient {
+    color: rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="light"] .sc-ingredient--empty {
+    color: rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="light"] .sc-treatment-badge--selected {
+    background: rgba(4, 120, 87, 0.1);
+    border-color: rgba(16, 185, 129, 0.2);
+}
+
+[data-theme="light"] .sc-treatment-badge--unselected {
+    background: rgba(0, 0, 0, 0.04);
+    color: rgba(30, 30, 30, 0.4);
+    border-color: rgba(30, 30, 30, 0.1);
+}
+
+/* ─── Responsive ─── */
+
+@media (max-width: 720px) {
+    .sc-body,
+    .sc-bottom {
+        max-width: 100%;
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .sc-message-bubble {
+        max-width: 90%;
+    }
+
+    .sc-continue-bar {
+        flex-direction: column;
+    }
+
+    .sc-continue-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .sc-ingredients-bar {
+        padding: 6px 12px;
+        gap: 12px;
+    }
+
+    .sc-ingredient {
+        font-size: 10px;
+    }
+
+    .sc-accept-btn {
+        font-size: 10px;
+        padding: 4px 12px;
+    }
+}
+
+/* ═══════════════════════════════════════════
+   Context Menu — right-click on chat bubbles
+   ═══════════════════════════════════════════ */
+
+.sc-context-menu {
+    position: absolute;
+    z-index: 100;
+    background: #1e1e24;
+    border: 1px solid rgba(148, 163, 184, 0.15);
+    border-radius: 6px;
+    padding: 4px;
+    min-width: 140px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    animation: sc-ctx-in 0.12s ease-out;
+}
+
+@keyframes sc-ctx-in {
+    from { opacity: 0; transform: scale(0.95) translateY(-4px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.sc-context-menu-item {
+    display: block;
+    width: 100%;
+    background: none;
+    border: none;
+    color: rgba(230, 230, 230, 0.85);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    padding: 8px 12px;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background 0.15s;
+}
+
+.sc-context-menu-item:hover {
+    background: rgba(249, 115, 22, 0.15);
+    color: #f97316;
+}
+
+/* ═══════════════════════════════════════════
+   Floating Sticky Notes — draggable, resizable workspace cards
+   ═══════════════════════════════════════════ */
+
+.sc-sticky-note {
+    position: absolute;
+    z-index: 50;
+    width: 240px;
+    min-width: 160px;
+    min-height: 100px;
+    max-width: 500px;
+    max-height: 600px;
+    background: rgba(24, 24, 30, 0.92);
+    border: 1px solid rgba(249, 115, 22, 0.2);
+    border-radius: 6px;
+    box-shadow:
+        0 4px 16px rgba(0, 0, 0, 0.4),
+        0 0 1px rgba(249, 115, 22, 0.3);
+    backdrop-filter: blur(8px);
+    overflow: hidden;
+    resize: both;
+    animation: sc-note-in 0.2s ease-out;
+    display: flex;
+    flex-direction: column;
+}
+
+@keyframes sc-note-in {
+    from { opacity: 0; transform: scale(0.9); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+.sc-sticky-note-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    background: rgba(249, 115, 22, 0.08);
+    border-bottom: 1px solid rgba(249, 115, 22, 0.12);
+    cursor: grab;
+    user-select: none;
+    flex-shrink: 0;
+}
+
+.sc-sticky-note-header:active {
+    cursor: grabbing;
+}
+
+.sc-sticky-note-handle {
+    font-family: 'DM Mono', 'SF Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    color: rgba(249, 115, 22, 0.5);
+    text-transform: uppercase;
+}
+
+.sc-sticky-note-close {
+    background: none;
+    border: none;
+    color: rgba(148, 163, 184, 0.35);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 0 2px;
+    line-height: 1;
+    transition: color 0.15s;
+}
+
+.sc-sticky-note-close:hover {
+    color: rgba(239, 68, 68, 0.8);
+}
+
+.sc-sticky-note-body {
+    padding: 8px 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    line-height: 1.5;
+    color: rgba(230, 230, 230, 0.7);
+    overflow-y: auto;
+    flex: 1;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(249, 115, 22, 0.2) transparent;
+}
+
+.sc-sticky-note-body::-webkit-scrollbar {
+    width: 4px;
+}
+
+.sc-sticky-note-body::-webkit-scrollbar-thumb {
+    background: rgba(249, 115, 22, 0.2);
+    border-radius: 2px;
+}
+
+/* ═══════════ + Button & Flyout Menu ═══════════ */
+
+.sc-plus-menu-anchor {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.sc-plus-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(var(--tint-rgb), 0.06);
+    color: rgba(200, 200, 210, 0.6);
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sc-plus-btn:hover:not(:disabled) {
+    background: rgba(var(--tint-rgb), 0.1);
+    color: rgba(240, 240, 240, 0.9);
+}
+
+.sc-plus-btn--open {
+    background: rgba(var(--tint-rgb), 0.12);
+    color: rgba(240, 240, 240, 0.95);
+    transform: rotate(45deg);
+}
+
+.sc-plus-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+/* Flyout menu — appears above the + button */
+.sc-plus-flyout {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 0;
+    min-width: 200px;
+    background: rgba(28, 28, 34, 0.98);
+    border: 0.5px solid rgba(var(--tint-rgb), 0.1);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow:
+        0 16px 48px rgba(0, 0, 0, 0.35),
+        0 4px 16px rgba(0, 0, 0, 0.15),
+        inset 0 0.5px 0 rgba(var(--tint-rgb), 0.06);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    z-index: 100;
+}
+
+.sc-plus-flyout-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border: none;
+    background: transparent;
+    color: rgba(220, 220, 230, 0.85);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 13px;
+    font-weight: 450;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.12s;
+    text-align: left;
+}
+
+.sc-plus-flyout-item:hover {
+    background: rgba(var(--tint-rgb), 0.06);
+    color: rgba(var(--tint-rgb), 0.95);
+}
+
+.sc-plus-flyout-item--active {
+    background: rgba(var(--tint-rgb), 0.06);
+    color: rgba(var(--tint-rgb), 0.95);
+}
+
+.sc-plus-flyout-item span {
+    flex: 1;
+}
+
+.sc-plus-flyout-chevron {
+    opacity: 0.4;
+    flex-shrink: 0;
+    transition: opacity 0.12s;
+}
+
+.sc-plus-flyout-item:hover .sc-plus-flyout-chevron {
+    opacity: 0.7;
+}
+
+/* ═══════════ Spark Submenu ═══════════ */
+
+.sc-spark-submenu {
+    position: absolute;
+    bottom: 0;
+    left: calc(100% + 6px);
+    min-width: 180px;
+    max-height: 320px;
+    overflow-y: auto;
+    background: rgba(28, 28, 34, 0.98);
+    border: 0.5px solid rgba(var(--tint-rgb), 0.1);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow:
+        0 16px 48px rgba(0, 0, 0, 0.35),
+        0 4px 16px rgba(0, 0, 0, 0.15),
+        inset 0 0.5px 0 rgba(var(--tint-rgb), 0.06);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    z-index: 101;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--tint-rgb), 0.08) transparent;
+}
+
+.sc-spark-submenu::-webkit-scrollbar {
+    width: 4px;
+}
+.sc-spark-submenu::-webkit-scrollbar-track {
+    background: transparent;
+}
+.sc-spark-submenu::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+}
+
+.sc-spark-submenu-item {
+    display: block;
+    width: 100%;
+    padding: 9px 12px;
+    border: none;
+    background: transparent;
+    color: rgba(220, 220, 230, 0.8);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 12.5px;
+    font-weight: 450;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.12s;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.sc-spark-submenu-item:hover {
+    background: rgba(var(--tint-rgb), 0.06);
+    color: rgba(var(--tint-rgb), 0.95);
+}
+
+/* ═══════════ Category Buttons ═══════════ */
+
+.sc-spark-category-btn {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 500 !important;
+}
+
+.sc-spark-category-btn--active {
+    background: rgba(var(--tint-rgb), 0.08);
+    color: rgba(var(--tint-rgb), 0.95);
+}
+
+.sc-spark-category-chevron {
+    opacity: 0.3;
+    flex-shrink: 0;
+    transition: all 0.12s;
+}
+
+.sc-spark-category-btn:hover .sc-spark-category-chevron,
+.sc-spark-category-btn--active .sc-spark-category-chevron {
+    opacity: 0.7;
+}
+
+.sc-spark-category-btn--active .sc-spark-category-chevron {
+    transform: rotate(90deg);
+}
+
+/* ═══════════ Divider ═══════════ */
+
+.sc-spark-divider {
+    height: 1px;
+    background: rgba(var(--tint-rgb), 0.06);
+    margin: 4px 8px;
+}
+
+/* ═══════════ Surprise Me ═══════════ */
+
+.sc-spark-surprise {
+    font-style: italic !important;
+    color: rgba(180, 180, 200, 0.6) !important;
+    font-size: 11.5px !important;
+}
+
+.sc-spark-surprise:hover {
+    color: rgba(255, 200, 100, 0.9) !important;
+    background: rgba(255, 200, 100, 0.06) !important;
+}
+
+.sc-spark-surprise:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+/* ═══════════ Items Panel (nested under category) ═══════════ */
+
+.sc-spark-items-panel {
+    padding: 2px 0 2px 8px;
+    border-left: 2px solid rgba(var(--tint-rgb), 0.06);
+    margin: 2px 6px 4px 12px;
+    overflow: hidden;
+}
+
+/* ═══════════ Light Theme ═══════════ */
+
+[data-theme='light'] .sc-plus-btn {
+    background: rgba(0, 0, 0, 0.04);
+    color: rgba(80, 80, 90, 0.6);
+}
+
+[data-theme='light'] .sc-plus-btn:hover:not(:disabled) {
+    background: rgba(0, 0, 0, 0.08);
+    color: rgba(40, 40, 50, 0.9);
+}
+
+[data-theme='light'] .sc-plus-btn--open {
+    background: rgba(0, 0, 0, 0.1);
+    color: rgba(30, 30, 40, 0.95);
+}
+
+[data-theme='light'] .sc-plus-flyout,
+[data-theme='light'] .sc-spark-submenu {
+    background: rgba(255, 255, 255, 0.98);
+    border-color: rgba(0, 0, 0, 0.1);
+    box-shadow:
+        0 16px 48px rgba(0, 0, 0, 0.12),
+        0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+[data-theme='light'] .sc-plus-flyout-item {
+    color: rgba(30, 30, 40, 0.8);
+}
+
+[data-theme='light'] .sc-plus-flyout-item:hover,
+[data-theme='light'] .sc-plus-flyout-item--active {
+    background: rgba(0, 0, 0, 0.04);
+    color: rgba(20, 20, 30, 0.95);
+}
+
+[data-theme='light'] .sc-spark-submenu-item {
+    color: rgba(30, 30, 40, 0.75);
+}
+
+[data-theme='light'] .sc-spark-submenu-item:hover {
+    background: rgba(0, 0, 0, 0.04);
+    color: rgba(20, 20, 30, 0.95);
+}
+
+[data-theme='light'] .sc-spark-category-btn--active {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme='light'] .sc-spark-divider {
+    background: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme='light'] .sc-spark-surprise {
+    color: rgba(100, 100, 120, 0.6) !important;
+}
+
+[data-theme='light'] .sc-spark-surprise:hover {
+    color: rgba(180, 120, 30, 0.9) !important;
+    background: rgba(180, 120, 30, 0.06) !important;
+}
+
+[data-theme='light'] .sc-spark-items-panel {
+    border-left-color: rgba(0, 0, 0, 0.08);
+}
+
+/* ─── Error Banner ─── */
+
+.sc-error-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    margin: 4px 0;
+    background: rgba(185, 28, 28, 0.08);
+    border: 0.5px solid rgba(185, 28, 28, 0.2);
+    border-radius: 12px;
+    font-size: 13px;
+    color: rgba(140, 20, 20, 0.85);
+    animation: sp-fadeIn 0.2s ease-out;
+}
+
+.sc-error-text {
+    flex: 1;
+}
+
+.sc-error-retry {
+    background: none;
+    border: 0.5px solid rgba(185, 28, 28, 0.3);
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 550;
+    color: rgba(140, 20, 20, 0.8);
+    cursor: pointer;
+    transition: background 0.15s;
+    flex-shrink: 0;
+}
+
+.sc-error-retry:hover {
+    background: rgba(185, 28, 28, 0.08);
+}
+
+/* ─── Beat proposal card (deterministic beatsheet ingest) ─── */
+.sc-beat-proposal {
+    margin: 8px 0;
+    padding: 18px 22px;
+    max-width: 92%;
+    background: rgba(var(--tint-rgb), 0.55);
+    backdrop-filter: blur(24px) saturate(1.4);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    border: 0.5px solid rgba(var(--tint-rgb), 0.65);
+    border-radius: 18px;
+    color: rgba(20, 18, 15, 0.85);
+    font-size: 14.5px;
+    line-height: 1.6;
+}
+
+.sc-beat-proposal-header {
+    font-weight: 650;
+    margin-bottom: 4px;
+}
+
+.sc-beat-proposal-theme {
+    font-style: italic;
+    opacity: 0.75;
+    margin-bottom: 10px;
+}
+
+.sc-beat-proposal-list {
+    margin: 0 0 12px;
+    padding-left: 22px;
+}
+
+.sc-beat-proposal-list li {
+    margin-bottom: 6px;
+}
+
+.sc-beat-proposal-riders {
+    opacity: 0.65;
+    font-size: 13px;
+}
+
+.sc-beat-proposal-leftovers {
+    font-size: 13px;
+    opacity: 0.75;
+    border-top: 0.5px solid rgba(20, 18, 15, 0.15);
+    padding-top: 10px;
+    margin-bottom: 12px;
+}
+
+.sc-beat-proposal-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.sc-beat-proposal-dismiss {
+    background: none;
+    border: 0.5px solid rgba(20, 18, 15, 0.25);
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-size: 13.5px;
+    color: rgba(20, 18, 15, 0.7);
+    cursor: pointer;
+}
+
+.sc-beat-proposal-dismiss:hover {
+    border-color: rgba(20, 18, 15, 0.45);
+}
+
+.sc-beat-proposal-dismiss:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* ─── Loose-ends tray ─── */
+.sc-loose-ends-list {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+}
+
+.sc-loose-end {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 8px 0;
+    border-bottom: 0.5px solid rgba(20, 18, 15, 0.1);
+}
+
+.sc-loose-end:last-child {
+    border-bottom: none;
+}
+
+.sc-loose-end-text {
+    flex: 1 1 260px;
+    min-width: 200px;
+}
+
+.sc-loose-end-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.sc-loose-end-btn {
+    background: rgba(20, 18, 15, 0.85);
+    color: rgba(var(--tint-rgb), 0.95);
+    border: none;
+    border-radius: 999px;
+    padding: 7px 16px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.sc-loose-end-btn:hover { background: rgba(20, 18, 15, 1); }
+.sc-loose-end-btn:disabled { opacity: 0.5; cursor: default; }
+
+.sc-loose-end-drop { padding: 7px 14px; }
+
+/* ─── Beat revision proposal ─── */
+.sc-revision-list {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+}
+
+.sc-revision {
+    padding: 10px 0;
+    border-bottom: 0.5px solid rgba(20, 18, 15, 0.1);
+}
+
+.sc-revision:last-child { border-bottom: none; }
+
+.sc-revision-beat {
+    font-weight: 650;
+    margin-bottom: 6px;
+}
+
+.sc-revision-before,
+.sc-revision-after {
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-bottom: 6px;
+    white-space: pre-wrap;
+}
+
+.sc-revision-before {
+    background: rgba(20, 18, 15, 0.05);
+    text-decoration: none;
+    opacity: 0.75;
+}
+
+.sc-revision-after {
+    background: rgba(var(--tint-rgb), 0.7);
+    border: 0.5px solid rgba(20, 18, 15, 0.2);
+}
+
+.sc-revision-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-right: 8px;
+    opacity: 0.65;
+}
+
+/* ─── Loose-end expandable (native details/summary) ─── */
+.sc-loose-end-details summary {
+    cursor: pointer;
+    list-style-position: outside;
+}
+
+.sc-loose-end-details summary:hover {
+    opacity: 0.8;
+}
+
+.sc-loose-end-full {
+    white-space: pre-wrap;
+    padding: 8px 0 4px 14px;
+    opacity: 0.85;
+}
+
+/* ─── System notes: mechanical receipts, not the AD's voice ─── */
+.sc-message--system {
+    justify-content: center;
+}
+
+.sc-message-bubble--system {
+    font-size: 12.5px;
+    /* Must read on the DARK develop page (was dark-on-dark: receipts
+       rendered invisible — owner-reported as "disappearing") */
+    color: rgba(var(--tint-rgb), 0.65);
+    background: rgba(var(--tint-rgb), 0.07);
+    border: none;
+    border-radius: 999px;
+    padding: 4px 14px;
+    text-align: center;
+    max-width: 90%;
+}

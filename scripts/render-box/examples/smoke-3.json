@@ -1,0 +1,34 @@
+{
+  "name": "smoke-3",
+  "jobs": [
+    {
+      "id": "zimage-best",
+      "workflow": "text-to-image-zimage",
+      "preset": "best",
+      "set": {
+        "27.text": "Cinematic film still, a rainy night street in a small town, neon sign reading STORY TOWN reflected in wet asphalt, a woman in a yellow raincoat under a streetlight, 35mm, natural film grain, shallow depth of field",
+        "3.seed": 42
+      },
+      "out": "zimage",
+      "filename": "zimage_best_4k",
+      "save_nodes": ["92", "9"],
+      "timeout_s": 1800
+    },
+    {
+      "id": "remove-bg",
+      "workflow": "remove-background",
+      "uploads": {"1.image": "../../../public/icons/storytown-icon-512.png"},
+      "out": "quick",
+      "filename": "icon_nobg",
+      "timeout_s": 600
+    },
+    {
+      "id": "upscale-4x",
+      "workflow": "image-upscale",
+      "uploads": {"1.image": "../../../public/icons/icon-192.png"},
+      "out": "quick",
+      "filename": "icon_up4x",
+      "timeout_s": 600
+    }
+  ]
+}

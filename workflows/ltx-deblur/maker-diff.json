@@ -1,0 +1,118 @@
+{
+  "recipe": "ltx-deblur",
+  "official": "2.5/LTX-2.5_V2V_ICLoRA_Single_Stage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "5509",
+      "input": "value",
+      "official": "",
+      "ours": "worst quality, blurry, out of focus, defocused, soft, hazy, smeared, low detail, jittery, distorted, oversharpened, haloing, ringing",
+      "kind": "doc",
+      "reason": "The negative prompt is the one the model card gives (a setting you can change); LTX's generic V2V file leaves it empty.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Deblur (negative prompt); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")"
+    },
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/ltx-tool",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    },
+    {
+      "nodeId": "5014:2612",
+      "input": "text",
+      "official": "",
+      "ours": "worst quality, blurry, out of focus, defocused, soft, hazy, smeared, low detail, jittery, distorted, oversharpened, haloing, ringing",
+      "kind": "doc",
+      "reason": "The negative prompt is the one the model card gives (a setting you can change); LTX's generic V2V file leaves it empty.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Deblur (negative prompt); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")"
+    },
+    {
+      "nodeId": "5014:9004",
+      "input": "prompt",
+      "official": "",
+      "ours": "(wired from P_trigger)",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5014:5546",
+      "input": "prompt",
+      "official": "",
+      "ours": "(wired from P_trigger)",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5014:5556",
+      "input": "on_false",
+      "official": "",
+      "ours": "(wired from P_trigger)",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5014:5504",
+      "input": "prompt",
+      "official": "",
+      "ours": "(wired from P_trigger)",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5014:5505",
+      "input": "prompt",
+      "official": "",
+      "ours": "worst quality, blurry, out of focus, defocused, soft, hazy, smeared, low detail, jittery, distorted, oversharpened, haloing, ringing",
+      "kind": "doc",
+      "reason": "The negative prompt is the one the model card gives (a setting you can change); LTX's generic V2V file leaves it empty.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Deblur (negative prompt); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")"
+    },
+    {
+      "nodeId": "2004",
+      "input": "image",
+      "official": "example.png",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your own picture; LTX's file names its example image \"example.png\"."
+    },
+    {
+      "nodeId": "5518:4849",
+      "input": "chroma_subsampling",
+      "official": "none",
+      "ours": null,
+      "kind": "doc",
+      "reason": "Our GPU runs ComfyUI 0.41, whose Create Video has no \"chroma subsampling\" choice yet; it keeps the node's own colour sampling.",
+      "doc": "https://github.com/Comfy-Org/ComfyUI/blob/v0.41.0/comfy_extras/nodes_video.py (CreateVideo, the version on our GPU)"
+    },
+    {
+      "nodeId": "5004:5606",
+      "input": "lora_name",
+      "official": "ltx-2.3-22b-ic-lora-deblur-0.9.safetensors",
+      "ours": "ltx-2.5-22b-ic-lora-deblur-0.9.safetensors",
+      "kind": "doc",
+      "reason": "This tool loads its own adapter (ltx-2.5-22b-ic-lora-deblur-0.9.safetensors); LTX's generic V2V file ships the Deblur adapter as its example (\"swap the LoRA\").",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Deblur; https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (Deblur row)"
+    },
+    {
+      "nodeId": "S_trigger",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveString",
+      "kind": "node",
+      "reason": "Puts the adapter's trigger word into your prompt, as the model card says it was trained (a setting you can change).",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Deblur (How It Works: trigger phrase); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")"
+    },
+    {
+      "nodeId": "P_trigger",
+      "input": "*",
+      "official": null,
+      "ours": "StringReplace",
+      "kind": "node",
+      "reason": "Puts the adapter's trigger word into your prompt, as the model card says it was trained (a setting you can change).",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Deblur (How It Works: trigger phrase); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")"
+    }
+  ]
+}

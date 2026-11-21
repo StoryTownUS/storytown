@@ -1,0 +1,47 @@
+{
+    "id": "flux-fill-dev-inpaint-v1",
+    "capability": "inpaint",
+    "title": "Flux Fill Dev (Inpaint)",
+    "workflowFile": "inpaint/workflow.json",
+    "version": "1.1.0",
+    "description": "Flux.1 Fill Dev — paint a mask over part of an image and describe what should go there; the model fills the masked area to match lighting, perspective, and style. Local, $0.",
+    "inputs": [
+        {"nodeId": "17", "fieldName": "image", "role": "source_image", "type": "image",
+         "description": "Source image carrying the painted mask in its alpha channel (upload via /upload/image with the mask baked into alpha, LoadImage's second output feeds the mask input directly).", "required": true},
+        {"nodeId": "23", "fieldName": "text", "role": "instruction", "type": "text",
+         "description": "What to paint into the masked area, e.g. 'a white paper cup' or 'a wooden chair matching the room's lighting'.", "required": true},
+        {"nodeId": "26", "fieldName": "guidance", "role": "guidance", "type": "number",
+         "description": "FluxGuidance strength. Official template default 30 (Fill dev needs much higher guidance than Kontext's 2.5).", "required": false},
+        {"nodeId": "3", "fieldName": "seed", "role": "seed", "type": "number",
+         "description": "Random seed.", "required": false},
+        {"nodeId": "3", "fieldName": "steps", "role": "steps", "type": "number",
+         "description": "Sampling steps. Default 20.", "required": false}
+    ],
+    "outputs": [
+        {"nodeId": "9", "type": "image", "description": "Filled PNG from SaveImage."}
+    ],
+    "models": [
+        {"file": "flux1-fill-dev.safetensors", "folder": "diffusion_models",
+         "url": "https://huggingface.co/Comfy-Org/flux1-dev/resolve/main/split_files/diffusion_models/flux1-fill-dev.safetensors",
+         "sizeGB": 23.8, "license": "flux-1-dev-non-commercial-license (Black Forest Labs). NOT gated -- HEAD returns 200 with no auth on this repackaged Comfy-Org mirror."},
+        {"file": "clip_l.safetensors", "folder": "text_encoders",
+         "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/clip_l.safetensors",
+         "sizeGB": 0.25, "license": "OpenAI CLIP (MIT-style)"},
+        {"file": "t5xxl_fp16.safetensors", "folder": "text_encoders",
+         "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/t5xxl_fp16.safetensors",
+         "sizeGB": 9.8, "license": "Apache-2.0 (Google T5). Smaller alt: t5xxl_fp8_e4m3fn_scaled.safetensors (~4.9GB)."},
+        {"file": "ae.safetensors", "folder": "vae",
+         "url": "https://huggingface.co/Comfy-Org/Lumina_Image_2.0_Repackaged/resolve/main/split_files/vae/ae.safetensors",
+         "sizeGB": 0.3, "license": "flux-1-dev-non-commercial-license"}
+    ],
+    "requiredNodes": [],
+    "notes": [
+        "Quality pass 2026-10-13: the fill itself was clean (no seam, light/grain matched), but every pixel OUTSIDE the mask drifted slightly (mean |diff| 2.3/255) because the whole frame went through the VAE. Now the fill is pasted back onto the original through the mask grown by 16 px (GrowMask + ImageCompositeMasked): outside-mask diff 0.00, same fill, no visible edge. ~239 s cold on the 3090.",
+        "Built from ComfyUI's official flux_fill_inpaint_example.json template (docs.comfy.org/tutorials/flux/flux-1-fill-dev), unpacked from its subgraph into a flat API graph: UNETLoader -> DualCLIPLoader -> VAELoader -> CLIPTextEncode -> ConditioningZeroOut (negative) -> FluxGuidance -> DifferentialDiffusion(model) -> InpaintModelConditioning(positive/negative/vae/pixels/mask) -> KSampler -> VAEDecode -> SaveImage.",
+        "All nodes (InpaintModelConditioning, DifferentialDiffusion, ConditioningZeroOut, FluxGuidance) are comfy-core -- confirmed present in /object_info, zero new custom node packs needed.",
+        "flux1-fill-dev.safetensors (23.8 GB) downloaded this pass to D:\\ai_models\\models\\diffusion_models\\ (confirmed not gated). clip_l/t5xxl_fp16/ae.safetensors reused as-is from the existing text-to-image-flux / image-edit-kontext recipes -- no duplicate download.",
+        "Scope note (2026-10-13, Axon/Atlas coordination): outpaint, relight, character-angle, and character-composite are intentionally NOT built this pass -- Atlas is running a parallel comparison of Qwen-Image-Edit-2511 vs HiDream-O1-Image vs others for the local image-editing backbone (research doc kept in the owner's private notes). Inpaint via Flux Fill ships now since it was already in flight; the rest wait for that backbone decision so we don't download overlapping multi-GB models twice.",
+        "Fixed one gap vs the stripped-down Kontext recipe: InpaintModelConditioning needs an explicit noise_mask:true widget value (the official template's subgraph proxy hid this as a widgets_values entry) -- without it ComfyUI rejects the prompt with a required_input_missing error.",
+        "Tested live: actor_seed.png with a painted alpha-channel mask over the lower-right quadrant, prompt 'a plain dark wooden wall', 15 steps, guidance 30 -- completed in ~204s (first load of the 23.8GB model + 9.8GB t5xxl_fp16), vision-verified: masked region filled cleanly with matching ambient lighting, no seams/artifacts, face and shirt (unmasked area) unchanged."
+    ]
+}

@@ -1,0 +1,214 @@
+{
+  "id": "ltx-foley",
+  "capability": "video-to-sound-effects",
+  "title": "LTX-2.3 Foley V2A (sound effects)",
+  "workflowFile": "ltx-foley/workflow.json",
+  "source": {
+    "file": "vendor/ltx-official/hf/LTX-2.3-22b-LoRA-Foley-V2A/ltx-2.3-foley-v2a.json",
+    "revision": "4f42751a30658d79595a27258ea9fb4f4308dcb5",
+    "doc": "https://docs.ltx.io/open-source-model/feature-guides/audio/video-to-audio-foley",
+    "basis": "official"
+  },
+  "makerDifferences": [
+    {
+      "reason": "The Foley LoRA file the card publishes; the card's JSON names an internal file (\"ltx-2.3-foley-v4-best\").",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-LoRA-Foley-V2A (Files: ltx-2.3-22b-lora-foley-v2a-1.0.safetensors)",
+      "places": 1
+    },
+    {
+      "reason": "The card's JSON uses nodes that are not in ComfyUI-LTXVideo (LTXVGemmaCLIPModelLoader, ArbitraryCode); ours uses the public nodes that do the same job.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-LoRA-Foley-V2A (the JSON's node list) + vendor/ltx-official/nodes/widget-order.json (no such public node)",
+      "places": 3
+    },
+    {
+      "reason": "The app sends your own clip; LTX's file names its example clip \"blacksmith_muted.mp4\".",
+      "places": 1
+    },
+    {
+      "reason": "LTX's output / preview node (VideoSave_LTX); the app saves the result with its own output node instead.",
+      "places": 1
+    },
+    {
+      "reason": "Our output node (SaveAudioMP3): it saves the result where the app picks it up.",
+      "places": 1
+    }
+  ],
+  "version": "1.0.0",
+  "description": "A clip -> synchronized sound effects for what it shows (video frozen, only the audio latent denoised); no speech, no music. Output = an MP3 (the sound take).",
+  "officialRecipe": "https://huggingface.co/Lightricks/LTX-2.3-22b-LoRA-Foley-V2A/blob/main/ltx-2.3-foley-v2a.json",
+  "inputs": [
+    {
+      "nodeId": "6",
+      "fieldName": "video",
+      "type": "video",
+      "role": "source_video",
+      "required": true,
+      "description": "The clip (its sound is ignored)."
+    },
+    {
+      "nodeId": "6",
+      "fieldName": "frame_load_cap",
+      "type": "number",
+      "role": "frames",
+      "required": false,
+      "description": "Frames 1+8k (official 169 max)."
+    },
+    {
+      "nodeId": "6",
+      "fieldName": "custom_width",
+      "type": "number",
+      "role": "load_width",
+      "required": false,
+      "description": "The clip is read at this width (the sound only needs the movement): the card's training size is 960×544, so the app sends a 544-short-side proxy at the clip's shape, /32."
+    },
+    {
+      "nodeId": "6",
+      "fieldName": "custom_height",
+      "type": "number",
+      "role": "load_height",
+      "required": false,
+      "description": "The clip is read at this height (see load_width)."
+    },
+    {
+      "nodeId": "4",
+      "fieldName": "text",
+      "type": "text",
+      "role": "prompt",
+      "required": true,
+      "description": "The visible sound sources (README: end with \"No speech is present. No music is present.\")."
+    },
+    {
+      "nodeId": "19",
+      "fieldName": "noise_seed",
+      "type": "number",
+      "role": "seed",
+      "required": false,
+      "description": "Seed."
+    }
+  ],
+  "outputs": [
+    {
+      "nodeId": "24",
+      "type": "audio",
+      "description": "MP3 of the made sound, the clip's length."
+    }
+  ],
+  "notes": [
+    "30 steps, audio CFG 6, modality 3 (official). Frames trimmed to 1+8k before the encode (official node 8).",
+    "STG: official 1.0 on block 29 (the pod carries the STG fix: gpu-pod/patches/ltxvideo-stg-attention-container.patch, LTX PR #580).",
+    "24 fps load (force_rate); the card's training size is 960×544 (the app's proxy: 544 short side)."
+  ],
+  "models": [
+    {
+      "file": "ltx-2.3-22b-dev.safetensors",
+      "folder": "checkpoints",
+      "url": "https://huggingface.co/Lightricks",
+      "sizeGB": 0,
+      "license": "Lightricks LTX open-weights license"
+    },
+    {
+      "file": "ltx-2.3-22b-lora-foley-v2a-1.0.safetensors",
+      "folder": "loras",
+      "url": "https://huggingface.co/Lightricks",
+      "sizeGB": 0,
+      "license": "Lightricks LTX open-weights license"
+    }
+  ],
+  "promptTemplate": "{scene}. No speech is present. No music is present.",
+  "requiredNodes": [
+    {
+      "name": "ComfyUI-LTXVideo",
+      "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+    }
+  ],
+  "settings": [
+    {
+      "key": "loraStrength",
+      "label": "LoRA strength",
+      "makerDefault": 1.0,
+      "min": 0.8,
+      "max": 1.0,
+      "step": 0.05,
+      "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-LoRA-Foley-V2A (Recommended Settings): \"LoRA strength 0.8–1.0 (demos used full strength)\"",
+      "targets": [
+        {
+          "nodeId": "2",
+          "fieldName": "strength_model"
+        }
+      ]
+    },
+    {
+      "key": "cfg",
+      "label": "Sound CFG",
+      "makerDefault": 6,
+      "min": 4,
+      "max": 8,
+      "step": 0.5,
+      "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-LoRA-Foley-V2A (Recommended Settings): \"Guidance scale 6.0 (prefer 6–8 over 4)\"; foley.json node 14 (AUDIO cfg 6)",
+      "targets": [
+        {
+          "nodeId": "14",
+          "fieldName": "cfg"
+        }
+      ],
+      "note": "How hard the sound follows your words. Near 4 it often goes almost silent. (The picture is frozen; its CFG stays 1.)"
+    },
+    {
+      "key": "attentionStrength",
+      "label": "STG (sound guidance)",
+      "makerDefault": 1.0,
+      "min": 0,
+      "max": 1.5,
+      "step": 0.1,
+      "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-LoRA-Foley-V2A (Recommended Settings): \"STG: scale 1.0, block [29], mode stg_av\"; foley.json nodes 14/15 (stg 1.0)",
+      "targets": [
+        {
+          "nodeId": "14",
+          "fieldName": "stg"
+        },
+        {
+          "nodeId": "15",
+          "fieldName": "stg"
+        }
+      ],
+      "note": "The maker runs 1.0 (block 29). 0 turns it off."
+    },
+    {
+      "key": "fps",
+      "label": "Frame rate",
+      "makerDefault": 24,
+      "min": 12,
+      "max": 30,
+      "step": 1,
+      "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-LoRA-Foley-V2A (Recommended Settings): \"Use 960×544 video at 24 fps\"; foley.json node 6 (force_rate 24)",
+      "targets": [
+        {
+          "nodeId": "6",
+          "fieldName": "force_rate"
+        },
+        {
+          "nodeId": "11",
+          "fieldName": "frame_rate"
+        },
+        {
+          "nodeId": "13",
+          "fieldName": "video_fps"
+        }
+      ],
+      "note": "The clip is read at this rate. Trained at 24; the frame count the app sends is seconds × this rate."
+    },
+    {
+      "key": "negativePrompt",
+      "label": "Negative prompt",
+      "makerDefault": "music, melody, song, singing, vocals, score, soundtrack, beat, instrumental backing, speech, dialogue, talking, narration, tinny, thin, harsh, clipped, distorted, low bitrate, static, noise, room tone",
+      "doc": "foley.json node 5 (the card's music/speech negative)",
+      "targets": [
+        {
+          "nodeId": "5",
+          "fieldName": "text"
+        }
+      ],
+      "note": "Keeps music and speech out (the card: keep this list)."
+    }
+  ]
+}

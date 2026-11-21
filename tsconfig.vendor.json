@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/ltx-shims.d.ts",
+    "src/vendor/ltx-editor/frontend/**/*"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

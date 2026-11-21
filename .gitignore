@@ -1,0 +1,89 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# Large test media files
+public/test-media/
+debugger/node_modules
+
+# Google Cloud service account key
+vertex-sa-key.json
+*-sa-key.json
+
+gen-lang-client-*.json
+.env.local
+*.tmp.*
+
+# Non-Story-Town project files
+Projects/
+ASTROSEER-LANDING-HANDOFF.md
+GUMROAD-PRODUCT.md
+IMAGE-BRIEFS.md
+LAUNCH-CHECKLIST.md
+THE-DREAM.md
+THE-PATH.md
+THE-STUDIO.md
+VISION-PROMPT.txt
+astro-dice.html
+index.html
+.opencut-ref
+
+# Scratch graveyard — device_bash can't delete, so files get moved here instead.
+_to_delete/
+
+# Agent session config
+.claude/
+.hermes/
+.worktrees/
+
+# Job 43 — in-browser AI files (scripts/local-ai/fetch-browser-models.mjs puts them here; too big for git)
+/public/local-ai/models/
+/public/local-ai/ort/
+# C2PA SDK WebAssembly, copied on install (scripts/copy-c2pa-wasm.mjs)
+/public/c2pa/
+
+# Scratch / tool leftovers (removed in repo-clean 2026-11-20 — never commit again)
+tsc.log
+test_output.json
+scratch.ts
+.obsidian/
+supabase/.temp/
+gpu-pod/STATE.md

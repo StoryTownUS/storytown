@@ -1,0 +1,6 @@
+{
+  "name": "storytown-authorship-verify",
+  "private": true,
+  "type": "module",
+  "description": "Open verifier for Story Town authorship records (authorship/v1). Runs offline."
+}

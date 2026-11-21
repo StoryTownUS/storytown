@@ -1,0 +1,21 @@
+{
+    "id": "ltx-union-control-v1",
+    "capability": "video-union-control",
+    "workflowFile": "video-union-control/workflow.json",
+    "description": "LTX-2.3 IC-LoRA Union Control — generate video guided by a control signal (depth / human pose / edges) extracted from a source video. ControlNet-for-video. Local, $0.",
+    "inputs": [
+        {"nodeId": "5001", "fieldName": "file", "type": "video", "role": "control_video",
+         "description": "The control/source video (depth/pose/edges are derived from it). Upload via /upload/image (type=input) or a prior render's filename.", "required": true},
+        {"nodeId": "2004", "fieldName": "image", "type": "image", "role": "reference_image",
+         "description": "Optional reference/first-frame image. No image sent = 2004/5035/3336/3159 removed, latent 3059 fed straight on.", "required": false,
+         "omitWhenMissing": {"remove": ["2004", "5035", "3336", "3159"], "rewire": [{"from": ["3159", 0], "to": ["3059", 0]}]}},
+        {"nodeId": "2483", "fieldName": "text", "type": "text", "role": "prompt",
+         "description": "Positive prompt for the generated look.", "required": true},
+        {"nodeId": "4832", "fieldName": "noise_seed", "type": "number", "role": "seed", "description": "Seed.", "required": false}
+    ],
+    "outputs": [
+        {"nodeId": "4852", "type": "video", "description": "Generated video (video+audio). Saved output/storytown/... .mp4."}
+    ],
+    "version": "1.0.0",
+    "notes": ["Set SaveVideo (4852) filename_prefix to 'storytown/<thing>'. Distilled LoRA + union-control IC-LoRA + fp8 baked in."]
+}

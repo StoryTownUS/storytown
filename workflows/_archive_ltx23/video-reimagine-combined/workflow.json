@@ -1,0 +1,929 @@
+{
+  "1241": {
+    "inputs": {
+      "frame_rate": [
+        "5000",
+        2
+      ],
+      "positive": [
+        "2483",
+        0
+      ],
+      "negative": [
+        "2612",
+        0
+      ]
+    },
+    "class_type": "LTXVConditioning",
+    "_meta": {
+      "title": "LTXVConditioning"
+    }
+  },
+  "2004": {
+    "inputs": {
+      "image": "NO_DEFAULT__app_must_send_or_omit.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Load Image"
+    }
+  },
+  "2483": {
+    "inputs": {
+      "text": "a person performing to camera",
+      "clip": [
+        "5023",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIP Text Encode (Positive Prompt)"
+    }
+  },
+  "2612": {
+    "inputs": {
+      "text": "pc game, console game, video game, cartoon, childish, ugly",
+      "clip": [
+        "5023",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIP Text Encode (Negative Prompt)"
+    }
+  },
+  "3059": {
+    "inputs": {
+      "width": [
+        "5029",
+        0
+      ],
+      "height": [
+        "5029",
+        1
+      ],
+      "length": [
+        "6001",
+        1
+      ],
+      "batch_size": 1
+    },
+    "class_type": "EmptyLTXVLatentVideo",
+    "_meta": {
+      "title": "EmptyLTXVLatentVideo"
+    }
+  },
+  "3159": {
+    "inputs": {
+      "strength": 0.7,
+      "bypass": [
+        "5019",
+        0
+      ],
+      "vae": [
+        "3940",
+        2
+      ],
+      "image": [
+        "3336",
+        0
+      ],
+      "latent": [
+        "3059",
+        0
+      ]
+    },
+    "class_type": "LTXVImgToVideoConditionOnly",
+    "_meta": {
+      "title": "\ud83c\udd5b\ud83c\udd63\ud83c\udd67 LTXV Img To Video Condition Only"
+    }
+  },
+  "3336": {
+    "inputs": {
+      "img_compression": 18,
+      "image": [
+        "5035",
+        0
+      ]
+    },
+    "class_type": "LTXVPreprocess",
+    "_meta": {
+      "title": "LTXVPreprocess"
+    }
+  },
+  "3940": {
+    "inputs": {
+      "ckpt_name": "LTX-2\\ltx-2.3-22b-dev-fp8.safetensors"
+    },
+    "class_type": "CheckpointLoaderSimple",
+    "_meta": {
+      "title": "Load Checkpoint"
+    }
+  },
+  "3980": {
+    "inputs": {
+      "frames_number": [
+        "6001",
+        1
+      ],
+      "frame_rate": [
+        "5024",
+        0
+      ],
+      "batch_size": 1,
+      "audio_vae": [
+        "4010",
+        0
+      ]
+    },
+    "class_type": "LTXVEmptyLatentAudio",
+    "_meta": {
+      "title": "LTXV Empty Latent Audio"
+    }
+  },
+  "4010": {
+    "inputs": {
+      "ckpt_name": "LTX-2\\ltx-2.3-22b-dev-fp8.safetensors"
+    },
+    "class_type": "LTXVAudioVAELoader",
+    "_meta": {
+      "title": "LTXV Audio VAE Loader"
+    }
+  },
+  "4528": {
+    "inputs": {
+      "video_latent": [
+        "6022",
+        2
+      ],
+      "audio_latent": [
+        "3980",
+        0
+      ]
+    },
+    "class_type": "LTXVConcatAVLatent",
+    "_meta": {
+      "title": "LTXVConcatAVLatent"
+    }
+  },
+  "4828": {
+    "inputs": {
+      "cfg": 1,
+      "model": [
+        "6021",
+        0
+      ],
+      "positive": [
+        "6051",
+        0
+      ],
+      "negative": [
+        "6051",
+        1
+      ]
+    },
+    "class_type": "CFGGuider",
+    "_meta": {
+      "title": "CFGGuider"
+    }
+  },
+  "4829": {
+    "inputs": {
+      "noise": [
+        "4832",
+        0
+      ],
+      "guider": [
+        "4828",
+        0
+      ],
+      "sampler": [
+        "4831",
+        0
+      ],
+      "sigmas": [
+        "5025",
+        0
+      ],
+      "latent_image": [
+        "4528",
+        0
+      ]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "SamplerCustomAdvanced"
+    }
+  },
+  "4831": {
+    "inputs": {
+      "sampler_name": "euler"
+    },
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "KSamplerSelect"
+    }
+  },
+  "4832": {
+    "inputs": {
+      "noise_seed": 42
+    },
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "RandomNoise"
+    }
+  },
+  "4845": {
+    "inputs": {
+      "av_latent": [
+        "4829",
+        0
+      ]
+    },
+    "class_type": "LTXVSeparateAVLatent",
+    "_meta": {
+      "title": "LTXVSeparateAVLatent"
+    }
+  },
+  "4848": {
+    "inputs": {
+      "samples": [
+        "6109",
+        1
+      ],
+      "audio_vae": [
+        "4010",
+        0
+      ]
+    },
+    "class_type": "LTXVAudioVAEDecode",
+    "_meta": {
+      "title": "LTXV Audio VAE Decode"
+    }
+  },
+  "4849": {
+    "inputs": {
+      "fps": [
+        "5000",
+        2
+      ],
+      "images": [
+        "4851",
+        0
+      ],
+      "audio": [
+        "4848",
+        0
+      ]
+    },
+    "class_type": "CreateVideo",
+    "_meta": {
+      "title": "Create Video"
+    }
+  },
+  "4851": {
+    "inputs": {
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 512,
+      "temporal_overlap": 4,
+      "samples": [
+        "6109",
+        0
+      ],
+      "vae": [
+        "3940",
+        2
+      ]
+    },
+    "class_type": "VAEDecodeTiled",
+    "_meta": {
+      "title": "VAE Decode (Tiled)"
+    }
+  },
+  "4852": {
+    "inputs": {
+      "filename_prefix": "storytown/reimagine",
+      "format": "auto",
+      "codec": "auto",
+      "video": [
+        "4849",
+        0
+      ]
+    },
+    "class_type": "SaveVideo",
+    "_meta": {
+      "title": "Save Video"
+    }
+  },
+  "4922": {
+    "inputs": {
+      "lora_name": "ltx-2.3-22b-distilled-lora-384-1.1.safetensors",
+      "strength_model": 0.5,
+      "model": [
+        "3940",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Load LoRA"
+    }
+  },
+  "4980": {
+    "inputs": {
+      "enable_model_cpu_offload": true,
+      "enable_sequential_cpu_offload": false
+    },
+    "class_type": "DownloadAndLoadDepthCrafterModel",
+    "_meta": {
+      "title": "DownloadAndLoadDepthCrafterModel"
+    }
+  },
+  "4990": {
+    "inputs": {
+      "force_size": 512,
+      "num_inference_steps": 5,
+      "guidance_scale": 1,
+      "window_size": 110,
+      "overlap": 25,
+      "depthcrafter_model": [
+        "4980",
+        0
+      ],
+      "images": [
+        "5026",
+        0
+      ]
+    },
+    "class_type": "DepthCrafter",
+    "_meta": {
+      "title": "DepthCrafter"
+    }
+  },
+  "5000": {
+    "inputs": {
+      "video": [
+        "5001",
+        0
+      ]
+    },
+    "class_type": "GetVideoComponents",
+    "_meta": {
+      "title": "Get Video Components"
+    }
+  },
+  "5001": {
+    "inputs": {
+      "file": "source.mp4"
+    },
+    "class_type": "LoadVideo",
+    "_meta": {
+      "title": "Load Video"
+    }
+  },
+  "5011": {
+    "inputs": {
+      "lora_name": "ltx-2.3-22b-ic-lora-union-control-ref0.5.safetensors",
+      "strength_model": 1.0,
+      "model": [
+        "4922",
+        0
+      ]
+    },
+    "class_type": "LTXICLoRALoaderModelOnly",
+    "_meta": {
+      "title": "\ud83c\udd5b\ud83c\udd63\ud83c\udd67 IC-LoRA Loader Model Only"
+    }
+  },
+  "5012": {
+    "inputs": {
+      "frame_idx": 0,
+      "strength": 1,
+      "latent_downscale_factor": [
+        "5011",
+        1
+      ],
+      "crop": "disabled",
+      "use_tiled_encode": false,
+      "tile_size": 256,
+      "tile_overlap": 64,
+      "positive": [
+        "1241",
+        0
+      ],
+      "negative": [
+        "1241",
+        1
+      ],
+      "vae": [
+        "3940",
+        2
+      ],
+      "latent": [
+        "3159",
+        0
+      ],
+      "image": [
+        "5028",
+        0
+      ],
+      "attention_strength": 1.0
+    },
+    "class_type": "LTXAddVideoICLoRAGuideAdvanced",
+    "_meta": {
+      "title": "Guide 1 - Structure (depth)"
+    }
+  },
+  "5013": {
+    "inputs": {
+      "positive": [
+        "6051",
+        0
+      ],
+      "negative": [
+        "6051",
+        1
+      ],
+      "latent": [
+        "4845",
+        0
+      ]
+    },
+    "class_type": "LTXVCropGuides",
+    "_meta": {
+      "title": "LTXVCropGuides"
+    }
+  },
+  "5019": {
+    "inputs": {
+      "value": true
+    },
+    "class_type": "PrimitiveBoolean",
+    "_meta": {
+      "title": "bypass_i2v"
+    }
+  },
+  "5023": {
+    "inputs": {
+      "text_encoder": "gemma_3_12B_it_fp8_e4m3fn.safetensors",
+      "ckpt_name": "LTX-2\\ltx-2.3-22b-dev-fp8.safetensors",
+      "device": "default"
+    },
+    "class_type": "LTXAVTextEncoderLoader",
+    "_meta": {
+      "title": "LTXV Audio Text Encoder Loader"
+    }
+  },
+  "5024": {
+    "inputs": {
+      "a": [
+        "5000",
+        2
+      ]
+    },
+    "class_type": "CM_FloatToInt",
+    "_meta": {
+      "title": "FloatToInt"
+    }
+  },
+  "5025": {
+    "inputs": {
+      "sigmas": "1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0"
+    },
+    "class_type": "ManualSigmas",
+    "_meta": {
+      "title": "ManualSigmas"
+    }
+  },
+  "5026": {
+    "inputs": {
+      "resize_type": "scale shorter dimension",
+      "resize_type.shorter_size": 544,
+      "scale_method": "lanczos",
+      "input": [
+        "5000",
+        0
+      ]
+    },
+    "class_type": "ResizeImageMaskNode",
+    "_meta": {
+      "title": "Resize Image/Mask"
+    }
+  },
+  "5028": {
+    "inputs": {
+      "resize_type": "scale to multiple",
+      "resize_type.multiple": [
+        "5034",
+        0
+      ],
+      "scale_method": "lanczos",
+      "input": [
+        "4990",
+        0
+      ]
+    },
+    "class_type": "ResizeImageMaskNode",
+    "_meta": {
+      "title": "Resize Image/Mask"
+    }
+  },
+  "5029": {
+    "inputs": {
+      "image": [
+        "5028",
+        0
+      ]
+    },
+    "class_type": "GetImageSize",
+    "_meta": {
+      "title": "Get Image Size"
+    }
+  },
+  "5034": {
+    "inputs": {
+      "value": "a*32",
+      "a": [
+        "5011",
+        1
+      ]
+    },
+    "class_type": "SimpleMath+",
+    "_meta": {
+      "title": "\ud83d\udd27 Simple Math"
+    }
+  },
+  "5035": {
+    "inputs": {
+      "resize_type": "scale longer dimension",
+      "resize_type.longer_size": 1536,
+      "scale_method": "lanczos",
+      "input": [
+        "2004",
+        0
+      ]
+    },
+    "class_type": "ResizeImageMaskNode",
+    "_meta": {
+      "title": "Resize Image/Mask"
+    }
+  },
+  "6001": {
+    "inputs": {
+      "expression": "(int((a - 1) / 8)) * 8 + 1",
+      "values.a": [
+        "5029",
+        2
+      ]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "length (1 mod 8)"
+    }
+  },
+  "6011": {
+    "inputs": {
+      "lora_name": "ltx-2.3-22b-ic-lora-motion-track-control-ref0.5.safetensors",
+      "strength_model": 0.0,
+      "model": [
+        "5011",
+        0
+      ]
+    },
+    "class_type": "LTXICLoRALoaderModelOnly",
+    "_meta": {
+      "title": "IC-LoRA Motion Track"
+    }
+  },
+  "6021": {
+    "inputs": {
+      "lora_name": "ltx-2.3-22b-ic-lora-lipdub-0.9.safetensors",
+      "strength_model": 0.0,
+      "model": [
+        "6011",
+        0
+      ]
+    },
+    "class_type": "LTXICLoRALoaderModelOnly",
+    "_meta": {
+      "title": "IC-LoRA LipDub"
+    }
+  },
+  "6031": {
+    "inputs": {
+      "tracks": "[]",
+      "width": [
+        "5029",
+        0
+      ],
+      "height": [
+        "5029",
+        1
+      ]
+    },
+    "class_type": "LTXVDrawTracks",
+    "_meta": {
+      "title": "Draw Motion Tracks"
+    }
+  },
+  "6012": {
+    "inputs": {
+      "frame_idx": 0,
+      "strength": 0.0,
+      "attention_strength": 0.0,
+      "latent_downscale_factor": [
+        "6011",
+        1
+      ],
+      "crop": "disabled",
+      "use_tiled_encode": false,
+      "tile_size": 256,
+      "tile_overlap": 64,
+      "positive": [
+        "5012",
+        0
+      ],
+      "negative": [
+        "5012",
+        1
+      ],
+      "vae": [
+        "3940",
+        2
+      ],
+      "latent": [
+        "5012",
+        2
+      ],
+      "image": [
+        "6031",
+        0
+      ]
+    },
+    "class_type": "LTXAddVideoICLoRAGuideAdvanced",
+    "_meta": {
+      "title": "Guide 2 - Motion"
+    }
+  },
+  "6022": {
+    "inputs": {
+      "frame_idx": 0,
+      "strength": 0.0,
+      "attention_strength": 0.0,
+      "latent_downscale_factor": [
+        "6021",
+        1
+      ],
+      "crop": "disabled",
+      "use_tiled_encode": true,
+      "tile_size": 256,
+      "tile_overlap": 64,
+      "positive": [
+        "6012",
+        0
+      ],
+      "negative": [
+        "6012",
+        1
+      ],
+      "vae": [
+        "3940",
+        2
+      ],
+      "latent": [
+        "6012",
+        2
+      ],
+      "image": [
+        "5026",
+        0
+      ]
+    },
+    "class_type": "LTXAddVideoICLoRAGuideAdvanced",
+    "_meta": {
+      "title": "Guide 3 - Lips"
+    }
+  },
+  "6050": {
+    "inputs": {
+      "audio": [
+        "5000",
+        1
+      ],
+      "audio_vae": [
+        "4010",
+        0
+      ]
+    },
+    "class_type": "LTXVAudioVAEEncode",
+    "_meta": {
+      "title": "Encode source audio"
+    }
+  },
+  "6051": {
+    "inputs": {
+      "positive": [
+        "6022",
+        0
+      ],
+      "negative": [
+        "6022",
+        1
+      ],
+      "audio_latent": [
+        "6050",
+        0
+      ]
+    },
+    "class_type": "LTXVSetAudioRefTokens",
+    "_meta": {
+      "title": "Set Audio Ref Tokens"
+    }
+  },
+  "6111": {
+    "inputs": {
+      "expression": "int((a - 1) / 8)",
+      "values.a": [
+        "6001",
+        1
+      ]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "last base latent index"
+    }
+  },
+  "6110": {
+    "inputs": {
+      "samples": [
+        "5013",
+        2
+      ],
+      "start_index": 0,
+      "end_index": [
+        "6111",
+        1
+      ]
+    },
+    "class_type": "LTXVSelectLatents",
+    "_meta": {
+      "title": "Drop guide latents"
+    }
+  },
+  "6100": {
+    "inputs": {
+      "model_name": "ltx-2.3-spatial-upscaler-x2-1.1.safetensors"
+    },
+    "class_type": "LatentUpscaleModelLoader",
+    "_meta": {
+      "title": "Load Latent Upscale Model"
+    }
+  },
+  "6101": {
+    "inputs": {
+      "samples": [
+        "6110",
+        0
+      ],
+      "upscale_model": [
+        "6100",
+        0
+      ],
+      "vae": [
+        "3940",
+        2
+      ]
+    },
+    "class_type": "LTXVLatentUpsampler",
+    "_meta": {
+      "title": "Upsample x2"
+    }
+  },
+  "6102": {
+    "inputs": {
+      "positive": [
+        "5013",
+        0
+      ],
+      "negative": [
+        "5013",
+        1
+      ],
+      "audio_latent": [
+        "4845",
+        1
+      ]
+    },
+    "class_type": "LTXVSetAudioRefTokens",
+    "_meta": {
+      "title": "Freeze stage-1 audio"
+    }
+  },
+  "6103": {
+    "inputs": {
+      "video_latent": [
+        "6101",
+        0
+      ],
+      "audio_latent": [
+        "6102",
+        2
+      ]
+    },
+    "class_type": "LTXVConcatAVLatent",
+    "_meta": {
+      "title": "Concat AV (stage 2)"
+    }
+  },
+  "6104": {
+    "inputs": {
+      "cfg": 1,
+      "model": [
+        "6021",
+        0
+      ],
+      "positive": [
+        "6102",
+        0
+      ],
+      "negative": [
+        "6102",
+        1
+      ]
+    },
+    "class_type": "CFGGuider",
+    "_meta": {
+      "title": "CFGGuider (stage 2)"
+    }
+  },
+  "6105": {
+    "inputs": {
+      "noise_seed": 42
+    },
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "RandomNoise (stage 2)"
+    }
+  },
+  "6106": {
+    "inputs": {
+      "sampler_name": "euler"
+    },
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "KSamplerSelect (stage 2)"
+    }
+  },
+  "6107": {
+    "inputs": {
+      "sigmas": "0.909375, 0.725, 0.421875, 0.0"
+    },
+    "class_type": "ManualSigmas",
+    "_meta": {
+      "title": "Sigmas (stage 2)"
+    }
+  },
+  "6108": {
+    "inputs": {
+      "noise": [
+        "6105",
+        0
+      ],
+      "guider": [
+        "6104",
+        0
+      ],
+      "sampler": [
+        "6106",
+        0
+      ],
+      "sigmas": [
+        "6107",
+        0
+      ],
+      "latent_image": [
+        "6103",
+        0
+      ]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "Sampler (stage 2)"
+    }
+  },
+  "6109": {
+    "inputs": {
+      "av_latent": [
+        "6108",
+        0
+      ]
+    },
+    "class_type": "LTXVSeparateAVLatent",
+    "_meta": {
+      "title": "Separate AV (stage 2)"
+    }
+  }
+}

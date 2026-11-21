@@ -1,0 +1,70 @@
+name: "Sync main → xray"
+
+# Keeps the dev-only X-Ray branch (formerly "Architecture Observatory") X-raying the CURRENT app.
+# Every time main changes, merge main INTO xray. One way only: nothing
+# from xray ever flows back to main.
+# On a merge conflict: abort (never force), fail loudly, and open an issue so
+# a human resolves it on purpose. Rule: main's side wins; re-add only the
+# X-Ray's one-line tracker. See xray/README.md on that branch.
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch: {}
+
+concurrency:
+  group: sync-xray
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # push the merge to the xray branch
+  issues: write     # open an issue on conflict
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout xray
+        uses: actions/checkout@v4
+        with:
+          ref: xray
+          fetch-depth: 0
+
+      - name: Merge main into xray
+        id: merge
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          if git merge-base --is-ancestor origin/main HEAD; then
+            echo "xray already contains main — nothing to do"
+            exit 0
+          fi
+          if git merge --no-edit -m "sync: merge main into xray (automatic)" origin/main; then
+            git push origin HEAD:xray
+            echo "merged and pushed"
+          else
+            echo "::error::Merge conflict: main → xray. Resolve by hand (main's side wins)."
+            git diff --name-only --diff-filter=U | tee conflicts.txt
+            git merge --abort
+            echo "conflict=true" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+      - name: Open an issue on conflict
+        if: failure() && steps.merge.outputs.conflict == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "The automatic sync of \`main\` into \`xray\` hit a merge conflict and was **aborted** (nothing was forced)."
+            echo
+            echo "Conflicting files:"
+            sed 's/^/- `/; s/$/`/' conflicts.txt
+            echo
+            echo "Fix: on \`xray\`, run \`git merge origin/main\`, keep **main's** side, re-add only the X-Ray's one-line tracker, then push."
+            echo
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } > body.md
+          gh issue create --title "X-Ray sync conflict ($(date -u +%F))" --body-file body.md

@@ -1,0 +1,24 @@
+{
+    "id": "ltx-audio-t2a-v1",
+    "capability": "video-audio-t2a",
+    "workflowFile": "video-audio-t2a/workflow.json",
+    "description": "LTX-2.3 Text-to-Audio — generates sound, speech or music from a text prompt. Audio only, no video (LTXVAudioOnlyModel puts the joint AV transformer into audio-only mode). Local, $0.",
+    "inputs": [
+        {"nodeId": "2483", "fieldName": "text", "type": "text", "role": "prompt",
+         "description": "What to generate. For speech, describe the voice and quote the line, e.g. 'An old man says in a raspy, husky, deep voice: \"...\"'.", "required": true},
+        {"nodeId": "2612", "fieldName": "text", "type": "text", "role": "negative_prompt",
+         "description": "Negative prompt.", "required": false},
+        {"nodeId": "4988", "fieldName": "value", "type": "number", "role": "length",
+         "description": "Audio length in frames at the node 4989 frame rate (161 frames @ 24 = ~6.7s).", "required": false},
+        {"nodeId": "4832", "fieldName": "noise_seed", "type": "number", "role": "seed", "description": "Seed.", "required": false}
+    ],
+    "outputs": [
+        {"nodeId": "9012", "type": "audio", "description": "Generated audio saved to output/storytown/audio_NNNNN_.flac. Read the filename back from /history; it appears under the 'audio' key of the node outputs, not 'images'."}
+    ],
+    "version": "1.0.0",
+    "notes": [
+        "Converted from LTX's official UI workflow to API format and re-pointed at this box's models; the UI original's PreviewAudio was swapped for SaveAudio so there is a real file on disk to fetch.",
+        "Node 9015 LTXVAudioOnlyEmptyVideoLatent is a fixed 64x64 single-frame dummy — the model splits its input as [video, audio] so a video latent must exist at index 0. It is never attended to. Do not remove it.",
+        "The optional extra-LoRA slot from the source workflow was bypassed and has been flattened out."
+    ]
+}

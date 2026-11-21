@@ -1,0 +1,223 @@
+{
+ "id": "ltx-dub-it",
+ "capability": "video-dub",
+ "title": "LTX-2.3 Dub-It (new lines)",
+ "workflowFile": "ltx-dub-it/workflow.json",
+ "source": {
+  "file": "vendor/ltx-official/2.3/LTX-2.3_ICLoRA_DubIt_Two_Stage_Distilled.json",
+  "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+  "doc": "https://docs.ltx.io/open-source-model/feature-guides/audio/dub-it-beta",
+  "basis": "official"
+ },
+ "makerDifferences": [
+  {
+   "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\".",
+   "places": 1
+  },
+  {
+   "reason": "The size comes from your clip; LTX's file has a fixed example size.",
+   "places": 6
+  },
+  {
+   "reason": "The app sends your own clip; LTX's file names its example clip \"dubit_input.mp4\".",
+   "places": 1
+  },
+  {
+   "reason": "Works out the size from your clip (its own shape, rounded to /64 for stage 2 and half that for stage 1); LTX's file fixes 1920\u00d71088 / 960\u00d7544.",
+   "places": 6
+  }
+ ],
+ "version": "1.0.0",
+ "description": "A talking clip -> the same clip saying NEW words (the caption's quoted line), voice from the clip's own sound (audio ref tokens), lips re-made. Two stages: half size, then x2 latent upscale at the full size.",
+ "officialRecipe": "https://github.com/Lightricks/ComfyUI-LTXVideo/tree/master/example_workflows/2.3/LTX-2.3_ICLoRA_DubIt_Two_Stage_Distilled.json",
+ "inputs": [
+  {
+   "nodeId": "5002",
+   "fieldName": "file",
+   "type": "video",
+   "role": "source_video",
+   "required": true,
+   "description": "The talking clip (with its sound)."
+  },
+  {
+   "nodeId": "2483",
+   "fieldName": "text",
+   "type": "text",
+   "role": "prompt",
+   "required": true,
+   "description": "Official form: \"<who/what>, speaking in <language> saying: \\\"<the new line>\\\"\""
+  },
+  {
+   "nodeId": "5009",
+   "fieldName": "resize_type.width",
+   "type": "number",
+   "role": "width1",
+   "required": false,
+   "description": "Not needed any more: stage 1 = half of the made size (graph D_W1). If sent it overrides that."
+  },
+  {
+   "nodeId": "5009",
+   "fieldName": "resize_type.height",
+   "type": "number",
+   "role": "height1",
+   "required": false,
+   "description": "Not needed any more (graph D_H1). If sent it overrides that."
+  },
+  {
+   "nodeId": "3059",
+   "fieldName": "width",
+   "type": "number",
+   "role": "latent_w",
+   "required": false,
+   "description": "Not needed any more (graph D_W1). If sent it overrides that."
+  },
+  {
+   "nodeId": "3059",
+   "fieldName": "height",
+   "type": "number",
+   "role": "latent_h",
+   "required": false,
+   "description": "Not needed any more (graph D_H1). If sent it overrides that."
+  },
+  {
+   "nodeId": "5003",
+   "fieldName": "resize_type.width",
+   "type": "number",
+   "role": "width",
+   "required": false,
+   "description": "Made width. Not sent = the clip's shape, short side <= 1088, /64 (graph D_W)."
+  },
+  {
+   "nodeId": "5003",
+   "fieldName": "resize_type.height",
+   "type": "number",
+   "role": "height",
+   "required": false,
+   "description": "Made height. Not sent = the clip's shape (graph D_H)."
+  },
+  {
+   "nodeId": "4832",
+   "fieldName": "noise_seed",
+   "type": "number",
+   "role": "seed",
+   "required": false,
+   "description": "Seed."
+  }
+ ],
+ "outputs": [
+  {
+   "nodeId": "4852",
+   "type": "video",
+   "description": "MP4 at width x height with the NEW voice."
+  }
+ ],
+ "notes": [
+  "Made size = the clip's shape (short side <= 1088, /64); stage 1 = half, then x2 latent upscale (ltx-2.3-spatial-upscaler-x2-1.1) guided at the made size \u2014 the maker's dubit.py rule."
+ ],
+ "models": [
+  {
+   "file": "ltx-2.3-22b-dev.safetensors",
+   "folder": "checkpoints",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.3-spatial-upscaler-x2-1.1.safetensors",
+   "folder": "latent_upscale_models",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.3-22b-ic-lora-dubit-0.9.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.3-22b-distilled-lora-384-1.1.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  }
+ ],
+ "requiredNodes": [
+  {
+   "name": "ComfyUI-LTXVideo",
+   "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+  }
+ ],
+ "settings": [
+  {
+   "key": "loraStrength",
+   "label": "LoRA strength",
+   "makerDefault": 1,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "doc": "LTX-2.3_ICLoRA_DubIt_Two_Stage_Distilled.json node 5012 (strength 1)",
+   "targets": [
+    {
+     "nodeId": "5012",
+     "fieldName": "strength_model"
+    }
+   ],
+   "note": "The Dub-It card gives no range; the maker's graph runs 1.0."
+  },
+  {
+   "key": "guideStrength",
+   "label": "Clip guide strength",
+   "makerDefault": 1,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "doc": "https://docs.ltx.io/open-source-model/feature-guides/audio/dub-it-beta (--reference-strength default 1.0); DubIt graph nodes 5004/5014 (strength 1)",
+   "targets": [
+    {
+     "nodeId": "5004",
+     "fieldName": "strength"
+    },
+    {
+     "nodeId": "5014",
+     "fieldName": "strength"
+    }
+   ],
+   "note": "How closely both stages follow your clip."
+  },
+  {
+   "key": "negativePrompt",
+   "label": "Negative prompt",
+   "makerDefault": "pc game, console game, video game, cartoon, childish, ugly",
+   "doc": "https://docs.ltx.io/open-source-model/feature-guides/audio/dub-it-beta (Workflow Details: Negative prompt)",
+   "targets": [
+    {
+     "nodeId": "2612",
+     "fieldName": "text"
+    }
+   ]
+  },
+  {
+   "key": "cfg",
+   "label": "CFG",
+   "makerDefault": 1,
+   "min": 1,
+   "max": 1.5,
+   "step": 0.05,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+   "targets": [
+    {
+     "nodeId": "4828",
+     "fieldName": "cfg"
+    },
+    {
+     "nodeId": "4964",
+     "fieldName": "cfg"
+    }
+   ],
+   "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+  }
+ ]
+}

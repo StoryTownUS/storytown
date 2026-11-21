@@ -1,0 +1,398 @@
+{
+    "id": "ltx-2.5-lipsync-v1",
+    "capability": "video-lipsync",
+    "workflowFile": "video-lipsync-ltx25/workflow.json",
+    "source": {
+        "file": "vendor/ltx-official/2.5/LTX-2.5_A2V_Two_Stage_Distilled.json",
+        "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+        "doc": "https://docs.ltx.io/open-source-model/usage-guides/audio-to-video",
+        "basis": "official"
+    },
+    "makerDifferences": [
+        {
+            "reason": "The app sends your own picture; LTX's file names its example image \"example.png\".",
+            "places": 1
+        },
+        {
+            "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"video/LTX_2.5_a2v\".",
+            "places": 1
+        },
+        {
+            "reason": "This tool always opens on your picture (the docs: \"load it in the LoadImage node and enable the image input\"); LTX's file ships the image input off, with a text-only enhancer for that case.",
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/audio-to-video (\"To open on a specific image \u2026 enable the image input\")",
+            "places": 4
+        },
+        {
+            "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node.",
+            "places": 2
+        },
+        {
+            "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API \u2026 You'll need an API key\")",
+            "places": 5
+        },
+        {
+            "reason": "The app sends your prompt; LTX's file has an empty box.",
+            "places": 1
+        },
+        {
+            "reason": "The app sends your shot's size / length; LTX's file has 960 as an example.",
+            "places": 1
+        },
+        {
+            "reason": "The app sends your shot's size / length; LTX's file has 544 as an example.",
+            "places": 1
+        },
+        {
+            "reason": "The picture is always used (the docs' \"enable the image input\"); LTX's file wires this from its image on/off box.",
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/audio-to-video (\"enable the image input\")",
+            "places": 2
+        },
+        {
+            "reason": "The app sends your own sound; LTX's file leaves the sound box empty.",
+            "places": 1
+        },
+        {
+            "reason": "The app sends the FINAL size you asked for; these halve it for stage 1, the way the ComfyUI templates do (Width/Height -> a/2).",
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (the template: \"the final output is double the width and height you set\")",
+            "places": 4
+        },
+        {
+            "reason": "An optional style LoRA, off (strength 0) unless you pick one; the docs say to add a LoraLoaderModelOnly after the model for a standard LoRA.",
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (\"For a compatible standard LoRA, manually insert ComfyUI's LoraLoaderModelOnly\")",
+            "places": 1
+        }
+    ],
+    "version": "1.0.0",
+    "description": "LTX-2.5 audio-to-video, Lightricks' official two-stage A2V graph: your sound (music, speech or ambience) is held fixed and the picture is made to follow it, opening on your first frame. Lip-sync is one use (a face + a voice); a music shot is another (the scene + the music, with an optional style LoRA). The original sound is muxed into the output. Local, $0.",
+    "inputs": [
+        {
+            "nodeId": "2004",
+            "fieldName": "image",
+            "type": "image",
+            "role": "source_image",
+            "description": "First frame: the picture the shot opens on (a face to lip-sync, or any scene, e.g. the conductor and musicians for a music shot).",
+            "required": true
+        },
+        {
+            "nodeId": "6000",
+            "fieldName": "audio",
+            "type": "audio",
+            "role": "driving_audio",
+            "description": "The sound the picture follows and keeps: speech or song for lip-sync, or music / ambience for a scene made to the sound (docs: \"music, speech, or ambience\"). The app uploads it.",
+            "required": true
+        },
+        {
+            "nodeId": "5508",
+            "fieldName": "value",
+            "type": "text",
+            "role": "prompt",
+            "description": "What the picture shows and does: for lip-sync the delivery, not the words; for music the scene (a conductor, the horns). Unsent = a talking-head default.",
+            "required": false
+        },
+        {
+            "nodeId": "5509",
+            "fieldName": "value",
+            "type": "text",
+            "role": "negative_prompt",
+            "description": "Negative prompt (optional).",
+            "required": false
+        },
+        {
+            "nodeId": "6010",
+            "fieldName": "value",
+            "type": "number",
+            "role": "audio_start_offset",
+            "description": "Start offset into the driving audio, in seconds. Default 0.",
+            "required": false
+        },
+        {
+            "nodeId": "5512",
+            "fieldName": "value",
+            "type": "number",
+            "role": "duration",
+            "description": "Clip duration in seconds \u2014 also how much of the driving audio gets used (trimmed from audio_start_offset). Default 5. Audio path tested up to ~20s per docs.ltx.io.",
+            "required": false
+        },
+        {
+            "nodeId": "5511",
+            "fieldName": "value",
+            "type": "number",
+            "role": "fps",
+            "description": "Frames per second. Default 24.",
+            "required": false
+        },
+        {
+            "nodeId": "372",
+            "fieldName": "value",
+            "type": "number",
+            "role": "width",
+            "description": "FINAL width (what comes out). Multiple of 64: stage 1 = width/2 inside the graph (A2V example ships stage 1 = 960x544 -> 1920x1088).",
+            "required": false
+        },
+        {
+            "nodeId": "360",
+            "fieldName": "value",
+            "type": "number",
+            "role": "height",
+            "description": "FINAL height (what comes out). Multiple of 64: stage 1 = height/2 inside the graph (A2V example ships stage 1 = 960x544 -> 1920x1088).",
+            "required": false
+        },
+        {
+            "nodeId": "4967",
+            "fieldName": "noise_seed",
+            "type": "number",
+            "role": "seed",
+            "description": "Stage-1 seed. Set together with node 4967b.",
+            "required": false
+        },
+        {
+            "nodeId": "4967b",
+            "fieldName": "noise_seed",
+            "type": "number",
+            "role": "seed_stage2",
+            "description": "Stage-2 seed. Set to same value as node 4967.",
+            "required": false
+        },
+        {
+            "nodeId": "9500",
+            "fieldName": "lora_name",
+            "role": "style_lora",
+            "type": "lora",
+            "required": false,
+            "description": "Optional style LoRA (a trained Look, e.g. how an orchestra moves to music). Default lora_blank.safetensors = no style."
+        },
+        {
+            "nodeId": "9500",
+            "fieldName": "strength_model",
+            "role": "lora_strength",
+            "type": "number",
+            "required": false,
+            "description": "Style LoRA strength. 0 = off."
+        }
+    ],
+    "outputs": [
+        {
+            "nodeId": "4852",
+            "type": "video",
+            "description": "MP4 (H.264 video + the ORIGINAL driving audio, muxed not re-decoded) from SaveVideo, 2x upscaled."
+        }
+    ],
+    "notes": [
+        "Pipeline: LoadAudio -> TrimAudioDuration (to clip length) -> LTXVAudioVAEEncode -> SetLatentNoiseMask with a value=0 SolidMask (fully frozen, sampler cannot rewrite it) -> the SAME frozen audio latent is concatenated into BOTH stage-1 and stage-2 LTXVConcatAVLatent. CreateVideo's audio input is the ORIGINAL TrimAudioDuration output, never a VAE re-decode.",
+        "LoRAs and LTXVModalityGuidance deliberately left out per the community fix \u2014 both degraded lip-sync accuracy in testing (source: Lightricks/LTX-2.5 HF discussion #44).",
+        "Verified live: 2s test clip, 512x288 base -> 1024x576 output, synthetic sine-tone driving audio -> rendered mouth-open frame correlated with the tone, output MP4 carries a real audio stream (ffprobe confirmed video+audio, 2.04s/2.00s). Re-test with real speech/TTS audio before shipping to users (tone proves the pipeline wiring, not voice-accuracy).",
+        "~2-5 min render on the 3090 at small test sizes; scales with duration/resolution like video-two-stage-hires."
+    ],
+    "title": "LTX-2.5 Audio-Driven Lip-Sync",
+    "models": [
+        {
+            "file": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+            "folder": "diffusion_models",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5",
+            "sizeGB": 12.0,
+            "license": "LTX-2.5 open-weights license (Lightricks)"
+        },
+        {
+            "file": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5",
+            "sizeGB": 8.0,
+            "license": "Gemma license (Google) + LTX-2.5 license"
+        },
+        {
+            "file": "ltx-2.5-video-vae-bf16.safetensors",
+            "folder": "vae",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5",
+            "sizeGB": 0.5,
+            "license": "LTX-2.5 open-weights license (Lightricks)"
+        },
+        {
+            "file": "ltx-2.5-audio-vae-bf16.safetensors",
+            "folder": "vae",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5",
+            "sizeGB": 0.2,
+            "license": "LTX-2.5 open-weights license (Lightricks)"
+        },
+        {
+            "file": "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+            "folder": "latent_upscale_models",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5",
+            "sizeGB": 0.5,
+            "license": "LTX-2.5 open-weights license (Lightricks)"
+        },
+        {
+            "file": "gemma4_e2b_it_bf16.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/Comfy-Org/gemma-4",
+            "sizeGB": 10.3,
+            "license": "Gemma license (Google)"
+        }
+    ],
+    "requiredNodes": [
+        {
+            "name": "ComfyUI-LTXVideo",
+            "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+        }
+    ],
+    "officialRecipe": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/LTX-2.5_A2V_Two_Stage_Distilled.json",
+    "effectivePromptNode": "5544",
+    "enhancerSystemPrompt": "ltx2-i2v",
+    "settings": [
+        {
+            "key": "modelBuild",
+            "label": "Model build",
+            "makerDefault": "bf16",
+            "doc": "https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\" = the reference stack; \"Lower-VRAM ComfyUI configuration\" = the three INT8/conv files together)",
+            "options": [
+                {
+                    "value": "bf16",
+                    "label": "Full quality (BF16)",
+                    "writes": [
+                        {
+                            "nodeId": "5004:5571",
+                            "fieldName": "vae_name",
+                            "value": "ltx-2.5-video-vae-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "5004:5569",
+                            "fieldName": "unet_name",
+                            "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "5004:5572",
+                            "fieldName": "clip_name",
+                            "value": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors"
+                        }
+                    ]
+                },
+                {
+                    "value": "int8",
+                    "label": "Low memory (INT8)",
+                    "writes": [
+                        {
+                            "nodeId": "5004:5571",
+                            "fieldName": "vae_name",
+                            "value": "ltx-2.5-video-vae-conv-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "5004:5569",
+                            "fieldName": "unet_name",
+                            "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+                        },
+                        {
+                            "nodeId": "5004:5572",
+                            "fieldName": "clip_name",
+                            "value": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+                        }
+                    ]
+                }
+            ],
+            "note": "BF16 = the docs' reference stack. INT8 = their lower-VRAM build: the INT8 transformer and Gemma encoder plus the lighter conv video VAE, swapped together."
+        },
+        {
+            "key": "enhancePrompt",
+            "label": "Prompt Enhance",
+            "makerDefault": true,
+            "doc": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/LTX-2.5_A2V_Two_Stage_Distilled.json (Input Parameters cond = true, temperature 0.01)",
+            "targets": [
+                {
+                    "nodeId": "5014:5556",
+                    "fieldName": "switch"
+                }
+            ],
+            "note": "Rewrites your words into a fuller prompt before the model reads it; you see what it wrote. (The image enhancer only: this recipe always has a picture; the example defaults use-image off.)"
+        },
+        {
+            "key": "imageStrength",
+            "label": "Picture strength",
+            "makerDefault": 0.7,
+            "min": 0,
+            "max": 1,
+            "step": 0.05,
+            "doc": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/LTX-2.5_A2V_Two_Stage_Distilled.json node 5514 (Preprocess strength 0.7; stage 2 = 1.0)",
+            "targets": [
+                {
+                    "nodeId": "5514:3159",
+                    "fieldName": "strength"
+                }
+            ],
+            "note": "How tightly the video holds your picture. Lower = more motion, less likeness."
+        },
+        {
+            "key": "imageCompression",
+            "label": "Picture compression",
+            "makerDefault": 18,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "doc": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/LTX-2.5_A2V_Two_Stage_Distilled.json node 5514 (img_compression 18)",
+            "targets": [
+                {
+                    "nodeId": "5514:3336",
+                    "fieldName": "img_compression"
+                }
+            ],
+            "note": "A little compression on the picture so it moves like video. 0 = none."
+        },
+        {
+            "key": "fps",
+            "label": "Frame rate",
+            "makerDefault": 24,
+            "doc": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/LTX-2.5_A2V_Two_Stage_Distilled.json node 5511 (24)",
+            "options": [
+                {
+                    "value": 24,
+                    "label": "24 fps"
+                },
+                {
+                    "value": 25,
+                    "label": "25 fps"
+                },
+                {
+                    "value": 30,
+                    "label": "30 fps"
+                }
+            ],
+            "targets": [
+                {
+                    "nodeId": "5511",
+                    "fieldName": "value"
+                }
+            ],
+            "note": "24 = cinematic, 25 = standard, 30 = smoother motion (docs)."
+        },
+        {
+            "key": "negativePrompt",
+            "label": "Negative prompt",
+            "makerDefault": "",
+            "doc": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/LTX-2.5_A2V_Two_Stage_Distilled.json node 5509 (empty)",
+            "targets": [
+                {
+                    "nodeId": "5509",
+                    "fieldName": "value"
+                }
+            ]
+        },
+        {
+            "key": "cfg",
+            "label": "CFG",
+            "makerDefault": 1,
+            "min": 1,
+            "max": 1.5,
+            "step": 0.05,
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+            "targets": [
+                {
+                    "nodeId": "4828",
+                    "fieldName": "cfg"
+                },
+                {
+                    "nodeId": "4964",
+                    "fieldName": "cfg"
+                }
+            ],
+            "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+        }
+    ]
+}

@@ -1,0 +1,25 @@
+{
+    "id": "ltx-lipdub-v1",
+    "capability": "video-lipdub",
+    "workflowFile": "video-lipdub/workflow.json",
+    "description": "LTX-2.3 IC-LoRA LipDub (two-stage) — re-syncs a talking-head video's lip movements to a target audio track. Feed a face video that carries the target audio; output is the same subject lip-synced to that audio. Local, $0. Gated model already on box.",
+    "inputs": [
+        {"nodeId": "5002", "fieldName": "file", "type": "video", "role": "source_video",
+         "description": "Talking-head source video. It must carry the TARGET AUDIO track to lip-sync to (LTX derives the audio from this clip). Upload via /upload/image (type=input).", "required": true},
+        {"nodeId": "2483", "fieldName": "text", "type": "text", "role": "prompt",
+         "description": "Optional prompt for scene/style guidance.", "required": false},
+        {"nodeId": "4832", "fieldName": "noise_seed", "type": "number", "role": "seed",
+         "description": "Stage-2 seed. Set together with node 4967.", "required": false},
+        {"nodeId": "4967", "fieldName": "noise_seed", "type": "number", "role": "seed",
+         "description": "Stage-1 seed. Set to same value as 4832.", "required": false}
+    ],
+    "outputs": [
+        {"nodeId": "4852", "type": "video", "description": "Lip-synced result (video+audio). Saved output/storytown/... .mp4."}
+    ],
+    "version": "1.0.0",
+    "notes": [
+        "Two-stage (upscaled). Source video must include the target audio stream.",
+        "STATUS: wired + models resolve (submits clean). Not yet full-render proven end-to-end (needs a real face+audio clip to test). Same audio-input caveat as the pixel-upscaler may apply — validate with a native-audio clip.",
+        "Set SaveVideo (4852) filename_prefix to 'storytown/<thing>'."
+    ]
+}

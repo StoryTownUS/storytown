@@ -1,0 +1,152 @@
+{
+    "id": "hidream-o1-character-v1",
+    "capability": "character-composite",
+    "title": "HiDream-O1 (Same Character, New Scene)",
+    "workflowFile": "character-hidream/workflow.json",
+    "version": "1.0.0",
+    "description": "HiDream-O1-Image — give it one picture of a person and describe a new scene; it puts that same person there at 1728x2304. Clean hands, accurate scene. Close likeness (PuLID keeps fine details like freckles a bit better). Local, $0.",
+    "inputs": [
+        {
+            "nodeId": "213",
+            "fieldName": "image",
+            "role": "identity_image",
+            "type": "image",
+            "description": "Character reference (a clear face/upper-body shot). Up to 10 refs are supported by the node; this recipe wires 1.",
+            "required": true
+        },
+        {
+            "nodeId": "110",
+            "fieldName": "text",
+            "role": "prompt",
+            "type": "text",
+            "description": "Start with 'The same woman/man from the reference image, ...' then describe the scene, wardrobe, light, lens.",
+            "required": true
+        },
+        {
+            "nodeId": "156",
+            "fieldName": "width",
+            "type": "number",
+            "description": "Width. Use a trained size: 1728 (portrait), 2048, 2304, 2560. Multiple of 32.",
+            "required": false
+        },
+        {
+            "nodeId": "156",
+            "fieldName": "height",
+            "type": "number",
+            "description": "Height. Pair with width: 2304 (portrait), 2048, 1728, 1440.",
+            "required": false
+        },
+        {
+            "nodeId": "6",
+            "fieldName": "ckpt_name",
+            "role": "model",
+            "type": "text",
+            "description": "Best = hidream_o1_image_fp8_scaled.safetensors (Full). Fast = hidream_o1_image_dev_fp8_scaled.safetensors (Dev).",
+            "required": false
+        },
+        {
+            "nodeId": "124",
+            "fieldName": "noise_scale",
+            "role": "noise_scale",
+            "type": "number",
+            "description": "Must match the model: Best/Full 8.0, Fast/Dev 7.6 (official templates).",
+            "required": false
+        },
+        {
+            "nodeId": "112",
+            "fieldName": "steps",
+            "role": "steps",
+            "type": "number",
+            "description": "Best/Full 40, Fast/Dev 28 (official templates).",
+            "required": false
+        },
+        {
+            "nodeId": "108",
+            "fieldName": "cfg",
+            "role": "cfg",
+            "type": "number",
+            "description": "Best/Full 5.0, Fast/Dev 1.0 (Dev is distilled; cfg above 1 burns it).",
+            "required": false
+        },
+        {
+            "nodeId": "300",
+            "fieldName": "switch",
+            "role": "sampler_switch",
+            "type": "number",
+            "description": "Sampler pick: false = dpmpp_2m_sde_gpu (Best/Full), true = LCM (Fast/Dev). Boolean.",
+            "required": false
+        },
+        {
+            "nodeId": "232",
+            "fieldName": "strength",
+            "role": "seam_smoothing",
+            "type": "number",
+            "description": "Patch-seam smoothing. Best 1.0 (official Full template). Fast 0 (off, as in the Dev template; set 1.0 to remove Dev's faint 32px grid at ~+40% time).",
+            "required": false
+        },
+        {
+            "nodeId": "108",
+            "fieldName": "noise_seed",
+            "role": "seed",
+            "type": "number",
+            "description": "Random seed.",
+            "required": false
+        }
+    ],
+    "outputs": [
+        {
+            "nodeId": "227",
+            "type": "image",
+            "description": "New-scene PNG (default 1728x2304)"
+        }
+    ],
+    "presets": {
+        "best": {
+            "label": "Best (Full model)",
+            "values": {
+                "6.ckpt_name": "hidream_o1_image_fp8_scaled.safetensors",
+                "124.noise_scale": 8.0,
+                "112.steps": 40,
+                "108.cfg": 5.0,
+                "300.switch": false,
+                "232.strength": 1.0
+            }
+        },
+        "fast": {
+            "label": "Fast (Dev model)",
+            "values": {
+                "6.ckpt_name": "hidream_o1_image_dev_fp8_scaled.safetensors",
+                "124.noise_scale": 7.6,
+                "112.steps": 28,
+                "108.cfg": 1.0,
+                "300.switch": true,
+                "232.strength": 0.0
+            }
+        }
+    },
+    "models": [
+        {
+            "file": "hidream_o1_image_fp8_scaled.safetensors",
+            "folder": "checkpoints",
+            "url": "https://huggingface.co/Comfy-Org/HiDream-O1-Image/resolve/main/checkpoints/hidream_o1_image_fp8_scaled.safetensors",
+            "sizeGB": 8.07,
+            "license": "MIT (HiDream-ai). Full model = the 'Best' preset. Comfy-Org repackage of HiDream-ai/HiDream-O1-Image."
+        },
+        {
+            "file": "hidream_o1_image_dev_fp8_scaled.safetensors",
+            "folder": "checkpoints",
+            "url": "https://huggingface.co/Comfy-Org/HiDream-O1-Image/resolve/main/checkpoints/hidream_o1_image_dev_fp8_scaled.safetensors",
+            "sizeGB": 8.07,
+            "license": "MIT (HiDream-ai). Dev (distilled) model = the 'Fast' preset. Comfy-Org repackage of HiDream-ai/HiDream-O1-Image-Dev."
+        }
+    ],
+    "requiredNodes": [],
+    "notes": [
+        "Built from ComfyUI's official HiDream O1 templates (image_hidream_o1.json = Full, image_hidream_o1_dev.json = Dev; comfyui-workflow-templates 0.11.48), flattened to API format. The template's optional Gemma-4 'Prompt Enhancement' subgraph is left out (switch off by default in the template) so gemma4_e4b_it_fp8_scaled is NOT needed.",
+        "All nodes are comfy-core (ComfyUI >= 0.21.1, tested on 0.34.0). Zero custom node packs.",
+        "One graph, two presets: the workflow.json defaults are the Best preset. See `presets` for the Fast values; both presets only change injected values, never the graph.",
+        "HiDream-O1 works in pixel space and was trained at ~4 MP (2048x2048, 2560x1440, 1728x2304 ...). Below ~2 MP quality drops sharply; at 0.6 MP / 8 steps it outputs pure noise.",
+        "Tested on an RTX 3090 24 GB -- see NOTES.md in this folder for timings, VRAM and defects.",
+        "Tested 2026-10-13: Best 360 s / ~14.4 GB, Fast 138 s / ~11.7 GB. PuLID (Flux) on the same job: 78 s cold / ~23 GB at 1024x1440."
+    ]
+}

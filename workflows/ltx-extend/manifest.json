@@ -1,0 +1,226 @@
+{
+ "id": "ltx-extend",
+ "capability": "video-extend",
+ "title": "LTX-2.5 Extend (add seconds after a clip)",
+ "workflowFile": "ltx-extend/workflow.json",
+ "version": "1.0.0",
+ "description": "Continues a clip: N new seconds after its last frame, same shot and look, conditioned on its last frames (LTXVExtendSampler). Frames out = old (trimmed to 1 + 8k) + 8·ceil(N·fps/8). The new seconds have no sound.",
+ "officialRecipe": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/easy_samplers.py LTXVExtendSampler",
+ "source": {
+  "file": "vendor/ltx-official/nodes/node-defaults.json",
+  "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+  "doc": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/ced6bad92b82f90028e1e1fd5a37527302550fc5/easy_samplers.py LTXVExtendSampler",
+  "basis": "node-docs",
+  "note": "built from node docs — no official LTX example"
+ },
+ "inputs": [
+  {
+   "nodeId": "5001",
+   "fieldName": "file",
+   "type": "video",
+   "role": "source_video",
+   "required": true,
+   "description": "The clip to continue (mp4). Size, fps and sound come from it."
+  },
+  {
+   "nodeId": "5508",
+   "fieldName": "value",
+   "type": "text",
+   "role": "prompt",
+   "required": false,
+   "description": "What happens in the new seconds (may differ per extension)."
+  },
+  {
+   "nodeId": "K_noise",
+   "fieldName": "noise_seed",
+   "type": "number",
+   "role": "seed",
+   "required": false,
+   "description": "Seed."
+  }
+ ],
+ "outputs": [
+  {
+   "nodeId": "4852",
+   "type": "video",
+   "description": "MP4: the whole clip, old + new frames."
+  }
+ ],
+ "notes": [
+  "Source: built from node docs — no official LTX example. Node: https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/easy_samplers.py LTXVExtendSampler. Guider: https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/stg.py STGGuiderAdvancedNode at the distilled rule (CFG 1, no STG)."
+ ],
+ "models": [
+  {
+   "file": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+   "folder": "diffusion_models",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 42.0,
+   "license": "LTX-2.5 open-weights license (Lightricks)"
+  },
+  {
+   "file": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 26.3,
+   "license": "LTX-2.5 open-weights license (Lightricks)"
+  },
+  {
+   "file": "ltx-2.5-video-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 1.5,
+   "license": "LTX-2.5 open-weights license (Lightricks)"
+  }
+ ],
+ "requiredNodes": [
+  {
+   "name": "ComfyUI-LTXVideo",
+   "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+  }
+ ],
+ "effectivePromptNode": "5544",
+ "settings": [
+  {
+   "key": "modelBuild",
+   "label": "Model build",
+   "makerDefault": "bf16",
+   "doc": "https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\" = the reference stack; \"Lower-VRAM ComfyUI configuration\" = the three INT8/conv files together)",
+   "options": [
+    {
+     "value": "bf16",
+     "label": "Full quality (BF16)",
+     "writes": [
+      {
+       "nodeId": "M_unet",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "M_clip",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors"
+      },
+      {
+       "nodeId": "M_vae",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-bf16.safetensors"
+      }
+     ]
+    },
+    {
+     "value": "int8",
+     "label": "Low memory (INT8)",
+     "writes": [
+      {
+       "nodeId": "M_unet",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "M_clip",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "M_vae",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-conv-bf16.safetensors"
+      }
+     ]
+    }
+   ],
+   "note": "BF16 = the docs' reference stack. INT8 = their lower-VRAM build: the INT8 transformer and Gemma encoder plus the lighter conv video VAE, swapped together."
+  },
+  {
+   "key": "extendSeconds",
+   "label": "Seconds to add",
+   "makerDefault": 3.33,
+   "min": 0.5,
+   "max": 20,
+   "step": 0.01,
+   "doc": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/easy_samplers.py LTXVExtendSampler num_new_frames default 80 (= 3.33 s at 24 fps)",
+   "targets": [
+    {
+     "nodeId": "S_extendSeconds",
+     "fieldName": "value"
+    }
+   ],
+   "note": "Made as whole groups of 8 frames at the clip's frame rate; the take shows the exact length."
+  },
+  {
+   "key": "frameOverlap",
+   "label": "Overlap frames",
+   "makerDefault": 16,
+   "min": 16,
+   "max": 128,
+   "step": 8,
+   "doc": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/easy_samplers.py LTXVExtendSampler frame_overlap default 16 (16–128, step 8)",
+   "targets": [
+    {
+     "nodeId": "S_frameOverlap",
+     "fieldName": "value"
+    }
+   ],
+   "note": "How many of the clip's last frames the new part is joined to (re-made and blended, not added)."
+  },
+  {
+   "key": "overlapStrength",
+   "label": "Overlap strength",
+   "makerDefault": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "doc": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/easy_samplers.py LTXVExtendSampler strength default 0.5 (0–1)",
+   "targets": [
+    {
+     "nodeId": "X_ext",
+     "fieldName": "strength"
+    }
+   ],
+   "note": "How tightly the new part holds the clip's last frames."
+  },
+  {
+   "key": "negativePrompt",
+   "label": "Negative prompt",
+   "makerDefault": "pc game, console game, video game, cartoon, childish, ugly",
+   "doc": "ComfyUI template video_ltx2_5_t2v.json node 373",
+   "targets": [
+    {
+     "nodeId": "5509",
+     "fieldName": "value"
+    }
+   ],
+   "note": "Has little pull at CFG 1."
+  },
+  {
+   "key": "cfg",
+   "label": "CFG",
+   "makerDefault": "1",
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled: \"CFG 1 for both video and audio\"); up to 1.5: usage-guides/two-stage-generation (\"stay in the 1.0–1.5 range\")",
+   "options": [
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "1.25",
+     "label": "1.25"
+    },
+    {
+     "value": "1.5",
+     "label": "1.5"
+    }
+   ],
+   "targets": [
+    {
+     "nodeId": "S_cfg",
+     "fieldName": "value"
+    }
+   ],
+   "note": "The distilled model is made for CFG 1. Up to 1.5 follows the words more, with a harsher look."
+  }
+ ],
+ "lengthNodes": {
+  "frames": "L_framesOut"
+ }
+}

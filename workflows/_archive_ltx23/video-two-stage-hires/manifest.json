@@ -1,0 +1,32 @@
+{
+    "id": "ltx-two-stage-hires-v1",
+    "capability": "video-two-stage-hires",
+    "workflowFile": "video-two-stage-hires/workflow.json",
+    "description": "LTX-2.3 two-stage: base generation → v2.3 spatial x2 upscale → sharp 1920x1088 (true 1080p). text→video or image→video. THIS is the delivered-quality video workflow (replaces the broken video-generation). Base fp8 model, ~5-8 min. Local, $0.",
+    "inputs": [
+        {"nodeId": "2004", "fieldName": "image", "type": "image", "role": "first_frame",
+         "description": "First frame for image→video (upload via /upload/image). Omit for pure text→video: 2004/4990/3336/3159/4970 are removed and their latents fed straight on.", "required": false,
+         "omitWhenMissing": {"remove": ["2004", "4990", "3336", "3159", "4970"], "rewire": [{"from": ["3159", 0], "to": ["3059", 0]}, {"from": ["4970", 0], "to": ["4975", 0]}]}},
+        {"nodeId": "2483", "fieldName": "text", "type": "text", "role": "prompt",
+         "description": "Positive prompt.", "required": true},
+        {"nodeId": "4988", "fieldName": "value", "type": "number", "role": "length",
+         "description": "Number of frames (app's length). Default 121 (~5s @24fps).", "required": false},
+        {"nodeId": "3059", "fieldName": "width", "type": "number", "role": "width",
+         "description": "BASE width (final is x2 after upscale). Multiple of 32. Default 960 -> 1920 out.", "required": false},
+        {"nodeId": "3059", "fieldName": "height", "type": "number", "role": "height",
+         "description": "BASE height (x2 after upscale). Default 544 -> 1088 out.", "required": false},
+        {"nodeId": "4967", "fieldName": "noise_seed", "type": "number", "role": "seed",
+         "description": "Stage-1 seed. Set together with node 4832.", "required": false},
+        {"nodeId": "4832", "fieldName": "noise_seed", "type": "number", "role": "seed",
+         "description": "Stage-2 seed. Set to same value as node 4967.", "required": false}
+    ],
+    "outputs": [
+        {"nodeId": "4852", "type": "video", "description": "Sharp 1920x1088 clip (video+audio). Saved output/storytown/... .mp4."}
+    ],
+    "version": "1.0.0",
+    "notes": [
+        "The v2.3 upscaler is fixed at node 4974 (not app-exposed). fp8 base + distilled LoRA are baked in.",
+        "Set SaveVideo (node 4852) filename_prefix to 'storytown/<thing>'.",
+        "~5-8 min render; show queued/running, never hang."
+    ]
+}

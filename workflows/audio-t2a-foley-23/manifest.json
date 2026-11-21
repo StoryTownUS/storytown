@@ -1,0 +1,168 @@
+{
+ "id": "ltx-2.3-t2a-foley",
+ "capability": "text-to-sound-effects",
+ "title": "LTX-2.3 Text-to-Audio Foley (sound effects)",
+ "workflowFile": "audio-t2a-foley-23/workflow.json",
+ "source": {
+  "file": "vendor/ltx-official/2.3/LTX-2.3_T2A_Single_Stage_Distilled.json",
+  "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+  "doc": "https://docs.ltx.io/open-source-model/feature-guides/audio/video-to-audio-foley (\"Text-to-Audio workflow\")",
+  "basis": "official"
+ },
+ "makerDifferences": [
+  {
+   "reason": "The negative prompt the Foley card gives (no music, no speech; a setting); the standard Text-to-Audio file has a general one.",
+   "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-LoRA-Foley-V2A (negative prompt); https://docs.ltx.io/open-source-model/feature-guides/audio/video-to-audio-foley",
+   "places": 1
+  },
+  {
+   "reason": "The length comes from the seconds the app sends; LTX's file has 161 frames as an example.",
+   "places": 2
+  },
+  {
+   "reason": "The app sends your prompt; LTX's file has its own example words.",
+   "places": 1
+  },
+  {
+   "reason": "LTX's output / preview node (PreviewAudio); the app saves the result with its own output node instead.",
+   "places": 1
+  },
+  {
+   "reason": "Our output node (SaveAudioMP3): it saves the result where the app picks it up.",
+   "places": 1
+  },
+  {
+   "reason": "The Foley LoRA in the file's own (switched-off) LoRA slot: the docs say add the Foley LoRA to the standard Text-to-Audio workflow.",
+   "doc": "https://docs.ltx.io/open-source-model/feature-guides/audio/video-to-audio-foley (\"add the Foley LoRA to the standard Text-to-Audio workflow\")",
+   "places": 1
+  },
+  {
+   "reason": "The app sends the length in seconds; these turn it into frames (1 + 8k), as the LTX-2.5 Text-to-Audio file does.",
+   "places": 2
+  }
+ ],
+ "version": "1.0.0",
+ "description": "Words -> sound effects (no speech, no music): the official LTX-2.3 Text-to-Audio graph + the Foley LoRA, as the docs say for text-to-audio Foley (\"do not use the LTX-2.5 Text-to-Audio workflow as a substitute\"). Output = an MP3. For voices / general audio use LTX-2.5 Text-to-Audio. Local, $0.",
+ "officialRecipe": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.3/LTX-2.3_T2A_Single_Stage_Distilled.json",
+ "inputs": [
+  {
+   "nodeId": "2483",
+   "fieldName": "text",
+   "type": "text",
+   "role": "prompt",
+   "required": true,
+   "description": "The sound: source, action, material, timing (card: end with \"No speech is present. No music is present.\")."
+  },
+  {
+   "nodeId": "D1",
+   "fieldName": "value",
+   "type": "number",
+   "role": "duration",
+   "required": false,
+   "description": "Seconds (frames = 1 + 8k at 24; official 161 frames = 6.7 s; card: trained ~3.7 s, up to ~7 s)."
+  },
+  {
+   "nodeId": "4832",
+   "fieldName": "noise_seed",
+   "type": "number",
+   "role": "seed",
+   "required": false,
+   "description": "Seed (card: quiet sounds are seed-sensitive; try a few)."
+  }
+ ],
+ "outputs": [
+  {
+   "nodeId": "24",
+   "type": "audio",
+   "description": "MP3 of the made sound."
+  }
+ ],
+ "notes": [
+  "T2A3 is the distilled graph (8 steps, cfg 1, distilled LoRA 0.5). The card's 30 steps / guidance 6 are for the full (non-distilled) V2A path and are not applied here.",
+  "No Prompt Enhance: the official T2A3 graph has none (its Gemma API node is bypassed)."
+ ],
+ "promptTemplate": "{scene}. No speech is present. No music is present.",
+ "models": [
+  {
+   "file": "ltx-2.3-22b-dev.safetensors",
+   "folder": "checkpoints",
+   "url": "https://huggingface.co/Lightricks/LTX-2.3",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.3-22b-distilled-lora-384-1.1.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks/LTX-2.3",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.3-22b-lora-foley-v2a-1.0.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks/LTX-2.3-22b-LoRA-Foley-V2A",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "comfy_gemma_3_12B_it.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Comfy-Org/ltx-2",
+   "sizeGB": 24.4,
+   "license": "Gemma license (Google)"
+  }
+ ],
+ "requiredNodes": [
+  {
+   "name": "ComfyUI-LTXVideo",
+   "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+  }
+ ],
+ "settings": [
+  {
+   "key": "loraStrength",
+   "label": "LoRA strength",
+   "makerDefault": 1.0,
+   "min": 0.8,
+   "max": 1.0,
+   "step": 0.05,
+   "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-LoRA-Foley-V2A (LoRA strength 0.8-1.0, demos at full strength)",
+   "targets": [
+    {
+     "nodeId": "5006",
+     "fieldName": "strength_model"
+    }
+   ],
+   "note": "Lower = subtler sound effects."
+  },
+  {
+   "key": "negativePrompt",
+   "label": "Negative prompt",
+   "makerDefault": "music, melody, song, singing, vocals, score, soundtrack, beat, rhythm bed, instrumental backing, speech, dialogue, talking, narration, tinny, thin, harsh, clipped, distorted, low bitrate",
+   "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-LoRA-Foley-V2A (example negative prompt; docs feature-guides/audio/video-to-audio-foley)",
+   "targets": [
+    {
+     "nodeId": "2612",
+     "fieldName": "text"
+    }
+   ],
+   "note": "Keeps music and speech out. The plain T2A graph ships \"pc game, console game, video game, cartoon, childish, ugly\"."
+  },
+  {
+   "key": "cfg",
+   "label": "CFG",
+   "makerDefault": 1,
+   "min": 1,
+   "max": 1.5,
+   "step": 0.05,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+   "targets": [
+    {
+     "nodeId": "4828",
+     "fieldName": "cfg"
+    }
+   ],
+   "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+  }
+ ]
+}

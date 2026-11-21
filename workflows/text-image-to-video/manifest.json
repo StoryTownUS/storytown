@@ -1,0 +1,754 @@
+{
+    "id": "ltx-2.5-text-image-to-video-v2",
+    "capability": "text-to-video",
+    "workflowFile": "text-image-to-video/workflow.json",
+    "source": {
+        "file": "vendor/ltx-official/comfy-templates/video_ltx2_5_t2v.json",
+        "revision": "79b02f4a79e233c07ec4923e39f40be27448549d",
+        "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video",
+        "basis": "official"
+    },
+    "makerDifferences": [
+        {
+            "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"video/LTX_2.5_t2v\".",
+            "places": 1
+        },
+        {
+            "reason": "A plain CFG guider at CFG 1 (a setting). The template's dual guider at 1 / 1 does the same pass: CFG 1 adds no push for video or sound.",
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (\"a dual-CFG guider (CFG 1 for both video and audio)\")",
+            "places": 4
+        },
+        {
+            "reason": "The app sends the seed (so you can repeat a take); LTX's file has 558811532553686.",
+            "places": 1
+        },
+        {
+            "reason": "Prompt Enhance starts ON (a setting; you see the exact words it wrote). The docs say \"The template turns on Prompt Enhance by default\"; the template JSON's outer widget ships it off (its inner switch says on).",
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (\"The template turns on Prompt Enhance by default\")",
+            "places": 1
+        },
+        {
+            "reason": "Your prompt is wired in here; LTX's file has its own example words typed into this node.",
+            "places": 2
+        },
+        {
+            "reason": "Full-quality BF16 model files by default (a setting: \"low VRAM\" picks LTX's INT8 files). The docs' file table for this template lists the BF16 files; the template JSON ships the INT8 build.",
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (\"The template uses these files\": the BF16 table); https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\")",
+            "places": 3
+        },
+        {
+            "reason": "Frame rate and length arrive as decimal numbers (the LTX-2.5 examples' Input Parameters): frames = 1 + 8 × floor(fps × seconds / 8), always a count the model accepts (8k+1). The template counts whole fps × seconds + 1.",
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Input Parameters: frame rate + duration)",
+            "places": 11
+        },
+        {
+            "reason": "The app sends your shot's size; the template wires it from its aspect / megapixel box.",
+            "places": 2
+        },
+        {
+            "reason": "The app sends your prompt; LTX's file has its own example words.",
+            "places": 1
+        },
+        {
+            "reason": "The template's \"Enable Prompt Enhance\" box; ours is the Prompt Enhance setting on the switch itself.",
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video",
+            "places": 1
+        },
+        {
+            "reason": "The app sends your shot's size; the template picks it from an aspect / megapixel box.",
+            "places": 1
+        },
+        {
+            "reason": "This one recipe also makes image-to-video: the picture branch of the Image-to-Video template. With no picture the app cuts it out, which leaves the Text-to-Video template's path.",
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video",
+            "places": 9
+        },
+        {
+            "reason": "Holds the \"Negative prompt\" setting, so the setting can never be cut out with an optional input.",
+            "places": 1
+        },
+        {
+            "reason": "An optional style LoRA, off (strength 0) unless you pick one; the docs say to add a LoraLoaderModelOnly after the model for a standard LoRA.",
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (\"For a compatible standard LoRA, manually insert ComfyUI's LoraLoaderModelOnly\")",
+            "places": 1
+        },
+        {
+            "reason": "Part of the LTX-API text path from LTX's example graphs (used only with an \"ltxv_\" API key, which the app never sends). It never runs; the text is encoded on your GPU.",
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")",
+            "places": 5
+        },
+        {
+            "reason": "Holds the \"Picture strength\" setting, so the setting can never be cut out with an optional input.",
+            "places": 1
+        },
+        {
+            "reason": "Holds the \"Picture compression\" setting, so the setting can never be cut out with an optional input.",
+            "places": 1
+        },
+        {
+            "reason": "Holds the Length setting (Set seconds / Auto). Off by default, so LTX's set length runs unchanged.",
+            "doc": "https://docs.ltx.io/open-source-model/getting-started/overview (\"Auto duration\") + https://github.com/Comfy-Org/ComfyUI/blob/c844cb672186f187bf9455e2808821417a10d296/comfy_extras/nodes_lt.py LTXVDurationPredictor",
+            "places": 1
+        },
+        {
+            "reason": "Holds the \"Auto: shortest\" setting, so the setting can never be cut out with an optional input.",
+            "places": 1
+        },
+        {
+            "reason": "Holds the \"Auto: longest\" setting, so the setting can never be cut out with an optional input.",
+            "places": 1
+        },
+        {
+            "reason": "Auto length (LTX's duration head, overview \"Auto duration\"): off by default, so LTX's set seconds run unchanged. Only when you pick Auto does LTX choose the length from your prompt.",
+            "doc": "https://docs.ltx.io/open-source-model/getting-started/overview (\"Auto duration\") + https://github.com/Comfy-Org/ComfyUI/blob/c844cb672186f187bf9455e2808821417a10d296/comfy_extras/nodes_lt.py LTXVDurationPredictor",
+            "places": 4
+        },
+        {
+            "reason": "Reads back the length that really ran (seconds and frames), so the app can show it. An output only: it changes nothing in the run.",
+            "places": 2
+        },
+        {
+            "reason": "Dev model option (docs sampling table): only runs when you pick Dev. The default build runs LTX's own distilled sampler.",
+            "doc": "https://docs.ltx.io/open-source-model/integration-tools/pytorch-api (\"Sampling\": Full Model 20-50 steps, CFG 2.0-5.0) + vendor/ltx-official/2.5/LTX-2.5_ICLoRA_AlphaGen_Chunked_Full.json (the dev sampler chain)",
+            "places": 10
+        }
+    ],
+    "version": "2.0.0",
+    "description": "LTX-2.5 two-stage distilled, as the ComfyUI template: stage 1 at half the final size (8 steps), x2 latent upscale, picture re-injected at 1.0, 3-step refine. The app sends the FINAL width/height. With sound. Local, $0.",
+    "inputs": [
+        {
+            "nodeId": "2004",
+            "fieldName": "image",
+            "role": "source_image",
+            "type": "image",
+            "description": "Source image to animate (becomes first frame). Only used when node 5014:5506 'use image' is true. No image sent = pure text→video: the runner removes the image branch, uses the t2v prompt enhancer and forces 'use image' false - there is no default image file.",
+            "required": false,
+            "omitWhenMissing": {
+                "remove": [
+                    "2004",
+                    "5014:4990",
+                    "5014:5546",
+                    "5514:3336",
+                    "5514:3159",
+                    "4970"
+                ],
+                "rewire": [
+                    {
+                        "from": [
+                            "5514:3159",
+                            0
+                        ],
+                        "to": [
+                            "5514:3059",
+                            0
+                        ]
+                    },
+                    {
+                        "from": [
+                            "5014:5546",
+                            0
+                        ],
+                        "to": [
+                            "5014:5549",
+                            0
+                        ]
+                    },
+                    {
+                        "from": [
+                            "4970",
+                            0
+                        ],
+                        "to": [
+                            "4975",
+                            0
+                        ]
+                    }
+                ],
+                "set": [
+                    {
+                        "nodeId": "5014:5506",
+                        "fieldName": "value",
+                        "value": false
+                    }
+                ]
+            }
+        },
+        {
+            "nodeId": "5014:5506",
+            "fieldName": "value",
+            "role": "use_image",
+            "type": "boolean",
+            "description": "true = image→video (image becomes first frame). false = pure text→video (image input ignored).",
+            "required": false
+        },
+        {
+            "nodeId": "5508",
+            "fieldName": "value",
+            "role": "prompt",
+            "type": "text",
+            "description": "Positive prompt — scene + motion description.",
+            "required": true
+        },
+        {
+            "nodeId": "5509",
+            "fieldName": "value",
+            "role": "negative_prompt",
+            "type": "text",
+            "description": "Negative prompt (optional).",
+            "required": false
+        },
+        {
+            "nodeId": "5511",
+            "fieldName": "value",
+            "role": "fps",
+            "type": "number",
+            "description": "Frames per second. Default 24.",
+            "required": false
+        },
+        {
+            "nodeId": "5512",
+            "fieldName": "value",
+            "role": "duration",
+            "type": "number",
+            "description": "Duration in seconds (determines frame count with fps). Default 5.",
+            "required": false
+        },
+        {
+            "nodeId": "372",
+            "fieldName": "value",
+            "role": "width",
+            "type": "number",
+            "description": "FINAL width (what comes out). Multiple of 64: stage 1 = width/2 inside the graph (templates: Width/Height 372/360 -> a/2 353/355; template ships 1280x720).",
+            "required": false
+        },
+        {
+            "nodeId": "360",
+            "fieldName": "value",
+            "role": "height",
+            "type": "number",
+            "description": "FINAL height (what comes out). Multiple of 64: stage 1 = height/2 inside the graph (templates: Width/Height 372/360 -> a/2 353/355; template ships 1280x720).",
+            "required": false
+        },
+        {
+            "nodeId": "5516:4832",
+            "fieldName": "noise_seed",
+            "role": "seed",
+            "type": "number",
+            "description": "Random seed for reproducible generation.",
+            "required": false
+        },
+        {
+            "nodeId": "9500",
+            "fieldName": "lora_name",
+            "role": "style_lora",
+            "type": "lora",
+            "description": "Optional style LoRA (palette, lighting, grain). Default lora_blank.safetensors = no style.",
+            "required": false
+        },
+        {
+            "nodeId": "9500",
+            "fieldName": "strength_model",
+            "role": "lora_strength",
+            "type": "number",
+            "description": "Style LoRA strength. 0 = off.",
+            "required": false
+        }
+    ],
+    "outputs": [
+        {
+            "nodeId": "4852",
+            "type": "video",
+            "description": "MP4 (H.264 video + AAC audio) from SaveVideo."
+        }
+    ],
+    "notes": [
+        "LTX-2.3 RETIRED: the old single-stage LTX-2.3 workflow (checkpoint LTX-2\\\\ltx-2.3-22b-dev-fp8.safetensors, which never existed on disk — only the non-fp8 ltx-2.3-22b-dev.safetensors was present) is replaced wholesale with this LTX-2.5 graph.",
+        "VALIDATED LIVE 2026-10-12: this exact workflow.json (copied verbatim from image-to-video) rendered a 3840x2144 4K clip end-to-end in ~28 min on the 3090 (8 distilled steps, ~3.5 min/step). See docs/design/render-box-audit.md for the run record.",
+        "For draft speed, drop width/height to 960x544 (base res used by the original LTX-2.3 draft recipe) — proportionally faster.",
+        "Toggle node 5014:5506 (PrimitiveBoolean) to switch between image-conditioned and pure text-to-video generation; when false the LoadImage (2004) input is ignored."
+    ],
+    "title": "LTX-2.5 Text/Image-to-Video (two-stage)",
+    "models": [
+        {
+            "file": "gemma4_e2b_it_bf16.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5",
+            "sizeGB": 10.3,
+            "license": "Gemma license (Google) + LTX-2.5 license"
+        },
+        {
+            "file": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+            "folder": "diffusion_models",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5",
+            "sizeGB": 12.0,
+            "license": "LTX-2.5 open-weights license (Lightricks)"
+        },
+        {
+            "file": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5",
+            "sizeGB": 8.0,
+            "license": "Gemma license (Google) + LTX-2.5 license"
+        },
+        {
+            "file": "ltx-2.5-video-vae-bf16.safetensors",
+            "folder": "vae",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5",
+            "sizeGB": 0.5,
+            "license": "LTX-2.5 open-weights license (Lightricks)"
+        },
+        {
+            "file": "ltx-2.5-audio-vae-bf16.safetensors",
+            "folder": "vae",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5",
+            "sizeGB": 0.2,
+            "license": "LTX-2.5 open-weights license (Lightricks)"
+        },
+        {
+            "file": "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+            "folder": "latent_upscale_models",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5",
+            "sizeGB": 0.5,
+            "license": "LTX-2.5 open-weights license (Lightricks)"
+        }
+    ],
+    "requiredNodes": [
+        {
+            "name": "ComfyUI-LTXVideo",
+            "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+        },
+        {
+            "name": "ComfyUI-KJNodes",
+            "url": "https://github.com/kijai/ComfyUI-KJNodes"
+        },
+        {
+            "name": "ComfyMath",
+            "url": "https://github.com/evanspearman/ComfyMath"
+        },
+        {
+            "name": "ComfyUI_essentials",
+            "url": "https://github.com/cubiq/ComfyUI_essentials"
+        }
+    ],
+    "officialRecipe": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video",
+    "effectivePromptNode": "5544",
+    "enhancerSystemPrompt": "ltx2-t2v",
+    "settings": [
+        {
+            "key": "modelBuild",
+            "label": "Model build",
+            "makerDefault": "bf16",
+            "doc": "https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\" = the reference stack; \"Lower-VRAM ComfyUI configuration\" = the three INT8/conv files together)",
+            "options": [
+                {
+                    "value": "bf16",
+                    "label": "Full quality (BF16)",
+                    "writes": [
+                        {
+                            "nodeId": "5004:5571",
+                            "fieldName": "vae_name",
+                            "value": "ltx-2.5-video-vae-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "5004:5569",
+                            "fieldName": "unet_name",
+                            "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "5004:5572",
+                            "fieldName": "clip_name",
+                            "value": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "5014:5504",
+                            "fieldName": "ckpt_name",
+                            "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "5014:5505",
+                            "fieldName": "ckpt_name",
+                            "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "S_dev",
+                            "fieldName": "value",
+                            "value": false
+                        },
+                        {
+                            "nodeId": "5516:4831",
+                            "fieldName": "sampler_name",
+                            "value": "euler_ancestral"
+                        }
+                    ]
+                },
+                {
+                    "value": "int8",
+                    "label": "Low memory (INT8)",
+                    "writes": [
+                        {
+                            "nodeId": "5004:5571",
+                            "fieldName": "vae_name",
+                            "value": "ltx-2.5-video-vae-conv-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "5004:5569",
+                            "fieldName": "unet_name",
+                            "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+                        },
+                        {
+                            "nodeId": "5004:5572",
+                            "fieldName": "clip_name",
+                            "value": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+                        },
+                        {
+                            "nodeId": "5014:5504",
+                            "fieldName": "ckpt_name",
+                            "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+                        },
+                        {
+                            "nodeId": "5014:5505",
+                            "fieldName": "ckpt_name",
+                            "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+                        },
+                        {
+                            "nodeId": "S_dev",
+                            "fieldName": "value",
+                            "value": false
+                        },
+                        {
+                            "nodeId": "5516:4831",
+                            "fieldName": "sampler_name",
+                            "value": "euler_ancestral"
+                        }
+                    ]
+                },
+                {
+                    "value": "dev",
+                    "label": "Dev / full model (BF16)",
+                    "writes": [
+                        {
+                            "nodeId": "5004:5571",
+                            "fieldName": "vae_name",
+                            "value": "ltx-2.5-video-vae-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "5004:5569",
+                            "fieldName": "unet_name",
+                            "value": "ltx-2.5-22b-dev-transformer-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "5004:5572",
+                            "fieldName": "clip_name",
+                            "value": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "5014:5504",
+                            "fieldName": "ckpt_name",
+                            "value": "ltx-2.5-22b-dev-transformer-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "5014:5505",
+                            "fieldName": "ckpt_name",
+                            "value": "ltx-2.5-22b-dev-transformer-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "S_dev",
+                            "fieldName": "value",
+                            "value": true
+                        },
+                        {
+                            "nodeId": "5516:4831",
+                            "fieldName": "sampler_name",
+                            "value": "euler"
+                        }
+                    ]
+                }
+            ],
+            "note": "BF16 = the docs' reference stack. INT8 = their lower-VRAM build: the INT8 transformer and Gemma encoder plus the lighter conv video VAE, swapped together. Dev = the full (non-distilled) LTX-2.5 transformer: stage 1 runs its own guided sampler (steps + CFG below), stage 2 refines with the distilled LoRA. Slower, finer detail (docs text-to-video \"Distilled vs. Full\"). NVFP4 is Blackwell-only and not offered."
+        },
+        {
+            "key": "enhancePrompt",
+            "label": "Prompt Enhance",
+            "makerDefault": true,
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video + ComfyUI template video_ltx2_5_t2v.json (node 383 Enable Prompt Enhance = true; docs: \"on by default\")",
+            "targets": [
+                {
+                    "nodeId": "5014:5556",
+                    "fieldName": "switch"
+                }
+            ],
+            "note": "Rewrites your words into a fuller prompt before the model reads it; you see what it wrote. (The template file's outer widget ships it off; the docs and its inner node say on. the example JSON samples at temperature 0.01 / top_k 0 / top_p 1 / min_p 0.)"
+        },
+        {
+            "key": "imageStrength",
+            "label": "Picture strength",
+            "makerDefault": 0.7,
+            "min": 0,
+            "max": 1,
+            "step": 0.05,
+            "doc": "video_ltx2_5_t2v.json node 357 (stage 1 strength 0.7; stage 2 re-injects at 1.0, node 349)",
+            "targets": [
+                {
+                    "nodeId": "S_imageStrength",
+                    "fieldName": "value"
+                }
+            ],
+            "note": "How tightly the video holds your picture. Lower = more motion, less likeness."
+        },
+        {
+            "key": "imageCompression",
+            "label": "Picture compression",
+            "makerDefault": 18,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "doc": "video_ltx2_5_t2v.json node 350 (LTXVPreprocess 18)",
+            "targets": [
+                {
+                    "nodeId": "S_imageCompression",
+                    "fieldName": "value"
+                }
+            ],
+            "note": "A little compression on the picture so it moves like video. 0 = none."
+        },
+        {
+            "key": "fps",
+            "label": "Frame rate",
+            "makerDefault": 24,
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video + ComfyUI template video_ltx2_5_t2v.json (Frame Rate 361 = 24)",
+            "options": [
+                {
+                    "value": 24,
+                    "label": "24 fps"
+                },
+                {
+                    "value": 25,
+                    "label": "25 fps"
+                },
+                {
+                    "value": 30,
+                    "label": "30 fps"
+                }
+            ],
+            "targets": [
+                {
+                    "nodeId": "5511",
+                    "fieldName": "value"
+                }
+            ],
+            "note": "24 = cinematic, 25 = standard, 30 = smoother motion (docs)."
+        },
+        {
+            "key": "lengthMode",
+            "label": "Length",
+            "makerDefault": "set",
+            "doc": "ComfyUI template video_ltx2_5_t2v.json / video_ltx2_5_i2v.json (Duration 5, Frame Rate 24 = set seconds); Auto = https://docs.ltx.io/open-source-model/getting-started/overview (\"Auto duration\") + https://raw.githubusercontent.com/comfyanonymous/ComfyUI/master/comfy_extras/nodes_lt.py LTXVDurationPredictor — built from the node docs, no official LTX workflow wires it",
+            "options": [
+                {
+                    "value": "set",
+                    "label": "Set seconds",
+                    "writes": [
+                        {
+                            "nodeId": "S_lengthAuto",
+                            "fieldName": "value",
+                            "value": false
+                        }
+                    ]
+                },
+                {
+                    "value": "auto",
+                    "label": "Auto (LTX picks from the prompt)",
+                    "writes": [
+                        {
+                            "nodeId": "S_lengthAuto",
+                            "fieldName": "value",
+                            "value": true
+                        }
+                    ]
+                }
+            ],
+            "note": "Docs (overview, \"Auto duration\"): the model interprets the event or motion described in the prompt and predicts the appropriate clip duration before diffusion starts. Set seconds = the shot's length, made as 1 + a multiple of 8 frames."
+        },
+        {
+            "key": "minSeconds",
+            "label": "Auto: shortest",
+            "makerDefault": 1.0,
+            "min": 0.5,
+            "max": 120,
+            "step": 0.5,
+            "doc": "https://raw.githubusercontent.com/comfyanonymous/ComfyUI/master/comfy_extras/nodes_lt.py LTXVDurationPredictor min_seconds (default 1.0, 0.5-120); ltx-pipelines duration_predictor.py \"the defaults are 1s and 20s\"",
+            "targets": [
+                {
+                    "nodeId": "S_minSeconds",
+                    "fieldName": "value"
+                }
+            ],
+            "onlyWhen": {
+                "key": "lengthMode",
+                "value": "auto"
+            },
+            "note": "LTX never picks shorter than this."
+        },
+        {
+            "key": "maxSeconds",
+            "label": "Auto: longest",
+            "makerDefault": 20.0,
+            "min": 0.5,
+            "max": 120,
+            "step": 0.5,
+            "doc": "https://raw.githubusercontent.com/comfyanonymous/ComfyUI/master/comfy_extras/nodes_lt.py LTXVDurationPredictor max_seconds (default 20.0, 0.5-120)",
+            "targets": [
+                {
+                    "nodeId": "S_maxSeconds",
+                    "fieldName": "value"
+                }
+            ],
+            "onlyWhen": {
+                "key": "lengthMode",
+                "value": "auto"
+            },
+            "note": "LTX never picks longer than this (a guard against an out-of-memory length)."
+        },
+        {
+            "key": "negativePrompt",
+            "label": "Negative prompt",
+            "makerDefault": "pc game, console game, video game, cartoon, childish, ugly",
+            "doc": "video_ltx2_5_t2v.json node 373",
+            "targets": [
+                {
+                    "nodeId": "5509",
+                    "fieldName": "value"
+                }
+            ],
+            "note": "The example JSON leaves it empty."
+        },
+        {
+            "key": "cfg",
+            "label": "CFG",
+            "makerDefault": 1,
+            "min": 1,
+            "max": 1.5,
+            "step": 0.05,
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+            "targets": [
+                {
+                    "nodeId": "5516:4828",
+                    "fieldName": "cfg"
+                },
+                {
+                    "nodeId": "4964",
+                    "fieldName": "cfg"
+                }
+            ],
+            "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+        },
+        {
+            "key": "steps",
+            "label": "Dev: steps",
+            "makerDefault": 30,
+            "min": 20,
+            "max": 50,
+            "step": 1,
+            "doc": "https://docs.ltx.io/open-source-model/integration-tools/pytorch-api (\"Sampling\": Full Model) 20-50; default 30 = https://github.com/Lightricks/LTX-2/blob/main/packages/ltx-pipelines/src/ltx_pipelines/utils/constants.py LTX_2_4_PARAMS",
+            "targets": [
+                {
+                    "nodeId": "D_sched",
+                    "fieldName": "steps"
+                }
+            ],
+            "onlyWhen": {
+                "key": "modelBuild",
+                "value": "dev"
+            },
+            "note": "More steps = finer detail, slower. Dev build only (distilled runs its fixed 8 + 3)."
+        },
+        {
+            "key": "videoCfg",
+            "label": "Dev: CFG",
+            "makerDefault": 3.0,
+            "min": 2.0,
+            "max": 5.0,
+            "step": 0.1,
+            "doc": "https://docs.ltx.io/open-source-model/integration-tools/pytorch-api (\"Sampling\": Full Model) CFG 2.0-5.0, recommended 3.0-3.5; default 3.0 = https://github.com/Lightricks/LTX-2/blob/main/packages/ltx-pipelines/src/ltx_pipelines/utils/constants.py",
+            "targets": [
+                {
+                    "nodeId": "D_pV",
+                    "fieldName": "cfg"
+                }
+            ],
+            "onlyWhen": {
+                "key": "modelBuild",
+                "value": "dev"
+            },
+            "note": "How closely it follows your words. The docs recommend 3.0-3.5. (Audio CFG stays at Lightricks' 7.)"
+        },
+        {
+            "key": "stgScale",
+            "label": "Dev: STG",
+            "makerDefault": 1.0,
+            "min": 0.0,
+            "max": 1.5,
+            "step": 0.1,
+            "doc": "https://docs.ltx.io/open-source-model/integration-tools/pytorch-api (\"Guidance Parameters\") stg_scale 0.5-1.5, 0 = off; default 1.0 = https://github.com/Lightricks/LTX-2/blob/main/packages/ltx-pipelines/src/ltx_pipelines/utils/constants.py",
+            "targets": [
+                {
+                    "nodeId": "D_pV",
+                    "fieldName": "stg"
+                },
+                {
+                    "nodeId": "D_pA",
+                    "fieldName": "stg"
+                }
+            ],
+            "onlyWhen": {
+                "key": "modelBuild",
+                "value": "dev"
+            },
+            "note": "Spatio-temporal guidance: steadier motion. 0 turns it off (picture and sound)."
+        },
+        {
+            "key": "cfgRescale",
+            "label": "Dev: CFG rescale",
+            "makerDefault": 0.7,
+            "min": 0.0,
+            "max": 1.0,
+            "step": 0.05,
+            "doc": "https://docs.ltx.io/open-source-model/integration-tools/pytorch-api (\"Guidance Parameters\") rescale_scale ~0.7; default 0.7 = https://github.com/Lightricks/LTX-2/blob/main/packages/ltx-pipelines/src/ltx_pipelines/utils/constants.py",
+            "targets": [
+                {
+                    "nodeId": "D_pV",
+                    "fieldName": "rescale"
+                }
+            ],
+            "onlyWhen": {
+                "key": "modelBuild",
+                "value": "dev"
+            },
+            "note": "Pulls a strong CFG back so colours don't over-saturate."
+        },
+        {
+            "key": "modalityScale",
+            "label": "Dev: sound-picture sync",
+            "makerDefault": 3.0,
+            "min": 1.0,
+            "max": 3.0,
+            "step": 0.1,
+            "doc": "https://docs.ltx.io/open-source-model/integration-tools/pytorch-api (\"Guidance Parameters\") modality_scale 1.0-3.0; default 3.0 = https://github.com/Lightricks/LTX-2/blob/main/packages/ltx-pipelines/src/ltx_pipelines/utils/constants.py",
+            "targets": [
+                {
+                    "nodeId": "D_pV",
+                    "fieldName": "modality_scale"
+                }
+            ],
+            "onlyWhen": {
+                "key": "modelBuild",
+                "value": "dev"
+            },
+            "note": "How strongly picture and sound are kept in sync (above 1 when making sound)."
+        }
+    ],
+    "lengthNodes": {
+        "seconds": "L_secondsOut",
+        "frames": "L_framesOut"
+    }
+}

@@ -1,0 +1,76 @@
+/* ═══════════════════════════════════════════════════════════════
+   Assistant Director icon — our own SVG redraw (2026-10-17, approved by
+   Alejandro). Two-part animation: letters lead, head follows (lags behind,
+   like the Iconly original). Plays once on hover via .ad-icon--play, applied
+   by AssistantDirectorBar.tsx for durationMs then removed.
+   Measurements/timing derived from Iconly's "Ai brain 2" (75 frames @ 50fps =
+   1.5s) — see ~/StoryTown/internal/ad-icon-draft.html for the full derivation.
+   ═══════════════════════════════════════════════════════════════ */
+
+.ad-icon__head {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.75;
+}
+/* The AD is the one pop-up you're meant to notice: house gold, a step brighter than the
+   grey icon row (Alejandro 2026-10-17: "it doesn't call attention … maybe we make it gold"). */
+.ad-header-btn { color: var(--st-gold, var(--tc-tx-d4a853)); }
+.ad-header-btn:hover, .ad-header-btn.app-header-icon-btn--on { color: var(--tc-tx-f0c46a); }
+.ad-header-btn .ad-icon { filter: drop-shadow(0 0 3px rgba(212, 168, 83, 0.35)); }
+.ad-icon__txt {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ad-icon__hd {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+}
+.ad-icon__lt {
+  transform-box: view-box;
+  transform-origin: 11.4px 9.7px;
+}
+
+@keyframes ad-icon-letters {
+  0% { transform: scale(1, 1); }
+  4% { transform: scale(1, 1.06); }
+  6.7% { transform: scale(.2, 1.28); }
+  10.7% { transform: scale(-.92, 1.42); }
+  13.3% { transform: scale(-1.02, 1.42); }
+  24% { transform: scale(-.95, 1.3); }
+  26.7% { transform: scale(-.62, 1.2); }
+  30.7% { transform: scale(.22, 1.08); }
+  32% { transform: scale(.4, .95); }
+  34.7% { transform: scale(.6, .74); }
+  38.7% { transform: scale(.7, .62); }
+  44% { transform: scale(.86, .86); }
+  50% { transform: scale(1.03, 1.03); }
+  56% { transform: scale(.99, .99); }
+  62%, 100% { transform: scale(1, 1); }
+}
+@keyframes ad-icon-head {
+  0%, 4% { transform: scale(1, 1); }
+  10.7% { transform: scale(1.15, 1.15); }
+  14.7% { transform: scale(1.2, 1.2); }
+  21.3% { transform: scale(1.17, 1.17); }
+  26.7% { transform: scale(1.13, 1.14); }
+  33.3% { transform: scale(1.13, 1.14); }
+  36% { transform: scale(1.13, 1.09); }
+  38.7% { transform: scale(1.13, .98); }
+  41.3% { transform: scale(1.04, .91); }
+  44% { transform: scale(.94, .905); }
+  46.7% { transform: scale(.9, .93); }
+  49.3% { transform: scale(.91, .95); }
+  53.3% { transform: scale(.95, 1); }
+  57.3% { transform: scale(.99, 1.01); }
+  61.3% { transform: scale(1.005, 1.01); }
+  69.3%, 100% { transform: scale(1, 1); }
+}
+
+.ad-icon--play .ad-icon__lt { animation: ad-icon-letters 1.5s linear; }
+.ad-icon--play .ad-icon__hd { animation: ad-icon-head 1.5s linear; }

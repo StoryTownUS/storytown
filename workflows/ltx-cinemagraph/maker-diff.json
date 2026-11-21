@@ -1,0 +1,100 @@
+{
+  "recipe": "ltx-cinemagraph",
+  "official": "2.5/LTX-2.5_T2V_I2V_Single_Stage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "5509",
+      "input": "value",
+      "official": "",
+      "ours": "cars moving, camera movement, pan, tilt, zoom, parallax, whole image moving, background sliding, person moving, flicker on entire image, noisy texture, crawling texture, distorted, blurry, low quality",
+      "kind": "doc",
+      "reason": "The negative prompt the Cinemagraph card gives (no camera move, no whole-image motion; a setting).",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Cinemagraph (example negative prompt)"
+    },
+    {
+      "nodeId": "5512",
+      "input": "value",
+      "official": 5,
+      "ours": 2,
+      "kind": "app",
+      "reason": "The app sends your shot's size / length; LTX's file has 5 as an example."
+    },
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/ltx-cinemagraph",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    },
+    {
+      "nodeId": "5014:2612",
+      "input": "text",
+      "official": "",
+      "ours": "cars moving, camera movement, pan, tilt, zoom, parallax, whole image moving, background sliding, person moving, flicker on entire image, noisy texture, crawling texture, distorted, blurry, low quality",
+      "kind": "doc",
+      "reason": "The negative prompt the Cinemagraph card gives (no camera move, no whole-image motion; a setting).",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Cinemagraph (example negative prompt)"
+    },
+    {
+      "nodeId": "5014:5507",
+      "input": "value",
+      "official": 5,
+      "ours": 2,
+      "kind": "app",
+      "reason": "The app sends your shot's size / length; LTX's file has 5 as an example."
+    },
+    {
+      "nodeId": "5014:5561",
+      "input": "values.b",
+      "official": 5,
+      "ours": 2,
+      "kind": "app",
+      "reason": "The app sends your shot's size / length; LTX's file has 5 as an example."
+    },
+    {
+      "nodeId": "5014:5505",
+      "input": "prompt",
+      "official": "",
+      "ours": "cars moving, camera movement, pan, tilt, zoom, parallax, whole image moving, background sliding, person moving, flicker on entire image, noisy texture, crawling texture, distorted, blurry, low quality",
+      "kind": "doc",
+      "reason": "The negative prompt the Cinemagraph card gives (no camera move, no whole-image motion; a setting).",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Cinemagraph (example negative prompt)"
+    },
+    {
+      "nodeId": "2004",
+      "input": "image",
+      "official": "example.png",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your own picture; LTX's file names its example image \"example.png\"."
+    },
+    {
+      "nodeId": "C1",
+      "input": "*",
+      "official": null,
+      "ours": "LoraLoaderModelOnly",
+      "kind": "doc",
+      "reason": "The Cinemagraph LoRA, added to LTX's single-stage image-to-video graph as its card says.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Cinemagraph (\"Use the T2V/I2V workflow\")"
+    },
+    {
+      "nodeId": "S_trigger",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveString",
+      "kind": "node",
+      "reason": "Holds the \"Trigger word\" setting, so the setting can never be cut out with an optional input."
+    },
+    {
+      "nodeId": "S_cat",
+      "input": "*",
+      "official": null,
+      "ours": "StringConcatenate",
+      "kind": "doc",
+      "reason": "Puts the card's trigger word CINEMAGRAPH_MOTION into your prompt (a setting).",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Cinemagraph (step 6: include CINEMAGRAPH_MOTION)"
+    }
+  ]
+}

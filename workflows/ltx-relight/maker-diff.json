@@ -1,0 +1,72 @@
+{
+  "recipe": "ltx-relight",
+  "official": "hf/LTX-2.3-22b-IC-LoRA-Relight/LTX-2.3_Relight_ICLoRA_SingleStage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "9906",
+      "input": "*",
+      "official": "ImageConcanate",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's side-by-side preview videos (source | relit, with the light ball); the app keeps only the relit clip."
+    },
+    {
+      "nodeId": "9907",
+      "input": "*",
+      "official": "CreateVideo",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's side-by-side preview videos (source | relit, with the light ball); the app keeps only the relit clip."
+    },
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/ltx-relight",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    },
+    {
+      "nodeId": "9903",
+      "input": "*",
+      "official": "SaveVideo",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's output / preview node (SaveVideo); the app saves the result with its own output node instead."
+    },
+    {
+      "nodeId": "5001",
+      "input": "file",
+      "official": "01_ocean_input_control.mp4",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your own clip; LTX's file names its example clip \"01_ocean_input_control.mp4\"."
+    },
+    {
+      "nodeId": "9908",
+      "input": "*",
+      "official": "SaveVideo",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's output / preview node (SaveVideo); the app saves the result with its own output node instead."
+    },
+    {
+      "nodeId": "7001",
+      "input": "*",
+      "official": "SphereLightNode",
+      "ours": "SphereLightManualNode",
+      "kind": "doc",
+      "reason": "The light-direction ball: the same Sphere-Light-Render node; our GPU has its current name (SphereLightManualNode, rotation / elevation / intensity).",
+      "doc": "https://github.com/eric-venti-seeds/Sphere-Light-Render-ComfyUI (the card's node)"
+    },
+    {
+      "nodeId": "9905",
+      "input": "*",
+      "official": "CreateVideo",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's side-by-side preview videos (source | relit, with the light ball); the app keeps only the relit clip."
+    }
+  ]
+}

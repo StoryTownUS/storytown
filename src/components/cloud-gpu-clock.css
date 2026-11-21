@@ -1,0 +1,53 @@
+/* Top bar "● GPU 0:03" (CloudGpuClock.tsx) — QUIET (owner 2026-11-14): the header's own .app-header-icon-btn look
+   (transparent, no outline, no fill), same 11px/500 as JobsIndicator. The dot is the signal:
+   breathing = working fine (blue setting up, green ready); steady = look at me (amber idle warning, red failed). */
+
+.app-header-icon-btn.cloud-gpu-clock {
+    width: auto;
+    gap: 6px;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: rgba(var(--tint-rgb), 0.8);
+}
+.cloud-gpu-clock__dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.cloud-gpu-clock__dot--setup  { background: var(--st-info); animation: cloud-gpu-breathe 2.4s ease-in-out infinite; }
+.cloud-gpu-clock__dot--ready  { background: var(--st-ok);   animation: cloud-gpu-breathe 2.4s ease-in-out infinite; }
+.cloud-gpu-clock__dot--warn   { background: var(--st-warn); }
+.cloud-gpu-clock__dot--failed { background: var(--st-err); }
+@keyframes cloud-gpu-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .cloud-gpu-clock__dot { animation: none !important; } }
+/* GPU ACTIVITY (2026-11-15): a stuck Now row is amber; Cancel rows sit indented under their job (layout only — the ONE MENU LOOK owns the rest). */
+.cloud-gpu-clock__stuck { color: var(--st-warn); opacity: 1; }
+.cloud-gpu-clock__cancel { margin-left: 16px; }
+/* MENU DESIGN (owner 2026-11-15, item 14): A. the GPU block · B. "On your GPU" rows · C. action buttons. Tight: fits
+   1366×768 for the usual case. Content only — the menu surface is the ONE MENU LOOK (st-design.css). */
+.cloud-gpu-menu__gpu { padding: 4px 8px 6px; }
+.cloud-gpu-menu__title { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; line-height: 18px; }
+.cloud-gpu-menu__pill { padding: 0 7px; border-radius: 9px; font-size: 10.5px; font-weight: 600; line-height: 16px; }
+.cloud-gpu-menu__pill--ok   { color: var(--st-ok);   background: color-mix(in srgb, var(--st-ok) 16%, transparent); }
+.cloud-gpu-menu__pill--warn { color: var(--st-warn); background: color-mix(in srgb, var(--st-warn) 16%, transparent); }
+.cloud-gpu-menu__pill--bad  { color: var(--st-err);  background: color-mix(in srgb, var(--st-err) 16%, transparent); }
+.cloud-gpu-menu__fact { font-size: 11px; line-height: 15px; color: var(--st-menu-off); padding: 0 8px; }
+.cloud-gpu-menu__gpu .cloud-gpu-menu__fact { padding: 0; }
+.cloud-gpu-menu__fact--warn { color: var(--st-warn); }
+.cloud-gpu-menu__fact--bad  { color: var(--st-err); }
+.cloud-gpu-menu__job { padding: 1px 8px; font-size: 11.5px; line-height: 16px; }
+.cloud-gpu-menu__jobline { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cloud-gpu-menu__jobtext { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cloud-gpu-menu__time { flex-shrink: 0; color: var(--st-menu-off); font-size: 11px; font-variant-numeric: tabular-nums; }
+.cloud-gpu-menu__detail { display: flex; gap: 8px; align-items: baseline; padding-left: 12px; font-size: 11px; line-height: 15px; color: var(--st-menu-off); }
+.cloud-gpu-menu__dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: var(--st-menu-off); }
+.cloud-gpu-menu__dot--run  { background: var(--st-info); }
+.cloud-gpu-menu__dot--wait { background: var(--st-warn); }
+.cloud-gpu-menu__dot--ok   { background: var(--st-ok); }
+.cloud-gpu-menu__dot--bad  { background: var(--st-err); }
+.cloud-gpu-menu__dot--idle { opacity: .5; }
+.cloud-gpu-menu__cancel, .cloud-gpu-menu__link { font-size: 11px; }
+.cloud-gpu-menu__link { margin: 2px 8px 0 20px; }
+.cloud-gpu-menu__actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 6px 4px; }
+.cloud-gpu-menu__stop { margin-left: auto; color: var(--st-err); border-color: color-mix(in srgb, var(--st-err) 60%, transparent); }
+/* The training line's menu (TrainingClock.tsx, owner 2026-11-19): the newest preview in its real shape (never cropped). */
+.cloud-gpu-menu__preview { display: block; width: 100%; max-height: 120px; margin-top: 6px; border-radius: 4px; object-fit: contain; background: #000; }

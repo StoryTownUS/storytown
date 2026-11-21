@@ -1,0 +1,53 @@
+{
+    "id": "flux-kontext-dev-edit-v1",
+    "capability": "instruct-edit",
+    "title": "Flux Kontext Dev (Instruction Edit)",
+    "workflowFile": "image-edit-kontext/workflow.json",
+    "version": "1.1.0",
+    "description": "Flux.1 Kontext Dev — instruction-based image editing. Give it a reference image and a plain-English instruction ('change the background to a beach', 'make it a pencil sketch', 'replace the shirt with a jacket') and it edits while preserving identity/pose/composition. Local, $0.",
+    "inputs": [
+        {"nodeId": "1", "fieldName": "image", "role": "source_image", "type": "image",
+         "description": "Reference image to edit. Upload via /upload/image, inject the returned filename.", "required": true},
+        {"nodeId": "6", "fieldName": "text", "role": "instruction", "type": "text",
+         "description": "Edit instruction in plain English. Be specific and state what should stay unchanged, e.g. 'change the background to a beach while keeping the subject in the exact same position, scale, and pose'. See Lightricks/ComfyUI prompting guide: use 'change'/'replace' verbs, avoid vague 'transform'.", "required": true},
+        {"nodeId": "35", "fieldName": "guidance", "role": "guidance", "type": "number",
+         "description": "FluxGuidance strength. Default 2.5 (official template default).", "required": false},
+        {"nodeId": "31", "fieldName": "seed", "role": "seed", "type": "number",
+         "description": "Random seed (edit pass). Node 204 (2 MP refine) shares the 'seed' role, so both get the same value.", "required": false},
+        {"nodeId": "31", "fieldName": "steps", "role": "steps", "type": "number",
+         "description": "Sampling steps. Default 20.", "required": false},
+        {"nodeId": "204", "fieldName": "seed", "role": "seed", "type": "number",
+         "description": "Seed of the 2 MP refine pass (same 'seed' role as node 31).", "required": false},
+        {"nodeId": "204", "fieldName": "denoise", "role": "refine_strength", "type": "number",
+         "description": "2 MP refine strength. Default 0.25. 0.35 adds a little more texture; higher starts to redraw the edit.", "required": false}
+    ],
+    "outputs": [
+        {"nodeId": "206", "type": "image", "description": "Edited PNG at ~2 MP (RealESRGAN x4 -> lanczos to 2 MP -> 12-step Kontext re-diffusion at denoise 0.25, same instruction). Use this one."},
+        {"nodeId": "9", "type": "image", "description": "Edited PNG at Kontext's native ~1 MP (softer)."}
+    ],
+    "models": [
+        {"file": "flux1-dev-kontext_fp8_scaled.safetensors", "folder": "diffusion_models",
+         "url": "https://huggingface.co/Comfy-Org/flux1-kontext-dev_ComfyUI/resolve/main/split_files/diffusion_models/flux1-dev-kontext_fp8_scaled.safetensors",
+         "sizeGB": 11.9, "license": "flux-1-dev-non-commercial-license (Black Forest Labs)"},
+        {"file": "clip_l.safetensors", "folder": "text_encoders",
+         "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/clip_l.safetensors",
+         "sizeGB": 0.25, "license": "OpenAI CLIP (MIT-style)"},
+        {"file": "t5xxl_fp16.safetensors", "folder": "text_encoders",
+         "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/t5xxl_fp16.safetensors",
+         "sizeGB": 9.8, "license": "Apache-2.0 (Google T5). Smaller alt: t5xxl_fp8_e4m3fn_scaled.safetensors (~4.9GB), what the official template ships with."},
+        {"file": "ae.safetensors", "folder": "vae",
+         "url": "https://huggingface.co/Comfy-Org/Lumina_Image_2.0_Repackaged/resolve/main/split_files/vae/ae.safetensors",
+         "sizeGB": 0.3, "license": "flux-1-dev-non-commercial-license"},
+        {"file": "RealESRGAN_x4plus.pth", "folder": "upscale_models",
+         "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth",
+         "sizeGB": 0.067, "license": "BSD-3-Clause (xinntao/Real-ESRGAN)"}
+    ],
+    "requiredNodes": [],
+    "notes": [
+        "Quality pass 2026-10-13: Kontext works at ~1 MP (FluxKontextImageScale), so a 2 MP source came back at 1456x720 and soft at 100% (hair/beard smeared). Added a 2 MP stage after the edit: RealESRGAN x4 -> lanczos to 2 MP -> 12-step Kontext re-diffusion at denoise 0.25 with the same instruction and reference conditioning. Output 2064x1024: edit kept, hair/beard/fabric clearly sharper, no grid (checked numerically). ~50 s warm, ~195 s cold on the 3090, peak ~23 GB.",
+        "Built from ComfyUI's official flux_kontext_dev_basic.json template, single-image path (the template's ImageStitch two-image compositor path was dropped — not needed for single-reference edits; FluxKontextImageScale takes the LoadImage output directly).",
+        "Downloaded flux1-dev-kontext_fp8_scaled.safetensors (11.9 GB, confirmed NOT gated -- HEAD returns 200 with no auth) to D:\\ai_models\\models\\diffusion_models\\ this pass.",
+        "All nodes (FluxKontextImageScale, ReferenceLatent, FluxGuidance) are comfy-core, confirmed present in /object_info -- zero new custom node packs needed.",
+        "Tested live: 'change the background to a sunny beach while keeping the cat in the exact same position, pose, and scale' -- 20 steps, ~58s. Vision-verified: same cat, same pose, background correctly swapped to beach."
+    ]
+}

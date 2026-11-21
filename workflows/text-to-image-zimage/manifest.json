@@ -1,0 +1,134 @@
+{
+    "id": "z-image-turbo-t2i",
+    "capability": "text-to-image",
+    "default": true,
+    "workflowFile": "text-to-image-zimage/workflow.json",
+    "version": "1.2.0",
+    "description": "Z-Image Turbo (6B, bf16) - text-to-image. 8 steps res_multistep/simple, CFG 1, 2048x1024 (about 2 MP), then a 4K pass: RealESRGAN x4 -> lanczos to 3840 wide -> 5-step dpmpp_2m_sde/beta re-diffusion at denoise 0.25 (the official Z-Image upscaler recipe). The re-diffusion replaces the upscaler's etched/crunchy skin with real film texture. About 60-75 s on an RTX 3090 (~20 s native + ~45 s 4K pass). Local, $0.",
+    "inputs": [
+        {
+            "nodeId": "27",
+            "fieldName": "text",
+            "role": "prompt",
+            "type": "text",
+            "description": "Prompt.",
+            "required": true
+        },
+        {
+            "nodeId": "13",
+            "fieldName": "width",
+            "role": "width",
+            "type": "number",
+            "description": "Output width. Default 2048 (about 2 MP total is the sweet spot; 1536x768 misspelled sign text in our test).",
+            "required": false
+        },
+        {
+            "nodeId": "13",
+            "fieldName": "height",
+            "role": "height",
+            "type": "number",
+            "description": "Output height. Default 1024.",
+            "required": false
+        },
+        {
+            "nodeId": "3",
+            "fieldName": "seed",
+            "role": "seed",
+            "type": "number",
+            "description": "Random seed (base image). Default 42.",
+            "required": false
+        },
+        {
+            "nodeId": "3",
+            "fieldName": "steps",
+            "role": "steps",
+            "type": "number",
+            "description": "Sampling steps. Default 8 (Turbo is a distilled model \u2014 don't raise much past 8-10).",
+            "required": false
+        },
+        {
+            "nodeId": "95",
+            "fieldName": "denoise",
+            "role": "refine_strength",
+            "type": "number",
+            "description": "4K refine strength. Default 0.25. 0.15-0.20 keeps a little upscaler smoothness; 0.30 adds more texture; 0.35+ starts to blotch skin and change the eyes (the official template warns above 0.35).",
+            "required": false
+        }
+    ],
+    "outputs": [
+        {
+            "nodeId": "92",
+            "type": "image",
+            "description": "Final 4K PNG, 3840 px wide: RealESRGAN x4 + lanczos + 5-step low-denoise re-diffusion with Z-Image (natural skin/hair, no upscaler etching). This is the 'Best' deliverable."
+        },
+        {
+            "nodeId": "9",
+            "type": "image",
+            "description": "Native PNG (default 2048x1024)."
+        }
+    ],
+    "title": "Z-Image Turbo",
+    "models": [
+        {
+            "file": "z_image_turbo_bf16.safetensors",
+            "folder": "diffusion_models",
+            "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/diffusion_models/z_image_turbo_bf16.safetensors",
+            "sizeGB": 12.0,
+            "license": "Apache-2.0 (Z-Image, Tongyi Lab)"
+        },
+        {
+            "file": "qwen_3_4b.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors",
+            "sizeGB": 8.0,
+            "license": "Apache-2.0 (Qwen3)"
+        },
+        {
+            "file": "z_image_ae.safetensors",
+            "folder": "vae",
+            "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors",
+            "sizeGB": 0.3,
+            "license": "Apache-2.0 (Z-Image, Tongyi Lab)"
+        },
+        {
+            "file": "RealESRGAN_x4plus.pth",
+            "folder": "upscale_models",
+            "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth",
+            "sizeGB": 0.067,
+            "license": "BSD-3-Clause (xinntao/Real-ESRGAN). The official Z-Image upscaler template uses the same model (Comfy-Org/Real-ESRGAN_repackaged, .safetensors)."
+        }
+    ],
+    "requiredNodes": [],
+    "presets": {
+        "best": {
+            "label": "Best (2 MP + 4K film refine)",
+            "values": {
+                "13.width": 2048,
+                "13.height": 1024,
+                "3.steps": 8,
+                "3.sampler_name": "res_multistep",
+                "3.scheduler": "simple",
+                "3.cfg": 1,
+                "95.steps": 5,
+                "95.denoise": 0.25,
+                "95.sampler_name": "dpmpp_2m_sde",
+                "95.scheduler": "beta"
+            }
+        },
+        "fast": {
+            "label": "Fast (1.2 MP + 4K film refine)",
+            "values": {
+                "13.width": 1536,
+                "13.height": 768,
+                "3.steps": 8,
+                "3.sampler_name": "res_multistep",
+                "3.scheduler": "simple",
+                "3.cfg": 1,
+                "95.steps": 5,
+                "95.denoise": 0.25,
+                "95.sampler_name": "dpmpp_2m_sde",
+                "95.scheduler": "beta"
+            }
+        }
+    }
+}

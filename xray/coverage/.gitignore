@@ -1,0 +1,2 @@
+# Readable HTML reports are rebuilt by coverage.mjs and can be large; files.json is the evidence.
+*/html/

@@ -1,0 +1,60 @@
+/* Page-switch loader (page-loader.tsx): the Muybridge horse, shown only when a page switch is slow.
+   Sprite = public/loader/horse-film.jpg: Muybridge's 1878 original (numbers + track kept, tinted orange), ONE strip
+   of 11 cells, 320x223 each (scripts/make-horse-film-sprite.py). Shown at 160x111 -> strip 1760px; steps(11).
+   t_bc409ffd: the frames move with TRANSFORM (translateX of the strip inside an overflow:hidden window),
+   a compositor-only property, so the horse keeps galloping while the page underneath is busy drawing.
+   Do not animate the sprite's position any other way: that runs on the main thread and freezes with it. */
+
+.st-page-loader {
+  position: fixed;
+  inset: 38px 0 0 0;               /* the page area: everything under the 38px top bar */
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;            /* never traps a click: the old page stays usable underneath */
+  background: rgba(10, 8, 6, 0.55);
+  animation: st-page-loader-in 200ms ease-out;
+}
+
+.st-page-loader-horse {            /* the window: one frame wide */
+  width: 160px;
+  height: 111px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.st-page-loader-strip {            /* the strip: all 15 frames side by side */
+  width: 1760px;
+  height: 111px;
+  background-image: url('/loader/horse-film.jpg');
+  background-repeat: no-repeat;
+  background-size: 1760px 111px;
+  will-change: transform;
+  animation: st-page-loader-gallop 1.1s steps(11) infinite;
+}
+
+.st-page-loader-label {
+  font-family: var(--font-sans), 'DM Sans', sans-serif;
+  font-size: 12px;
+  color: var(--text-muted, var(--tc-tx-9c8578));
+  letter-spacing: 0.02em;
+}
+
+@keyframes st-page-loader-gallop {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-1760px); }
+}
+
+@keyframes st-page-loader-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Reduced motion: one still frame (mid-stride), no gallop, no fade. */
+@media (prefers-reduced-motion: reduce) {
+  .st-page-loader { animation: none; }
+  .st-page-loader-strip { animation: none; transform: translateX(-640px); }
+}

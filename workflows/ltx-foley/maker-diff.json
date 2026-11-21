@@ -1,0 +1,67 @@
+{
+  "recipe": "ltx-foley",
+  "official": "hf/LTX-2.3-22b-LoRA-Foley-V2A/ltx-2.3-foley-v2a.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "2",
+      "input": "lora_name",
+      "official": "ltx-2.3-foley-v4-best.safetensors",
+      "ours": "ltx-2.3-22b-lora-foley-v2a-1.0.safetensors",
+      "kind": "doc",
+      "reason": "The Foley LoRA file the card publishes; the card's JSON names an internal file (\"ltx-2.3-foley-v4-best\").",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-LoRA-Foley-V2A (Files: ltx-2.3-22b-lora-foley-v2a-1.0.safetensors)"
+    },
+    {
+      "nodeId": "3",
+      "input": "*",
+      "official": "LTXVGemmaCLIPModelLoader",
+      "ours": "LTXAVTextEncoderLoader",
+      "kind": "doc",
+      "reason": "The card's JSON uses nodes that are not in ComfyUI-LTXVideo (LTXVGemmaCLIPModelLoader, ArbitraryCode); ours uses the public nodes that do the same job.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-LoRA-Foley-V2A (the JSON's node list) + vendor/ltx-official/nodes/widget-order.json (no such public node)"
+    },
+    {
+      "nodeId": "6",
+      "input": "video",
+      "official": "blacksmith_muted.mp4",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your own clip; LTX's file names its example clip \"blacksmith_muted.mp4\"."
+    },
+    {
+      "nodeId": "7",
+      "input": "*",
+      "official": "ArbitraryCode",
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "The card's JSON uses nodes that are not in ComfyUI-LTXVideo (LTXVGemmaCLIPModelLoader, ArbitraryCode); ours uses the public nodes that do the same job.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-LoRA-Foley-V2A (the JSON's node list) + vendor/ltx-official/nodes/widget-order.json (no such public node)"
+    },
+    {
+      "nodeId": "8",
+      "input": "*",
+      "official": "ArbitraryCode",
+      "ours": "ImageFromBatch",
+      "kind": "doc",
+      "reason": "The card's JSON uses nodes that are not in ComfyUI-LTXVideo (LTXVGemmaCLIPModelLoader, ArbitraryCode); ours uses the public nodes that do the same job.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-LoRA-Foley-V2A (the JSON's node list) + vendor/ltx-official/nodes/widget-order.json (no such public node)"
+    },
+    {
+      "nodeId": "23",
+      "input": "*",
+      "official": "VideoSave_LTX",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's output / preview node (VideoSave_LTX); the app saves the result with its own output node instead."
+    },
+    {
+      "nodeId": "24",
+      "input": "*",
+      "official": null,
+      "ours": "SaveAudioMP3",
+      "kind": "node",
+      "reason": "Our output node (SaveAudioMP3): it saves the result where the app picks it up."
+    }
+  ]
+}

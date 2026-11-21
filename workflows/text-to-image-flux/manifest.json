@@ -1,0 +1,153 @@
+{
+    "id": "flux-dev-t2i",
+    "capability": "text-to-image",
+    "workflowFile": "text-to-image-flux/workflow.json",
+    "version": "1.2.0",
+    "description": "Flux.1 Dev (12B, bf16) - text-to-image with a STYLIZED / ILLUSTRATION look (smooth skin, graphic finish) - not for natural film stills; use text-to-image-zimage for the natural cinematic look. 30 steps euler/beta, guidance 3.0, 1920x960 (about 1.8 MP), plus a 4K copy via 4x-UltraSharp. About 70-95 s on an RTX 3090, ~23 GB VRAM. Local, $0.",
+    "inputs": [
+        {
+            "nodeId": "49",
+            "fieldName": "text",
+            "role": "prompt",
+            "type": "text",
+            "description": "Prompt.",
+            "required": true
+        },
+        {
+            "nodeId": "48",
+            "fieldName": "width",
+            "role": "width",
+            "type": "number",
+            "description": "Output width. Default 1920 (Flux is best at about 1-2 MP).",
+            "required": false
+        },
+        {
+            "nodeId": "48",
+            "fieldName": "height",
+            "role": "height",
+            "type": "number",
+            "description": "Output height. Default 960.",
+            "required": false
+        },
+        {
+            "nodeId": "50",
+            "fieldName": "seed",
+            "role": "seed",
+            "type": "number",
+            "description": "Random seed. Default 42.",
+            "required": false
+        },
+        {
+            "nodeId": "50",
+            "fieldName": "steps",
+            "role": "steps",
+            "type": "number",
+            "description": "Sampling steps. Default 30 (50 was 60% slower with no visible gain).",
+            "required": false
+        },
+        {
+            "nodeId": "53",
+            "fieldName": "guidance",
+            "role": "guidance",
+            "type": "number",
+            "description": "FluxGuidance. Default 3.0 (3.0-3.5 tested).",
+            "required": false
+        },
+        {
+            "nodeId": "54",
+            "fieldName": "width",
+            "role": "width",
+            "type": "number",
+            "required": false,
+            "description": "ModelSamplingFlux width - same value as the latent width (same role, injected together)."
+        },
+        {
+            "nodeId": "54",
+            "fieldName": "height",
+            "role": "height",
+            "type": "number",
+            "required": false,
+            "description": "ModelSamplingFlux height - same value as the latent height."
+        }
+    ],
+    "outputs": [
+        {
+            "nodeId": "9",
+            "type": "image",
+            "description": "Native PNG (default 1920x960)."
+        },
+        {
+            "nodeId": "92",
+            "type": "image",
+            "description": "Same picture upscaled to 3840 px wide (4x-UltraSharp, then lanczos). Plain upscale - no re-diffusion pass (a Z-Image-style refine at 4K made Flux draw a faint checkerboard; see NOTES)."
+        }
+    ],
+    "title": "Flux.1 Dev (Stylized / illustration look)",
+    "models": [
+        {
+            "file": "flux1-dev.safetensors",
+            "folder": "diffusion_models",
+            "url": "https://huggingface.co/Comfy-Org/flux1-dev/resolve/main/flux1-dev.safetensors",
+            "sizeGB": 23.8,
+            "license": "flux-1-dev-non-commercial-license (Black Forest Labs)"
+        },
+        {
+            "file": "clip_l.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/clip_l.safetensors",
+            "sizeGB": 0.25,
+            "license": "OpenAI CLIP (MIT-style)"
+        },
+        {
+            "file": "t5xxl_fp16.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/t5xxl_fp16.safetensors",
+            "sizeGB": 9.8,
+            "license": "Apache-2.0 (Google T5)"
+        },
+        {
+            "file": "ae.safetensors",
+            "folder": "vae",
+            "url": "https://huggingface.co/Comfy-Org/Lumina_Image_2.0_Repackaged/resolve/main/split_files/vae/ae.safetensors",
+            "sizeGB": 0.3,
+            "license": "flux-1-dev-non-commercial-license (Black Forest Labs)"
+        },
+        {
+            "file": "4x-UltraSharp.pth",
+            "folder": "upscale_models",
+            "url": "https://huggingface.co/Kim2091/UltraSharp/resolve/main/4x-UltraSharp.pth",
+            "sizeGB": 0.067,
+            "license": "CC-BY-4.0 (Kim2091)"
+        }
+    ],
+    "requiredNodes": [],
+    "presets": {
+        "best": {
+            "label": "Best (30 steps + 4K upscale)",
+            "values": {
+                "48.width": 1920,
+                "48.height": 960,
+                "54.width": 1920,
+                "54.height": 960,
+                "50.steps": 30,
+                "50.sampler_name": "euler",
+                "50.scheduler": "beta",
+                "53.guidance": 3.0
+            }
+        },
+        "fast": {
+            "label": "Fast (20 steps, 1.2 MP)",
+            "values": {
+                "48.width": 1536,
+                "48.height": 768,
+                "54.width": 1536,
+                "54.height": 768,
+                "50.steps": 20,
+                "50.sampler_name": "euler",
+                "50.scheduler": "simple",
+                "53.guidance": 3.5
+            }
+        }
+    },
+    "uiBlurb": "Stylized / illustration look (not for natural film)."
+}

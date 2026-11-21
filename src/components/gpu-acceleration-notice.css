@@ -1,0 +1,39 @@
+/* GPU acceleration notice — one quiet line under the header.
+   Lives in its own file: Tailwind's build drops rules appended to the end of globals.css
+   (DESIGN-SYSTEM.md §5) — that is why the first version rendered as raw 16px text. */
+.gpu-acceleration-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 24px;
+  padding: 0 12px;
+  background: var(--bg-secondary, var(--tc-bg-0e1014));
+  border-bottom: 1px solid var(--border-subtle, rgba(var(--tint-rgb), 0.06));
+  color: var(--text-secondary, var(--tc-tx-9aa1ae));
+  font-size: 12px;
+  line-height: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.gpu-acceleration-notice__dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #f2b705; flex: none;
+}
+.gpu-acceleration-notice__text { overflow: hidden; text-overflow: ellipsis; }
+.gpu-acceleration-notice__action {
+  background: none; border: none; padding: 0;
+  color: var(--accent-teal, var(--tc-tx-64a0ff));
+  font-size: 12px; cursor: pointer; flex: none;
+}
+.gpu-acceleration-notice__action:hover { text-decoration: underline; }
+.gpu-acceleration-notice__feedback { color: var(--text-primary, var(--tc-tx-e2e5ea)); overflow: hidden; text-overflow: ellipsis; }
+.gpu-acceleration-notice__url {
+  font-family: var(--font-mono, monospace); font-size: 11px; user-select: all;
+  color: var(--text-primary, var(--tc-tx-e2e5ea));
+}
+.gpu-acceleration-notice__dismiss {
+  margin-left: auto; flex: none;
+  background: none; border: none; padding: 0 2px;
+  color: var(--text-muted, var(--tc-tx-6b7280)); font-size: 14px; line-height: 1; cursor: pointer;
+}
+.gpu-acceleration-notice__dismiss:hover { color: var(--text-primary, var(--tc-tx-e2e5ea)); }

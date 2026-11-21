@@ -1,0 +1,207 @@
+/* ComfyUI Local Recipes — Settings → ComfyUI → "Local recipes" sub-view.
+   Kept OUT of globals.css on purpose: Tailwind v4 silently drops custom CSS
+   placed at the end of globals.css in this repo (see docs/design/DESIGN-SYSTEM.md §5).
+   Imported directly by ComfyUILocalRecipes.tsx. */
+
+.settings-local-recipes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md, 16px);
+  font-family: 'DM Sans', sans-serif;
+}
+
+.settings-local-recipes-loading,
+.settings-local-recipes-empty,
+.settings-local-recipes-error {
+  font-size: 11px;
+  color: var(--iel-dim, var(--tc-tx-e8ecf4-55));
+  padding: var(--space-sm, 8px) 0;
+}
+
+.settings-local-recipes-error {
+  color: #dc2626;
+}
+
+/* ── Top line: "Your ComfyUI: <address> · N of M ready" + Download all ── */
+.settings-local-recipes-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm, 8px);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-sm, 8px);
+  border-bottom: 1px solid var(--iel-line, rgba(var(--tint-rgb), 0.08));
+}
+
+.settings-local-recipes-count {
+  font-size: 12px;
+  color: var(--iel-txt, var(--tc-tx-e8ecf4));
+  font-weight: 600;
+}
+
+.settings-local-recipes-count-ready {
+  color: var(--tc-tx-34d399);
+  font-weight: 600;
+}
+
+.settings-local-recipes-hint {
+  font-size: 11px;
+  color: var(--iel-dim, var(--tc-tx-e8ecf4-55));
+  flex: 1;
+}
+
+.settings-local-recipes-hint-err {
+  color: #dc2626;
+}
+
+/* ── Group headers: "Images" / "Video" / "Sound" / "Training" ── */
+.settings-local-recipes-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-local-recipes-group-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--iel-dim2, var(--tc-tx-e8ecf4-38));
+  font-weight: 600;
+  margin-top: var(--space-sm, 8px);
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--iel-line, rgba(var(--tint-rgb), 0.08));
+}
+
+/* ── One compact card per recipe ── */
+.settings-local-recipe-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--iel-line, rgba(var(--tint-rgb), 0.08));
+  border-radius: var(--radius-lg, 6px);
+  background: var(--iel-panel2, var(--tc-bg-12161f));
+}
+
+.settings-local-recipe-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-local-recipe-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--iel-txt, var(--tc-tx-e8ecf4));
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-local-recipe-badge-ready {
+  color: var(--tc-tx-34d399);
+  border-color: var(--tc-ln-34d399-40);
+  flex-shrink: 0;
+}
+
+.settings-local-recipe-badge-missing {
+  color: var(--tc-tx-f59e0b);
+  border-color: var(--tc-ln-f59e0b-40);
+  flex-shrink: 0;
+}
+
+.settings-local-recipe-download-btn {
+  flex-shrink: 0;
+}
+
+.settings-local-recipe-blurb {
+  font-size: 11px;
+  color: var(--iel-dim, var(--tc-tx-e8ecf4-55));
+  line-height: 1.4;
+}
+
+.settings-local-recipe-note {
+  font-size: 10.5px;
+  color: var(--tc-tx-f59e0b);
+  line-height: 1.4;
+}
+
+/* ── Collapsible "N models · N GB ▸" summary ── */
+.settings-local-recipe-disclosure {
+  margin-top: 2px;
+}
+
+.settings-local-recipe-disclosure-summary {
+  font-size: 10.5px;
+  color: var(--iel-dim2, var(--tc-tx-e8ecf4-38));
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.settings-local-recipe-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.settings-local-recipe-disclosure-summary:hover {
+  color: var(--iel-dim, var(--tc-tx-e8ecf4-55));
+}
+
+.settings-local-recipe-disclosure-arrow {
+  display: inline-block;
+  transition: transform 0.15s ease;
+  font-size: 9px;
+}
+
+.settings-local-recipe-disclosure[open] > .settings-local-recipe-disclosure-summary .settings-local-recipe-disclosure-arrow {
+  transform: rotate(90deg);
+}
+
+.settings-local-recipe-list {
+  list-style: none;
+  margin: 6px 0 2px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.settings-local-recipe-list-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 10.5px;
+}
+
+.settings-local-recipe-link {
+  color: var(--iel-txt, var(--tc-tx-e8ecf4));
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.settings-local-recipe-link:hover {
+  color: var(--tc-tx-6ab7ff);
+  text-decoration: underline;
+}
+
+.settings-local-recipe-link-missing {
+  color: var(--tc-tx-f59e0b);
+}
+
+.settings-local-recipe-size {
+  color: var(--iel-dim2, var(--tc-tx-e8ecf4-38));
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.settings-local-recipe-sublabel {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--iel-dim2, var(--tc-tx-e8ecf4-38));
+  margin-top: 4px;
+}

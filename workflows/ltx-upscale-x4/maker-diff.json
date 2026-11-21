@@ -1,0 +1,31 @@
+{
+  "recipe": "ltx-upscale-x4",
+  "official": "2.3/LTX-2.3_ICLoRA_Pixel_Spatial_Upscaler_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "2483",
+      "input": "text",
+      "official": "Albert Hamstein, a brilliant hamster physicist with wild white fur and tiny round glasses, stands before a chalkboard covered in equations and diagrams. The camera slowly pushes in. Warm sunlight illuminates detailed fur, tweed fabric, chalk dust, aged books, and polished brass instruments. Photorealistic historical academia, rich textures, cinematic lighting. Audio: soft chalk writing, and absolute silence. As he looks at the camera, he says with a thinking voice: \"First, imagine a spherical chicken in a vacuum...\"",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your prompt; LTX's file has its own example words."
+    },
+    {
+      "nodeId": "5022",
+      "input": "file",
+      "official": "spatial_upscale_4x_input.mp4",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your own clip; LTX's file names its example clip \"spatial_upscale_4x_input.mp4\"."
+    },
+    {
+      "nodeId": "5014",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/ltx-upscale-x4",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    }
+  ]
+}

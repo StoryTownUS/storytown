@@ -1,0 +1,366 @@
+/* ═══════════════════════════════════════════════════════════════
+   Film Spell-Check — flag + popover styles
+   Solid/opaque surfaces (no glass/blur). Light default +
+   [data-theme='dark'] override, matching bible-studio.css.
+   Warning accent = amber (clean, not muddy/brown).
+   ═══════════════════════════════════════════════════════════════ */
+
+/* The field label row lays label + flag on one line. */
+.bdp-label.fsc-label-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Wavy underline on a flagged input (the "spell-check" affordance). */
+.bdp-input.fsc-flagged {
+    text-decoration: underline wavy #f59e0b;
+    text-decoration-skip-ink: none;
+    text-underline-offset: 3px;
+}
+
+/* The ⚠ trigger button next to the label. */
+.fsc-flag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: #f59e0b;
+    color: #1a1205;
+    cursor: pointer;
+    line-height: 1;
+    flex: 0 0 auto;
+    transition: transform 0.12s ease, background 0.12s ease;
+}
+.fsc-flag:hover { background: #fbbf24; transform: scale(1.12); }
+.fsc-flag__glyph {
+    font-size: 0.66rem;
+    font-weight: 800;
+    font-family: ui-monospace, monospace;
+}
+
+/* Popover body — SOLID surface, no transparency/blur. */
+.fsc-popover.fsc-popover {
+    width: 260px;
+    background: #ffffff;
+    border: 1px solid var(--tc-ln-000000-12);
+    color: #1a1a1a;
+    border-radius: 5px;
+    padding: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.fsc-popover__title {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #b45309;
+    margin-bottom: 6px;
+}
+.fsc-popover__msg {
+    font-size: 0.78rem;
+    line-height: 1.4;
+    margin-bottom: 10px;
+}
+.fsc-popover__hint {
+    font-size: 0.66rem;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.5);
+    margin-bottom: 6px;
+}
+.fsc-popover__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.fsc-chip {
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    background: rgba(245, 158, 11, 0.1);
+    color: #92400e;
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease;
+}
+.fsc-chip:hover {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: #f59e0b;
+}
+.fsc-popover__more {
+    margin-top: 10px;
+    font-size: 0.66rem;
+    color: rgba(0, 0, 0, 0.45);
+    line-height: 1.35;
+}
+
+/* ─── Dark theme (the .bdp-* panel always renders dark) ─── */
+[data-theme='dark'] .fsc-popover.fsc-popover {
+    background: #1c1c20;
+    border-color: rgba(var(--tint-rgb), 0.12);
+    color: #e8e8ec;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+}
+[data-theme='dark'] .fsc-popover__title { color: #fbbf24; }
+[data-theme='dark'] .fsc-popover__hint { color: rgba(var(--tint-rgb), 0.45); }
+[data-theme='dark'] .fsc-chip {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fcd34d;
+}
+[data-theme='dark'] .fsc-chip:hover {
+    background: rgba(245, 158, 11, 0.28);
+    border-color: #f59e0b;
+}
+[data-theme='dark'] .fsc-popover__more { color: rgba(var(--tint-rgb), 0.4); }
+
+/* ═══════════════════════════════════════════════════════════════
+   Screenplay editor (Write tab / Slate) — flag on a scene heading
+   .spe-line is position:relative; anchor the ⚠ at the right edge,
+   clear of the right-hand scene number. Wavy amber underline on the
+   heading text of a flagged line.
+   ═══════════════════════════════════════════════════════════════ */
+.spe-fsc-flag-slot {
+    position: absolute;
+    /* centre on the text, not on the space added above a line that starts a new page */
+    top: calc(50% + var(--page-push, 0px) / 2);
+    right: -26px;
+    transform: translateY(-50%);
+    user-select: none;
+}
+.spe-line--scene-heading.spe-line--fsc-flagged .spe-fsc-flag-slot {
+    /* Scene heading has padding-top:32px — re-center on the text row, not the box. */
+    top: calc(32px + var(--page-push, 0px) + 0.5em);
+    transform: translateY(-50%);
+}
+.spe-line--scene-heading:first-child.spe-line--fsc-flagged .spe-fsc-flag-slot {
+    top: calc(var(--page-push, 0px) + 0.5em);
+}
+
+/* v1.21 a Film Spell-Check finding in the script: the exact words the AI judged unshootable
+   IN CONTEXT (the word list alone no longer marks anything). Click → the note card. */
+.spe-fsc-word {
+    text-decoration: underline wavy #f59e0b;
+    text-decoration-skip-ink: none;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.spe-fsc-word:hover { background: rgba(245, 158, 11, 0.14); }
+
+/* the note card a mark opens (same look as the heading ⚠ popover) */
+.fsc-popover.fsc-markcard { width: 320px; }
+.fsc-markcard__quote { font-family: 'Courier Prime', 'Courier New', monospace; font-size: 0.78rem; line-height: 1.4; margin-bottom: 6px; }
+.fsc-markcard__suggestion {
+    font-family: 'Courier Prime', 'Courier New', monospace; font-size: 0.78rem; line-height: 1.4;
+    padding: 6px 8px; border-radius: 4px; border: 1px solid var(--tc-ln-000000-12); background: var(--tc-bg-000000-03); margin-bottom: 10px;
+}
+.fsc-markcard__actions { display: flex; gap: 6px; justify-content: flex-end; }
+.fsc-markcard__leave {
+    border: 1px solid var(--tc-ln-000000-18); background: transparent; color: inherit; border-radius: 4px;
+    padding: 4px 10px; font-size: 0.72rem; font-weight: 600; cursor: pointer;
+}
+.fsc-markcard__leave:hover { border-color: var(--tc-ln-000000-40); }
+[data-theme='dark'] .fsc-markcard__suggestion { border-color: rgba(var(--tint-rgb), 0.12); background: #141418; }
+[data-theme='dark'] .fsc-markcard__leave { border-color: rgba(var(--tint-rgb), 0.18); }
+[data-theme='dark'] .fsc-markcard__leave:hover { border-color: rgba(var(--tint-rgb), 0.4); color: #fff; }
+.fcp-reason--gone { font-style: italic; opacity: 0.8; }
+.fcp-actions .fcp-btn { margin-left: 6px; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Film Spell-Check — status-bar indicator + slide-in findings panel
+   (the AI shootability pass). Solid/opaque, amber accent.
+   ═══════════════════════════════════════════════════════════════ */
+.spe-filmcheck-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-sizing: border-box;
+    height: 24px;
+    padding: 0 10px;
+    margin: 0 8px 0 0;
+    align-self: center;
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    background: var(--tc-bg-171e2e); /* bar button — DESIGN-SYSTEM §6; amber = heads-up tool */
+    color: #fbbf24;
+    border-radius: 4px;
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.12s ease;
+}
+.spe-filmcheck-indicator:hover { background: var(--tc-bg-1d2639); border-color: rgba(245, 158, 11, 0.8); color: var(--tc-tx-fcd34d); }
+.spe-filmcheck-indicator.is-error {
+    border-color: rgba(239, 68, 68, 0.55);
+    background: var(--tc-bg-171e2e);
+    color: var(--tc-tx-fca5a5);
+}
+
+/* Bottom-left drawer — pops UP from just above the pill that opens it, so
+   the finding appears right where you clicked, not across the screen.
+   Solid surface — no glass. */
+.fcp-panel {
+    position: absolute;
+    left: 12px;
+    bottom: 40px;              /* sit just above the status bar / pill */
+    width: 440px;
+    max-width: calc(100vw - 24px);
+    max-height: 42vh;          /* a drawer, not a full-height rail */
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    background: var(--tc-bg-1c1c20);
+    border: 1px solid rgba(var(--tint-rgb), 0.12);
+    border-radius: 6px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+    color: var(--tc-tx-e8e8ec);
+    overflow: hidden;
+    animation: fcp-slide-up 0.16s ease-out;
+}
+@keyframes fcp-slide-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.fcp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(var(--tint-rgb), 0.08);
+}
+.fcp-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--tc-tx-fbbf24);
+}
+.fcp-head-actions { display: flex; align-items: center; gap: 8px; }
+.fcp-btn {
+    border: 1px solid rgba(var(--tint-rgb), 0.15);
+    background: rgba(var(--tint-rgb), 0.06);
+    color: var(--tc-tx-e8e8ec);
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.fcp-btn:hover:not(:disabled) { background: rgba(var(--tint-rgb), 0.12); }
+.fcp-btn:disabled { opacity: 0.5; cursor: default; }
+.fcp-close {
+    border: none;
+    background: transparent;
+    color: rgba(var(--tint-rgb), 0.5);
+    font-size: 0.9rem;
+    cursor: pointer;
+    padding: 2px 4px;
+}
+.fcp-close:hover { color: #fff; }
+.fcp-body { flex: 1; overflow-y: auto; padding: 12px 14px; }
+.fcp-truncated {
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid var(--tc-ln-f59e0b-40);
+    color: var(--tc-tx-fbbf24);
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-size: 0.72rem;
+    line-height: 1.4;
+    margin-bottom: 12px;
+}
+.fcp-state {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: rgba(var(--tint-rgb), 0.6);
+    padding: 10px 0;
+    line-height: 1.4;
+}
+.fcp-state--ok { color: var(--tc-tx-86efac); }
+.fcp-state--error { color: var(--tc-tx-fca5a5); }
+.fcp-spinner {
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--tc-ln-f59e0b-30);
+    border-top-color: #f59e0b;
+    border-radius: 50%;
+    animation: fcp-spin 0.7s linear infinite;
+    flex: 0 0 auto;
+}
+@keyframes fcp-spin { to { transform: rotate(360deg); } }
+.fcp-count {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: rgba(var(--tint-rgb), 0.5);
+    margin-bottom: 10px;
+}
+.fcp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.fcp-item {
+    border: 1px solid rgba(var(--tint-rgb), 0.1);
+    border-left: 3px solid #f59e0b;
+    border-radius: 4px;
+    background: rgba(var(--tint-rgb), 0.04);
+    padding: 10px 12px;
+}
+.fcp-item--info { border-left-color: rgba(245, 158, 11, 0.5); }
+.fcp-quote {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: transparent;
+    color: var(--tc-tx-f0f0f2);
+    font-size: 0.8rem;
+    font-style: italic;
+    line-height: 1.4;
+    cursor: pointer;
+    padding: 0;
+    margin-bottom: 6px;
+}
+.fcp-quote:hover { text-decoration: underline; }
+.fcp-reason { font-size: 0.76rem; color: rgba(var(--tint-rgb), 0.6); line-height: 1.4; margin-bottom: 6px; }
+.fcp-suggestion { font-size: 0.78rem; color: var(--tc-tx-cfe8d4); line-height: 1.4; }
+.fcp-suggestion-label { font-weight: 700; color: var(--tc-tx-86efac); }
+.fcp-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: 8px;
+    vertical-align: baseline;
+    border: 1px solid rgba(var(--tint-rgb), 0.18);
+    background: rgba(var(--tint-rgb), 0.06);
+    color: rgba(var(--tint-rgb), 0.75);
+    border-radius: 3px;
+    padding: 1px 7px;
+    font-size: 0.66rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+.fcp-copy:hover { background: rgba(var(--tint-rgb), 0.12); color: #fff; }
+.fcp-actions { margin-top: 8px; display: flex; gap: 8px; }
+.fcp-accept {
+    border: 1px solid rgba(134, 239, 172, 0.45);
+    background: rgba(134, 239, 172, 0.14);
+    color: var(--tc-tx-86efac);
+    border-radius: 4px;
+    padding: 4px 12px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.12s ease;
+}
+.fcp-accept:hover { background: rgba(134, 239, 172, 0.24); }
+.fcp-foot-note {
+    margin-top: 14px;
+    font-size: 0.66rem;
+    color: rgba(var(--tint-rgb), 0.4);
+    line-height: 1.4;
+}

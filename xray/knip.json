@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/app/**/{page,layout,route,default,loading,error,global-error,not-found,template}.{ts,tsx}",
+    "src/app/**/{robots,sitemap,manifest,opengraph-image,twitter-image,icon,apple-icon}.{ts,tsx}",
+    "src/middleware.ts",
+    "scripts/**/*.{ts,mts,js,mjs,cjs}",
+    "next.config.ts",
+    "vitest.config.ts",
+    "eslint.config.mjs",
+    "postcss.config.mjs"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx,js,jsx,mjs,cjs}",
+    "scripts/**/*.{ts,mts,js,mjs,cjs}"
+  ],
+  "ignore": [
+    "src/vendor/**"
+  ],
+  "ignoreWorkspaces": []
+}

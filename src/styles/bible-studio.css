@@ -1,0 +1,2603 @@
+/* ═══════════════════════════════════════════════════════════
+   BIBLE STUDIO — Canvas workspace styles
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Root container — OS-level locked viewport, no scroll ── */
+.bible-studio {
+    position: relative;
+    width: 100%;
+    height: 100%;           /* fills whatever its parent gives it */
+    min-height: 0;          /* flex child: don't grow past parent */
+    overflow: hidden;       /* canvas content clips here, no page scroll */
+    background: var(--bs-bg, #f0ede8);
+    cursor: default;
+    /* Prevent browser-level pinch-to-zoom — canvas has its own zoom inside */
+    touch-action: none;
+    user-select: none;
+}
+[data-theme='dark'] .bible-studio {
+    --bs-bg: #141416;
+}
+
+/* ── Dot-grid background ── */
+.bible-studio::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    /* Larger dots + lower opacity to eliminate moiré at all zoom levels */
+    background-image: radial-gradient(circle, rgba(0,0,0,0.07) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+}
+[data-theme='dark'] .bible-studio::before {
+    background-image: radial-gradient(circle, rgba(var(--tint-rgb), 0.04) 1px, transparent 1px);
+}
+
+/* ── Canvas viewport (pans & zooms) ── */
+.bible-canvas {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 0;
+    /* No will-change:transform — that forces the browser to rasterize
+       the layer at 1x resolution ahead of time, making text pixel-blurry
+       when you zoom in. Without it, text stays vector-sharp at any zoom. */
+    z-index: 1;
+}
+.bible-studio.is-panning {
+    cursor: grabbing;
+}
+.bible-studio.space-held {
+    cursor: grab;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CARDS — floating asset cards
+   ═══════════════════════════════════════════════════════════ */
+
+.bible-card-wrapper {
+    position: absolute;
+    width: 200px;
+    cursor: grab;
+    user-select: none;
+    perspective: 800px;
+    transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1), top 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.bible-card-wrapper:active {
+    cursor: grabbing;
+    transition: none; /* disable animation during drag */
+}
+.bible-card-wrapper.is-dragging {
+    cursor: grabbing;
+    z-index: 100;
+    filter: drop-shadow(0 12px 24px rgba(0,0,0,0.25));
+}
+
+/* ── 3D flip container ── */
+.bible-card-flip {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3/4;
+    transform-style: preserve-3d;
+    transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+                scale 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    transform-origin: top center;
+}
+.bible-card-flip.flipped {
+    transform: rotateY(180deg);
+    z-index: 20;
+}
+/* Lift the DraggableCard wrapper so expanded card floats above siblings */
+.bible-card-wrapper:has(.bible-card-flip.flipped) {
+    z-index: 50 !important;
+}
+
+/* ── Both faces ── */
+.bible-card-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
+}
+
+/* ── Front face: image + name ── */
+.bible-card-front {
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1), 0 1px 4px rgba(0,0,0,0.06);
+    border: 1px solid var(--tc-ln-000000-06);
+    transition: box-shadow 0.15s;
+    text-rendering: geometricPrecision;
+    -webkit-font-smoothing: antialiased;
+}
+[data-theme='dark'] .bible-card-front {
+    background: #242428;
+    border-color: rgba(var(--tint-rgb), 0.08);
+}
+.bible-card-front:hover {
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15), 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.bible-card-image {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+}
+.bible-card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center center;
+    background: var(--tc-bg-1a1a1e);
+}
+.bible-card-image-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    background: linear-gradient(135deg, rgba(var(--accent-orange-rgb,255,140,50),0.08), rgba(var(--accent-teal-rgb,20,184,166),0.08));
+}
+
+/* Type badge on front */
+.bible-card-type-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 6px;
+    backdrop-filter: blur(8px);
+}
+.bible-card-type-badge.character { background: rgba(255,140,50,0.85); color: #fff; }
+.bible-card-type-badge.location  { background: var(--st-location); color: #0b1120; }
+.bible-card-type-badge.prop      { background: var(--st-prop); color: #fff; }
+
+.bible-card-name-row {
+    padding: 8px 10px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+}
+.bible-card-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bible-card-flip-btn {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid var(--tc-ln-000000-12);
+    background: var(--tc-bg-000000-04);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: var(--text-secondary);
+    transition: all 0.15s;
+}
+.bible-card-flip-btn:hover {
+    background: var(--accent-orange);
+    color: #fff;
+    border-color: var(--accent-orange);
+}
+
+.bible-card-front-preview {
+    padding: 3px 10px 7px;
+    font-size: 0.65rem;
+    color: var(--text-secondary, rgba(0,0,0,0.45));
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-top: 1px solid var(--tc-ln-000000-05);
+}
+[data-theme='dark'] .bible-card-front-preview {
+    color: rgba(var(--tint-rgb), 0.35);
+    border-top-color: rgba(var(--tint-rgb), 0.06);
+}
+
+/* Scene badges on front */
+.bible-card-scenes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    padding: 0 8px 8px;
+}
+.bible-card-scene-badge {
+    font-size: 0.6rem;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--tc-bg-000000-07);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.bible-card-scene-badge:hover { background: rgba(var(--accent-orange-rgb,255,140,50),0.15); }
+
+/* ── Back face: editable details ── */
+.bible-card-back {
+    transform: rotateY(180deg);
+    background: #fff;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.15);
+    border: 1px solid var(--tc-ln-000000-06);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+[data-theme='dark'] .bible-card-back {
+    background: #28282e;
+    border-color: rgba(var(--tint-rgb), 0.1);
+}
+
+.bible-card-back-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px 6px;
+    border-bottom: 1px solid var(--tc-ln-000000-07);
+    flex-shrink: 0;
+}
+[data-theme='dark'] .bible-card-back-header {
+    border-bottom-color: rgba(var(--tint-rgb), 0.07);
+}
+.bible-card-back-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.bible-card-back-fields {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    scrollbar-width: thin;
+}
+
+.bible-field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.bible-field-label {
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-tertiary, rgba(0,0,0,0.38));
+    flex-shrink: 0;
+}
+[data-theme='dark'] .bible-field-label {
+    color: rgba(var(--tint-rgb), 0.3);
+}
+.bible-field-value {
+    font-size: 0.72rem;
+    line-height: 1.4;
+    color: var(--text-primary);
+    border: 1px solid transparent;
+    border-radius: 3px;
+    padding: 2px 4px;
+    min-height: 20px;
+    cursor: text;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+    word-break: break-word;
+}
+.bible-field-value[contenteditable='true']:hover {
+    border-color: var(--tc-ln-000000-10);
+    background: var(--tc-bg-000000-02);
+}
+.bible-field-value[contenteditable='true']:focus {
+    border-color: var(--accent-orange);
+    background: rgba(var(--accent-orange-rgb,255,140,50),0.04);
+}
+[data-theme='dark'] .bible-field-value[contenteditable='true']:hover {
+    border-color: rgba(var(--tint-rgb), 0.1);
+    background: rgba(var(--tint-rgb), 0.03);
+}
+[data-theme='dark'] .bible-field-value[contenteditable='true']:focus {
+    border-color: var(--accent-orange);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   FLOATING TOOLBAR — Add buttons
+   ═══════════════════════════════════════════════════════════ */
+
+/* ═══ Bible Dock — macOS-style magnification toolbar ═══ */
+/* Centering wrapper — framer-motion overrides transform, so we use flex instead */
+.bible-dock-wrapper {
+    position: absolute;
+    bottom: 20px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 10;
+}
+.bible-dock {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    padding: 8px 12px 10px;
+    background: var(--tc-bg-121826); /* solid, not glass (DESIGN-SYSTEM §1) */
+    border-radius: 6px;
+    border: 1px solid rgba(var(--tint-rgb), 0.10);
+    box-shadow:
+        0 8px 32px rgba(0,0,0,0.35),
+        0 2px 8px rgba(0,0,0,0.15),
+        inset 0 1px 0 rgba(var(--tint-rgb), 0.06);
+    pointer-events: auto;
+}
+[data-theme='dark'] .bible-dock {
+    background: rgba(20,20,24,0.75);
+    border-color: rgba(var(--tint-rgb), 0.08);
+}
+
+/* Individual icon wrapper */
+.bible-dock-icon-wrapper {
+    aspect-ratio: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+/* Icon face — the colored square */
+.bible-dock-icon-face {
+    width: 100%;
+    height: 100%;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Same look as the cards: solid dark face, thin outline + icon in the entity color,
+       glow only on hover (DESIGN-SYSTEM §5). --glow is set per button. */
+    --glow: var(--st-gold);
+    color: var(--glow);
+    background: var(--tc-bg-171e2e);
+    border: 1px solid color-mix(in srgb, var(--glow) 55%, transparent);
+    position: relative;
+    overflow: hidden;
+    transition: box-shadow .2s ease, border-color .2s ease;
+}
+.bible-dock-icon-wrapper:hover .bible-dock-icon-face {
+    border-color: var(--glow);
+    box-shadow: 0 0 16px color-mix(in srgb, var(--glow) 35%, transparent), 0 6px 20px color-mix(in srgb, var(--glow) 18%, transparent);
+}
+
+.bible-dock-icon-inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+}
+
+/* Shine overlay */
+.bible-dock-icon-shine {
+    display: none; /* no glossy shine — flat like the cards */
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(var(--tint-rgb), 0.25) 0%, transparent 60%);
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+/* Badge (e.g. ✓ on mood board) */
+.bible-dock-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #22c55e;
+    color: #fff;
+    font-size: 8px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    z-index: 2;
+}
+
+/* Tooltip — centered via flexbox on parent since framer-motion owns transform */
+.bible-dock-icon-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.bible-dock-tooltip {
+    position: absolute;
+    top: -32px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    background: none;
+    pointer-events: none;
+    z-index: 20;
+}
+/* Re-style as a pill — since framer-motion owns the outer div, we make it the pill */
+.bible-dock-tooltip {
+    background: var(--tc-bg-0f172a-92);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    width: max-content;
+    margin: 0 auto;
+}
+
+/* Active indicator dot */
+.bible-dock-dot {
+    position: absolute;
+    bottom: -4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: rgba(var(--tint-rgb), 0.5);
+}
+
+/* Separator between groups */
+.bible-dock-sep {
+    width: 1px;
+    height: 28px;
+    background: rgba(var(--tint-rgb), 0.12);
+    margin: 0 2px;
+    align-self: center;
+    border-radius: 1px;
+}
+
+.spin-icon { animation: bible-spin 0.9s linear infinite; }
+@keyframes bible-spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+/* Mood Board — full text button inside dock */
+.bible-dock-mood-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 16px;
+    height: 44px;
+    border-radius: 6px;
+    /* Plain button: solid fill + thin neutral outline, no color fill, no glow (DESIGN-SYSTEM §6) */
+    border: 1px solid rgba(127,159,196,0.30);
+    background: var(--tc-bg-171e2e);
+    color: var(--tc-tx-dfe5f0);
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.18s;
+    white-space: nowrap;
+    letter-spacing: 0.01em;
+    align-self: center;
+    position: relative;
+}
+.bible-dock-mood-btn:hover {
+    border-color: rgba(127,159,196,0.55);
+    background: var(--tc-bg-1d2639);
+    color: #fff;
+}
+.bible-dock-mood-check {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #22c55e;
+    color: #fff;
+    font-size: 8px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Wrapper for hover tooltip */
+.bible-dock-mood-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    align-self: center;
+}
+.bible-dock-mood-tooltip {
+    position: absolute;
+    top: -32px;
+    left: 50%;
+    background: var(--tc-bg-0f172a-92);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px) scale(0.9);
+    transition: opacity 0.15s, transform 0.15s;
+}
+.bible-dock-mood-wrap:hover .bible-dock-mood-tooltip {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+}
+
+/* Zoom controls — fixed size, no magnification */
+.bible-dock-zoom {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    align-self: center;
+}
+.bible-dock-zoom-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    background: rgba(var(--tint-rgb), 0.05);
+    color: rgba(var(--tint-rgb), 0.55);
+    font-size: 15px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.12s;
+}
+.bible-dock-zoom-btn:hover {
+    background: rgba(var(--tint-rgb), 0.12);
+    color: rgba(var(--tint-rgb), 0.85);
+}
+.bible-dock-zoom-label {
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: rgba(var(--tint-rgb), 0.4);
+    min-width: 36px;
+    text-align: center;
+    cursor: pointer;
+    transition: color 0.12s;
+}
+.bible-dock-zoom-label:hover {
+    color: rgba(var(--tint-rgb), 0.7);
+}
+
+/* Auto-Arrange Layout Mode Controls */
+.bible-dock-layout {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    align-self: center;
+    background: rgba(var(--tint-rgb), 0.04);
+    border-radius: 4px;
+    padding: 2px;
+}
+.bible-dock-layout-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    color: rgba(var(--tint-rgb), 0.4);
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.12s;
+}
+.bible-dock-layout-btn:hover {
+    background: rgba(var(--tint-rgb), 0.08);
+    color: rgba(var(--tint-rgb), 0.75);
+}
+.bible-dock-layout-btn.active {
+    background: rgba(255,140,50,0.18);
+    color: var(--tc-tx-fb923c);
+}
+
+/* Keep old toolbar classes for backward compat (can be removed later) */
+.bible-toolbar { display: none; }
+
+
+/* ── WorldLabs Location card buttons ── */
+.bible-world-upload-btn,
+.bible-world-build-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px dashed var(--tc-ln-14b8a6-40);
+    background: rgba(20,184,166,0.05);
+    color: var(--tc-tx-0d9488);
+    font-size: 0.65rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+}
+[data-theme='dark'] .bible-world-upload-btn,
+[data-theme='dark'] .bible-world-build-btn { border-color: rgba(45,212,191,0.35); color: #2dd4bf; background: rgba(20,184,166,0.08); }
+.bible-world-upload-btn:hover,
+.bible-world-build-btn:hover:not(:disabled) { background: rgba(20,184,166,0.12); border-color: rgba(20,184,166,0.65); }
+.bible-world-build-btn.loading,
+.bible-world-build-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.bible-world-open-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--tc-ln-4ade80-40);
+    background: rgba(74,222,128,0.07);
+    color: #15803d;
+    font-size: 0.65rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+}
+[data-theme='dark'] .bible-world-open-btn { color: #4ade80; border-color: rgba(74,222,128,0.35); background: rgba(74,222,128,0.07); }
+.bible-world-open-btn:hover { filter: brightness(1.1); }
+
+/* ── Empty state ── */
+.bible-empty-state {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    pointer-events: none;
+    z-index: 2;
+}
+.bible-empty-icon {
+    font-size: 48px;
+    opacity: 0.3;
+    margin-bottom: 12px;
+}
+.bible-empty-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    opacity: 0.4;
+    margin-bottom: 6px;
+}
+.bible-empty-sub {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    opacity: 0.5;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LOOK & STYLE PANEL — floats above the toolbar
+   ═══════════════════════════════════════════════════════════ */
+
+.bible-style-anchor {
+    position: relative;
+}
+
+.bible-toolbar-btn.style-btn.active {
+    background: rgba(255,140,50,0.18) !important;
+    color: var(--tc-tx-fb923c) !important;
+}
+
+.bible-style-summary {
+    font-size: 0.72rem;
+    opacity: 0.85;
+}
+
+.bible-style-panel {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    width: 380px;
+    max-width: calc(100vw - 48px);
+    background: var(--tc-bg-121216-98);
+    backdrop-filter: blur(24px) saturate(1.5);
+    border: 1px solid rgba(var(--tint-rgb), 0.09);
+    border-radius: 6px;
+    padding: 14px;
+    box-shadow: 0 -4px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(var(--tint-rgb), 0.05);
+    animation: bsp-appear 0.15s cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes bsp-appear {
+    from { opacity: 0; transform: translateX(-50%) translateY(6px); }
+    to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+.bsp-section { margin-bottom: 4px; }
+
+.bsp-label {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(var(--tint-rgb), 0.35);
+    margin-bottom: 5px;
+}
+
+.bsp-model-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 10px;
+    background: rgba(var(--tint-rgb), 0.06);
+    border: 1px solid rgba(var(--tint-rgb), 0.09);
+    border-radius: 4px;
+    color: rgba(var(--tint-rgb), 0.8);
+    font-size: 0.75rem; font-weight: 500; font-family: inherit;
+    cursor: pointer; transition: background 0.1s; width: 100%;
+}
+.bsp-model-btn:hover { background: rgba(var(--tint-rgb), 0.1); }
+.bsp-model-btn.has-override { border-color: var(--tc-ln-ff8c32-35); color: var(--tc-tx-fb923c); }
+
+/* Locked model indicator — non-interactive, shows active route */
+.bsp-model-locked {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 10px;
+    background: rgba(var(--tint-rgb), 0.04);
+    border: 1px solid rgba(var(--tint-rgb), 0.07);
+    border-radius: 4px;
+    color: rgba(var(--tint-rgb), 0.65);
+    font-size: 0.75rem; font-weight: 500;
+    width: 100%;
+}
+[data-theme='light'] .bsp-model-locked { background: rgba(0,0,0,0.03); border-color: rgba(0,0,0,0.08); color: rgba(0,0,0,0.6); }
+
+.bsp-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(var(--tint-rgb), 0.2); flex-shrink: 0; }
+.bsp-dot.active { background: #4ade80; }
+
+.bsp-provider-dropdown {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 70;
+    margin-top: 4px;
+    background: var(--tc-bg-16161c-99);
+    border: 1px solid rgba(var(--tint-rgb), 0.1);
+    border-radius: 5px; padding: 4px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    max-height: 260px; overflow-y: auto;
+}
+
+.bsp-provider-option {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+    width: 100%; padding: 6px 8px; border: none; background: transparent;
+    color: rgba(var(--tint-rgb), 0.75); font-family: inherit; text-align: left;
+    cursor: pointer; border-radius: 4px; transition: background 0.1s;
+}
+.bsp-provider-option:hover { background: rgba(var(--tint-rgb), 0.07); }
+.bsp-provider-option.active { background: rgba(255,140,50,0.12); color: var(--tc-tx-fb923c); }
+.bsp-model-opt { padding-left: 16px; }
+
+.bsp-po-name { font-size: 0.75rem; font-weight: 600; }
+.bsp-po-desc { font-size: 0.65rem; color: rgba(var(--tint-rgb), 0.4); }
+
+.bsp-section-header {
+    font-size: 0.62rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; color: rgba(var(--tint-rgb), 0.25); padding: 4px 8px 2px;
+}
+
+.bsp-divider { height: 1px; background: rgba(var(--tint-rgb), 0.07); margin: 8px 0; }
+
+.bsp-row { margin-bottom: 8px; }
+.bsp-row:last-child { margin-bottom: 0; }
+
+.bsp-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+
+.bsp-chip {
+    padding: 3px 9px;
+    border: 1px solid rgba(var(--tint-rgb), 0.1);
+    border-radius: 4px;
+    background: rgba(var(--tint-rgb), 0.04);
+    color: rgba(var(--tint-rgb), 0.6);
+    font-size: 0.7rem; font-family: inherit;
+    cursor: pointer; transition: all 0.1s;
+}
+.bsp-chip:hover { background: rgba(var(--tint-rgb), 0.09); color: rgba(var(--tint-rgb), 0.9); }
+.bsp-chip.active {
+    background: rgba(255,140,50,0.15);
+    border-color: var(--tc-ln-ff8c32-40);
+    color: var(--tc-tx-fb923c); font-weight: 600;
+}
+
+/* Light theme */
+[data-theme='light'] .bible-style-panel { background: rgba(250,250,252,0.98); border-color: rgba(0,0,0,0.1); }
+[data-theme='light'] .bsp-label { color: rgba(0,0,0,0.4); }
+[data-theme='light'] .bsp-model-btn { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.1); color: rgba(0,0,0,0.75); }
+[data-theme='light'] .bsp-chip { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.1); color: rgba(0,0,0,0.6); }
+[data-theme='light'] .bsp-chip.active { background: rgba(255,140,50,0.1); border-color: rgba(255,140,50,0.35); color: #e8602a; }
+[data-theme='light'] .bsp-divider { background: rgba(0,0,0,0.08); }
+[data-theme='light'] .bsp-provider-dropdown { background: rgba(252,252,254,0.99); border-color: rgba(0,0,0,0.1); }
+[data-theme='light'] .bsp-provider-option { color: rgba(0,0,0,0.75); }
+[data-theme='light'] .bsp-po-desc { color: rgba(0,0,0,0.4); }
+
+/* Global ZoomControl in WizardShell header */
+.global-zoom-control { margin-left: 0; padding-left: 0; }
+
+/* ═══════════════════════════════════════════════════════════
+   RIGHT-CLICK CONTEXT MENU
+   ═══════════════════════════════════════════════════════════ */
+
+.bible-context-menu {
+    position: absolute;
+    z-index: 50;
+    min-width: 220px;
+    background: var(--tc-bg-121216-98);
+    backdrop-filter: blur(20px) saturate(1.5);
+    border: 1px solid rgba(var(--tint-rgb), 0.09);
+    border-radius: 6px;
+    padding: 5px;
+    box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.5),
+        0 2px 8px rgba(0, 0, 0, 0.3),
+        inset 0 1px 0 rgba(var(--tint-rgb), 0.05);
+    animation: bcm-appear 0.12s cubic-bezier(0.2, 0, 0, 1);
+    transform-origin: top left;
+}
+
+@keyframes bcm-appear {
+    from { opacity: 0; transform: scale(0.94) translateY(-4px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.bcm-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 7px 10px;
+    border: none;
+    background: transparent;
+    color: rgba(var(--tint-rgb), 0.78);
+    font-size: 0.78rem;
+    font-weight: 500;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background 0.1s, color 0.1s;
+}
+.bcm-item:hover {
+    background: rgba(var(--tint-rgb), 0.07);
+    color: rgba(var(--tint-rgb), 0.95);
+}
+
+.bcm-icon {
+    font-size: 14px;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+/* Menu icons wear the SAME colors as the cards: tinted square + colored icon + thin outline. */
+.bcm-icon { --glow: var(--st-gold); color: var(--glow); background: color-mix(in srgb, var(--glow) 14%, transparent); border: 1px solid color-mix(in srgb, var(--glow) 40%, transparent); }
+.bcm-char  { --glow: var(--st-character); }
+.bcm-loc   { --glow: var(--st-location); }
+.bcm-angle { --glow: var(--st-location); } /* a new angle IS a location */
+.bcm-prop  { --glow: var(--st-prop); }
+.bcm-note  { --glow: var(--st-gold); }
+
+.bcm-divider {
+    height: 1px;
+    background: rgba(var(--tint-rgb), 0.07);
+    margin: 3px 5px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   AI SIDEBAR — Luma-style docked panel, fully contained
+   ═══════════════════════════════════════════════════════════ */
+
+.bible-ai-sidebar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 300px;
+    background: var(--tc-bg-121216-97);
+    backdrop-filter: blur(20px) saturate(1.4);
+    border-left: 1px solid rgba(var(--tint-rgb), 0.07);
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+    /* Fully offscreen when closed — no clipping */
+    transform: translateX(300px);
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.4);
+}
+[data-theme='light'] .bible-ai-sidebar {
+    background: rgba(252, 252, 254, 0.97);
+    border-left-color: rgba(0, 0, 0, 0.08);
+    box-shadow: -4px 0 24px rgba(0, 0, 0, 0.1);
+}
+.bible-ai-sidebar.open {
+    transform: translateX(0);
+}
+
+.bible-ai-toggle {
+    position: absolute;
+    left: -36px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 52px;
+    border-radius: 4px 0 0 4px;
+    background: var(--tc-bg-121216-92);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(var(--tint-rgb), 0.07);
+    border-right: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: rgba(var(--tint-rgb), 0.5);
+    transition: background 0.15s, color 0.15s;
+    z-index: 21;
+}
+[data-theme='light'] .bible-ai-toggle {
+    background: rgba(252, 252, 254, 0.92);
+    border-color: rgba(0, 0, 0, 0.08);
+    color: rgba(0, 0, 0, 0.4);
+}
+.bible-ai-toggle:hover { background: var(--accent-orange); color: #fff; border-color: var(--accent-orange); }
+
+.bible-ai-header {
+    padding: 16px 14px 12px;
+    border-bottom: 1px solid rgba(var(--tint-rgb), 0.06);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+[data-theme='light'] .bible-ai-header { border-bottom-color: rgba(0, 0, 0, 0.07); }
+.bible-ai-header-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: rgba(var(--tint-rgb), 0.9);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    letter-spacing: 0.02em;
+}
+[data-theme='light'] .bible-ai-header-title { color: rgba(0, 0, 0, 0.8); }
+.bible-ai-context {
+    font-size: 0.65rem;
+    color: rgba(var(--tint-rgb), 0.32);
+    margin-top: 3px;
+}
+[data-theme='light'] .bible-ai-context { color: rgba(0, 0, 0, 0.4); }
+
+.bible-ai-messages {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;       /* never truncate horizontally */
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--tint-rgb), 0.1) transparent;
+    min-height: 0;            /* flex: allow shrink so input is always visible */
+}
+
+.bible-ai-msg {
+    padding: 9px 11px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    line-height: 1.55;
+    max-width: 90%;
+    word-wrap: break-word;    /* no truncation */
+    white-space: pre-wrap;
+}
+.bible-ai-msg.assistant {
+    background: rgba(var(--tint-rgb), 0.06);
+    color: rgba(var(--tint-rgb), 0.82);
+    align-self: flex-start;
+    border-bottom-left-radius: 3px;
+    border: 1px solid rgba(var(--tint-rgb), 0.05);
+}
+[data-theme='light'] .bible-ai-msg.assistant {
+    background: rgba(0, 0, 0, 0.04);
+    color: rgba(0, 0, 0, 0.75);
+    border-color: rgba(0, 0, 0, 0.06);
+}
+.bible-ai-msg.user {
+    background: var(--accent-orange);
+    color: #fff;
+    align-self: flex-end;
+    border-bottom-right-radius: 3px;
+}
+.bible-ai-msg.thinking {
+    background: rgba(var(--tint-rgb), 0.04);
+    color: rgba(var(--tint-rgb), 0.35);
+    font-style: italic;
+    align-self: flex-start;
+}
+
+.bible-ai-input-row {
+    padding: 10px 12px 14px;
+    border-top: 1px solid rgba(var(--tint-rgb), 0.06);
+    display: flex;
+    gap: 6px;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+[data-theme='light'] .bible-ai-input-row { border-top-color: rgba(0, 0, 0, 0.07); }
+.bible-ai-input {
+    flex: 1;
+    border: 1px solid rgba(var(--tint-rgb), 0.1);
+    border-radius: 5px;
+    padding: 8px 11px;
+    font-size: 0.75rem;
+    background: rgba(var(--tint-rgb), 0.05);
+    color: rgba(var(--tint-rgb), 0.88);
+    outline: none;
+    resize: none;
+    min-height: 36px;
+    max-height: 100px;
+    font-family: inherit;
+    transition: border-color 0.15s;
+    line-height: 1.4;
+}
+[data-theme='light'] .bible-ai-input {
+    background: rgba(0, 0, 0, 0.03);
+    border-color: rgba(0, 0, 0, 0.1);
+    color: rgba(0, 0, 0, 0.85);
+}
+.bible-ai-input::placeholder { color: rgba(var(--tint-rgb), 0.25); }
+[data-theme='light'] .bible-ai-input::placeholder { color: rgba(0,0,0,0.3); }
+.bible-ai-input:focus { border-color: var(--accent-orange); }
+.bible-ai-send {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--accent-orange);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    flex-shrink: 0;
+    transition: transform 0.12s, opacity 0.15s;
+}
+.bible-ai-send:hover { transform: scale(1.08); }
+.bible-ai-send:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+/* ═══════════════════════════════════════════════════════════
+   NAV BAR RELOCATION — Top header actions
+   ═══════════════════════════════════════════════════════════ */
+
+.review-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    flex-shrink: 0;
+}
+
+.review-header-tabs {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: 1;
+    justify-content: center;
+}
+
+/* Writer Room character panel */
+.sd-character-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.sd-char-card {
+    border-radius: 5px;
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    background: rgba(var(--tint-rgb), 0.03);
+    overflow: hidden;
+}
+.sd-char-card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    transition: background 0.12s;
+}
+.sd-char-card-header:hover { background: rgba(var(--tint-rgb), 0.04); }
+.sd-char-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: top;
+    border: 1.5px solid rgba(var(--tint-rgb), 0.12);
+    flex-shrink: 0;
+}
+.sd-char-avatar-placeholder {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(var(--accent-orange-rgb,255,140,50),0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+.sd-char-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    flex: 1;
+}
+.sd-char-role {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: rgba(var(--tint-rgb), 0.3);
+}
+.sd-char-body {
+    padding: 0 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.sd-char-field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.sd-char-field-label {
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: rgba(var(--tint-rgb), 0.28);
+}
+.sd-char-field-value {
+    font-size: 0.73rem;
+    line-height: 1.4;
+    color: rgba(var(--tint-rgb), 0.75);
+    border: 1px solid transparent;
+    border-radius: 3px;
+    padding: 2px 5px;
+    cursor: text;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+}
+.sd-char-field-value[contenteditable='true']:hover {
+    border-color: rgba(var(--tint-rgb), 0.12);
+    background: rgba(var(--tint-rgb), 0.03);
+}
+.sd-char-field-value[contenteditable='true']:focus {
+    border-color: var(--accent-orange);
+    background: rgba(var(--accent-orange-rgb,255,140,50),0.06);
+}
+.sd-char-scenes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-top: 2px;
+}
+.sd-char-scene-link {
+    font-size: 0.62rem;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: rgba(var(--accent-orange-rgb,255,140,50),0.12);
+    color: #fb923c;
+    cursor: pointer;
+    transition: background 0.12s;
+    border: none;
+}
+.sd-char-scene-link:hover { background: rgba(var(--accent-orange-rgb,255,140,50),0.22); }
+
+/* ═══════════════════════════════════════════════════════════
+   ZONE LIBRARY — location spatial zone gallery
+   ═══════════════════════════════════════════════════════════ */
+
+.zone-library-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 4px;
+    margin-bottom: 4px;
+}
+
+.zone-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: calc(50% - 3px);
+    border-radius: 4px;
+    border: 1px solid var(--tc-ln-000000-08);
+    background: var(--tc-bg-000000-02);
+    padding: 5px;
+    transition: border-color 0.15s;
+    position: relative;
+}
+[data-theme='dark'] .zone-chip {
+    border-color: rgba(var(--tint-rgb), 0.08);
+    background: rgba(var(--tint-rgb), 0.03);
+}
+.zone-chip--anchor {
+    border-color: rgba(251,191,36,0.5);
+    background: rgba(251,191,36,0.04);
+}
+[data-theme='dark'] .zone-chip--anchor {
+    border-color: rgba(251,191,36,0.4);
+    background: rgba(251,191,36,0.06);
+}
+
+.zone-chip-thumb {
+    width: 100%;
+    aspect-ratio: 16/9;
+    border-radius: 3px;
+    overflow: hidden;
+    background: rgba(0,0,0,0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.zone-chip-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.zone-chip-placeholder { font-size: 18px; opacity: 0.4; }
+
+.zone-chip-label {
+    width: 100%;
+    font-size: 0.64rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    border: none;
+    border-bottom: 1px solid transparent;
+    background: transparent;
+    outline: none;
+    padding: 1px 0;
+    cursor: text;
+    transition: border-color 0.12s;
+    font-family: inherit;
+}
+.zone-chip-label:focus {
+    border-bottom-color: var(--accent-orange);
+}
+
+.zone-chip-keywords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-top: 1px;
+}
+.zone-chip-kw {
+    font-size: 0.55rem;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(20,184,166,0.1);
+    color: var(--tc-tx-0d9488);
+    border: 1px solid var(--tc-ln-14b8a6-20);
+}
+[data-theme='dark'] .zone-chip-kw {
+    background: rgba(45,212,191,0.1);
+    color: #2dd4bf;
+    border-color: rgba(45,212,191,0.2);
+}
+
+.zone-chip-controls {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    position: absolute;
+    top: 4px;
+    right: 4px;
+}
+.zone-anchor-btn,
+.zone-remove-btn {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: none;
+    font-size: 9px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.12s, opacity 0.12s;
+    line-height: 1;
+    padding: 0;
+}
+.zone-anchor-btn {
+    background: rgba(251,191,36,0.1);
+    color: var(--tc-tx-fbbf24-50);
+}
+.zone-anchor-btn.active { background: rgba(251,191,36,0.25); color: var(--tc-tx-fbbf24); }
+.zone-anchor-btn:hover { background: rgba(251,191,36,0.2); color: var(--tc-tx-fbbf24); }
+.zone-remove-btn {
+    background: rgba(239,68,68,0.08);
+    color: rgba(239,68,68,0.4);
+}
+.zone-remove-btn:hover { background: rgba(239,68,68,0.18); color: #ef4444; }
+
+.zone-upload-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px dashed var(--tc-ln-14b8a6-40);
+    background: rgba(20,184,166,0.05);
+    color: var(--tc-tx-0d9488);
+    font-size: 0.65rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+    margin-top: 2px;
+}
+[data-theme='dark'] .zone-upload-btn {
+    border-color: rgba(45,212,191,0.35);
+    color: #2dd4bf;
+    background: rgba(20,184,166,0.08);
+}
+.zone-upload-btn:hover {
+    background: rgba(20,184,166,0.12);
+    border-color: rgba(20,184,166,0.65);
+}
+
+/* ── Bible card image click-to-edit overlay ── */
+.bible-card-image-clickable {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    cursor: zoom-in;
+}
+.bible-card-image-clickable img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.bible-card-image-edit-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--tc-bg-000000-00);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: background 0.18s, opacity 0.18s;
+    border-radius: inherit;
+}
+.bible-card-image-clickable:hover .bible-card-image-edit-overlay {
+    background: var(--tc-bg-000000-45);
+    opacity: 1;
+}
+.bible-card-image-edit-overlay span {
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    background: rgba(255,140,50,0.85);
+    padding: 4px 10px;
+    border-radius: 6px;
+    backdrop-filter: blur(4px);
+    pointer-events: none;
+}
+
+/* ═══ Bible Thumbnail Card (new front-only card) ═══════════════════════ */
+.bible-card-thumb {
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-card, #fff);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.05);
+    border: none; /* the outline is st-card-glow's ::after */
+    overflow: hidden;
+    cursor: pointer;
+    transition: box-shadow 0.18s, transform 0.15s;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.bible-card-thumb .bible-card-image {
+    height: 145px;
+    min-height: 145px;
+    flex-shrink: 0;
+}
+
+/* ═══ Picture fills the card (Alejandro 2026-10-09: "the button itself is almost the whole image") ═══
+   A card WITH a picture becomes a portrait tile: the image covers the whole card (cropped to fill,
+   aimed a little above centre so faces stay in), and the name/details sit on a solid-dark fade at the
+   bottom. Cards without a picture keep the plain layout. */
+.bible-card-thumb.has-image {
+    height: 236px;
+    background: #10141d;
+}
+.bible-card-thumb.has-image .bible-card-image {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    min-height: 0;
+}
+.bible-card-thumb.has-image .bible-card-image img {
+    object-fit: cover;
+    object-position: center 28%;
+    background: #10141d;
+}
+.bible-card-thumb.has-image .bible-card-name-row,
+.bible-card-thumb.has-image .bible-card-front-preview,
+.bible-card-thumb.has-image .bible-card-scenes {
+    position: relative;
+    z-index: 3;
+}
+.bible-card-thumb.has-image .bible-card-bottom {
+    margin-top: auto;
+    position: relative;
+    z-index: 3;
+    padding-top: 28px;
+    background: linear-gradient(180deg, transparent 0%, rgba(8,10,16,0.82) 42%, rgba(8,10,16,0.96) 100%);
+}
+.bible-card-thumb.has-image .bible-card-name { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
+.bible-card-thumb.has-image .bible-card-front-preview { border-top: none; color: rgba(255,255,255,0.62); }
+.bible-card-thumb:hover { /* lift + glow come from .st-card-glow */ }
+/* Hover action bar — appears at top of card image on hover */
+.bible-card-hover-actions {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 6px;
+    background: linear-gradient(180deg, rgba(0,0,0,0.65) 0%, transparent 100%);
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.18s, transform 0.18s;
+    z-index: 5;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.bible-card-thumb:hover .bible-card-hover-actions {
+    opacity: 1;
+    transform: translateY(0);
+}
+.bible-card-action-btn {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(var(--tint-rgb), 0.15);
+    background: var(--tc-bg-000000-40);
+    backdrop-filter: blur(8px);
+    color: rgba(var(--tint-rgb), 0.85);
+    font-size: 0.62rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.12s;
+    white-space: nowrap;
+}
+.bible-card-action-btn:hover {
+    background: rgba(255,140,50,0.7);
+    border-color: rgba(255,140,50,0.9);
+    color: #fff;
+    transform: scale(1.04);
+}
+.bible-card-action-btn.generate:hover {
+    background: rgba(255,140,50,0.8);
+}
+.bible-card-action-btn.details:hover {
+    background: rgba(59,130,246,0.7);
+    border-color: rgba(59,130,246,0.9);
+}
+.bible-card-action-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+.bible-card-generating-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(10, 14, 22, 0.92), rgba(16, 24, 44, 0.92));
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    z-index: 2;
+}
+
+/* Extract individuals button — inline in name row */
+.bible-card-extract-btn {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid rgba(var(--tint-rgb), 0.1);
+    background: rgba(232,168,76,0.12);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: var(--text-secondary);
+    transition: all 0.15s;
+}
+.bible-card-extract-btn:hover {
+    background: rgba(232,168,76,0.3);
+    border-color: rgba(232,168,76,0.5);
+}
+
+/* ═══ Bible Detail Panel ════════════════════════════════════════════════ */
+/* Detail panel: uses flex displacement — pushed cards to the right */
+.bdp-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 380px;
+    height: 100%;
+    background: var(--bg-primary, #fff);
+    border-right: 1px solid var(--border-subtle, var(--tc-ln-000000-08));
+    box-shadow: 8px 0 32px rgba(0,0,0,0.12);
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    transform: translateX(-100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
+    overflow: hidden;
+}
+.bdp-panel.open {
+    transform: translateX(0);
+    pointer-events: auto;
+}
+/* Drag the right edge to widen the panel */
+.bdp-resize-handle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 7px;
+    height: 100%;
+    cursor: ew-resize;
+    z-index: 210;
+    background: transparent;
+}
+.bdp-resize-handle:hover { background: linear-gradient(to right, transparent, rgba(255,140,50,0.35)); }
+.bdp-resize-handle--left { left: 0; right: auto; }
+.bdp-resize-handle--left:hover { background: linear-gradient(to left, transparent, rgba(255,140,50,0.35)); }
+/* When panel is open, push the canvas content right */
+.bible-studio:has(.bdp-panel.open) .bible-canvas {
+    transition: padding-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    padding-left: 380px;
+}
+
+/* Header */
+.bdp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;   /* match .sp-viewer-head height (was 14px 16px 12px) */
+    border-bottom: 1px solid var(--border-subtle, rgba(0,0,0,0.07));
+    flex-shrink: 0;
+    background: var(--bg-secondary, #fafafa);
+    gap: 8px;
+}
+.bdp-header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+}
+.bdp-entity-name {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-primary, #111);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bdp-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+.bdp-generate-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255,140,50,0.1);
+    border: 1px solid var(--tc-ln-ff8c32-30);
+    border-radius: 4px;
+    color: var(--tc-tx-fb923c);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+.bdp-generate-btn:hover { background: rgba(255,140,50,0.18); }
+.bdp-generate-btn.loading { opacity: 0.7; cursor: not-allowed; }
+.bdp-remove-btn, .bdp-close-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-tertiary, rgba(0,0,0,0.35));
+    padding: 4px 6px;
+    border-radius: 3px;
+    transition: background 0.12s, color 0.12s;
+    line-height: 1;
+}
+.bdp-remove-btn:hover { color: #ef4444; background: rgba(239,68,68,0.08); }
+.bdp-close-btn:hover { background: var(--tc-bg-000000-06); color: var(--text-primary,#111); }
+
+/* Image section */
+.bdp-image-section {
+    flex-shrink: 0;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-subtle, var(--tc-ln-000000-07));
+    background: var(--bg-secondary, #fafafa);
+}
+.bdp-image-wrap {
+    position: relative;
+    border-radius: 5px;
+    overflow: hidden;
+    cursor: zoom-in;
+    max-height: 220px;
+}
+.bdp-image-wrap img { width: 100%; display: block; object-fit: contain; max-height: 220px; background: var(--tc-bg-1a1a1e); }
+.bdp-image-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: background 0.18s, opacity 0.18s;
+}
+.bdp-image-wrap:hover .bdp-image-overlay,
+.bdp-ref-img-wrap:hover .bdp-image-overlay {
+    background: rgba(0,0,0,0.42);
+    opacity: 1;
+}
+.bdp-image-overlay span {
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: rgba(255,140,50,0.9);
+    padding: 4px 12px;
+    border-radius: 6px;
+    backdrop-filter: blur(4px);
+    pointer-events: none;
+}
+.bdp-image-empty {
+    height: 100px;
+    border-radius: 5px;
+    border: 1.5px dashed var(--border-subtle, var(--tc-ln-000000-15));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--text-tertiary, rgba(0,0,0,0.38));
+    font-size: 0.72rem;
+}
+.bdp-ref-img-wrap {
+    position: relative;
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: zoom-in;
+}
+.bdp-ref-img-wrap img { width: 100%; display: block; object-fit: cover; max-height: 90px; }
+.bdp-ref-remove {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: var(--tc-bg-000000-55);
+    border: none;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 10px;
+    cursor: pointer;
+    padding: 1px 6px;
+}
+
+/* Scrollable fields */
+.bdp-fields {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px 24px;
+}
+.bdp-section-title {
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-tertiary, rgba(0,0,0,0.4));
+    margin: 14px 0 6px;
+    border-bottom: 1px solid var(--border-subtle, var(--tc-ln-000000-06));
+    padding-bottom: 4px;
+}
+.bdp-field {
+    margin-bottom: 8px;
+}
+.bdp-label {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--text-secondary, rgba(0,0,0,0.5));
+    margin-bottom: 4px;
+    letter-spacing: 0.02em;
+}
+.bdp-input {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--bg-field, var(--tc-bg-000000-04));
+    border: 1px solid var(--border-subtle, var(--tc-ln-000000-09));
+    border-radius: 4px;
+    padding: 7px 10px;
+    font-size: 0.78rem;
+    color: var(--text-primary, #111);
+    font-family: inherit;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+    resize: none;
+}
+.bdp-input:focus {
+    border-color: rgba(255,140,50,0.5);
+    box-shadow: 0 0 0 3px rgba(255,140,50,0.1);
+    background: #fff;
+}
+.bdp-textarea { min-height: 68px; }
+.bdp-upload-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--tc-bg-000000-03);
+    border: 1.5px dashed var(--tc-ln-000000-15);
+    border-radius: 4px;
+    color: var(--text-secondary, rgba(0,0,0,0.5));
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 7px 12px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    width: 100%;
+    box-sizing: border-box;
+}
+.bdp-upload-btn:hover {
+    background: rgba(255,140,50,0.06);
+    border-color: var(--tc-ln-ff8c32-30);
+    color: var(--tc-tx-fb923c);
+}
+.bdp-upload-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.bdp-upload-btn:disabled:hover { background: var(--tc-bg-000000-03); border-color: var(--tc-ln-000000-15); color: var(--text-secondary, rgba(0,0,0,0.5)); }
+
+/* ── Looks strip — full equal cards side by side (characters, props, locations) ── */
+.bdp-looks-hint { font-size: 11px; color: var(--text-secondary, rgba(0,0,0,0.5)); margin: -2px 0 10px; line-height: 1.45; }
+.bdp-looks-hint b { color: var(--text-primary, #111); font-weight: 500; }
+.bdp-looks-strip { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 6px; border-radius: 5px; transition: box-shadow 0.15s, background 0.15s; }
+.bdp-looks-strip.is-dragover { background: rgba(255,140,50,0.08); box-shadow: inset 0 0 0 2px rgba(255,140,50,0.5); }
+.bdp-look-card { flex: 0 0 auto; width: 150px; }
+.bdp-look-card__media {
+    position: relative; width: 100%; aspect-ratio: 3 / 4; border-radius: 5px; overflow: hidden;
+    background: var(--bg-field, rgba(0,0,0,0.05)); border: 1px solid var(--border-subtle, rgba(0,0,0,0.12)); cursor: pointer;
+}
+.bdp-look-card__media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bdp-look-card__placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--text-tertiary, rgba(0,0,0,0.35)); }
+.bdp-look-card__x {
+    position: absolute; top: 5px; right: 5px; z-index: 3; width: 22px; height: 22px; border-radius: 4px; border: none;
+    background: var(--tc-bg-000000-55); color: #fff; cursor: pointer; font-size: 12px; line-height: 1;
+}
+.bdp-look-card__x:hover { background: rgba(239,68,68,0.85); }
+.bdp-look-card__scene {
+    position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 2; box-sizing: border-box;
+    background: var(--tc-bg-000000-62); color: #fff; border: 1px solid rgba(var(--tint-rgb), 0.18);
+    border-radius: 4px; padding: 5px 8px; font-size: 11px; cursor: pointer; outline: none; backdrop-filter: blur(2px);
+}
+.bdp-look-card__scene option { color: #111; }
+.bdp-look-card { position: relative; }
+.bdp-look-card__main-badge {
+    position: absolute; top: 5px; left: 5px; z-index: 3; font-size: 10px; font-weight: 600;
+    padding: 2px 7px; border-radius: 3px; background: rgba(255,140,50,0.9); color: #fff; letter-spacing: 0.03em;
+}
+.bdp-look-card__replace {
+    width: 100%; box-sizing: border-box; margin-top: 6px; cursor: pointer;
+    background: var(--bg-field, var(--tc-bg-000000-04)); border: 1px solid var(--border-subtle, var(--tc-ln-000000-09));
+    border-radius: 4px; padding: 6px 8px; font-size: 0.74rem; color: var(--text-secondary, rgba(0,0,0,0.55)); font-weight: 600;
+}
+.bdp-look-card__replace:hover { background: rgba(255,140,50,0.08); color: var(--tc-tx-fb923c); border-color: var(--tc-ln-ff8c32-30); }
+[data-theme='dark'] .bdp-look-card__replace { background: rgba(var(--tint-rgb), 0.05); border-color: rgba(var(--tint-rgb), 0.12); color: rgba(var(--tint-rgb), 0.6); }
+.bdp-look-card__name {
+    width: 100%; box-sizing: border-box; margin-top: 6px;
+    background: var(--bg-field, var(--tc-bg-000000-04)); border: 1px solid var(--border-subtle, var(--tc-ln-000000-09));
+    border-radius: 4px; padding: 6px 8px; font-size: 0.78rem; color: var(--text-primary, #111); font-family: inherit; outline: none;
+}
+.bdp-look-add {
+    flex: 0 0 auto; width: 150px; aspect-ratio: 3 / 4; border-radius: 5px; cursor: pointer;
+    border: 1.5px dashed var(--border-subtle, var(--tc-ln-000000-18)); background: transparent;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    color: var(--text-secondary, rgba(0,0,0,0.5)); transition: background 0.15s, border-color 0.15s;
+}
+.bdp-look-add:hover:not(:disabled) { background: rgba(255,140,50,0.06); border-color: var(--tc-ln-ff8c32-40); color: var(--tc-tx-fb923c); }
+.bdp-look-add:disabled { opacity: 0.4; cursor: not-allowed; }
+.bdp-look-add__plus { font-size: 26px; line-height: 1; }
+.bdp-look-add__label { font-size: 13px; font-weight: 600; }
+[data-theme='dark'] .bdp-look-card__media, [data-theme='dark'] .bdp-look-card__name { border-color: rgba(var(--tint-rgb), 0.12); }
+[data-theme='dark'] .bdp-look-card__name { background: rgba(var(--tint-rgb), 0.05); color: #f0f0f0; }
+[data-theme='dark'] .bdp-look-add { border-color: rgba(var(--tint-rgb), 0.18); color: rgba(var(--tint-rgb), 0.55); }
+
+/* ══ Bible v2 redesign — hero chips, scene timeline, meter, collapsible details ══ */
+/* This panel always renders dark (--bs-bg #141416) — use explicit dark values, NOT
+   light-fallback vars like --card (undefined here → white) or --border-subtle (a brown tint). */
+/* Accent driven by the panel's card-type dot; default orange (character). */
+.bdp-panel { --bdp-accent: #fb923c; }
+.bdp-panel:has(.bdp-type-dot[data-cardtype="location"]) { --bdp-accent: #34d399; }
+.bdp-panel:has(.bdp-type-dot[data-cardtype="object"])   { --bdp-accent: #60a5fa; }
+
+.bdp-role-line { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(var(--tint-rgb), 0.4); margin: 2px 0 10px; font-weight: 700; }
+
+.bdp-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+.bdp-chip {
+    background: rgba(var(--tint-rgb), 0.05); border: 1px solid rgba(var(--tint-rgb), 0.12);
+    border-radius: 4px; padding: 4px 11px; font-size: 12.5px; color: rgba(var(--tint-rgb), 0.6);
+}
+.bdp-chip b { color: var(--tc-tx-f0f0f0); font-weight: 600; }
+.bdp-chip__k { opacity: 0.55; font-size: 11px; }
+
+.bdp-bio { font-size: 12.5px; line-height: 1.5; color: rgba(var(--tint-rgb), 0.55); margin-bottom: 16px; }
+.bdp-bio b { color: var(--tc-tx-f0f0f0); font-weight: 600; }
+
+/* Section title with an inline hint, e.g. "Where — zones  ·  spots within this place" */
+.bdp-track-title { display: flex; align-items: baseline; gap: 8px; }
+.bdp-track-hint { text-transform: none; letter-spacing: 0; font-size: 11px; font-weight: 400; opacity: 0.55; }
+
+/* The timeline itself — horizontally scrollable track of scene slots */
+.bdp-timeline-block { margin-bottom: 18px; }
+.bdp-timeline {
+    display: flex; gap: 12px; overflow-x: auto; padding: 8px 2px; border-radius: 5px;
+    transition: box-shadow 0.15s, background 0.15s; position: relative;
+}
+/* Subtle, thin scrollbar so the horizontal-scroll bar doesn't read as a broken brown button */
+.bdp-timeline::-webkit-scrollbar { height: 5px; }
+.bdp-timeline::-webkit-scrollbar-track { background: transparent; }
+.bdp-timeline::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 3px; }
+.bdp-timeline::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
+.bdp-timeline.is-dragover { background: color-mix(in srgb, var(--bdp-accent) 10%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bdp-accent) 50%, transparent); }
+
+.bdp-tl-slot { flex: 0 0 auto; width: 150px; display: flex; flex-direction: column; align-items: stretch; position: relative; }
+
+/* Scene tag = Radix SelectTrigger styled as a compact label ABOVE each card.
+   Square-ish (not pill), full slot width, text truncates — never overflows/overlaps. */
+.bdp-tl-scenetag.bdp-tl-scenetag {
+    width: 100%; height: 22px; margin-bottom: 8px; box-sizing: border-box;
+    border-radius: 4px; border: 1px solid rgba(var(--tint-rgb), 0.14);
+    background: rgba(var(--tint-rgb), 0.06);
+    color: var(--tc-tx-e8e8ea); font-size: 11px; font-weight: 600; letter-spacing: 0.01em;
+    padding: 0 8px; cursor: pointer; outline: none;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.bdp-tl-scenetag:hover { border-color: color-mix(in srgb, var(--bdp-accent) 55%, rgba(var(--tint-rgb), 0.14)); background: rgba(var(--tint-rgb), 0.09); }
+.bdp-tl-scenetag [data-slot="select-value"], .bdp-tl-scenetag > div { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bdp-tl-scenetag svg { flex: 0 0 auto; width: 13px; height: 13px; opacity: 0.55; }
+.bdp-tl-scenetag--unpinned.bdp-tl-scenetag--unpinned { border-style: dashed; border-color: rgba(var(--tint-rgb), 0.2); background: transparent; color: rgba(var(--tint-rgb), 0.45); }
+.bdp-tl-scenetag--main { background: var(--bdp-accent); color: #1a1205; border-color: var(--bdp-accent); font-weight: 800; justify-content: center; }
+.bdp-tl-scenetag--ghost { background: transparent; border: 1px dashed rgba(var(--tint-rgb), 0.2); color: rgba(var(--tint-rgb), 0.4); border-radius: 4px; height: 22px; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+
+/* Main card gets a ring in the accent color to read as the default */
+.bdp-look-card--main .bdp-look-card__media { box-shadow: 0 0 0 2px color-mix(in srgb, var(--bdp-accent) 55%, transparent); border-color: var(--bdp-accent); }
+.bdp-tl-slot .bdp-look-card { width: 100%; }
+.bdp-tl-slot .bdp-look-add { width: 100%; }
+.bdp-tl-slot .bdp-look-add:hover:not(:disabled) { background: color-mix(in srgb, var(--bdp-accent) 10%, transparent); border-color: color-mix(in srgb, var(--bdp-accent) 45%, transparent); color: var(--bdp-accent); }
+
+/* Completion meter */
+.bdp-meter { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 12px; color: rgba(var(--tint-rgb), 0.5); }
+.bdp-meter__label { flex: 0 0 auto; }
+.bdp-meter__count { flex: 0 0 auto; font-weight: 700; color: var(--tc-tx-f0f0f0); }
+.bdp-meter__bar { flex: 1; height: 6px; border-radius: 4px; background: rgba(var(--tint-rgb), 0.08); overflow: hidden; }
+.bdp-meter__bar > i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--bdp-accent), color-mix(in srgb, var(--bdp-accent) 55%, #fff)); transition: width 0.3s ease; }
+
+/* Collapsible "Edit details" toggle */
+.bdp-details-toggle {
+    width: 100%; text-align: left; margin: 8px 0 4px; cursor: pointer;
+    background: rgba(var(--tint-rgb), 0.05); border: 1px solid rgba(var(--tint-rgb), 0.12);
+    color: var(--tc-tx-f0f0f0); border-radius: 4px; padding: 11px 13px; font-size: 12.5px; font-weight: 600;
+    display: flex; align-items: center; gap: 8px;
+}
+.bdp-details-toggle:hover { border-color: color-mix(in srgb, var(--bdp-accent) 40%, rgba(var(--tint-rgb), 0.12)); }
+.bdp-caret { display: inline-block; transition: transform 0.15s; font-size: 10px; opacity: 0.6; }
+.bdp-details-toggle.open .bdp-caret { transform: rotate(90deg); }
+.bdp-details-body { padding-top: 6px; }
+
+/* Per-look override mini-form (inline expand under a look tile) */
+.bdp-look-overrides-toggle {
+    width: 100%; margin-top: 6px; cursor: pointer; text-align: left;
+    background: transparent; border: none; color: rgba(var(--tint-rgb), 0.5);
+    font-size: 10.5px; font-weight: 600; padding: 2px 2px;
+    display: flex; align-items: center; gap: 5px;
+}
+.bdp-look-overrides-toggle:hover { color: var(--bdp-accent); }
+.bdp-look-overrides-toggle .bdp-caret { font-size: 9px; }
+.bdp-look-overrides-toggle.open .bdp-caret { transform: rotate(90deg); }
+.bdp-look-overrides {
+    margin-top: 6px; padding: 8px; border-radius: 4px;
+    background: rgba(var(--tint-rgb), 0.04); border: 1px solid rgba(var(--tint-rgb), 0.1);
+    display: flex; flex-direction: column; gap: 7px;
+}
+.bdp-ovr-field { display: flex; flex-direction: column; gap: 3px; }
+.bdp-ovr-field > span { font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: rgba(var(--tint-rgb), 0.4); }
+.bdp-ovr-field > input {
+    width: 100%; box-sizing: border-box; background: var(--tc-bg-000000-25);
+    border: 1px solid rgba(var(--tint-rgb), 0.12); border-radius: 4px; padding: 5px 7px;
+    font-size: 11.5px; color: var(--tc-tx-f0f0f0); font-family: inherit; outline: none;
+}
+.bdp-ovr-field > input:focus { border-color: var(--bdp-accent); }
+.bdp-ovr-field > input::placeholder { color: rgba(var(--tint-rgb), 0.28); font-style: italic; }
+
+
+
+
+/* ═══ Card type — color of the card's glow outline (st-card-glow in globals.css) ═══
+   Was a 4px side stripe; now a thin outline that lights up and runs on hover. */
+.bible-card-thumb[data-cardtype="character"] { --glow: var(--st-character); }
+.bible-card-thumb[data-cardtype="location"]  { --glow: var(--st-location); }
+.bible-card-thumb[data-cardtype="prop"]      { --glow: var(--st-prop); }
+
+/* ═══ Per-card Generate button ══════════════════════════════════════════ */
+.bible-card-generate-btn {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    background: var(--tc-bg-000000-55);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(var(--tint-rgb), 0.18);
+    border-radius: 4px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    cursor: pointer;
+    z-index: 3;
+    transition: background 0.15s, transform 0.12s;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    line-height: 1;
+}
+.bible-card-generate-btn:hover {
+    background: rgba(255,140,50,0.75);
+    transform: scale(1.05);
+}
+.bible-card-generate-btn.loading {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+/* Color-coded border in panel header too */
+.bdp-header[data-cardtype="character"] { border-top: 3px solid #fb923c; }
+.bdp-header[data-cardtype="location"]  { border-top: 3px solid #34d399; }
+.bdp-header[data-cardtype="object"]    { border-top: 3px solid #3b82f6; }
+
+/* ═══ BDP Dark Mode overrides ══════════════════════════════════════════ */
+[data-theme='dark'] .bdp-panel {
+    background: #18181c;
+    border-right-color: rgba(var(--tint-rgb), 0.07);
+}
+[data-theme='dark'] .bdp-header {
+    background: #111114;
+    border-bottom-color: rgba(var(--tint-rgb), 0.07);
+}
+[data-theme='dark'] .bdp-entity-name { color: #f0f0f0; }
+[data-theme='dark'] .bdp-section-title { color: rgba(var(--tint-rgb), 0.38); border-bottom-color: rgba(var(--tint-rgb), 0.06); }
+[data-theme='dark'] .bdp-label { color: rgba(var(--tint-rgb), 0.45); }
+[data-theme='dark'] .bdp-input {
+    background: rgba(var(--tint-rgb), 0.05);
+    border-color: rgba(var(--tint-rgb), 0.1);
+    color: #e8e8ec;
+}
+[data-theme='dark'] .bdp-input::placeholder { color: rgba(var(--tint-rgb), 0.25); }
+[data-theme='dark'] .bdp-input:focus {
+    background: rgba(var(--tint-rgb), 0.08);
+    border-color: rgba(255,140,50,0.5);
+}
+[data-theme='dark'] .bdp-image-section {
+    background: #111114;
+    border-bottom-color: rgba(var(--tint-rgb), 0.07);
+}
+[data-theme='dark'] .bdp-image-empty {
+    border-color: rgba(var(--tint-rgb), 0.12);
+    color: rgba(var(--tint-rgb), 0.3);
+}
+[data-theme='dark'] .bdp-upload-btn {
+    background: rgba(var(--tint-rgb), 0.04);
+    border-color: rgba(var(--tint-rgb), 0.12);
+    color: rgba(var(--tint-rgb), 0.4);
+}
+[data-theme='dark'] .bdp-upload-btn:hover {
+    background: rgba(255,140,50,0.08);
+    border-color: rgba(255,140,50,0.35);
+    color: #fb923c;
+}
+[data-theme='dark'] .bdp-remove-btn { color: rgba(var(--tint-rgb), 0.3); }
+[data-theme='dark'] .bdp-close-btn { color: rgba(var(--tint-rgb), 0.3); }
+[data-theme='dark'] .bdp-close-btn:hover { background: rgba(var(--tint-rgb), 0.06); color: #f0f0f0; }
+
+/* BDP type color dot in panel header */
+.bdp-type-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.bdp-type-dot[data-cardtype="character"] { background: #fb923c; }
+.bdp-type-dot[data-cardtype="location"]  { background: #34d399; }
+.bdp-type-dot[data-cardtype="object"]    { background: #3b82f6; }
+
+/* Multi-reference image grid for locations */
+.bdp-ref-img-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    gap: 6px;
+    margin-bottom: 6px;
+}
+.bdp-ref-img-grid .bdp-ref-img-wrap {
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: default;
+}
+.bdp-ref-img-grid .bdp-ref-img-wrap img {
+    width: 100%; height: 72px; object-fit: cover; display: block;
+}
+.bdp-ref-img-grid .bdp-ref-remove {
+    position: absolute; top: 3px; right: 3px;
+}
+
+/* Inside the detail panel — zone remove button always clearly visible */
+.bdp-panel .zone-remove-btn {
+    background: rgba(239,68,68,0.25);
+    color: #ef4444;
+}
+.bdp-panel .zone-remove-btn:hover {
+    background: rgba(239,68,68,0.9);
+    color: #fff;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   #65: Bottom-left canvas controls — horizontal row matching Muybridge
+   ═══════════════════════════════════════════════════════════ */
+.bible-canvas-controls {
+    position: absolute;
+    bottom: 24px;
+    left: 24px;
+    z-index: 10;
+    display: flex;
+    flex-direction: row;
+    gap: 2px;
+    background: var(--tc-bg-141418-82);
+    backdrop-filter: blur(12px) saturate(1.4);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    border-radius: 5px;
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    padding: 4px;
+    pointer-events: auto;
+}
+.bible-canvas-ctrl-btn {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: rgba(var(--tint-rgb), 0.55);
+    font-size: 16px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.12s, color 0.12s;
+}
+.bible-canvas-ctrl-btn:hover {
+    background: rgba(var(--tint-rgb), 0.1);
+    color: rgba(var(--tint-rgb), 0.9);
+}
+.bible-canvas-ctrl-btn:active {
+    background: rgba(var(--tint-rgb), 0.16);
+}
+/* Active state for layout grid button */
+.bible-canvas-ctrl-btn--active {
+    background: rgba(255, 140, 50, 0.18);
+    color: var(--tc-tx-fb923c);
+    border: 1px solid var(--tc-ln-ff8c32-40);
+}
+.bible-canvas-ctrl-btn--active:hover {
+    background: rgba(255, 140, 50, 0.28);
+    color: var(--tc-tx-fb923c);
+}
+
+/* ═══ Screenplay Viewer (Bible reference panel) ═══ */
+.sp-viewer {
+    position: fixed;
+    top: 38px;            /* flush under the 38px AppHeader — matches the left card panel */
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    background: var(--card, var(--tc-bg-12151c));   /* opaque, solid surface */
+    border-left: 1px solid var(--border, #2a2f3a);
+    box-shadow: -4px 0 24px rgba(0,0,0,0.45);
+    animation: sp-viewer-in 180ms ease-out;
+}
+
+/* Free-floating (dragged) state: detach from the right dock, become a card
+   with a capped height that follows the cursor. */
+.sp-viewer--floating {
+    right: auto;
+    bottom: auto;
+    max-height: calc(100vh - 24px);
+    z-index: 60;               /* float above the docked screenplay viewer */
+    border: 1px solid var(--border, #2a2f3a);
+    border-radius: 5px;
+    overflow: hidden;
+    box-shadow: 0 12px 48px rgba(0,0,0,0.6);
+    animation: none;           /* no slide-in when repositioning */
+}
+.sp-viewer-drag { user-select: none; }
+.sp-viewer-drag:active { cursor: grabbing !important; }
+@keyframes sp-viewer-in {
+    from { transform: translateX(16px); opacity: 0; }
+    to   { transform: translateX(0);    opacity: 1; }
+}
+.sp-viewer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border, var(--tc-ln-2a2f3a));
+    flex: 0 0 auto;
+    background: var(--card, var(--tc-bg-12151c));
+}
+.sp-viewer-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--foreground, var(--tc-tx-e6e8ec));
+    text-transform: uppercase;
+}
+.sp-viewer-title svg { color: var(--accent, var(--tc-tx-ff9030)); }
+.sp-viewer-close {
+    background: transparent;
+    border: none;
+    color: var(--muted-foreground, var(--tc-tx-8b909a));
+    font-size: 14px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    line-height: 1;
+}
+.sp-viewer-close:hover { background: var(--border, var(--tc-bg-2a2f3a)); color: var(--foreground, var(--tc-tx-e6e8ec)); }
+
+.sp-viewer-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;   /* scroll stays in the reader */
+    padding: 16px 0 40px;
+    background: var(--card, var(--tc-bg-12151c));
+}
+/* Zoom wrapper — CSS zoom scales the whole page uniformly (format never reflows) */
+.sp-zoom {
+    width: 816px;              /* real page width; zoom scales it to fit */
+    margin: 0 auto;
+}
+/* A real screenplay page — SAME geometry as the Writer's Room .spe-page.
+   The spe-line--* paddings (from screenplay.css) resolve against this. */
+.sp-doc {
+    width: 816px;
+    box-sizing: border-box;
+    padding: 40px 96px 60px 144px;   /* matches editor horizontal geometry */
+    background: #1a1e2a;
+    border-radius: 2px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+.sp-viewer-empty {
+    color: var(--muted-foreground, var(--tc-tx-8b909a));
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    padding: 24px 20px;
+    text-align: center;
+}
+
+.sp-viewer-resize {
+    position: absolute;
+    top: 0; left: -3px; bottom: 0;
+    width: 6px;
+    cursor: col-resize;
+    z-index: 2;
+}
+.sp-viewer-resize:hover { background: var(--accent, #ff9030); opacity: 0.4; }
+
+/* ─── Deep Extraction panel (DeepExtractPanel.tsx) ─── */
+.sp-dx-intro { display: flex; flex-direction: column; gap: 14px; }
+.sp-dx-blurb {
+    color: var(--foreground, var(--tc-tx-e8eaed));
+    font-size: 13px; line-height: 1.55; margin: 0;
+}
+.sp-dx-ctx {
+    font-size: 12px; color: var(--muted-foreground, var(--tc-tx-8b909a));
+    padding: 8px 10px; border-radius: 4px;
+    background: var(--card, var(--tc-bg-1a1d24)); border: 1px solid var(--border, var(--tc-ln-2a2e37));
+}
+.sp-dx-ctx em { color: var(--foreground, var(--tc-tx-e8eaed)); font-style: italic; }
+.sp-dx-warn { color: var(--tc-tx-f0b400); border-color: var(--tc-ln-f0b400-35); }
+.sp-dx-error, .sp-dx-error-sm {
+    font-size: 12px; color: var(--tc-tx-ff6b6b);
+    background: rgba(255,80,80,0.08); border: 1px solid var(--tc-ln-ff5050-30);
+    border-radius: 4px; padding: 8px 10px;
+}
+.sp-dx-error-sm { margin: 4px 0 8px; }
+
+/* Primary action button — flat, opaque, vivid accent */
+.sp-dx-run {
+    appearance: none; border: none; cursor: pointer;
+    background: var(--accent, #ff9030); color: #111;
+    font-size: 13px; font-weight: 700; letter-spacing: 0.2px;
+    padding: 11px 18px; border-radius: 5px;
+    transition: filter 120ms ease, transform 80ms ease;
+    align-self: flex-start;
+}
+.sp-dx-run:hover { filter: brightness(1.08); }
+.sp-dx-run:active { transform: translateY(1px); }
+
+/* Progress */
+.sp-dx-progress {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    padding: 32px 12px; color: var(--foreground, var(--tc-tx-e8eaed)); font-size: 13px;
+}
+.sp-dx-spinner {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 3px solid var(--border, var(--tc-ln-2a2e37));
+    border-top-color: var(--accent, #ff9030);
+    animation: sp-dx-spin 0.8s linear infinite;
+}
+@keyframes sp-dx-spin { to { transform: rotate(360deg); } }
+.sp-dx-bar {
+    width: 100%; height: 6px; border-radius: 3px;
+    background: var(--border, var(--tc-bg-2a2e37)); overflow: hidden;
+}
+.sp-dx-bar-fill {
+    height: 100%; background: var(--accent, #ff9030);
+    transition: width 200ms ease;
+}
+
+/* Results */
+.sp-dx-results { display: flex; flex-direction: column; gap: 10px; }
+.sp-dx-summary {
+    font-size: 12px; color: var(--muted-foreground, var(--tc-tx-8b909a));
+    padding-bottom: 6px; border-bottom: 1px solid var(--border, var(--tc-ln-2a2e37));
+}
+.sp-dx-card {
+    background: var(--card, var(--tc-bg-1a1d24));
+    border: 1px solid var(--border, var(--tc-ln-2a2e37));
+    border-radius: 5px; padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 8px;
+}
+.sp-dx-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sp-dx-kind {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px;
+    color: var(--muted-foreground, var(--tc-tx-8b909a));
+}
+.sp-dx-name { font-size: 14px; font-weight: 700; color: var(--foreground, var(--tc-tx-e8eaed)); }
+.sp-dx-tag {
+    font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 4px;
+    text-transform: uppercase; letter-spacing: 0.4px;
+}
+.sp-dx-tag-ai   { background: var(--accent, #ff9030); color: #111; }
+.sp-dx-tag-group{ background: var(--tc-bg-3a3f4b); color: var(--tc-tx-cfd3da); }
+.sp-dx-tag-err  { background: rgba(255,80,80,0.18); color: var(--tc-tx-ff6b6b); }
+
+.sp-dx-look {
+    padding: 8px 10px; border-radius: 4px;
+    background: var(--background, var(--tc-bg-12141a));
+    border: 1px solid var(--border, var(--tc-ln-2a2e37));
+    display: flex; flex-direction: column; gap: 3px;
+}
+.sp-dx-look-name { font-size: 13px; font-weight: 600; color: var(--foreground, var(--tc-tx-e8eaed)); }
+.sp-dx-look-desc { font-size: 12px; color: var(--muted-foreground, var(--tc-tx-b5bac2)); line-height: 1.45; }
+.sp-dx-look-why  { font-size: 11px; color: var(--accent, var(--tc-tx-ff9030)); font-style: italic; line-height: 1.4; }
+
+/* ═══ Continuity Strip (attribute-over-time keyframe timeline) ═══ */
+.csx { margin-top: 8px; border-top: 1px solid var(--border, var(--tc-ln-2a2f3a)); padding-top: 12px; }
+.csx-head {
+    font-size: 11px; letter-spacing: .04em; color: var(--muted-foreground, var(--tc-tx-8a8f99));
+    margin-bottom: 10px;
+}
+.csx-grid { display: grid; column-gap: 0; row-gap: 0; align-items: stretch; }
+.csx-corner { }
+.csx-scenehead { padding: 0 6px 8px; border-bottom: 1px solid var(--border, var(--tc-ln-2a2f3a)); min-width: 0; }
+.csx-sc { font-size: 10px; letter-spacing: .06em; color: var(--muted-foreground, var(--tc-tx-6a6f79)); }
+.csx-loc {
+    font-size: 11px; color: var(--muted-foreground, var(--tc-tx-b5bac2)); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.csx-lanelabel {
+    display: flex; align-items: center; height: 44px;
+    font-size: 11px; font-weight: 700; letter-spacing: .03em;
+    color: var(--muted-foreground, var(--tc-tx-9aa0aa)); border-bottom: 1px solid var(--tc-ln-202027);
+}
+.csx-lanerow { height: 44px; border-bottom: 1px solid var(--tc-ln-202027); min-width: 0; }
+.csx-track { display: grid; height: 100%; align-items: stretch; }
+.csx-blk {
+    margin: 6px 3px; border-radius: 4px; padding: 0 10px;
+    display: flex; align-items: center; gap: 6px; min-width: 0;
+    font-size: 12px; background: var(--tc-bg-191b22); border: 1px solid var(--border, var(--tc-ln-2a2f3a));
+    color: var(--foreground, var(--tc-tx-e6e8ec)); position: relative; overflow: hidden;
+}
+.csx-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.csx-hold { background: var(--tc-bg-16181e); border-style: dashed; color: var(--muted-foreground, var(--tc-tx-8a8f99)); }
+.csx-kf { cursor: pointer; border-color: var(--tc-ln-3a3a44); transition: transform .08s ease, border-color .12s, background .12s; }
+.csx-kf::before { content: "◆"; color: var(--accent, var(--tc-tx-fb923c)); font-size: 9px; flex: none; }
+.csx-kf:hover { border-color: var(--accent, #fb923c); background: var(--tc-bg-23262e); transform: translateY(-1px); }
+.csx-pip { width: 7px; height: 7px; border-radius: 50%; background: var(--muted-foreground, var(--tc-bg-6a6f79)); margin-left: auto; flex: none; }
+.csx-pip.done { background: #34d399; box-shadow: 0 0 8px #34d399; }
+.csx-empty { font-size: 12px; color: var(--muted-foreground, var(--tc-tx-8a8f99)); padding: 12px 4px; }
+
+/* in-place Look Workstation */
+.csx-ws { margin-top: 12px; border: 1px solid var(--accent, #fb923c); border-radius: 6px; overflow: hidden; background: var(--card, var(--tc-bg-1b1b1f)); animation: csx-pop .16s ease-out; }
+@keyframes csx-pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.csx-ws-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--tc-bg-212127); border-bottom: 1px solid var(--border, var(--tc-ln-2a2f3a)); }
+.csx-ws-title { font-size: 13px; font-weight: 700; color: var(--foreground, var(--tc-tx-e6e8ec)); }
+.csx-ws-x { cursor: pointer; color: var(--muted-foreground, var(--tc-tx-9aa0aa)); border: none; background: none; font-size: 15px; }
+.csx-ws-body { padding: 14px; }
+.csx-ws-prompt { display: flex; gap: 8px; align-items: center; }
+.csx-ws-prompt input { flex: 1; background: var(--bs-bg, var(--tc-bg-141416)); border: 1px solid var(--border, var(--tc-ln-2a2f3a)); border-radius: 4px; padding: 9px 11px; color: var(--foreground, var(--tc-tx-e6e8ec)); font: 13px system-ui, sans-serif; }
+.csx-ws-gen { background: var(--accent, #fb923c); color: #1a1206; border: none; border-radius: 4px; padding: 9px 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.csx-ws-note { margin-top: 10px; font-size: 11px; color: var(--muted-foreground, var(--tc-tx-8a8f99)); }
+
+/* ── Continuity Strip: prop lane (Model B tracked prop travelling) ── */
+.csx-proplabel { color: var(--tc-tx-5fb3ff); }
+.csx-proprow { background: var(--tc-bg-141821-50); }
+.csx-propcell { display: flex; align-items: center; justify-content: center; position: relative; border-left: 1px dashed var(--tc-ln-23303f); min-width: 0; }
+.csx-orb { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #bfe0ff, #3d7fd6); box-shadow: 0 0 9px #4a9bff; flex: none; }
+.csx-orb.contested { background: radial-gradient(circle at 35% 30%, #fff, #8a6fd6); box-shadow: 0 0 12px #b98cff; }
+.csx-propnote { font-size: 9px; color: var(--muted-foreground, var(--tc-tx-6a6f79)); position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+
+/* ── Continuity Strip: legend ── */
+.csx-legend { display: flex; gap: 16px; margin-top: 12px; font-size: 11px; color: var(--muted-foreground, var(--tc-tx-6a6f79)); flex-wrap: wrap; }
+.csx-legend span { display: flex; align-items: center; gap: 5px; }
+.csx-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+.csx-lg-kf { background: var(--tc-bg-212127); border: 1px solid var(--tc-ln-3a3a44); }
+.csx-lg-hold { background: var(--tc-bg-16181e); border: 1px dashed var(--border, var(--tc-ln-2a2f3a)); }
+.csx-lg-done { background: #34d399; }
+.csx-lg-her { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #bfe0ff, #3d7fd6); outline-offset: 1px; }
+
+/* ── Identity zone: main face image (left) + info (right) ── */
+.bdp-identity { display: grid; grid-template-columns: 132px 1fr; gap: 16px; margin: 10px 0 4px; align-items: start; }
+.bdp-identity-face {
+    aspect-ratio: 1; width: 132px; border-radius: 6px; overflow: hidden;
+    border: 1px solid var(--border, var(--tc-ln-2a2f3a)); background: linear-gradient(160deg, #26262d, #17171b);
+    padding: 0; cursor: pointer; display: grid; place-items: center; transition: border-color .12s;
+}
+.bdp-identity-face:hover { border-color: var(--accent, #fb923c); }
+.bdp-identity-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bdp-identity-face__ph { font-size: 12px; color: var(--muted-foreground, var(--tc-tx-8a8f99)); }
+.bdp-identity-info { min-width: 0; }
+
+/* ── v1.12 Character card: who they are in the film ── */
+.bdp-cast-tag { margin-left: 8px; padding: 1px 6px; border: 1px solid rgba(251, 146, 60, 0.5); border-radius: 3px; color: var(--tc-tx-fdba74); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.bdp-glance { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 2px 16px 10px; font-size: 11.5px; color: rgba(var(--tint-rgb), 0.55); border-bottom: 1px solid rgba(var(--tint-rgb), 0.06); }
+.bdp-gen-note { font-size: 11px; color: var(--tc-tx-fdba74); margin-right: 4px; }
+.bdp-icon-btn { width: 26px; height: 26px; border-radius: 4px; border: 1px solid transparent; background: none; color: rgba(var(--tint-rgb), 0.6); cursor: pointer; font-size: 15px; line-height: 1; }
+.bdp-icon-btn:hover { background: rgba(var(--tint-rgb), 0.07); color: #fff; }
+
+/* ── v1.12 Continuity strip: story-day row, script marks, department doors ── */
+.csx-day { display: flex; align-items: center; justify-content: center; height: 30px; padding: 0 3px; border-bottom: 1px solid var(--tc-ln-202027); min-width: 0; }
+.csx-day span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tc-tx-e9c77b); border: 1px solid rgba(212, 168, 83, 0.5); border-radius: 3px; padding: 1px 6px; font-size: 10px; font-weight: 600; }
+.csx-day .csx-day--none { color: rgba(var(--tint-rgb), 0.25); border-color: transparent; }
+.csx-fromscript { border-color: rgba(232, 121, 249, 0.6) !important; color: var(--tc-tx-f5d0fe) !important; }
+.csx-dept { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 100%; margin-left: -2px; padding: 3px 6px; border: 1px solid rgba(251, 146, 60, 0.45); border-radius: 4px; background: rgba(251, 146, 60, 0.07); color: inherit; font: inherit; font-weight: 700; cursor: pointer; text-align: left; line-height: 1.15; }
+/* always visible (tools never hide until hover) */
+.csx-dept span { color: var(--tc-tx-fb923c); font-size: 9.5px; font-weight: 600; white-space: nowrap; }
+.csx-dept:hover { border-color: rgba(251, 146, 60, 0.85); background: rgba(251, 146, 60, 0.16); color: #fff; box-shadow: 0 0 10px rgba(251, 146, 60, 0.18); }
+
+/* ═══ v1.13 Look timeline — the Wardrobe / Makeup rows show WHICH LOOK is worn per scene.
+   Each look has its own colour (the same as its column on the desk). Calm at rest,
+   lifts + glows on hover. A ◆ sits where the look changes. ═══ */
+.csx-lookrow { height: 50px; }
+.csx-lookrow .csx-track { gap: 0 3px; padding: 4px 0; }
+.csx-lk { position: relative; display: flex; align-items: center; gap: 7px; min-width: 0; padding: 3px 8px 3px 3px; border-radius: 4px; cursor: pointer;
+  background: color-mix(in srgb, var(--look, var(--tc-bg-888888)) 13%, var(--tc-bg-17181d)); border: 1px solid color-mix(in srgb, var(--look, var(--tc-ln-888888)) 55%, transparent);
+  border-left: 3px solid var(--look, var(--tc-ln-888888)); transition: transform .12s ease, box-shadow .15s, border-color .15s, background .15s; animation: csx-lk-in .25s ease-out; }
+.csx-lk:hover { transform: translateY(-1px); border-color: var(--look); background: color-mix(in srgb, var(--look, var(--tc-bg-888888)) 20%, var(--tc-bg-17181d));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--look) 35%, transparent), 0 0 14px color-mix(in srgb, var(--look) 28%, transparent); }
+.csx-lk-th { width: 34px; height: 34px; flex: none; border-radius: 3px; object-fit: cover; background: var(--tc-bg-0f1013); }
+.csx-lk-th--none { display: inline-flex; align-items: center; justify-content: center; border: 1px dashed color-mix(in srgb, var(--look) 60%, transparent); color: color-mix(in srgb, var(--look) 80%, #fff); font-size: 12px; background: none; }
+.csx-lk-tx { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.csx-lk-tx b { font-size: 11.5px; color: var(--tc-tx-f0f0f2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.csx-lk-tx i { font-style: normal; font-size: 10px; color: rgba(var(--tint-rgb), .5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.csx-lk--empty { justify-content: center; background: none; border: 1px dashed rgba(var(--tint-rgb), .1); border-left-width: 1px; cursor: context-menu; padding: 3px 6px; animation: none; }
+.csx-lk--empty:hover { border-color: rgba(var(--tint-rgb), .28); background: rgba(var(--tint-rgb), .03); box-shadow: none; transform: none; }
+.csx-lk-plus { color: rgba(var(--tint-rgb), .22); font-size: 13px; }
+.csx-lk--empty:hover .csx-lk-plus { color: rgba(var(--tint-rgb), .6); }
+.csx-lk-note { font-size: 10px; color: rgba(var(--tint-rgb), .55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.csx-lk-note.pink { color: var(--tc-tx-f5d0fe); }
+/* ◆ where the look changes — sits on the boundary */
+.csx-lk-kf { position: absolute; left: -9px; top: 50%; width: 11px; height: 11px; transform: translateY(-50%) rotate(45deg); border-radius: 2px; z-index: 2;
+  background: #fb923c; box-shadow: 0 0 0 2px #141416, 0 0 8px rgba(251,146,60,.55); }
+/* montage: the scene split into shots a, b, c… */
+.csx-lk-mont { position: relative; display: flex; gap: 2px; min-width: 0; }
+.csx-lk-slot { flex: 1; min-width: 0; position: relative; border-radius: 3px; overflow: hidden; cursor: context-menu; display: flex; align-items: flex-end; justify-content: center;
+  background: color-mix(in srgb, var(--look, var(--tc-bg-555555)) 22%, var(--tc-bg-17181d)); border: 1px solid color-mix(in srgb, var(--look, var(--tc-ln-555555)) 60%, transparent); border-top: 3px solid var(--look, var(--tc-ln-555555)); transition: transform .12s, box-shadow .15s; }
+.csx-lk-slot.empty { background: none; border: 1px dashed rgba(var(--tint-rgb), .14); }
+.csx-lk-slot:hover { transform: translateY(-1px); box-shadow: 0 0 10px color-mix(in srgb, var(--look, #888) 35%, transparent); }
+.csx-lk-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .85; }
+.csx-lk-slot span { position: relative; font-size: 9.5px; font-style: italic; color: #fff; text-shadow: 0 1px 2px #000; padding-bottom: 1px; }
+@keyframes csx-lk-in { from { opacity: 0; transform: scaleX(.96); } to { opacity: 1; transform: none; } }
+/* menu bits (inside the shared .st-ctx right-click menu) */
+.csx-mlabel { color: rgba(var(--tint-rgb), .45); padding: 4px 12px 2px; }
+.csx-mdot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.csx-mcheck { margin-left: auto; color: var(--tc-tx-fb923c); padding-left: 10px; }
+.csx-mhint { margin-left: auto; color: rgba(var(--tint-rgb), .35); font-size: 10.5px; padding-left: 12px; letter-spacing: .08em; }
+.csx-lg-look { display: inline-block; width: 18px; height: 8px; border-radius: 2px; border-left: 3px solid #2dd4bf; background: rgba(45,212,191,.2); margin-right: 4px; vertical-align: middle; }
+.csx-lg-chg { color: var(--tc-tx-fb923c); font-weight: 400; }
+.csx-lk--empty.quiet { justify-content: flex-start; padding-left: 10px; }
+.csx-lk-hint { font-size: 10px; color: rgba(var(--tint-rgb), .18); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .15s; }
+.csx-lk--empty:hover .csx-lk-hint { color: rgba(var(--tint-rgb), .55); }
+.csx-lk-tx i em { font-style: normal; color: var(--tc-tx-f5d0fe); }
+/* montage letters: a small tag in the corner so they never sit on the picture's subject */
+.csx-lk-slot span { position: absolute; left: 2px; bottom: 2px; padding: 0 3px; border-radius: 2px; background: var(--tc-bg-000000-60); font-size: 9px; line-height: 12px; }
+
+/* ═══ v1.13.2 card: facts edited IN PLACE (no duplicate "Edit details" form) ═══ */
+.bdp-chip--btn { font: inherit; font-size: 12.5px; cursor: text; transition: border-color .15s, background .15s, box-shadow .15s; }
+.bdp-chip--btn:hover { border-color: rgba(251,146,60,.6); background: rgba(251,146,60,.06); box-shadow: 0 0 10px rgba(251,146,60,.12); }
+.bdp-chip--btn.empty b { color: rgba(var(--tint-rgb), .3); font-weight: 400; font-style: italic; }
+.bdp-chip--edit { border-color: rgba(251,146,60,.8); display: inline-flex; align-items: center; gap: 6px; }
+.bdp-chip--edit input { background: none; border: none; outline: none; color: #fff; font: inherit; font-weight: 600; padding: 0; min-width: 4ch; }
+.bdp-edit { display: block; border-radius: 4px; padding: 3px 6px; margin: 0 -6px; cursor: text; border: 1px solid transparent; transition: border-color .15s, background .15s; }
+.bdp-edit:hover { border-color: rgba(var(--tint-rgb), .14); background: rgba(var(--tint-rgb), .03); }
+.bdp-edit.empty { color: rgba(var(--tint-rgb), .28); font-style: italic; }
+.bdp-edit-in { display: block; width: calc(100% + 12px); margin: 0 -6px; padding: 3px 6px; border-radius: 4px; border: 1px solid rgba(251,146,60,.7);
+  background: rgba(var(--tint-rgb), .04); color: var(--tc-tx-f0f0f0); font: inherit; outline: none; resize: vertical; }
+.bdp-bio-traits { font-size: 13px; font-weight: 600; color: var(--tc-tx-f0f0f0); }
+.bdp-bio-profile { font-size: 12.5px; line-height: 1.5; color: rgba(var(--tint-rgb), .58); margin-top: 2px; margin-bottom: 12px; }
+/* the name in the header: same look, click to rename */
+.bdp-header .bdp-edit.bdp-entity-name { display: inline-block; margin: 0; padding: 1px 5px; }
+.bdp-header .bdp-edit-in.bdp-entity-name { display: inline-block; width: 16ch; margin: 0; font-weight: 700; }
+
+/* ═══ v1.15 The card FLIPS open — the details are the BACK of the card on the table ═══
+   Centered over a dimmed table (not a side panel); the flip itself is a Web Animation from the
+   card's place on the canvas (BibleDetailPanel). The top bar drags it. */
+.bdp-flip-backdrop {
+    position: fixed; inset: 0; z-index: 190; background: var(--tc-bg-08080a-55);
+    animation: bdp-dim-in .25s ease-out;
+}
+@keyframes bdp-dim-in { from { opacity: 0; } to { opacity: 1; } }
+.bdp-panel.bdp-flip {
+    /* Centred in the room LEFT of a docked AD (--ad-dock-w, set by the AD window; 0 when floating/closed), and never
+       wider than that room — the card is never under the AD (owner 2026-10-30). --bdp-card-w = the user's own width
+       (drag a side edge); the default is the old size. */
+    /* Inside the app zoom: 100vw/vh and --ad-dock-w are SCREEN px but this card's lengths get multiplied by the zoom,
+       so the screen-px room is divided by --app-zoom (job 29 — same rule as studio.css). */
+    position: fixed; top: 50%; left: calc((100vw - var(--ad-dock-w, 0px)) / var(--app-zoom, 1) / 2); right: auto; bottom: auto;
+    width: min(var(--bdp-card-w, min(1040px, calc(72vw / var(--app-zoom, 1)))), calc((100vw - var(--ad-dock-w, 0px)) / var(--app-zoom, 1) - 48px)) !important;
+    min-width: min(420px, calc((100vw - var(--ad-dock-w, 0px)) / var(--app-zoom, 1) - 24px));
+    height: auto; max-height: min(calc(90vh / var(--app-zoom, 1)), 920px);
+    border: 1px solid rgba(var(--tint-rgb), 0.10); border-radius: 6px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.4);
+    transition: none;
+    transform-origin: center center; backface-visibility: hidden;
+    display: none;
+}
+.bdp-panel.bdp-flip.open { display: flex; z-index: 200; }
+/* centring + drag offset live in `translate` (inline); the flip animation owns `transform` */
+.bdp-panel.bdp-flip { transform: none; margin: 0; }
+.bdp-panel.bdp-flip .bdp-header { cursor: grab; user-select: none; border-radius: 6px 6px 0 0; }
+.bdp-panel.bdp-flip .bdp-header:active { cursor: grabbing; }
+/* the table no longer shifts sideways for a panel */
+.bible-studio:has(.bdp-panel.bdp-flip.open) .bible-canvas { padding-left: 0; }
+/* the card's back sizes to its content (no empty band); long content scrolls inside */
+.bdp-panel.bdp-flip .bdp-fields { flex: 0 1 auto; min-height: 0; }
+/* v1.15.2: while a card is flipped open (z 200), every menu / dropdown / picker opened from it must sit ABOVE it.
+   Radix copies the content z-index onto its popper wrapper, so lift both. Above the desk (9000) and the image
+   editor (10000) too, since their menus can open while the card is open. */
+body:has(.bdp-flip.open) [data-radix-popper-content-wrapper],
+body:has(.bdp-flip.open) .st-ctx,
+body:has(.bdp-flip.open) [data-slot="select-content"],
+body:has(.bdp-flip.open) [data-slot="dropdown-menu-content"] { z-index: 10020 !important; }
+
+/* ── Cast tier word next to the name (owner 2026-10-30): plain text, click to change ── */
+.bible-card-name-row { justify-content: flex-start; }
+.bible-card-tier-wrap { position: relative; flex: none; margin-left: 6px; }
+.bible-card-tier {
+    all: unset; cursor: pointer;
+    font-size: 0.66rem; font-weight: 500; letter-spacing: 0.02em;
+    color: var(--text-secondary, rgba(var(--tint-rgb), 0.6));
+}
+.bible-card-tier.tier-principal { color: var(--accent, var(--tc-tx-e8a33c)); }
+.bible-card-tier:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 2px; }
+.bible-card-tier-menu {
+    position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 60;
+    display: flex; flex-direction: column; min-width: 110px; padding: 4px;
+    background: var(--tc-bg-121216-98); border: 1px solid rgba(var(--tint-rgb), 0.09); border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+.bible-card-tier-opt {
+    all: unset; cursor: pointer; padding: 5px 8px; border-radius: 4px;
+    font-size: 0.72rem; color: var(--text-secondary, rgba(var(--tint-rgb), 0.7));
+}
+.bible-card-tier-opt:hover { background: rgba(var(--tint-rgb), 0.06); color: var(--text-primary); }
+.bible-card-tier-opt.on { color: var(--accent, var(--tc-tx-e8a33c)); }
+.bible-tier-hidden-note {
+    all: unset; cursor: pointer; position: absolute; left: 24px; bottom: 68px; z-index: 10;
+    font-size: 0.72rem; color: var(--text-secondary, rgba(var(--tint-rgb), 0.6));
+}
+.bible-tier-hidden-note:hover { color: var(--text-primary); text-decoration: underline; }
+
+/* Light theme (owner 2026-11-03): the Bible's script page = light paper on the panel grey. Dark untouched. */
+:root[data-theme="light"] .sp-doc { background: #eceef0; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.12); }
+
+/* Light theme (KEEP-2d, owner 2026-11-08): dock hover tips + the hovered dock button label were white on the light
+   tooltip/button fill. Dark text from the KEEP-2 Daylight Slate vars. Colours only; dark untouched. */
+:root[data-theme="light"] .bible-dock-tooltip,
+:root[data-theme="light"] .bible-dock-mood-tooltip { color: var(--mbn-text-primary, #2a2d33); border-color: var(--mbx-hairline, rgba(42, 45, 51, 0.16)); }
+:root[data-theme="light"] .bible-dock-mood-btn:hover { color: var(--mbn-text-primary, #2a2d33); }
+
+/* Cast chip (owner 2026-11-20): the dock-button look, compact, never two lines. */
+.bible-cast-chip { height: 30px; padding: 0 12px; }
+/* The dock centres in the room right of the zoom controls (left 24 + 160 wide) so it never covers them, AD docked or not. */
+.bible-dock-wrapper { left: 196px; right: 16px; }

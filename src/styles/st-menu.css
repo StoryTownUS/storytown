@@ -1,0 +1,125 @@
+/* ═══════════════════════════════════════════════════════════════
+   StoryTown — Default Menu / Popover surface
+   ───────────────────────────────────────────────────────────────
+   ONE shared look for every pop-up menu in the app, modeled on the
+   proven screenplay element dropdown (.spe-element-dropdown /
+   .spe-element-option). Use these classes for ANY new menu so it is
+   SOLID (never see-through), themed, and consistent by default.
+
+   Why layered backgrounds: var(--card) can be semi-transparent, which
+   is what made AD menus bleed the content behind them. Painting the
+   card tint OVER an opaque var(--background) base guarantees full
+   opacity in both themes without hard-coding a hex.
+
+   Usage:
+     <div class="st-menu">            surface (position/z-index are the caller's)
+       <div class="st-menu-heading">Group</div>
+       <button class="st-menu-item">Item</button>
+       <button class="st-menu-item st-menu-item--active">Selected</button>
+     </div>
+     <div class="st-menu-scrim" />     optional click-away dim behind it
+   ═══════════════════════════════════════════════════════════════ */
+
+.st-menu {
+  padding: 6px;
+  border: 1px solid var(--tc-ln-94a3b8-22);
+  border-radius: 12px;
+  /* SOLID — the EXACT surface the app's existing menus use (.spe-element-dropdown).
+     A hard opaque color (never a translucent var) so a menu can never bleed the
+     content behind it. Light-theme override below. */
+  background: #1e222e;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+  color: rgba(var(--tint-rgb), 0.9);
+  overflow-y: auto;
+}
+
+.spe-theme--light .st-menu,
+[data-theme='light'] .st-menu {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.12);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.15);
+  color: #1e293b;
+}
+
+.st-menu-heading {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.5;
+  padding: 8px 10px 4px;
+}
+
+.st-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--foreground);
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.08s ease;
+}
+
+.st-menu-item:hover {
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.st-menu-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.st-menu-item--active {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent-orange) 18%, transparent);
+}
+
+.st-menu-item-icon {
+  display: inline-flex;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+/* Click-away dim + soft blur so the menu reads as a real layer, not text-on-text. */
+.st-menu-scrim {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--background) 45%, transparent);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+/* ── AD Generate sheet: the shared .st-menu surface used as a CENTERED PANEL
+   (not a small anchored dropdown). Geometry override only — the solid
+   background/border/shadow come from .st-menu. */
+.ad-gen-sheet {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, 92%);
+  min-width: 0;
+  max-height: 84%;
+  border: 1.5px solid var(--accent-orange);
+  z-index: 50;
+}
+.ad-gen-sheet .ad-gen-x {
+  width: auto;
+  padding: 4px;
+}
+.ad-gen-sheet .ad-gen-chip {
+  width: auto;
+  padding: 6px 11px;
+}
+.ad-gen-sheet .ad-gen-cancel {
+  width: auto;
+  padding: 7px 14px;
+  font-weight: 500;
+}

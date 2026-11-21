@@ -1,0 +1,270 @@
+{
+ "id": "ltx-layout-to-render",
+ "capability": "video-layout-to-render",
+ "title": "LTX-2.5 Layout to Render",
+ "workflowFile": "ltx-layout-to-render/workflow.json",
+ "source": {
+  "file": "vendor/ltx-official/hf/LTX-2.5-22b-IC-LoRA-Layout-To-Render/LTX-2.5_ICLoRA_Layout_To_Render_Two_Stage_Distilled.json",
+  "revision": "bd765d5592f0ae78457162852a353b6a375cb00f",
+  "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/layout-to-render",
+  "basis": "official"
+ },
+ "makerDifferences": [
+  {
+   "reason": "The app sends your prompt; LTX's file has its own example words.",
+   "places": 1
+  },
+  {
+   "reason": "Your prompt is wired in here; LTX's file has its own example words typed into this node.",
+   "places": 2
+  },
+  {
+   "reason": "The app sends your shot's size / length; LTX's file has 544 as an example.",
+   "places": 1
+  },
+  {
+   "reason": "Our GPU runs ComfyUI 0.41, whose Create Video has no \"chroma subsampling\" choice yet; it keeps the node's own colour sampling.",
+   "doc": "https://github.com/Comfy-Org/ComfyUI/blob/v0.41.0/comfy_extras/nodes_video.py (CreateVideo, the version on our GPU)",
+   "places": 1
+  },
+  {
+   "reason": "The app sends your own clip; LTX's file names its example clip \"reports_cg-cam-16-compare-15sep_media_baked_clay_28_metro\u2026\".",
+   "places": 1
+  },
+  {
+   "reason": "The app sends your own picture; LTX's file names its example image \"reports_cg-cam-16-compare-15sep_media_look_28_metro__10_M\u2026\".",
+   "places": 1
+  },
+  {
+   "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\".",
+   "places": 1
+  },
+  {
+   "reason": "The app sends the FINAL short side; these halve it for stage 1 (the card: 544 -> 1088).",
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Layout-To-Render (960x544 -> 1920x1088)",
+   "places": 2
+  }
+ ],
+ "version": "1.0.0",
+ "description": "3D viewport / playblast / clay clip + a look still -> finished shot (two-stage).",
+ "officialRecipe": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Layout-To-Render/blob/main/LTX-2.5_ICLoRA_Layout_To_Render_Two_Stage_Distilled.json",
+ "inputs": [
+  {
+   "nodeId": "5001",
+   "fieldName": "file",
+   "type": "video",
+   "role": "source_video",
+   "required": true,
+   "description": "The layout clip."
+  },
+  {
+   "nodeId": "9009",
+   "fieldName": "image",
+   "type": "image",
+   "role": "reference_image",
+   "required": true,
+   "description": "The look: the finished first frame."
+  },
+  {
+   "nodeId": "5508",
+   "fieldName": "value",
+   "type": "text",
+   "role": "prompt",
+   "required": true,
+   "description": "One or two sentences of the finished shot."
+  },
+  {
+   "nodeId": "SS",
+   "fieldName": "value",
+   "type": "number",
+   "role": "short_side",
+   "required": false,
+   "description": "FINAL shorter side (what comes out), /64; stage 1 = /2 in the graph (card: 544 -> 1088)."
+  },
+  {
+   "nodeId": "5516:4832",
+   "fieldName": "noise_seed",
+   "type": "number",
+   "role": "seed",
+   "required": false,
+   "description": "Seed."
+  }
+ ],
+ "outputs": [
+  {
+   "nodeId": "4852",
+   "type": "video",
+   "description": "MP4, 2x the stage-1 size."
+  }
+ ],
+ "notes": [],
+ "models": [
+  {
+   "file": "ltx-2.5-audio-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-video-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+   "folder": "diffusion_models",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-22b-ic-lora-layout-to-render-1.0.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+   "folder": "latent_upscale_models",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  }
+ ],
+ "requiredNodes": [
+  {
+   "name": "ComfyUI-LTXVideo",
+   "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+  }
+ ],
+ "settings": [
+  {
+   "key": "modelBuild",
+   "label": "Model build",
+   "makerDefault": "bf16",
+   "doc": "https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\" = the reference stack; \"Lower-VRAM ComfyUI configuration\" = the three INT8/conv files together)",
+   "options": [
+    {
+     "value": "bf16",
+     "label": "Full quality (BF16)",
+     "writes": [
+      {
+       "nodeId": "5004:5601",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5602",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5605",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors"
+      },
+      {
+       "nodeId": "5014:5504",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "5014:5505",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      }
+     ]
+    },
+    {
+     "value": "int8",
+     "label": "Low memory (INT8)",
+     "writes": [
+      {
+       "nodeId": "5004:5601",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-conv-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5602",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5004:5605",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5014:5504",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5014:5505",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      }
+     ]
+    }
+   ],
+   "note": "BF16 = the docs' reference stack. INT8 = their lower-VRAM build: the INT8 transformer and Gemma encoder plus the lighter conv video VAE, swapped together."
+  },
+  {
+   "key": "loraStrength",
+   "label": "LoRA strength",
+   "makerDefault": 1,
+   "step": 0.05,
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Layout-To-Render (strength 1.0, \"full strength is the intended default\")",
+   "targets": [
+    {
+     "nodeId": "5004:5606",
+     "fieldName": "strength_model"
+    }
+   ],
+   "note": "Full strength is the maker's default."
+  },
+  {
+   "key": "negativePrompt",
+   "label": "Negative prompt",
+   "makerDefault": "",
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Layout-To-Render/blob/main/LTX-2.5_ICLoRA_Layout_To_Render_Two_Stage_Distilled.json (empty)",
+   "targets": [
+    {
+     "nodeId": "5509",
+     "fieldName": "value"
+    }
+   ]
+  },
+  {
+   "key": "cfg",
+   "label": "CFG",
+   "makerDefault": 1,
+   "min": 1,
+   "max": 1.5,
+   "step": 0.05,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+   "targets": [
+    {
+     "nodeId": "5516:4828",
+     "fieldName": "cfg"
+    },
+    {
+     "nodeId": "9034:9030",
+     "fieldName": "cfg"
+    }
+   ],
+   "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+  }
+ ]
+}

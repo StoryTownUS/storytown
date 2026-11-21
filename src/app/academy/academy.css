@@ -1,0 +1,746 @@
+/* StoryTown locks the app viewport in globals.css. Restore document scrolling
+   only while the Academy layout is mounted; other routes keep their app shell. */
+html:has(.aca) {
+  height: auto;
+  min-height: 100%;
+  overflow-x: clip;
+  overflow-y: auto;
+}
+body:has(.aca) {
+  height: auto;
+  min-height: 100vh;
+  overflow: visible;
+}
+
+.aca {
+  --aca-bg: #101918;
+  --aca-panel: #172320;
+  --aca-line: #33423c;
+  --aca-ink: #edf0df;
+  --aca-muted: #b4c1b4;
+  --aca-accent: #cfef8b;
+  min-height: 100vh;
+  background: var(--aca-bg);
+  color: var(--aca-ink);
+  font-family: var(--font-sans, Arial), sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  color-scheme: dark;
+  isolation: isolate;
+}
+.aca * {
+  box-sizing: border-box;
+}
+.aca a {
+  color: inherit;
+  text-decoration: none;
+}
+.aca a:hover {
+  color: var(--aca-accent);
+}
+.aca button,
+.aca select,
+.aca textarea {
+  font: inherit;
+  color: inherit;
+}
+.aca button,
+.aca-primary {
+  cursor: pointer;
+  border: 1px solid var(--aca-line);
+  background: transparent;
+  padding: 11px 18px;
+  border-radius: 5px;
+  font-weight: 600;
+}
+.aca button:hover {
+  border-color: var(--aca-accent);
+}
+.aca button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.aca a.aca-primary,
+.aca button.aca-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 28px;
+  background: var(--aca-accent);
+  color: #142017;
+  border-color: var(--aca-accent);
+}
+.aca :focus-visible {
+  outline: 3px solid var(--aca-accent);
+  outline-offset: 4px;
+}
+.aca h1,
+.aca h2,
+.aca h3,
+.aca p {
+  margin: 0 0 18px;
+}
+.aca h1 {
+  font-size: clamp(38px, 5.5vw, 76px);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+  font-weight: 500;
+}
+.aca h1 em {
+  font-family: var(--font-serif, Georgia), serif;
+  font-weight: 400;
+  color: var(--aca-accent);
+}
+.aca h2 {
+  font-size: clamp(25px, 3vw, 36px);
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  font-weight: 500;
+}
+.aca h3 {
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 500;
+}
+.aca-top,
+.aca-bottom {
+  padding: 25px max(5vw, 20px);
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  border-bottom: 1px solid var(--aca-line);
+  align-items: center;
+}
+.aca-brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  font-weight: 600;
+}
+.aca-brand small {
+  display: block;
+  color: var(--aca-muted);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+}
+.aca-brand-mark {
+  border: 1px solid var(--aca-accent);
+  color: var(--aca-accent);
+  font-family: Georgia, serif;
+  font-size: 22px;
+  padding: 2px 10px;
+  letter-spacing: -0.08em;
+}
+.aca-top nav {
+  display: flex;
+  gap: 28px;
+  font-size: 13px;
+}
+.aca-main {
+  max-width: 1280px;
+  padding: 0 5vw;
+  margin: auto;
+}
+.aca-hero {
+  padding: 80px 0 40px;
+  max-width: 1000px;
+}
+.aca-kicker {
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--aca-accent);
+  font-weight: 500;
+}
+.aca-deck {
+  font-size: 19px;
+  color: var(--aca-muted);
+  max-width: 690px;
+  line-height: 1.6;
+  margin-top: 25px !important;
+}
+.aca-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: 26px 0;
+}
+.aca-actions > a:not(.aca-primary) {
+  font-size: 14px;
+}
+.aca-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 25px;
+  margin-top: 60px;
+  padding-top: 26px;
+  border-top: 1px solid var(--aca-line);
+}
+.aca-metrics strong {
+  display: block;
+  font-size: 28px;
+  font-weight: 400;
+}
+.aca-metrics span {
+  color: var(--aca-muted);
+  font-size: 12px;
+}
+.aca progress {
+  width: 100%;
+  height: 3px;
+  accent-color: var(--aca-accent);
+  display: block;
+  margin-top: 24px;
+}
+.aca-question {
+  border: 1px solid var(--aca-line);
+  border-left: 3px solid var(--aca-accent);
+  padding: 28px 34px;
+  margin: 18px 0 70px;
+  background: var(--aca-panel);
+}
+.aca-question p {
+  font-family: var(--font-serif, Georgia), serif;
+  font-size: 26px;
+  line-height: 1.5;
+  max-width: 900px;
+  margin-top: 13px;
+}
+.aca-question > span:last-child {
+  color: var(--aca-muted);
+  font-size: 13px;
+}
+.aca-question b {
+  color: var(--aca-ink);
+  font-weight: 400;
+}
+.aca-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 20px;
+}
+.aca-muted,
+.aca-footnote {
+  color: var(--aca-muted);
+  font-size: 13px;
+}
+.aca-phases {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin: 30px 0 70px;
+}
+.aca-phase {
+  border: 1px solid var(--aca-line);
+  border-radius: 8px;
+  background: linear-gradient(135deg, #1b2a23, #141f1c);
+  overflow: hidden;
+}
+.aca-phase > header {
+  display: flex;
+  gap: 20px;
+  min-height: 128px;
+  padding: 25px 26px;
+  border-bottom: 1px solid var(--aca-line);
+}
+.aca-phase-num {
+  font-size: 34px;
+  line-height: 1.1;
+  color: #7f9b79;
+  font-family: Georgia, serif;
+}
+.aca-phase h3 {
+  margin: 0;
+  max-width: 360px;
+}
+.aca-phase .aca-kicker {
+  margin-bottom: 8px;
+}
+.aca-phase ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.aca-phase li + li {
+  border-top: 1px solid #293830;
+}
+.aca-phase li a {
+  display: grid;
+  grid-template-columns: 28px 1fr 16px;
+  gap: 16px;
+  align-items: start;
+  padding: 18px 25px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.aca-phase li a:hover {
+  background: #22342b;
+}
+.aca-phase small {
+  display: block;
+  font-size: 10px;
+  color: var(--aca-muted);
+  margin-top: 6px;
+}
+.aca-module-id {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--aca-muted);
+}
+.aca-export {
+  padding: 35px;
+  border: 1px solid var(--aca-line);
+  margin-bottom: 70px;
+}
+.aca-export h2 {
+  font-size: 27px;
+}
+.aca-export p {
+  color: var(--aca-muted);
+}
+.aca-bottom {
+  border-top: 1px solid var(--aca-line);
+  border-bottom: 0;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--aca-muted);
+}
+.aca-skip {
+  position: absolute;
+  top: -100px;
+  left: 20px;
+  background: #101918;
+  padding: 15px;
+  z-index: 100;
+}
+.aca-skip:focus {
+  top: 10px;
+}
+.aca-warning {
+  background: #4d321a;
+  padding: 15px 5vw;
+  color: #fff;
+}
+.aca-lesson-hero {
+  padding: 65px 0 40px;
+  border-bottom: 1px solid var(--aca-line);
+}
+.aca-lesson h1 {
+  max-width: 850px;
+}
+.aca-badge {
+  display: inline-block;
+  font: 10px var(--font-mono, monospace);
+  color: var(--aca-accent);
+  padding: 6px 9px;
+  border: 1px solid #526444;
+  border-radius: 3px;
+}
+.aca-listen {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.aca select {
+  background: #1c2a23;
+  border: 1px solid var(--aca-line);
+  padding: 8px;
+  border-radius: 3px;
+}
+.aca-lesson-grid {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 60px;
+  padding-top: 45px;
+}
+.aca-toc {
+  align-self: start;
+  position: sticky;
+  top: 25px;
+}
+.aca-toc nav {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  font-size: 12px;
+  color: var(--aca-muted);
+}
+.aca-prose {
+  max-width: 790px;
+  font-size: 17px;
+  line-height: 1.85;
+}
+.aca-prose section {
+  margin-bottom: 65px;
+  scroll-margin-top: 25px;
+}
+.aca-prose h2 {
+  font-size: 29px;
+  margin-bottom: 25px;
+}
+.aca-prose p {
+  margin-bottom: 23px;
+}
+.aca-prose li {
+  padding-left: 6px;
+  margin-bottom: 10px;
+}
+.aca-prose ul {
+  padding-left: 22px;
+}
+.aca-prose a {
+  color: var(--aca-accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.aca-flow {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 20px 0;
+}
+.aca-flow span {
+  border: 1px solid var(--aca-line);
+  padding: 8px 10px;
+  font: 11px var(--font-mono, monospace);
+  color: var(--aca-accent);
+}
+.aca-lab {
+  padding: 28px;
+  border: 1px solid #62704b;
+  background: #1c2a22;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.aca-lab blockquote {
+  margin: 25px 0;
+  padding: 20px;
+  border-left: 2px solid var(--aca-accent);
+  background: #111c17;
+  font-family: Georgia, serif;
+  font-size: 19px;
+}
+.aca-controls {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.aca-controls label {
+  font-size: 12px;
+}
+.aca-controls select {
+  display: block;
+  margin-top: 6px;
+  max-width: 100%;
+}
+.aca input {
+  accent-color: var(--aca-accent);
+  margin-right: 9px;
+}
+.aca-trace {
+  list-style: none;
+  padding: 0 !important;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.aca-trace li {
+  padding: 15px;
+  border: 1px solid var(--aca-line);
+  background: #122019;
+  margin: 0;
+  min-width: 0;
+}
+.aca-trace span {
+  font: 10px var(--font-mono, monospace);
+  color: var(--aca-accent);
+}
+.aca-trace p {
+  margin: 10px 0;
+  font-size: 13px;
+}
+.aca-trace code {
+  font-size: 10px;
+  overflow-wrap: anywhere;
+  color: var(--aca-muted);
+}
+.aca dt {
+  font-weight: 600;
+  color: var(--aca-accent);
+  font-size: 15px;
+}
+.aca dd {
+  margin: 5px 0 25px;
+  font-size: 15px;
+  color: var(--aca-muted);
+}
+.aca-resource {
+  border-top: 1px solid var(--aca-line);
+  padding: 22px 0;
+  font-size: 14px;
+}
+.aca-resource small {
+  color: var(--aca-muted);
+  font-size: 11px;
+}
+.aca .aca-teaching {
+  min-width: 0;
+  padding: 24px;
+  margin: 24px 0;
+  border: 1px solid var(--aca-line);
+  border-radius: 12px;
+  background: #142019;
+  overflow-wrap: anywhere;
+}
+.aca .aca-teaching label { display: block; margin: 16px 0; }
+.aca .aca-teaching select { display: block; max-width: 100%; width: 100%; margin-top: 6px; }
+.aca .aca-teaching input[type="range"] { display: block; width: 100%; margin-top: 10px; }
+.aca .aca-teaching input:not([type]) { width: 100%; max-width: 100%; padding: 10px; color: inherit; background: #1c2a23; border: 1px solid var(--aca-line); }
+.aca .aca-teaching pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.aca .aca-teaching meter { width: min(180px, 65%); }
+.aca-exercise {
+  border: 1px solid var(--aca-line);
+  padding: 25px;
+  margin: 25px 0;
+  font-size: 14px;
+  border-radius: 5px;
+}
+.aca-exercise h3 {
+  margin-top: 15px;
+}
+.aca-exercise details {
+  margin-bottom: 22px;
+}
+.aca summary {
+  cursor: pointer;
+  color: var(--aca-accent);
+}
+.aca-code {
+  background: #0a120e;
+  padding: 18px;
+  margin: 25px 0;
+  min-width: 0;
+}
+.aca-code button {
+  font-size: 11px;
+  padding: 5px 12px;
+}
+.aca pre {
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre;
+  margin-top: 15px;
+}
+.aca fieldset {
+  border: 1px solid var(--aca-line);
+  padding: 20px;
+  margin: 25px 0;
+}
+.aca legend {
+  font-size: 15px;
+  padding: 0 10px;
+  line-height: 1.5;
+}
+.aca fieldset label {
+  display: block;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 12px 0;
+}
+.aca-feedback {
+  background: #243324;
+  padding: 15px;
+  font-size: 13px;
+  margin-top: 20px;
+}
+.aca textarea {
+  width: 100%;
+  display: block;
+  margin-top: 16px;
+  background: #16221b;
+  border: 1px solid var(--aca-line);
+  border-radius: 5px;
+  padding: 18px;
+  resize: vertical;
+  font-size: 15px;
+}
+.aca label[for="aca-notes"] {
+  font-size: 14px;
+  color: var(--aca-muted);
+}
+.aca-next {
+  padding: 30px 0 70px;
+  display: flex;
+  align-items: start;
+  gap: 35px;
+  border-top: 1px solid var(--aca-line);
+  font-size: 14px;
+}
+.aca-next > a {
+  max-width: 320px;
+}
+.aca-next small {
+  display: block;
+  color: var(--aca-muted);
+}
+.aca-reading .aca-toc,
+.aca-reading .aca-interactive {
+  display: none;
+}
+.aca-reading .aca-lesson-grid {
+  display: block;
+}
+.aca-reading .aca-prose,
+.aca-reading .aca-lesson-hero {
+  max-width: 740px;
+  margin: auto;
+}
+.aca-planned {
+  max-width: 800px;
+  padding: 90px 0 120px;
+}
+.aca-planned p {
+  margin-top: 25px;
+  color: var(--aca-muted);
+}
+.aca-planned > a {
+  display: block;
+  margin: 25px 0;
+}
+.aca-planned h1 {
+  font-size: clamp(36px, 5vw, 60px);
+}
+@media (max-width: 750px) {
+  .aca-top {
+    align-items: start;
+  }
+  .aca-top nav {
+    gap: 14px;
+    font-size: 11px;
+  }
+  .aca-brand {
+    font-size: 8px;
+    letter-spacing: 0.07em;
+  }
+  .aca-brand small {
+    font-size: 7px;
+  }
+  .aca-brand-mark {
+    font-size: 19px;
+    padding: 2px 8px;
+  }
+  .aca-hero {
+    padding-top: 45px;
+  }
+  .aca-metrics {
+    grid-template-columns: 1fr 1fr;
+    margin-top: 38px;
+  }
+  .aca-phases {
+    grid-template-columns: 1fr;
+  }
+  .aca-question {
+    padding: 24px;
+    margin-bottom: 45px;
+  }
+  .aca-question p {
+    font-size: 22px;
+  }
+  .aca-section-head {
+    display: block;
+  }
+  .aca-lesson-grid {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+  .aca-toc {
+    position: static;
+    border-bottom: 1px solid var(--aca-line);
+    padding-bottom: 25px;
+  }
+  .aca-toc nav {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+  }
+  .aca-lesson-hero {
+    padding-top: 45px;
+  }
+  .aca-prose {
+    font-size: 16px;
+  }
+  .aca-lab {
+    padding: 20px;
+  }
+  .aca-trace {
+    grid-template-columns: 1fr;
+  }
+  .aca-next {
+    flex-direction: column;
+  }
+  .aca-bottom {
+    flex-direction: column;
+    align-items: start;
+    gap: 8px;
+  }
+  .aca-exercise,
+  .aca-export {
+    padding: 20px;
+  }
+  .aca-phase > header {
+    min-height: 110px;
+  }
+  .aca-phase li a {
+    padding: 18px;
+  }
+  .aca-controls {
+    align-items: start;
+  }
+  .aca-listen button {
+    padding: 8px 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aca * {
+    scroll-behavior: auto !important;
+  }
+}
+@media print {
+  .aca {
+    background: white;
+    color: black;
+  }
+  .aca-top,
+  .aca-toc,
+  .aca-listen,
+  .aca-actions,
+  .aca-interactive,
+  .aca-bottom {
+    display: none;
+  }
+  .aca-lesson-grid {
+    display: block;
+  }
+  .aca-main {
+    padding: 0;
+  }
+  .aca-prose {
+    max-width: none;
+  }
+  .aca-prose section {
+    break-inside: auto;
+  }
+  .aca a,
+  .aca-kicker,
+  .aca-muted {
+    color: black !important;
+  }
+}

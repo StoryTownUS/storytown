@@ -1,0 +1,158 @@
+{
+  "recipe": "ltx-restore",
+  "official": "2.5/LTX-2.5_V2V_TiledFusion_Upscale.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/ltx-tool",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    },
+    {
+      "nodeId": "9002:9200",
+      "input": "tile_size",
+      "official": "HD",
+      "ours": "qHD",
+      "kind": "doc",
+      "reason": "Restore's own tile and output (the docs: a 960×544 tile, restore at Full HD, then Refine Details for 4K); LTX's file is set up for Refine Details (HD tile, 4K).",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/refine-and-restore (Restore)"
+    },
+    {
+      "nodeId": "9002:9200",
+      "input": "output_size",
+      "official": "4K",
+      "ours": "FullHD",
+      "kind": "doc",
+      "reason": "Restore's own tile and output (the docs: a 960×544 tile, restore at Full HD, then Refine Details for 4K); LTX's file is set up for Refine Details (HD tile, 4K).",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/refine-and-restore (Restore)"
+    },
+    {
+      "nodeId": "5518:4849",
+      "input": "chroma_subsampling",
+      "official": "none",
+      "ours": null,
+      "kind": "doc",
+      "reason": "Our GPU runs ComfyUI 0.41, whose Create Video has no \"chroma subsampling\" choice yet; it keeps the node's own colour sampling.",
+      "doc": "https://github.com/Comfy-Org/ComfyUI/blob/v0.41.0/comfy_extras/nodes_video.py (CreateVideo, the version on our GPU)"
+    },
+    {
+      "nodeId": "5518:5538",
+      "input": "tile_size",
+      "official": 512,
+      "ours": 1024,
+      "kind": "doc",
+      "reason": "Decodes in bigger tiles (1024 / 256 / 128 / 48): a row of the \"Recommended settings\" table in LTX's own Decode note, for a GPU with room for it (ours has 80 GB). LTX's file ships 512 / 64 / 128 / 32.",
+      "doc": "vendor/ltx-official/2.5/LTX-2.5_V2V_TiledFusion_Upscale.json note 5531 (\"Make sure to adjust the number of tiles and overlap to fit your hardware\")"
+    },
+    {
+      "nodeId": "5518:5538",
+      "input": "overlap",
+      "official": 64,
+      "ours": 256,
+      "kind": "doc",
+      "reason": "Decodes in bigger tiles (1024 / 256 / 128 / 48): a row of the \"Recommended settings\" table in LTX's own Decode note, for a GPU with room for it (ours has 80 GB). LTX's file ships 512 / 64 / 128 / 32.",
+      "doc": "vendor/ltx-official/2.5/LTX-2.5_V2V_TiledFusion_Upscale.json note 5531 (\"Make sure to adjust the number of tiles and overlap to fit your hardware\")"
+    },
+    {
+      "nodeId": "5518:5538",
+      "input": "temporal_overlap",
+      "official": 32,
+      "ours": 48,
+      "kind": "doc",
+      "reason": "Decodes in bigger tiles (1024 / 256 / 128 / 48): a row of the \"Recommended settings\" table in LTX's own Decode note, for a GPU with room for it (ours has 80 GB). LTX's file ships 512 / 64 / 128 / 32.",
+      "doc": "vendor/ltx-official/2.5/LTX-2.5_V2V_TiledFusion_Upscale.json note 5531 (\"Make sure to adjust the number of tiles and overlap to fit your hardware\")"
+    },
+    {
+      "nodeId": "5004:5606",
+      "input": "lora_name",
+      "official": "ltx-2.5-22b-ic-lora-refine-details-1.0.safetensors",
+      "ours": "ltx-2.5-22b-ic-lora-restore-1.0.safetensors",
+      "kind": "doc",
+      "reason": "The Restore adapter on the same Tiled Fusion graph (the docs' Restore path); LTX's file selects Refine Details.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/refine-and-restore (\"Both adapters use\" the Tiled Fusion Upscale workflow)"
+    },
+    {
+      "nodeId": "S_boxW",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveInt",
+      "kind": "doc",
+      "reason": "The Restore canvas the docs give (1440×1056 / 1440×1088 for 4:3, 1920×1088 for 16:9; the Output size setting).",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/refine-and-restore (Restore archive footage, step 3)"
+    },
+    {
+      "nodeId": "S_boxH",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveInt",
+      "kind": "doc",
+      "reason": "The Restore canvas the docs give (1440×1056 / 1440×1088 for 4:3, 1920×1088 for 16:9; the Output size setting).",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/refine-and-restore (Restore archive footage, step 3)"
+    },
+    {
+      "nodeId": "R_canvasW",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "The Restore canvas the docs give (1440×1056 / 1440×1088 for 4:3, 1920×1088 for 16:9; the Output size setting).",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/refine-and-restore (Restore archive footage, step 3)"
+    },
+    {
+      "nodeId": "R_canvasH",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "The Restore canvas the docs give (1440×1056 / 1440×1088 for 4:3, 1920×1088 for 16:9; the Output size setting).",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/refine-and-restore (Restore archive footage, step 3)"
+    },
+    {
+      "nodeId": "S_tileW",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveInt",
+      "kind": "doc",
+      "reason": "The fixed sampling tile the card names (Refine 1024×576, Restore 960×544; the Tile size setting), turned to your clip's shape; LTX's tile ladder only offers qHD / HD / Full HD at the clip's aspect.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/refine-and-restore (\"trained for a 1024 × 576 working tile\" / \"using a 960 × 544 sampling tile\")"
+    },
+    {
+      "nodeId": "S_tileH",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveInt",
+      "kind": "doc",
+      "reason": "The fixed sampling tile the card names (Refine 1024×576, Restore 960×544; the Tile size setting), turned to your clip's shape; LTX's tile ladder only offers qHD / HD / Full HD at the clip's aspect.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/refine-and-restore (\"trained for a 1024 × 576 working tile\" / \"using a 960 × 544 sampling tile\")"
+    },
+    {
+      "nodeId": "R_tileW",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "The fixed sampling tile the card names (Refine 1024×576, Restore 960×544; the Tile size setting), turned to your clip's shape; LTX's tile ladder only offers qHD / HD / Full HD at the clip's aspect.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/refine-and-restore (\"trained for a 1024 × 576 working tile\" / \"using a 960 × 544 sampling tile\")"
+    },
+    {
+      "nodeId": "R_tileH",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "The fixed sampling tile the card names (Refine 1024×576, Restore 960×544; the Tile size setting), turned to your clip's shape; LTX's tile ladder only offers qHD / HD / Full HD at the clip's aspect.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/refine-and-restore (\"trained for a 1024 × 576 working tile\" / \"using a 960 × 544 sampling tile\")"
+    },
+    {
+      "nodeId": "T1",
+      "input": "*",
+      "official": null,
+      "ours": "ImageScale",
+      "kind": "node",
+      "reason": "Scales the result to the exact size you asked for: LTX's /32 canvas stretches the picture slightly (1920×1080 -> 3840×2176), this undoes it."
+    }
+  ]
+}

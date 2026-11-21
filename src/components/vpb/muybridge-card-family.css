@@ -1,0 +1,212 @@
+/* ═══════════════════════════════════════════════════════════════
+   MUYBRIDGE CARD FAMILY (2026-10-17) — one look for every card on the canvas.
+   Owner: "keep the same visual style … corners not that round … copy all you can from the
+   Story Bible … same outline and background glow".
+
+   Source of the look: the Story Bible's Glow Card (src/styles/st-design.css, .st-card-glow;
+   docs/design/DESIGN-SYSTEM.md §3 + §5):
+     • 6px corners (--radius-lg); things inside a card 4px / 3px
+     • solid surface (no glass / backdrop blur)
+     • at rest: thin 1px outline in the card's colour, nothing moves
+     • on hover: outline lights up, a light runs round the border, soft glow behind, lifts 2px
+     • colour = what the card IS (--glow):
+         shot / picture card  → gold   (StoryTown, the shots themselves)
+         segment (timed shot) → amber
+         direction (prompt, emotion, fx, reframe, transition) → its own accent
+         import (your media)  → blue
+         note                 → gold (on its yellow paper)
+         scene audio          → green
+   ONE width for every card: --card-w (set on .muybridge-rf-canvas by aspect, 480 at 16:9).
+   Loaded LAST (after muybridge-nodes.css) so these few rules win without !important wars.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* --mb-bible: the Story Bible card's accent (lime — no other card kind uses it).
+   --mb-coverage: the Coverage & Blocking card's accent (pink — no other card kind uses it; Job 3). */
+/* .loc-plan-window: the Location floor-plan window is portalled to <body> (outside the canvas), so it takes the token here too. */
+.muybridge-rf-canvas, .loc-plan-window { --mb-card-bg: #141826; --mb-card-bg2: #10131d; --mb-bible: #a3e635; --mb-coverage: #f472b6; }
+
+/* 1 ── The frame: same corners, surface and outline for every card ─────────────────── */
+.muybridge-card-node,
+.muybridge-card-node .mv2-card,
+.muybridge-modifier-shell,
+.muybridge-output-node,
+.muybridge-import-card,
+.muybridge-scene-audio-node,
+.mb-tool-card {
+    border-radius: var(--radius-lg, 6px) !important;
+}
+.muybridge-modifier-shell,
+.muybridge-output-node,
+.muybridge-import-card,
+.muybridge-scene-audio-node,
+.muybridge-card-node .mv2-card,
+.mb-tool-card {
+    background: var(--mb-card-bg) !important;
+    border: none !important;                  /* the outline is the ::after ring below */
+    backdrop-filter: none !important;          /* solid surfaces (DESIGN-SYSTEM §1) */
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), 0 1px 4px rgba(0, 0, 0, 0.25);
+    transition: box-shadow 0.25s ease, transform 0.2s ease;
+}
+.muybridge-card-node .mv2-header { border-radius: var(--radius-lg, 6px) var(--radius-lg, 6px) 0 0 !important; }
+
+/* 2 ── Colour per kind (--glow), as the Bible does with [data-cardtype] ─────────────── */
+.muybridge-card-node            { --glow: var(--st-gold, #d4a853); }
+.muybridge-output-node          { --glow: #f5b83d; }
+.muybridge-import-card          { --glow: var(--st-prop, #3b82f6); }
+.muybridge-scene-audio-node     { --glow: var(--st-location, #34d399); }
+.muybridge-modifier-shell       { --glow: rgb(var(--mod-accent, 255, 180, 60)); }
+/* Tool cards (TOOLS-B1, Merge): purple — a Nuke/compositing accent, distinct from direction's own
+   per-modifier colour and from shots/pictures' gold. */
+.mb-tool-card, .mb-tool-card--purple { --glow: var(--accent-purple, hsl(275, 60%, 55%)); }
+/* Story Bible cards (BibleCardNode): the tool-card shell in lime — --glow set in muybridge-nodes.css `.bible-card`. */
+
+/* 3 ── The Glow Card ring: thin steady outline at rest; lit, running light + bloom on hover ── */
+.muybridge-card-node,
+.muybridge-modifier-shell,
+.muybridge-output-node,
+.muybridge-import-card,
+.muybridge-scene-audio-node,
+.mb-tool-card { position: relative; }
+
+.muybridge-card-node::after,
+.muybridge-modifier-shell::after,
+.muybridge-output-node::after,
+.muybridge-import-card::after,
+.muybridge-scene-audio-node::after,
+.mb-tool-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: color-mix(in srgb, var(--glow) 45%, transparent);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 7;
+}
+.muybridge-card-node:hover::after,
+.muybridge-modifier-shell:hover::after,
+.muybridge-output-node:hover::after,
+.muybridge-import-card:hover::after,
+.muybridge-scene-audio-node:hover::after,
+.mb-tool-card:hover::after {
+    background: conic-gradient(
+        from var(--st-glow-angle),
+        color-mix(in srgb, var(--glow) 45%, transparent) 0%,
+        color-mix(in srgb, var(--glow) 45%, transparent) 60%,
+        color-mix(in srgb, var(--glow) 75%, transparent) 80%,
+        var(--glow) 95%,
+        color-mix(in srgb, var(--glow) 45%, transparent) 100%
+    );
+    animation: st-glow-spin 3s linear infinite;
+}
+.muybridge-card-node:hover,
+.muybridge-modifier-shell:hover,
+.muybridge-output-node:hover,
+.muybridge-import-card:hover,
+.muybridge-scene-audio-node:hover,
+.mb-tool-card:hover {
+    box-shadow:
+        0 10px 36px color-mix(in srgb, var(--glow) 20%, transparent),
+        0 0 16px color-mix(in srgb, var(--glow) 14%, transparent) !important;
+}
+/* Working (generating): the ring runs on its own — "loops only while something is working" (§9) */
+.muybridge-rf-node--generating::after,
+.muybridge-output-node--generating::after {
+    background: conic-gradient(from var(--st-glow-angle),
+        color-mix(in srgb, var(--glow) 35%, transparent) 0% 60%, var(--glow) 95%,
+        color-mix(in srgb, var(--glow) 35%, transparent) 100%);
+    animation: st-glow-spin 2s linear infinite;
+}
+/* Done: green ring (DESIGN-SYSTEM: green = done) */
+.muybridge-rf-node--done, .muybridge-output-node--done { --glow: var(--st-location, #34d399); }
+.muybridge-output-node--error { --glow: #dc2626; }
+
+/* Selected: the card's own colour, strong — replaces the old yellow ring on the RF wrapper */
+.react-flow__node.selected {
+    box-shadow: none !important;
+}
+.react-flow__node.selected .muybridge-card-node::after,
+.react-flow__node.selected .muybridge-modifier-shell::after,
+.react-flow__node.selected .muybridge-output-node::after,
+.react-flow__node.selected .muybridge-import-card::after,
+.react-flow__node.selected .muybridge-scene-audio-node::after,
+.react-flow__node.selected .mb-tool-card::after {
+    padding: 2px;
+    background: var(--glow);
+}
+.react-flow__node.selected .muybridge-card-node,
+.react-flow__node.selected .muybridge-modifier-shell,
+.react-flow__node.selected .muybridge-output-node,
+.react-flow__node.selected .muybridge-import-card,
+.react-flow__node.selected .muybridge-scene-audio-node,
+.react-flow__node.selected .segment-face,
+.react-flow__node.selected .mb-tool-card {
+    box-shadow: 0 0 22px color-mix(in srgb, var(--glow) 28%, transparent), 0 6px 20px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* 4 ── One width for every card ───────────────────────────────────────────────────── */
+.muybridge-modifier-shell,
+.muybridge-output-node,
+.muybridge-import-card,
+.muybridge-scene-audio-node,
+.mb-tool-card {
+    width: var(--card-w, 480px) !important;
+}
+
+/* 5 ── One header for every card: 30px strip, colour dot, 11px/600 title, dim right side ── */
+.muybridge-modifier-header,
+.muybridge-output-header,
+.muybridge-import-card__header{
+    min-height: 30px;
+    gap: 8px;
+}
+.muybridge-modifier-header-label{
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.05em !important;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--glow) 85%, #fff) !important;
+}
+
+/* 6 ── Note: same frame and corners, keeps its paper colours ──────────────────────── */
+.muybridge-sticky-note {
+    width: var(--card-w, 480px) !important;
+    /* FIXED height (light-size 2026-11-14: MuybridgeStickyNote STICKY_H): the text scrolls inside, the note never grows. */
+    height: 110px; box-sizing: border-box;
+    border-radius: var(--radius-lg, 6px) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+.muybridge-sticky-note .muybridge-sticky-textarea { flex: 1 1 auto; min-height: 0; resize: none; }
+.muybridge-group-node { border-radius: var(--radius-xl, 8px) !important; }
+
+/* 7 ── Ports: one dot style everywhere, in the card's colour ──────────────────────── */
+.muybridge-rf-canvas .react-flow__handle {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid #0b0f18;
+}
+
+/* Light theme (t_48313f65) — card surface + handle ring. Colours only; dark above unchanged. */
+:root[data-theme="light"] .muybridge-rf-canvas, :root[data-theme="light"] .loc-plan-window { --mb-card-bg: #eceef0; --mb-card-bg2: #e2e4e7; --mb-bible: #4d7c0f; --mb-coverage: #be185d; }
+:root[data-theme="light"] .muybridge-rf-canvas .react-flow__handle {
+    border-color: #dfe2e6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .muybridge-card-node:hover::after, .muybridge-modifier-shell:hover::after, .muybridge-output-node:hover::after,
+    .muybridge-import-card:hover::after, .muybridge-scene-audio-node:hover::after,
+    .muybridge-rf-node--generating::after, .muybridge-output-node--generating::after {
+        animation: none; background: var(--glow);
+    }
+}
+
+/* Job 4 — cables OUT of the Story Bible card (one point) and the Coverage & Blocking card (one point per camera row).
+   The card family's port (`.tool-card__port`, muybridge-nodes.css) in the card's own accent; light theme = the accent vars. */
+.tool-card .react-flow__handle.tool-card__port--bible { background: var(--mb-bible); }
+.tool-card .react-flow__handle.tool-card__port--coverage { background: var(--mb-coverage); }
+.coverage-card .coverage-card__camera { position: relative; }
+.coverage-card .coverage-card__camera .react-flow__handle { right: -18px; }

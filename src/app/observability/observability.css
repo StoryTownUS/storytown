@@ -1,0 +1,213 @@
+/* KEY-G2b · /observability only (imported by ObservabilityClient.tsx). Never append these to globals.css. */
+
+/* The page's own scroll box (globals.css locks html/body): thin house scrollbar, never the brown global thumb. */
+.obs-scroll {
+  color: var(--text-primary); /* OBS-LIGHT: the page's ink follows the theme (same value body already gives in dark) */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--tint-rgb), 0.18) transparent;
+}
+.obs-scroll::-webkit-scrollbar { width: 6px; }
+.obs-scroll::-webkit-scrollbar-track { background: transparent; }
+.obs-scroll::-webkit-scrollbar-thumb { background: rgba(var(--tint-rgb), 0.18); border-radius: 3px; }
+
+/* Tab row: full width, left-aligned, the same subtle line as Write's side-panel tabs (.spe-navigator-tabs). */
+.obs-tabs.obs-tabs {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  gap: 2px;
+  border-bottom: 1px solid var(--tc-ln-94a3b8-08);
+  border-radius: 0;
+  margin-bottom: 16px;
+}
+
+/* OBS-1: the page itself (<main>) is full width now; text-heavy tabs (AD, Conversations, Guests) wrap their
+   content in this so paragraphs/lists stay readable while only the Models grid goes edge to edge. */
+.obs-text-col { max-width: 1180px; }
+
+/* One tab: no pill, no glow, no animation. Plain CSS (unlayered) beats the shared trigger's Tailwind utilities. */
+.obs-tab.obs-tab {
+  font-size: 13px;
+  font-weight: 400;
+  padding: 8px 14px;
+  border-radius: 4px 4px 0 0;
+  color: var(--muted-foreground);
+  background: transparent;
+  box-shadow: none;
+  transition: none;
+}
+.obs-tab.obs-tab:hover { color: var(--foreground); background: var(--st-sel-bg); }
+.obs-tab.obs-tab--on,
+.obs-tab.obs-tab--on:hover {
+  color: var(--foreground);
+  font-weight: 500;
+  background: var(--st-sel);
+}
+
+/* KEY-G2c · Guests tab rows: the same subtle line as the tab row. The shared TableRow's bare `border-b` is
+   currentColor (= white text) in Tailwind v4. Only the colour is set, so the body's last-row border-0 still holds. */
+.obs-row.obs-row { border-color: var(--tc-ln-94a3b8-08); }
+
+/* KEY-G2c · Typing fields (guest key, Add $): a visible 1px underline that turns orange on focus.
+   Plain CSS (unlayered) beats the shared Input's box, fill, corners and shadow. */
+.obs-field.obs-field {
+  border: 0;
+  border-bottom: 1px solid var(--tc-ln-94a3b8-08);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.obs-field.obs-field:focus,
+.obs-field.obs-field:focus-visible { border-bottom-color: #f97316; }
+.obs-field.obs-field::placeholder { color: var(--muted-foreground); }
+
+/* OBS-LIGHT · the page's colours, one set per theme. Every text colour on this page comes from these vars (a test
+   bans raw light text colours outside the dark block). Dark = the exact old values; light = the same meaning
+   (proven green, not-tested amber, recommended gold, clickable blue, orange selection) deepened to pass WCAG AA
+   4.5:1 on the light panels (#f8f9fb / #eceef0 / #f2f4f6). The page always has data-theme (layout.tsx sets it). */
+:root:not([data-theme="light"]) .obs-scroll {
+  --obs-err: #f3a3a3;
+  --mx-txt: #e8ecf4; --mx-dim: rgba(232, 236, 244, .62); --mx-dim2: rgba(232, 236, 244, .38); --mx-none: rgba(232, 236, 244, .16);
+  --mx-line2: rgba(127, 159, 196, .30);
+  --mx-panel: #12161f; --mx-rail: #0c0f16; --mx-det: #0d1220;
+  --mx-green: #34d399; --mx-amber: #f59e0b; --mx-gold: #d4a853; --mx-gold2: #e0b65e; --mx-act: #7d97ff; --mx-act-on: #c9d3ff;
+  --mx-dot-nc: rgba(255, 255, 255, .18);
+}
+:root[data-theme="light"] .obs-scroll {
+  --obs-err: #b91c1c;
+  --mx-txt: #1c2330; --mx-dim: #4a5363; --mx-dim2: #5c6574; --mx-none: rgba(28, 35, 48, .30);
+  --mx-line2: rgba(30, 41, 59, .28);
+  --mx-panel: #f8f9fb; --mx-rail: #eceef0; --mx-det: #f2f4f6;
+  --mx-green: #15703a; --mx-amber: #9a4a0a; --mx-gold: #8a6416; --mx-gold2: #7c5a10; --mx-act: #2f4fd6; --mx-act-on: #1e3a8a;
+  --mx-dot-nc: rgba(15, 23, 42, .22);
+}
+/* Error lines are Tailwind `text-[#f3a3a3]` in the tabs' .tsx (incl. components/xray/XRayTab.tsx): pink on dark,
+   1.8:1 on light. Plain CSS (unlayered) beats the utility, so the light theme gets a readable red without a .tsx edit. */
+:root[data-theme="light"] .obs-scroll .text-\[\#f3a3a3\] { color: var(--obs-err); }
+
+/* GRID 4f · Models tab = ONE matrix (owner mockup v3, 2026-11-07). Solid surfaces, corners ≤6px, no pills,
+   no glass. Text vs clickable: names/numbers are plain (--mx-txt / dim / dim2); everything you can click is a
+   <button> that shows it — blue filters, orange underline on hover/selection, gold for ★ and set ratings.
+   Hairlines + hover washes use rgba(var(--tint-rgb), a): exactly the old white alpha in dark, slate ink in light. */
+.obs-mx {
+  --mx-line: rgba(var(--tint-rgb), .07); --mx-orange: #f97316;
+  color: var(--mx-txt);
+  font: 13px/1.45 'DM Sans', var(--font-sans, system-ui), sans-serif;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+.obs-mx button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.obs-mx button:disabled { cursor: default; }
+.mx-quiet { font-size: 12px; color: var(--mx-dim2); margin: 8px 0; }
+.mx-dim2 { color: var(--mx-dim2); }
+
+/* GRID 5b "To study" shelf — plain text rows, no boxes */
+.mx-study { margin: 22px 0 8px; }
+.obs-mx .mx-study-title { color: var(--mx-act); font-size: 13px; }
+.mx-study-err { font-size: 12.5px; color: var(--obs-err); margin: 6px 0; }
+.mx-study-rows { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12.5px; color: var(--mx-dim); }
+.mx-study-rows li { padding: 3px 0; border-bottom: 1px solid var(--mx-line); }
+.mx-study-name { color: var(--mx-txt); }
+.mx-study-closing { color: var(--mx-amber); }
+
+/* summary numbers */
+.mx-sum { display: flex; flex-wrap: wrap; gap: 34px; margin: 2px 0 16px; padding: 12px 0; border-top: 1px solid var(--mx-line); border-bottom: 1px solid var(--mx-line); }
+.mx-sum div { font-size: 11px; color: var(--mx-dim2); letter-spacing: .04em; text-transform: uppercase; }
+.mx-sum b { display: block; font-size: 22px; font-weight: 500; color: var(--mx-txt); letter-spacing: 0; text-transform: none; margin-bottom: 1px; }
+.mx-sum .mx-sum--ok b { color: var(--mx-green); }
+.mx-sum .mx-sum--nt b { color: var(--mx-amber); }
+.mx-sum .mx-sum--rec b { color: var(--mx-gold2); }
+
+/* kind tabs + tool filter */
+.mx-kinds { display: flex; gap: 22px; font-size: 14px; }
+.obs-mx .mx-kind { color: var(--mx-dim); padding-bottom: 6px; }
+.obs-mx .mx-kind:hover { color: var(--mx-txt); }
+.obs-mx .mx-kind--on { color: var(--mx-txt); box-shadow: inset 0 -2px 0 var(--mx-orange); }
+.mx-kind i { font-style: normal; font-size: 11px; color: var(--mx-dim2); margin-left: 5px; }
+.mx-tools { display: flex; gap: 4px; margin: 14px 0 6px; align-items: center; flex-wrap: wrap; }
+.mx-lbl { font-size: 11px; color: var(--mx-dim2); text-transform: uppercase; letter-spacing: .05em; margin-right: 10px; }
+.obs-mx .mx-tool { color: var(--mx-act); padding: 3px 9px; border-radius: 4px; font-size: 12.5px; }
+.obs-mx .mx-tool:hover { background: rgba(var(--tint-rgb), .06); }
+.obs-mx .mx-tool--on { background: rgba(125, 151, 255, .14); color: var(--mx-act-on); }
+.mx-hint { font-size: 11.5px; color: var(--mx-dim2); margin-left: 14px; }
+
+/* the matrix. No overflow:hidden on the table — it would break the sticky header inside .obs-scroll.
+   OBS-1: `.mx-wrap` is the grid's OWN scroll box (both ways; the page never scrolls sideways).
+   TRAP (Axon review): `overflow-x:auto` alone makes .mx-wrap the sticky container, so `th {top:0}` stops
+   tracking the page scroll and the header scrolls away. Hence a capped height + overflow:auto: header and
+   MODEL column both pin inside this box. */
+.mx-wrap { width: 100%; overflow: auto; max-height: calc(100vh - 190px); }
+.mx { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 8px; background: var(--mx-panel); border: 1px solid var(--mx-line); border-radius: 6px; }
+.mx th { position: sticky; top: 0; z-index: 1; background: var(--mx-rail); text-align: left; font-weight: 500; padding: 10px 12px; border-bottom: 1px solid var(--mx-line); white-space: nowrap; vertical-align: bottom; }
+.mx th:first-child { border-top-left-radius: 6px; }
+.mx th:last-child { border-top-right-radius: 6px; }
+.mx-pn { display: block; font-size: 12.5px; color: var(--mx-txt); }
+.mx-ky { display: block; font-size: 10.5px; font-weight: 400; margin-top: 1px; color: var(--mx-dim2); }
+.mx-ky--y { color: var(--mx-green); }
+.mx th.mx-mh { font-size: 11px; color: var(--mx-dim2); text-transform: uppercase; letter-spacing: .05em; width: 230px; }
+.mx td { padding: 9px 12px; border-bottom: 1px solid var(--mx-line); vertical-align: top; white-space: nowrap; }
+.mx-grp td { padding: 14px 12px 5px; font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--mx-dim2); border-bottom: none; }
+.mx-row:hover td { background: rgba(var(--tint-rgb), .025); }
+.obs-mx .mx-mn { display: block; color: var(--mx-txt); font-weight: 500; }
+.obs-mx .mx-mn:hover { text-decoration: underline; text-decoration-color: var(--mx-orange); text-underline-offset: 3px; }
+.mx-does { display: block; font-size: 11px; color: var(--mx-dim2); margin-top: 1px; white-space: normal; }
+.mx-does b { font-weight: 500; color: var(--mx-dim); }
+.obs-mx .mx-cell { display: inline-block; border-radius: 4px; padding: 3px 6px; margin: -3px -6px; min-width: 96px; }
+.obs-mx .mx-cell:hover, .obs-mx .mx-cell--open { background: rgba(var(--tint-rgb), .06); box-shadow: inset 0 -2px 0 var(--mx-orange); }
+.mx-pr { display: block; color: var(--mx-txt); font-size: 13px; }
+.mx-pr small { color: var(--mx-dim2); font-size: 10.5px; }
+.mx-st { font-size: 10.5px; display: block; margin-top: 1px; }
+.mx-st--ok { color: var(--mx-green); }
+.mx-st--nt { color: var(--mx-amber); }
+.mx-st--nc { color: var(--mx-dim2); }
+.mx-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+.mx-st--ok .mx-dot { background: var(--mx-green); }
+.mx-st--nt .mx-dot { background: transparent; border: 1.2px solid var(--mx-amber); width: 5px; height: 5px; }
+.mx-st--nc .mx-dot { background: var(--mx-dot-nc); }
+.mx-ex { display: block; font-size: 10.5px; color: var(--mx-dim2); margin-top: 1px; }
+.mx-ex--w { color: var(--mx-amber); }
+.mx-none { color: var(--mx-none); }
+.mx-rec { color: var(--mx-gold2); font-size: 10.5px; display: block; margin-top: 1px; }
+.mx-td--dim .mx-cell, .mx-row--dim td { opacity: .2; }
+.mx-older td { font-size: 11.5px; color: var(--mx-dim2); padding: 6px 12px 10px; white-space: normal; }
+.obs-mx .mx-link { color: var(--mx-act); }
+
+/* OBS-1: the MODEL column stays pinned on the left while the grid scrolls sideways (`.mx-wrap`); the header
+   row is already pinned on top (`.mx th { position: sticky; top: 0 }` above). The intersection cell (top-left)
+   needs the highest z-index so it stays above both the scrolled rows and the plain sticky header cells.
+   Full-row cells (maker groups, "Older", the detail row) span every column already — never pin just their
+   first cell, or the pin clips their own colSpan content. */
+.mx th:first-child, .mx td:first-child { position: sticky; left: 0; }
+.mx td:first-child { z-index: 1; background: var(--mx-panel); }
+.mx th:first-child { z-index: 2; background: var(--mx-rail); }
+.mx-row:hover td:first-child { background: linear-gradient(rgba(var(--tint-rgb), .025), rgba(var(--tint-rgb), .025)), var(--mx-panel); } /* opaque: rows scroll under the pin */
+.mx-grp td, .mx-older td, .mx-det td { position: static; }
+
+/* the detail row */
+.mx-det td { background: var(--mx-det); padding: 14px 16px 16px; white-space: normal; }
+.mx-dg { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 26px; }
+.mx-dg h5 { margin: 0 0 6px; font-size: 10.5px; font-weight: 500; color: var(--mx-dim2); text-transform: uppercase; letter-spacing: .06em; }
+.mx-dg h5.mx-h5gap { margin-top: 12px; }
+.mx-sz { display: grid; grid-template-columns: auto auto auto; justify-content: start; gap: 3px 18px; font-size: 12.5px; }
+.mx-sz span:nth-child(3n+1) { color: var(--mx-dim); }
+.mx-sz span:nth-child(3n+3) { color: var(--mx-dim2); font-size: 11.5px; }
+.mx-proof { font-size: 12.5px; color: var(--mx-dim); margin: 0; }
+.mx-proof b { color: var(--mx-green); font-weight: 500; }
+.mx-rate { display: flex; gap: 6px; margin: 2px 0 10px; }
+.obs-mx .mx-sq { width: 22px; height: 22px; border-radius: 4px; display: grid; place-items: center; font-size: 11.5px; color: var(--mx-dim); border: 1px solid var(--mx-line2); }
+.obs-mx .mx-sq:hover { border-color: var(--mx-gold); color: var(--mx-gold2); }
+.obs-mx .mx-sq--on { background: rgba(212, 168, 83, .16); border-color: var(--mx-gold); color: var(--mx-gold2); }
+.mx-fld { border: none; border-bottom: 1px solid var(--mx-line2); border-radius: 0; background: transparent; color: var(--mx-txt); font: inherit; width: 100%; padding: 3px 0; outline: none; }
+.mx-fld:focus { border-bottom-color: var(--mx-orange); }
+.mx-fld::placeholder { color: var(--mx-dim2); }
+.obs-mx .mx-recb { display: inline-block; margin-top: 12px; font-size: 12.5px; color: var(--mx-gold2); }
+.obs-mx .mx-recb:hover { text-decoration: underline; text-underline-offset: 3px; }
+.obs-mx .mx-recb--on { color: var(--mx-gold2); font-weight: 500; }
+
+/* legend */
+.mx-leg { display: flex; gap: 20px; font-size: 11.5px; color: var(--mx-dim2); margin-top: 12px; flex-wrap: wrap; }
+.mx-leg--rec { color: var(--mx-gold2); }
+.mx-leg--act { color: var(--mx-act); }
+
+/* OBS-3: the turn opened from "Where the AD struggles" (a faint wash, no box). */
+.obs-turn--here { background: rgba(var(--tint-rgb), .06); }

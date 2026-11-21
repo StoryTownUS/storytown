@@ -1,0 +1,56 @@
+StoryTown vendored patch — ComfyUI-LTXVideo STG on ComfyUI >= 0.40 (applied by gpu-pod/setup-pod.sh).
+
+Bug:  https://github.com/Lightricks/ComfyUI-LTXVideo/issues/579
+      "STG fails on ComfyUI 0.40+: 'AttentionTensorContainer' object has no attribute 'shape'"
+Fix:  https://github.com/Lightricks/ComfyUI-LTXVideo/pull/580 — this file is that PR's diff, byte for byte.
+      (LTX closed #580 as a duplicate of their own fix 339ecc13, 2026-10-20, which does the same unwrap.)
+
+Why it is here: since ComfyUI PR #16806 (0.40.0) attention inputs arrive wrapped in AttentionTensorContainer, and
+stg.py's skipped-attention shortcuts return `v` (the container) unwrapped. Our pod runs ComfyUI 0.41 with
+ComfyUI-LTXVideo pinned at 44c8a36b (before 339ecc13), so every recipe with STG > 0 crashed at SamplerCustomAdvanced
+(live 2026-11-15: Two-Stage Hi-Res, Model build = Dev, maker STG 1.0; 2026-11-12: ltx-foley). The pin can't simply
+move yet (a bump means migrating LTXVVAEForceFloat32 in the two HDR graphs first — gpu-pod/MAP.md Traps).
+On older ComfyUI the helper returns the tensor unchanged (no-op).
+
+REMOVE this file (and its step in setup-pod.sh + the row in pod-check.sh) when the ComfyUI-LTXVideo pin moves past
+the upstream merge (339ecc13).
+
+diff --git a/stg.py b/stg.py
+index da51b0d..c4c700c 100644
+--- a/stg.py
++++ b/stg.py
+@@ -13,6 +13,17 @@
+ from .nodes_registry import comfy_node
+ 
+ 
++def _attn_tensor(t):
++    """Return the tensor itself when ComfyUI wraps it in an AttentionTensorContainer.
++
++    ComfyUI >= 0.40 passes attention inputs wrapped in a single-owner
++    AttentionTensorContainer, so the skipped-attention shortcuts below must unwrap
++    it. On older ComfyUI `t` is already a tensor and is returned unchanged.
++    """
++    take = getattr(t, "take", None)
++    return take() if callable(take) and not isinstance(t, torch.Tensor) else t
++
++
+ def stg(
+     noise_pred_pos,
+     noise_pred_neg,
+@@ -144,14 +155,14 @@ def __exit__(self, exc_type, exc_value, traceback):
+     def stg_attention(self, q, k, v, heads, *args, **kwargs):
+         self.current_idx += 1
+         if self.current_idx in self.attn_idx:
+-            return v
++            return _attn_tensor(v)
+         else:
+             return self.original_attention(q, k, v, heads, *args, **kwargs)
+ 
+     def stg_attention_masked(self, q, k, v, heads, *args, **kwargs):
+         self.current_idx += 1
+         if self.current_idx in self.attn_idx:
+-            return v
++            return _attn_tensor(v)
+         else:
+             return self.original_attention_masked(q, k, v, heads, *args, **kwargs)
+ 

@@ -1,0 +1,55 @@
+name: "OWASP ZAP DAST"
+
+# DAST scans the LIVE deployed app — not source code.
+# Runs weekly + on manual trigger. NOT on every deploy (too noisy,
+# and Vercel preview URLs are behind SSO which ZAP can't penetrate).
+#
+# NOTE: Cloudflare Bot Fight Mode may challenge ZAP. If scans fail
+# with connection errors, temporarily disable Bot Fight Mode in
+# Cloudflare → Security → Bots during the scan window.
+
+on:
+  schedule:
+    # Weekly scan: Mondays 08:00 UTC
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "Target URL to scan (default: https://storytown.us)"
+        required: false
+        default: "https://storytown.us"
+        type: string
+
+jobs:
+  zap-scan:
+    name: ZAP Baseline Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Determine Target URL
+        id: target
+        run: |
+          URL="${{ inputs.target_url || 'https://storytown.us' }}"
+          echo "url=${URL}" >> $GITHUB_OUTPUT
+          echo "### 🎯 ZAP Target: ${URL}" >> $GITHUB_STEP_SUMMARY
+
+      - name: ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ steps.target.outputs.url }}
+          # Baseline scan = passive + spider only (no active attacks).
+          # Safe for production. Finds: missing headers, cookie issues,
+          # information disclosure, insecure transport, etc.
+          rules_file_name: ""
+          cmd_options: "-a -j"  # Ajax spider + JSON report
+          # Don't fail the workflow on findings — report only
+          allow_issue_writing: false
+
+      - name: Upload ZAP Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-report-${{ github.run_number }}
+          path: report_html.html
+          retention-days: 30

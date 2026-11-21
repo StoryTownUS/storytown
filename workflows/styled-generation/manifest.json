@@ -1,0 +1,87 @@
+{
+    "id": "flux-lora-styled-v1",
+    "capability": "text-to-image",
+    "workflowFile": "styled-generation/workflow.json",
+    "description": "Flux text-to-image through a trained style LoRA. Base Flux (UNETLoader flux1-dev + DualCLIPLoader clip_l/t5xxl + VAELoader ae) -> LoraLoaderModelOnly -> Flux sampler -> VAEDecode -> SaveImage. The app's active-look system auto-injects the trained LoRA into `lora_name` and prepends its trigger word to `text`. Directive #73 Tier 3 render target. Validated live: rendered storytown/styled_00001_.png through a trained LoRA.",
+    "uiBlurb": "Type a description, get a picture in your trained custom look.",
+    "inputs": [
+        {
+            "nodeId": "6",
+            "fieldName": "text",
+            "type": "text",
+            "description": "Scene prompt. The app auto-prepends the active look's trigger word here, so the LoRA fires without the user retyping it.",
+            "required": true
+        },
+        {
+            "nodeId": "65",
+            "fieldName": "lora_name",
+            "type": "lora",
+            "description": "Trained style LoRA. The app AUTO-INJECTS the active look here - a subfolder-qualified name like flux_trainer\\annstyle_rank16_bf16-step01000.safetensors. Leave the default to whatever a fresh dropdown shows; the app overwrites it at render.",
+            "required": true
+        },
+        {
+            "nodeId": "25",
+            "fieldName": "noise_seed",
+            "type": "number",
+            "description": "Random seed for reproducible generation.",
+            "required": false
+        },
+        {
+            "nodeId": "27",
+            "fieldName": "width",
+            "type": "number",
+            "description": "Output width, multiple of 32. Default 1024.",
+            "required": false
+        },
+        {
+            "nodeId": "27",
+            "fieldName": "height",
+            "type": "number",
+            "description": "Output height, multiple of 32. Default 1024.",
+            "required": false
+        }
+    ],
+    "outputs": [
+        {
+            "nodeId": "60",
+            "type": "image",
+            "description": "Styled generation (SaveImage, prefix storytown/styled)."
+        }
+    ],
+    "version": "1.0.0",
+    "title": "Flux + Style LoRA",
+    "models": [
+        {
+            "file": "flux1-dev.safetensors",
+            "folder": "diffusion_models",
+            "url": "https://huggingface.co/Comfy-Org/flux1-dev/resolve/main/flux1-dev.safetensors",
+            "sizeGB": 23.8,
+            "license": "flux-1-dev-non-commercial-license (Black Forest Labs)"
+        },
+        {
+            "file": "clip_l.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/clip_l.safetensors",
+            "sizeGB": 0.25,
+            "license": "OpenAI CLIP (MIT-style)"
+        },
+        {
+            "file": "t5xxl_fp16.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/t5xxl_fp16.safetensors",
+            "sizeGB": 9.8,
+            "license": "Apache-2.0 (Google T5)"
+        },
+        {
+            "file": "ae.safetensors",
+            "folder": "vae",
+            "url": "https://huggingface.co/Comfy-Org/Lumina_Image_2.0_Repackaged/resolve/main/split_files/vae/ae.safetensors",
+            "sizeGB": 0.3,
+            "license": "flux-1-dev-non-commercial-license"
+        }
+    ],
+    "requiredNodes": [],
+    "notes": [
+        "lora_name is auto-injected per-user by the app's trained-LoRA system; no fixed official URL (user-trained)."
+    ]
+}

@@ -1,0 +1,37 @@
+{
+    "id": "ltx-reimagine-combined-v1",
+    "capability": "video-reimagine-combined",
+    "workflowFile": "video-reimagine-combined/workflow.json",
+    "description": "LTX-2.3 combined 'Reimagine' — applies any subset of Structure (union-control), Motion (motion-track) and Lips (lipdub) in ONE two-stage render, instead of chaining three graphs. One shared source performance clip drives all three controls. Local, $0.",
+    "inputs": [
+        {"nodeId": "5001", "fieldName": "file", "type": "video", "role": "source_video",
+         "description": "The source performance clip. Drives ALL enabled controls: depth is derived from it for Structure, its frames are the Lips guide, and its audio track is the speaker reference. Upload via /upload/image (type=input, mp4 accepted, lands in input/ root — pass the bare filename).", "required": true},
+        {"nodeId": "2483", "fieldName": "text", "type": "text", "role": "prompt",
+         "description": "Positive prompt: who/what the performer becomes. For Lips, include the spoken dialogue in the prompt.", "required": true},
+        {"nodeId": "2004", "fieldName": "image", "type": "image", "role": "reference_image",
+         "description": "Optional reference image ('who to become'). Requires setting node 5019 value=false to enable it; leave 5019=true to ignore. No image sent = 2004/5035/3336/3159 removed, latent 3059 fed straight on.", "required": false,
+         "omitWhenMissing": {"remove": ["2004", "5035", "3336", "3159"], "rewire": [{"from": ["3159", 0], "to": ["3059", 0]}]}},
+        {"nodeId": "5011", "fieldName": "strength_model", "type": "number", "role": "structure_strength",
+         "description": "Structure control 0-1. MUST also be written to 5012.strength and 5012.attention_strength (same value, all three).", "required": false},
+        {"nodeId": "6011", "fieldName": "strength_model", "type": "number", "role": "motion_strength",
+         "description": "Motion control 0-1. MUST also be written to 6012.strength and 6012.attention_strength.", "required": false},
+        {"nodeId": "6021", "fieldName": "strength_model", "type": "number", "role": "lips_strength",
+         "description": "Lips control 0-1. MUST also be written to 6022.strength and 6022.attention_strength.", "required": false},
+        {"nodeId": "6031", "fieldName": "tracks", "type": "text", "role": "motion_tracks",
+         "description": "Motion-track spline coordinates as a JSON string: [[{\"x\":10,\"y\":20},...],...]. Leave as \"[]\" when Motion is off — that renders a single blank guide frame and costs almost nothing.", "required": false},
+        {"nodeId": "4832", "fieldName": "noise_seed", "type": "number", "role": "seed",
+         "description": "Seed (stage 1). Node 6105 is the stage-2 seed.", "required": false}
+    ],
+    "outputs": [
+        {"nodeId": "4852", "type": "video", "description": "Generated video with audio, saved to output/storytown/reimagine_NNNNN_.mp4. Read the filename back from /history."}
+    ],
+    "version": "1.0.0",
+    "notes": [
+        "EACH control has ONE strength but THREE fields to write: the loader's strength_model, and the guide's strength AND attention_strength. 0 in all three = disabled (the LoRA delta is skipped entirely at strength_model==0, and attention_strength=0 fully attenuates that guide's tokens).",
+        "Disabling a control does NOT free its VRAM: the guide tokens are still allocated. Motion is the exception — with tracks=\"[]\" its guide is a single blank frame. If VRAM is tight, use the single-control graphs instead.",
+        "Stacking order is fixed: structure -> motion -> lips, on both the model chain and the guide chain.",
+        "Two-stage: stage 1 drafts at ~960x512 with the guides, stage 2 upsamples x2 and refines. Stage 1 alone is noisy by design — do not ship stage-1-only output.",
+        "The sigma lists (5025 stage 1, 6107 stage 2) are matched to the distilled LoRA. Do NOT resample them to more steps; a denser schedule produces pure noise.",
+        "Lips v1 uses the source clip's OWN audio track. To re-voice, mux the new audio into the clip before upload."
+    ]
+}

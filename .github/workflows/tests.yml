@@ -1,0 +1,50 @@
+name: Tests
+
+# GUARD Q1 (owner 2026-11-18): the FULL vitest suite runs on GitHub, so every lock really performs.
+# 4 shards in parallel, then ONE summary job named exactly `tests` — that is the required check (and what
+# `npm run deploy:gate -- <sha>` reads). A test that needs a real key/network must stub it; never skip the rule it guards.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  shard:
+    name: tests shard ${{ matrix.shard }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      NODE_OPTIONS: --max-old-space-size=8192
+      ONNXRUNTIME_NODE_INSTALL_CUDA: skip  # its GPU download 404s on GitHub runners (no GPU there)
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26  # same as the dev machine (Node 26 has sessionStorage built in; tests rely on it)
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx vitest run --shard=${{ matrix.shard }}/4
+
+  tests:
+    name: tests
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: every shard green
+        run: |
+          echo "shards: ${{ needs.shard.result }}"
+          test "${{ needs.shard.result }}" = "success"
