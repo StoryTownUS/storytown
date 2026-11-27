@@ -1,0 +1,73 @@
+{
+  "recipe": "ltx-cross-eyed",
+  "official": "2.3/LTX-2.3_V2V_ICLoRA_Single_Stage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/ltx-cross-eyed",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    },
+    {
+      "nodeId": "2612",
+      "input": "text",
+      "official": "pc game, console game, video game, cartoon, childish, ugly",
+      "ours": "worst quality, inconsistent motion, blurry, jittery, distorted, normal eyes, straight eyes, corrected eyes, gaze correction",
+      "kind": "doc",
+      "reason": "The negative prompt is the one the model card gives (a setting you can change); LTX's generic V2V file leaves it empty.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-Cross-Eyed (negative prompt); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")"
+    },
+    {
+      "nodeId": "2004",
+      "input": "image",
+      "official": "example.png",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your own picture; LTX's file names its example image \"example.png\"."
+    },
+    {
+      "nodeId": "5011",
+      "input": "lora_name",
+      "official": "ltxv/ltx2/ltx-2.3-22b-ic-lora-instant-shave-0.9.safetensors",
+      "ours": "ltx-2.3-22b-ic-lora-cross-eyed-0.9.safetensors",
+      "kind": "doc",
+      "reason": "This tool loads its own adapter (ltx-2.3-22b-ic-lora-cross-eyed-0.9.safetensors); LTX's generic V2V file ships the Instant Shave adapter as its example (\"swap the LoRA\").",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-Cross-Eyed; https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (Cross-Eyed row)"
+    },
+    {
+      "nodeId": "5102",
+      "input": "file",
+      "official": "instant_shave_input.mp4",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your own clip; LTX's file names its example clip \"instant_shave_input.mp4\"."
+    },
+    {
+      "nodeId": "2483",
+      "input": "text",
+      "official": "REMOVEBEARD A medium close-up portrait of a young Black man with short curly hair and dark skin, wearing a dark navy hoodie. He is outdoors on a city street in soft overcast daylight, with blurred buildings, pedestrians and traffic lights behind him. His chin, jawline, cheeks, mustache area and neck are completely smooth and clean-shaven — bare skin, no facial hair, no stubble, no shadow of facial hair. Identical framing, motion, lighting and identity to the reference video.",
+      "ours": "",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has its own example words typed into this node."
+    },
+    {
+      "nodeId": "5508",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveStringMultiline",
+      "kind": "node",
+      "reason": "Holds your prompt, so the same words go to the model and to the \"words sent\" read-back."
+    },
+    {
+      "nodeId": "5544",
+      "input": "*",
+      "official": null,
+      "ours": "PreviewAny",
+      "kind": "node",
+      "reason": "Shows you the exact words that were sent to the model (an output only: it changes nothing in the run)."
+    }
+  ]
+}

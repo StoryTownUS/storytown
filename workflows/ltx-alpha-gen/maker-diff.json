@@ -1,0 +1,437 @@
+{
+  "recipe": "ltx-alpha-gen",
+  "official": "2.5/LTX-2.5_V2V_ICLoRA_Single_Stage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/ltx-tool",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    },
+    {
+      "nodeId": "5014:5019",
+      "input": "value",
+      "official": true,
+      "ours": false,
+      "kind": "doc",
+      "reason": "No first-frame picture: Alpha Gen reads only your clip (the docs: the source video, an empty prompt).",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen"
+    },
+    {
+      "nodeId": "5014:5506",
+      "input": "value",
+      "official": true,
+      "ours": false,
+      "kind": "doc",
+      "reason": "No first-frame picture: Alpha Gen reads only your clip (the docs: the source video, an empty prompt).",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen"
+    },
+    {
+      "nodeId": "5014:5555",
+      "input": "switch",
+      "official": true,
+      "ours": false,
+      "kind": "doc",
+      "reason": "No first-frame picture: Alpha Gen reads only your clip (the docs: the source video, an empty prompt).",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen"
+    },
+    {
+      "nodeId": "2004",
+      "input": "image",
+      "official": "example.png",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your own picture; LTX's file names its example image \"example.png\"."
+    },
+    {
+      "nodeId": "5518:4849",
+      "input": "chroma_subsampling",
+      "official": "none",
+      "ours": null,
+      "kind": "doc",
+      "reason": "Our GPU runs ComfyUI 0.41, whose Create Video has no \"chroma subsampling\" choice yet; it keeps the node's own colour sampling.",
+      "doc": "https://github.com/Comfy-Org/ComfyUI/blob/v0.41.0/comfy_extras/nodes_video.py (CreateVideo, the version on our GPU)"
+    },
+    {
+      "nodeId": "5004:5606",
+      "input": "lora_name",
+      "official": "ltx-2.3-22b-ic-lora-deblur-0.9.safetensors",
+      "ours": "ltx-2.5-22b-ic-lora-alpha-gen-0.9.safetensors",
+      "kind": "doc",
+      "reason": "This tool loads its own adapter (ltx-2.5-22b-ic-lora-alpha-gen-0.9.safetensors); LTX's generic V2V file ships the Deblur adapter as its example (\"swap the LoRA\").",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Alpha-Gen; https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (Alpha-Gen row)"
+    },
+    {
+      "nodeId": "A1",
+      "input": "*",
+      "official": null,
+      "ours": "ImageToMask",
+      "kind": "doc",
+      "reason": "Joins the matte to your clip as its alpha channel and saves a ProRes 4444 master with transparency (the docs' compositing step).",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (using the matte as an alpha channel)"
+    },
+    {
+      "nodeId": "A4",
+      "input": "*",
+      "official": null,
+      "ours": "InvertMask",
+      "kind": "doc",
+      "reason": "Joins the matte to your clip as its alpha channel and saves a ProRes 4444 master with transparency (the docs' compositing step).",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (using the matte as an alpha channel)"
+    },
+    {
+      "nodeId": "A2",
+      "input": "*",
+      "official": null,
+      "ours": "JoinImageWithAlpha",
+      "kind": "doc",
+      "reason": "Joins the matte to your clip as its alpha channel and saves a ProRes 4444 master with transparency (the docs' compositing step).",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (using the matte as an alpha channel)"
+    },
+    {
+      "nodeId": "A3",
+      "input": "*",
+      "official": null,
+      "ours": "VHS_VideoCombine",
+      "kind": "doc",
+      "reason": "Joins the matte to your clip as its alpha channel and saves a ProRes 4444 master with transparency (the docs' compositing step).",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (using the matte as an alpha channel)"
+    },
+    {
+      "nodeId": "S_emptyPrompt",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveStringMultiline",
+      "kind": "doc",
+      "reason": "The prompt is always empty (the docs: \"Use an empty prompt\").",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (\"Use an empty prompt\")"
+    },
+    {
+      "nodeId": "5548:F_cap",
+      "input": "*",
+      "official": null,
+      "ours": "ImageFromBatch",
+      "kind": "doc",
+      "reason": "Reads at most the frames the model card supports.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Alpha-Gen (trained / reference fps; \"resample the frame rate if the source differs\"; frames); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")"
+    },
+    {
+      "nodeId": "5548:F_audio",
+      "input": "*",
+      "official": null,
+      "ours": "TrimAudioDuration",
+      "kind": "doc",
+      "reason": "Cuts the sound to the same length as the frames read (the card's frame limit).",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Alpha-Gen (trained / reference fps; \"resample the frame rate if the source differs\"; frames); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")"
+    },
+    {
+      "nodeId": "5548:MP_size",
+      "input": "*",
+      "official": null,
+      "ours": "GetImageSize",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_totw",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_farw",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_offw",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_lenw",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_stripwa",
+      "input": "*",
+      "official": null,
+      "ours": "ImageCrop",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_flipwa",
+      "input": "*",
+      "official": null,
+      "ours": "ImageFlip",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_stripwb",
+      "input": "*",
+      "official": null,
+      "ours": "ImageCrop",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_flipwb",
+      "input": "*",
+      "official": null,
+      "ours": "ImageFlip",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_stw1",
+      "input": "*",
+      "official": null,
+      "ours": "ImageStitch",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_stw2",
+      "input": "*",
+      "official": null,
+      "ours": "ImageStitch",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_cw",
+      "input": "*",
+      "official": null,
+      "ours": "ImageCrop",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_toth",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_farh",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_offh",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_lenh",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_stripha",
+      "input": "*",
+      "official": null,
+      "ours": "ImageCrop",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_flipha",
+      "input": "*",
+      "official": null,
+      "ours": "ImageFlip",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_striphb",
+      "input": "*",
+      "official": null,
+      "ours": "ImageCrop",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_fliphb",
+      "input": "*",
+      "official": null,
+      "ours": "ImageFlip",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_sth1",
+      "input": "*",
+      "official": null,
+      "ours": "ImageStitch",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_sth2",
+      "input": "*",
+      "official": null,
+      "ours": "ImageStitch",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:MP_ch",
+      "input": "*",
+      "official": null,
+      "ours": "ImageCrop",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:9118",
+      "input": "*",
+      "official": null,
+      "ours": "ImageFromBatch",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:9119",
+      "input": "*",
+      "official": null,
+      "ours": "RepeatImageBatch",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:9120",
+      "input": "*",
+      "official": null,
+      "ours": "BatchImagesNode",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:9121",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:9122",
+      "input": "*",
+      "official": null,
+      "ours": "ImageFromBatch",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5548:9125",
+      "input": "*",
+      "official": null,
+      "ours": "GetImageSize",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5518:9127",
+      "input": "*",
+      "official": null,
+      "ours": "GetImageSize",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5518:9128",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5518:9129",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5518:9107",
+      "input": "*",
+      "official": null,
+      "ours": "ImageCrop",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    },
+    {
+      "nodeId": "5518:9123",
+      "input": "*",
+      "official": null,
+      "ours": "ImageFromBatch",
+      "kind": "doc",
+      "reason": "Pads your clip to the /32 size the model needs by mirroring its edges (never stretching) and freezes the last frame to a valid length, then crops the matte back to your exact size and length — as the docs say, and as LTX's SDR-to-HDR file does.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen (pad, never stretch) + 2.5/HDR_workflows/LTX-2.5_ICLoRA_SDR_to_HDR_Distilled.json nodes 9124, 9118-9122, 9107/9123"
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "recipe": "text-image-to-video-draft",
+  "official": "2.5/LTX-2.5_T2V_I2V_Single_Stage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/text-image-to-video-draft",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    },
+    {
+      "nodeId": "5014:5549",
+      "input": "prompt",
+      "official": "",
+      "ours": "   she turns her head slowly toward camera, soft smile forming, palm fronds sway gently in the background, subtle breeze in her hair",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5014:5546",
+      "input": "prompt",
+      "official": "",
+      "ours": "   she turns her head slowly toward camera, soft smile forming, palm fronds sway gently in the background, subtle breeze in her hair",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5014:5556",
+      "input": "on_false",
+      "official": "",
+      "ours": "   she turns her head slowly toward camera, soft smile forming, palm fronds sway gently in the background, subtle breeze in her hair",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5014:5504",
+      "input": "prompt",
+      "official": "",
+      "ours": "   she turns her head slowly toward camera, soft smile forming, palm fronds sway gently in the background, subtle breeze in her hair",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5508",
+      "input": "value",
+      "official": "",
+      "ours": "   she turns her head slowly toward camera, soft smile forming, palm fronds sway gently in the background, subtle breeze in her hair",
+      "kind": "app",
+      "reason": "The app sends your prompt; LTX's file has an empty box."
+    },
+    {
+      "nodeId": "2004",
+      "input": "image",
+      "official": "example.png",
+      "ours": "NO_DEFAULT__app_must_send_or_omit.png",
+      "kind": "app",
+      "reason": "The app sends your own picture; LTX's file names its example image \"example.png\"."
+    },
+    {
+      "nodeId": "9500",
+      "input": "*",
+      "official": null,
+      "ours": "LoraLoaderModelOnly",
+      "kind": "node",
+      "reason": "An optional style LoRA, off (strength 0) unless you pick one; the docs say to add a LoraLoaderModelOnly after the model for a standard LoRA.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (\"For a compatible standard LoRA, manually insert ComfyUI's LoraLoaderModelOnly\")"
+    },
+    {
+      "nodeId": "S_imageStrength",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveFloat",
+      "kind": "node",
+      "reason": "Holds the \"Picture strength\" setting, so the setting can never be cut out with an optional input."
+    },
+    {
+      "nodeId": "S_imageCompression",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveInt",
+      "kind": "node",
+      "reason": "Holds the \"Picture compression\" setting, so the setting can never be cut out with an optional input."
+    },
+    {
+      "nodeId": "S_lengthAuto",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveBoolean",
+      "kind": "node",
+      "reason": "Holds the Length setting (Set seconds / Auto). Off by default, so LTX's set length runs unchanged.",
+      "doc": "https://docs.ltx.io/open-source-model/getting-started/overview (\"Auto duration\") + https://github.com/Comfy-Org/ComfyUI/blob/c844cb672186f187bf9455e2808821417a10d296/comfy_extras/nodes_lt.py LTXVDurationPredictor"
+    },
+    {
+      "nodeId": "S_minSeconds",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveFloat",
+      "kind": "node",
+      "reason": "Holds the \"Auto: shortest\" setting, so the setting can never be cut out with an optional input."
+    },
+    {
+      "nodeId": "S_maxSeconds",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveFloat",
+      "kind": "node",
+      "reason": "Holds the \"Auto: longest\" setting, so the setting can never be cut out with an optional input."
+    },
+    {
+      "nodeId": "L_head",
+      "input": "*",
+      "official": null,
+      "ours": "ModelPatchLoader",
+      "kind": "node",
+      "reason": "Auto length (LTX's duration head, overview \"Auto duration\"): off by default, so LTX's set seconds run unchanged. Only when you pick Auto does LTX choose the length from your prompt.",
+      "doc": "https://docs.ltx.io/open-source-model/getting-started/overview (\"Auto duration\") + https://github.com/Comfy-Org/ComfyUI/blob/c844cb672186f187bf9455e2808821417a10d296/comfy_extras/nodes_lt.py LTXVDurationPredictor"
+    },
+    {
+      "nodeId": "L_pred",
+      "input": "*",
+      "official": null,
+      "ours": "LTXVDurationPredictor",
+      "kind": "node",
+      "reason": "Auto length (LTX's duration head, overview \"Auto duration\"): off by default, so LTX's set seconds run unchanged. Only when you pick Auto does LTX choose the length from your prompt.",
+      "doc": "https://docs.ltx.io/open-source-model/getting-started/overview (\"Auto duration\") + https://github.com/Comfy-Org/ComfyUI/blob/c844cb672186f187bf9455e2808821417a10d296/comfy_extras/nodes_lt.py LTXVDurationPredictor"
+    },
+    {
+      "nodeId": "L_frames",
+      "input": "*",
+      "official": null,
+      "ours": "ComfySwitchNode",
+      "kind": "node",
+      "reason": "Auto length (LTX's duration head, overview \"Auto duration\"): off by default, so LTX's set seconds run unchanged. Only when you pick Auto does LTX choose the length from your prompt.",
+      "doc": "https://docs.ltx.io/open-source-model/getting-started/overview (\"Auto duration\") + https://github.com/Comfy-Org/ComfyUI/blob/c844cb672186f187bf9455e2808821417a10d296/comfy_extras/nodes_lt.py LTXVDurationPredictor"
+    },
+    {
+      "nodeId": "L_secs",
+      "input": "*",
+      "official": null,
+      "ours": "ComfySwitchNode",
+      "kind": "node",
+      "reason": "Auto length (LTX's duration head, overview \"Auto duration\"): off by default, so LTX's set seconds run unchanged. Only when you pick Auto does LTX choose the length from your prompt.",
+      "doc": "https://docs.ltx.io/open-source-model/getting-started/overview (\"Auto duration\") + https://github.com/Comfy-Org/ComfyUI/blob/c844cb672186f187bf9455e2808821417a10d296/comfy_extras/nodes_lt.py LTXVDurationPredictor"
+    },
+    {
+      "nodeId": "L_secondsOut",
+      "input": "*",
+      "official": null,
+      "ours": "PreviewAny",
+      "kind": "node",
+      "reason": "Reads back the length that really ran (seconds and frames), so the app can show it. An output only: it changes nothing in the run."
+    },
+    {
+      "nodeId": "L_framesOut",
+      "input": "*",
+      "official": null,
+      "ours": "PreviewAny",
+      "kind": "node",
+      "reason": "Reads back the length that really ran (seconds and frames), so the app can show it. An output only: it changes nothing in the run."
+    }
+  ]
+}

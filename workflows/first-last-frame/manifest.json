@@ -1,0 +1,413 @@
+{
+ "id": "ltx-2.5-first-last-frame",
+ "capability": "keyframed-start-end",
+ "workflowFile": "first-last-frame/workflow.json",
+ "source": {
+  "file": "vendor/ltx-official/comfy-templates/video_ltx2_5_flf2v.json",
+  "revision": "79b02f4a79e233c07ec4923e39f40be27448549d",
+  "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video (First-Frame / Last-Frame)",
+  "basis": "official"
+ },
+ "makerDifferences": [
+  {
+   "reason": "The app sends your own picture; LTX's file names its example image \"robot_hand_energy.png\".",
+   "places": 1
+  },
+  {
+   "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"video/ltx2.5_flf2v\".",
+   "places": 1
+  },
+  {
+   "reason": "Follows the \"fps\" setting, which starts at LTX's value 24.",
+   "places": 1
+  },
+  {
+   "reason": "A plain CFG guider at CFG 1 (a setting). The template's dual guider at 1 / 1 does the same pass: CFG 1 adds no push for video or sound.",
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (\"a dual-CFG guider (CFG 1 for both video and audio)\")",
+   "places": 2
+  },
+  {
+   "reason": "The app sends the seed (so you can repeat a take); LTX's file has 873293130933086.",
+   "places": 1
+  },
+  {
+   "reason": "Prompt Enhance starts ON (a setting; you see the exact words it wrote). The docs say \"The template turns on Prompt Enhance by default\"; the template JSON's outer widget ships it off (its inner switch says on).",
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video (\"The template turns on Prompt Enhance by default\")",
+   "places": 1
+  },
+  {
+   "reason": "Your prompt is wired in here; LTX's file has its own example words typed into this node.",
+   "places": 2
+  },
+  {
+   "reason": "Full-quality BF16 model files by default (a setting: \"low VRAM\" picks LTX's INT8 files). The docs' file table for this template lists the BF16 files; the template JSON ships the INT8 build.",
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video (\"The template uses these files\": the BF16 table); https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\")",
+   "places": 3
+  },
+  {
+   "reason": "The template's \"Enable Prompt Enhance\" box; ours is the Prompt Enhance setting on the switch itself.",
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video",
+   "places": 1
+  },
+  {
+   "reason": "Frame rate and length arrive as decimal numbers (the LTX-2.5 examples' Input Parameters): frames = 1 + 8 \u00d7 floor(fps \u00d7 seconds / 8), always a count the model accepts (8k+1). The template counts whole fps \u00d7 seconds + 1.",
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Input Parameters: frame rate + duration)",
+   "places": 11
+  },
+  {
+   "reason": "The app sends your prompt; LTX's file has its own example words.",
+   "places": 1
+  },
+  {
+   "reason": "The app sends your own picture; LTX's file names its example image \"robot_hand.png\".",
+   "places": 1
+  },
+  {
+   "reason": "Holds the \"Negative prompt\" setting, so the setting can never be cut out with an optional input.",
+   "places": 1
+  },
+  {
+   "reason": "An optional style LoRA, off (strength 0) unless you pick one; the docs say to add a LoraLoaderModelOnly after the model for a standard LoRA.",
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (\"For a compatible standard LoRA, manually insert ComfyUI's LoraLoaderModelOnly\")",
+   "places": 1
+  },
+  {
+   "reason": "Our prompt enhancer picks its picture-aware version from a \"use picture\" switch (on here), from the LTX-2.5 examples' Input Parameters; the template has only that one enhancer.",
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video",
+   "places": 3
+  },
+  {
+   "reason": "Part of the LTX-API text path from LTX's example graphs (used only with an \"ltxv_\" API key, which the app never sends). It never runs; the text is encoded on your GPU.",
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API \u2026 You'll need an API key\")",
+   "places": 5
+  }
+ ],
+ "version": "1.0.0",
+ "description": "LTX-2.5 first + last frame, as the ComfyUI template video_ltx2_5_flf2v (single stage): both pictures scaled + center-cropped to W x H, first as a guide at frame 0 and last at the final frame (0.7 each), euler ancestral (eta 0). With sound. Local, $0.",
+ "inputs": [
+  {
+   "nodeId": "2004",
+   "fieldName": "image",
+   "role": "source_image",
+   "type": "image",
+   "description": "First frame \u2014 the shot opens on this picture.",
+   "required": true
+  },
+  {
+   "nodeId": "2005",
+   "fieldName": "image",
+   "role": "end_image",
+   "type": "image",
+   "description": "Last frame \u2014 the shot ends on this picture.",
+   "required": true
+  },
+  {
+   "nodeId": "5508",
+   "fieldName": "value",
+   "role": "motion_prompt",
+   "type": "text",
+   "description": "Motion prompt \u2014 describe what MOVES, not the scene (the image already is the scene). e.g. 'she turns her head slowly, palm fronds sway gently'.",
+   "required": true
+  },
+  {
+   "nodeId": "5509",
+   "fieldName": "value",
+   "role": "negative_prompt",
+   "type": "text",
+   "description": "Negative prompt (optional) \u2014 e.g. 'static, motionless, distorted'.",
+   "required": false
+  },
+  {
+   "nodeId": "215",
+   "fieldName": "value",
+   "role": "width",
+   "type": "number",
+   "description": "Width: both pictures are scaled + center-cropped to W x H (template 213/214). /32 (template ships 1280x720).",
+   "required": false
+  },
+  {
+   "nodeId": "216",
+   "fieldName": "value",
+   "role": "height",
+   "type": "number",
+   "description": "Height (see width).",
+   "required": false
+  },
+  {
+   "nodeId": "5511",
+   "fieldName": "value",
+   "role": "fps",
+   "type": "number",
+   "description": "Frames per second (default 24).",
+   "required": false
+  },
+  {
+   "nodeId": "5512",
+   "fieldName": "value",
+   "role": "duration",
+   "type": "number",
+   "description": "Duration in seconds (default 5; determines frame count with fps).",
+   "required": false
+  },
+  {
+   "role": "style_lora",
+   "nodeId": "9500",
+   "fieldName": "lora_name",
+   "type": "lora",
+   "description": "Style LoRA \u2014 a trained look (palette, lighting, grain). Default `lora_blank.safetensors` = no style.",
+   "required": false
+  },
+  {
+   "role": "lora_strength",
+   "nodeId": "9500",
+   "fieldName": "strength_model",
+   "type": "number",
+   "description": "Style LoRA strength. 0 = off. App sends 0.8 when a look is chosen.",
+   "required": false
+  },
+  {
+   "role": "seed",
+   "nodeId": "5516:4832",
+   "fieldName": "noise_seed",
+   "type": "number",
+   "description": "Random seed for reproducible generation.",
+   "required": false
+  }
+ ],
+ "outputs": [
+  {
+   "nodeId": "4852",
+   "type": "video",
+   "description": "MP4 (H.264 video + AAC audio) from SaveVideo."
+  }
+ ],
+ "title": "LTX-2.5 First + Last Frame",
+ "models": [
+  {
+   "file": "gemma4_e2b_it_bf16.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 10.3,
+   "license": "Gemma license (Google) + LTX-2.5 license"
+  },
+  {
+   "file": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+   "folder": "diffusion_models",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 12.0,
+   "license": "LTX-2.5 open-weights license (Lightricks)"
+  },
+  {
+   "file": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 8.0,
+   "license": "Gemma license (Google) + LTX-2.5 license"
+  },
+  {
+   "file": "ltx-2.5-video-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0.5,
+   "license": "LTX-2.5 open-weights license (Lightricks)"
+  },
+  {
+   "file": "ltx-2.5-audio-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0.2,
+   "license": "LTX-2.5 open-weights license (Lightricks)"
+  }
+ ],
+ "requiredNodes": [
+  {
+   "name": "ComfyUI-LTXVideo",
+   "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+  }
+ ],
+ "officialRecipe": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video (First-Frame / Last-Frame)",
+ "effectivePromptNode": "5544",
+ "enhancerSystemPrompt": "ltx2-i2v",
+ "settings": [
+  {
+   "key": "modelBuild",
+   "label": "Model build",
+   "makerDefault": "bf16",
+   "doc": "https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\" = the reference stack; \"Lower-VRAM ComfyUI configuration\" = the three INT8/conv files together)",
+   "options": [
+    {
+     "value": "bf16",
+     "label": "Full quality (BF16)",
+     "writes": [
+      {
+       "nodeId": "5004:5571",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5569",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5572",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors"
+      },
+      {
+       "nodeId": "5014:5504",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "5014:5505",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      }
+     ]
+    },
+    {
+     "value": "int8",
+     "label": "Low memory (INT8)",
+     "writes": [
+      {
+       "nodeId": "5004:5571",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-conv-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5569",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5004:5572",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5014:5504",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5014:5505",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      }
+     ]
+    }
+   ],
+   "note": "BF16 = the docs' reference stack. INT8 = their lower-VRAM build: the INT8 transformer and Gemma encoder plus the lighter conv video VAE, swapped together."
+  },
+  {
+   "key": "enhancePrompt",
+   "label": "Prompt Enhance",
+   "makerDefault": true,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video (First-Frame / Last-Frame) + ComfyUI template video_ltx2_5_flf2v.json (node 250 Enable Prompt Enhance = true; docs: \"on by default here too\")",
+   "targets": [
+    {
+     "nodeId": "5014:5556",
+     "fieldName": "switch"
+    }
+   ],
+   "note": "Rewrites your words into a fuller prompt before the model reads it; you see what it wrote. (the example JSON samples at temperature 0.01 / top_k 0 / top_p 1 / min_p 0.)"
+  },
+  {
+   "key": "imageStrength",
+   "label": "Picture strength",
+   "makerDefault": 0.7,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "doc": "video_ltx2_5_flf2v.json nodes 206 (frame 0) + 204 (frame -1), strength 0.7",
+   "targets": [
+    {
+     "nodeId": "F0",
+     "fieldName": "strength"
+    },
+    {
+     "nodeId": "F3",
+     "fieldName": "strength"
+    }
+   ],
+   "note": "How tightly the shot starts and ends on your pictures (both). Lower = freer motion."
+  },
+  {
+   "key": "imageCompression",
+   "label": "Picture compression",
+   "makerDefault": 18,
+   "min": 0,
+   "max": 100,
+   "step": 1,
+   "doc": "video_ltx2_5_flf2v.json nodes 199 + 195 (LTXVPreprocess 18)",
+   "targets": [
+    {
+     "nodeId": "5514:3336",
+     "fieldName": "img_compression"
+    },
+    {
+     "nodeId": "F2",
+     "fieldName": "img_compression"
+    }
+   ],
+   "note": "A little compression on the picture so it moves like video. 0 = none."
+  },
+  {
+   "key": "fps",
+   "label": "Frame rate",
+   "makerDefault": 24,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video (First-Frame / Last-Frame) + ComfyUI template video_ltx2_5_flf2v.json (Frame Rate 205 = 24)",
+   "options": [
+    {
+     "value": 24,
+     "label": "24 fps"
+    },
+    {
+     "value": 25,
+     "label": "25 fps"
+    },
+    {
+     "value": 30,
+     "label": "30 fps"
+    }
+   ],
+   "targets": [
+    {
+     "nodeId": "5511",
+     "fieldName": "value"
+    }
+   ],
+   "note": "24 = cinematic, 25 = standard, 30 = smoother motion (docs)."
+  },
+  {
+   "key": "negativePrompt",
+   "label": "Negative prompt",
+   "makerDefault": "blurry, out of focus, overexposed, underexposed, low contrast, washed out colors, excessive noise, grainy texture, poor lighting, flickering, motion blur, distorted proportions, unnatural skin tones, deformed facial features, asymmetrical face, missing facial features, extra limbs, disfigured hands, wrong hand count, artifacts around text, unreadable text on shirt or hat, incorrect lettering on cap (\u201cPNTR\u201d), incorrect t-shirt slogan (\u201cJUST DO IT\u201d), missing microphone, misplaced microphone, inconsistent perspective, camera shake, incorrect depth of field, background too sharp, background clutter, distracting reflections, harsh shadows, inconsistent lighting direction, color banding, cartoonish rendering, 3D CGI look, unrealistic materials, uncanny valley effect, incorrect ethnicity, wrong gender, exaggerated expressions, smiling, laughing, exaggerated sadness, wrong gaze direction, eyes looking at camera, mismatched lip sync, silent or muted audio, distorted voice, robotic voice, echo, background noise, off-sync audio, missing sniff sounds, incorrect dialogue, added dialogue, repetitive speech, jittery movement, awkward pauses, incorrect timing, unnatural transitions, inconsistent framing, tilted camera, missing door or shelves, missing shallow depth of field, flat lighting, inconsistent tone, cinematic oversaturation, stylized filters, or AI artifacts.",
+   "doc": "video_ltx2_5_flf2v.json node 217",
+   "targets": [
+    {
+     "nodeId": "5509",
+     "fieldName": "value"
+    }
+   ],
+   "note": "The template's own negative (it names its demo scene: a cap, a shirt slogan). Clear it if it doesn't fit."
+  },
+  {
+   "key": "cfg",
+   "label": "CFG",
+   "makerDefault": 1,
+   "min": 1,
+   "max": 1.5,
+   "step": 0.05,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+   "targets": [
+    {
+     "nodeId": "5516:4828",
+     "fieldName": "cfg"
+    }
+   ],
+   "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+  }
+ ]
+}

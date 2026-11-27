@@ -1,0 +1,122 @@
+{
+  "63": {
+    "inputs": { "unet_name": "flux1-dev.safetensors", "weight_dtype": "default" },
+    "class_type": "UNETLoader",
+    "_meta": { "title": "Load Flux dev (bf16)" }
+  },
+  "65": {
+    "inputs": { "lora_name": "flux_realism_lora.safetensors", "strength_model": 1.0, "model": ["63", 0] },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": { "title": "Realism LoRA (XLabs, ComfyUI-converted)" }
+  },
+  "64": {
+    "inputs": { "clip_name1": "t5xxl_fp16.safetensors", "clip_name2": "clip_l.safetensors", "type": "flux" },
+    "class_type": "DualCLIPLoader",
+    "_meta": { "title": "Text encoders" }
+  },
+  "10": {
+    "inputs": { "vae_name": "ae.safetensors" },
+    "class_type": "VAELoader",
+    "_meta": { "title": "Flux VAE" }
+  },
+  "6": {
+    "inputs": { "text": "", "clip": ["64", 0] },
+    "class_type": "CLIPTextEncode",
+    "_meta": { "title": "Prompt" }
+  },
+  "26": {
+    "inputs": { "guidance": 3.5, "conditioning": ["6", 0] },
+    "class_type": "FluxGuidance",
+    "_meta": { "title": "FluxGuidance" }
+  },
+  "27": {
+    "inputs": { "width": 1920, "height": 1088, "batch_size": 1 },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": { "title": "Base size (~2 MP)" }
+  },
+  "16": {
+    "inputs": { "sampler_name": "euler" },
+    "class_type": "KSamplerSelect",
+    "_meta": { "title": "Sampler" }
+  },
+  "17": {
+    "inputs": { "scheduler": "simple", "steps": 28, "denoise": 1.0, "model": ["65", 0] },
+    "class_type": "BasicScheduler",
+    "_meta": { "title": "Base scheduler" }
+  },
+  "25": {
+    "inputs": { "noise_seed": 42 },
+    "class_type": "RandomNoise",
+    "_meta": { "title": "Seed (base)" }
+  },
+  "47": {
+    "inputs": { "model": ["65", 0], "conditioning": ["26", 0] },
+    "class_type": "BasicGuider",
+    "_meta": { "title": "Guider" }
+  },
+  "48": {
+    "inputs": { "noise": ["25", 0], "guider": ["47", 0], "sampler": ["16", 0], "sigmas": ["17", 0], "latent_image": ["27", 0] },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": { "title": "Base pass" }
+  },
+  "49": {
+    "inputs": { "samples": ["48", 0], "vae": ["10", 0] },
+    "class_type": "VAEDecode",
+    "_meta": { "title": "Decode base" }
+  },
+  "9": {
+    "inputs": { "images": ["49", 0], "filename_prefix": "storytown/flux-realism" },
+    "class_type": "SaveImage",
+    "_meta": { "title": "Save native (1920x1088)" }
+  },
+  "90": {
+    "inputs": { "model_name": "RealESRGAN_x4plus.pth" },
+    "class_type": "UpscaleModelLoader",
+    "_meta": { "title": "4K refine: RealESRGAN x4" }
+  },
+  "91": {
+    "inputs": { "upscale_model": ["90", 0], "image": ["49", 0] },
+    "class_type": "ImageUpscaleWithModel",
+    "_meta": { "title": "4K refine: upscale" }
+  },
+  "93": {
+    "inputs": { "upscale_method": "lanczos", "width": 2880, "height": 1632, "crop": "disabled", "image": ["91", 0] },
+    "class_type": "ImageScale",
+    "_meta": { "title": "4K refine: lanczos to 2880 (Flux refine size)" }
+  },
+  "94": {
+    "inputs": { "pixels": ["93", 0], "vae": ["10", 0] },
+    "class_type": "VAEEncode",
+    "_meta": { "title": "4K refine: encode" }
+  },
+  "117": {
+    "inputs": { "scheduler": "simple", "steps": 10, "denoise": 0.25, "model": ["65", 0] },
+    "class_type": "BasicScheduler",
+    "_meta": { "title": "4K refine: scheduler (denoise 0.25)" }
+  },
+  "125": {
+    "inputs": { "noise_seed": 42 },
+    "class_type": "RandomNoise",
+    "_meta": { "title": "Seed (refine)" }
+  },
+  "148": {
+    "inputs": { "noise": ["125", 0], "guider": ["47", 0], "sampler": ["16", 0], "sigmas": ["117", 0], "latent_image": ["94", 0] },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": { "title": "4K refine: low-denoise pass" }
+  },
+  "96": {
+    "inputs": { "samples": ["148", 0], "vae": ["10", 0], "tile_size": 1024, "overlap": 128, "temporal_size": 64, "temporal_overlap": 8 },
+    "class_type": "VAEDecodeTiled",
+    "_meta": { "title": "4K refine: tiled decode" }
+  },
+  "97": {
+    "inputs": { "upscale_method": "lanczos", "width": 3840, "height": 0, "crop": "disabled", "image": ["96", 0] },
+    "class_type": "ImageScale",
+    "_meta": { "title": "4K refine: lanczos to 3840" }
+  },
+  "92": {
+    "inputs": { "images": ["97", 0], "filename_prefix": "storytown/flux-realism-4k" },
+    "class_type": "SaveImage",
+    "_meta": { "title": "Save 4K (use this one)" }
+  }
+}

@@ -1,0 +1,72 @@
+/* Canvas SPEED — the light card (canvas-speed.tsx): what every card is when zoomed out past LOD_ZOOM.
+   Poster still + name + kind colour. Kept flat: no shadow, blur or transition (it is drawn ~1000 times). */
+.canvas-lite {
+    position: relative;
+    box-sizing: border-box;
+    border-radius: 14px;
+    border: 6px solid var(--lite-kind, #9aa3ad);
+    background: #15171b;
+    overflow: hidden;
+}
+.canvas-lite__poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;   /* the poster at its REAL shape, as the full card's frame shows it — never cropped (owner 2026-11-13) */
+    pointer-events: none;
+}
+.canvas-lite__name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 10px 16px;
+    font-size: 40px;
+    line-height: 1.1;
+    font-weight: 600;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.62);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* GUARD Q2 (KC12-6): a shot's job word ("Reference to Video") on its own line under the name — full words, smaller. */
+.canvas-lite__job {
+    display: block;
+    font-size: 30px;
+    font-weight: 500;
+    color: #d4d8de;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.canvas-lite__name b {
+    color: var(--lite-kind, #9aa3ad);
+    margin-right: 12px;
+}
+/* Sound has no picture: a big sound mark in the sound colour instead (liteKind `sound`). */
+.canvas-lite__sound {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    width: 40%;
+    height: 40%;
+    transform: translate(-50%, -50%);
+    color: var(--lite-kind, #64d082);
+    pointer-events: none;
+}
+/* The ports stay real React Flow handles (cables attach, a drag still connects) — big enough to grab at this zoom. */
+.canvas-lite .canvas-lite__port {
+    width: 28px;
+    height: 28px;
+    border: 4px solid #15171b;
+    background: var(--lite-kind, #9aa3ad);
+}
+/* LIGHT CARD SIZE (owner 2026-11-13/14): EVERY kind is sized here from the ONE light box it declares (card/light-box.ts):
+   the same width var as its full card (--lite-w), its fixed rows (--lite-rows: header + the kind's rows, or a fixed
+   height like --card-h) + the same frame rule as st-card.css (frame height = min(width / ar, 640px); --lite-hw = 0 when
+   there is no frame) — so the light box IS the full box. `light-size-lock` pins it. */
+.canvas-lite[data-lite-box] {
+    width: var(--lite-w);
+    height: calc(var(--lite-rows) + min(var(--lite-w) * var(--lite-hw), 640px));
+}

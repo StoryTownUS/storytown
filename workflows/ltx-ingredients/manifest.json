@@ -1,0 +1,383 @@
+{
+ "id": "ltx-ingredients",
+ "capability": "text-to-video",
+ "title": "LTX-2.5 Ingredients (characters + place → video)",
+ "workflowFile": "ltx-ingredients/workflow.json",
+ "source": {
+  "file": "vendor/ltx-official/2.5/LTX-2.5_ICLoRA_Ingredients_Single_Stage_Distilled.json",
+  "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+  "doc": "https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (Ingredients row)",
+  "basis": "official"
+ },
+ "makerDifferences": [
+  {
+   "reason": "The negative prompt the Ingredients card gives (a setting).",
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Ingredients (README negative)",
+   "places": 3
+  },
+  {
+   "reason": "The app sends your own picture; LTX's file names its example image \"example.png\".",
+   "places": 1
+  },
+  {
+   "reason": "The LTX-2.5 Ingredients adapter at the card's strength 1.0. LTX's file still loads the LTX-2.3 adapter at 1.3; the docs say follow either the workflow's or the card's checkpoint exactly, never mix.",
+   "doc": "https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (Ingredients: \"Follow the exact checkpoint required by the workflow or adapter card you are using\")",
+   "places": 2
+  },
+  {
+   "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\".",
+   "places": 1
+  },
+  {
+   "reason": "Builds the one reference sheet from up to three of your pictures (Story Bible characters / places), sized to your shot; LTX's file loads one ready-made sheet.",
+   "places": 5
+  }
+ ],
+ "version": "1.0.0",
+ "description": "Characters and a location from the Story Bible (1-3 pictures) laid out as one reference sheet on black, held on every frame as the IC-LoRA guide; the words say what happens. Not the first frame (official bypass).",
+ "officialRecipe": "https://github.com/Lightricks/ComfyUI-LTXVideo/tree/master/example_workflows/2.5/LTX-2.5_ICLoRA_Ingredients_Single_Stage_Distilled.json",
+ "inputs": [
+  {
+   "nodeId": "R3",
+   "fieldName": "image",
+   "type": "image",
+   "role": "reference_image_3",
+   "required": false,
+   "description": "Third sheet panel (e.g. the location).",
+   "omitWhenMissing": {
+    "remove": [
+     "R3",
+     "S2"
+    ],
+    "rewire": [
+     {
+      "from": [
+       "S2",
+       0
+      ],
+      "to": [
+       "S1",
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "nodeId": "R2",
+   "fieldName": "image",
+   "type": "image",
+   "role": "reference_image_2",
+   "required": false,
+   "description": "Second sheet panel.",
+   "omitWhenMissing": {
+    "remove": [
+     "R2",
+     "S1",
+     "R3",
+     "S2"
+    ],
+    "rewire": [
+     {
+      "from": [
+       "S1",
+       0
+      ],
+      "to": [
+       "2004",
+       0
+      ]
+     },
+     {
+      "from": [
+       "S2",
+       0
+      ],
+      "to": [
+       "2004",
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "nodeId": "2004",
+   "fieldName": "image",
+   "type": "image",
+   "role": "reference_image",
+   "required": true,
+   "description": "First sheet panel: a Story Bible picture (name characters / places with @ in the shot words)."
+  },
+  {
+   "nodeId": "5508",
+   "fieldName": "value",
+   "type": "text",
+   "role": "prompt",
+   "required": true,
+   "description": "The LoRA card's format: \"### Reference Sheet Description **Top Row Left:** … ### Target Description <the shot>\"."
+  },
+  {
+   "nodeId": "5509",
+   "fieldName": "value",
+   "type": "text",
+   "role": "negative_prompt",
+   "required": false,
+   "description": "Negative prompt."
+  },
+  {
+   "nodeId": "P",
+   "fieldName": "target_width",
+   "type": "number",
+   "role": "width",
+   "required": false,
+   "description": "Output width = the sheet width (README: reference at the output resolution). Default 768."
+  },
+  {
+   "nodeId": "P",
+   "fieldName": "target_height",
+   "type": "number",
+   "role": "height",
+   "required": false,
+   "description": "Output height. Default 448."
+  },
+  {
+   "nodeId": "5014:4990",
+   "fieldName": "resize_type.shorter_size",
+   "type": "number",
+   "role": "short_side",
+   "required": false,
+   "description": "The official resize: = min(width, height) so it keeps the sheet size."
+  },
+  {
+   "nodeId": "9008",
+   "fieldName": "value",
+   "type": "number",
+   "role": "duration",
+   "required": false,
+   "description": "Seconds (frames = 1 + 8k)."
+  },
+  {
+   "nodeId": "9007",
+   "fieldName": "value",
+   "type": "number",
+   "role": "fps",
+   "required": false,
+   "description": "fps (24)."
+  },
+  {
+   "nodeId": "5516:9017",
+   "fieldName": "noise_seed",
+   "type": "number",
+   "role": "seed",
+   "required": false,
+   "description": "Seed."
+  }
+ ],
+ "outputs": [
+  {
+   "nodeId": "4852",
+   "type": "video",
+   "description": "MP4 (H.264 + AAC) at the sheet size."
+  }
+ ],
+ "notes": [
+  "LoRA = the 2.5 file at 1.0 per its HF README (the example graph names the 2.3 LoRA at 1.3).",
+  "README: trained at 768x448, 121 frames; shorter clips are outside its bucket."
+ ],
+ "models": [
+  {
+   "file": "ltx-2.5-audio-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-video-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+   "folder": "diffusion_models",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-22b-ic-lora-ingredients-0.9.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  }
+ ],
+ "promptTemplate": "### Reference Sheet Description {sheet} ### Target Description {scene}",
+ "referenceImages": {
+  "field": "reference_image",
+  "max": 3,
+  "jobs": [
+   "text-to-video"
+  ],
+  "sourceUrl": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Ingredients"
+ },
+ "experimental": true,
+ "requiredNodes": [
+  {
+   "name": "ComfyUI-LTXVideo",
+   "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+  }
+ ],
+ "settings": [
+  {
+   "key": "modelBuild",
+   "label": "Model build",
+   "makerDefault": "bf16",
+   "doc": "https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\" = the reference stack; \"Lower-VRAM ComfyUI configuration\" = the three INT8/conv files together)",
+   "options": [
+    {
+     "value": "bf16",
+     "label": "Full quality (BF16)",
+     "writes": [
+      {
+       "nodeId": "5004:5601",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5602",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5605",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors"
+      },
+      {
+       "nodeId": "5014:5505",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "5014:5504",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      }
+     ]
+    },
+    {
+     "value": "int8",
+     "label": "Low memory (INT8)",
+     "writes": [
+      {
+       "nodeId": "5004:5601",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-conv-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5602",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5004:5605",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5014:5505",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5014:5504",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      }
+     ]
+    }
+   ],
+   "note": "BF16 = the docs' reference stack. INT8 = their lower-VRAM build: the INT8 transformer and Gemma encoder plus the lighter conv video VAE, swapped together."
+  },
+  {
+   "key": "loraStrength",
+   "label": "LoRA strength",
+   "makerDefault": 1.0,
+   "step": 0.05,
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Ingredients (start at strength 1.0, adjust to taste)",
+   "targets": [
+    {
+     "nodeId": "5004:5606",
+     "fieldName": "strength_model"
+    }
+   ],
+   "note": "The card gives no range: start at 1.0."
+  },
+  {
+   "key": "fps",
+   "label": "Frame rate",
+   "makerDefault": 24,
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Ingredients (trained at 24 fps)",
+   "options": [
+    {
+     "value": 24,
+     "label": "24 fps"
+    },
+    {
+     "value": 25,
+     "label": "25 fps"
+    },
+    {
+     "value": 30,
+     "label": "30 fps"
+    }
+   ],
+   "targets": [
+    {
+     "nodeId": "9007",
+     "fieldName": "value"
+    }
+   ],
+   "note": "Trained at 24 fps."
+  },
+  {
+   "key": "negativePrompt",
+   "label": "Negative prompt",
+   "makerDefault": "worst quality, inconsistent motion, blurry, jittery, distorted",
+   "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Ingredients (README negative)",
+   "targets": [
+    {
+     "nodeId": "5509",
+     "fieldName": "value"
+    }
+   ]
+  },
+  {
+   "key": "cfg",
+   "label": "CFG",
+   "makerDefault": 1,
+   "min": 1,
+   "max": 1.5,
+   "step": 0.05,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+   "targets": [
+    {
+     "nodeId": "5516:4828",
+     "fieldName": "cfg"
+    }
+   ],
+   "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+  }
+ ]
+}

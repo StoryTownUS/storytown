@@ -1,0 +1,52 @@
+/* Job 36: top-bar "No image engine" dash light — plain text + amber triangle, no box/badge */
+.app-header-no-engine {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  /* Owner 2026-11-02: a banner in the TRUE middle of the top bar on every page — never squeezed in
+     next to the tabs or between Muybridge's File/Edit/Clip menus. Pinned to the bar's centre. */
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 120; /* above Write's toolbar (100) and Muybridge's menu row (60): they covered the hover */
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary, var(--tc-tx-b8b8b8));
+  white-space: nowrap;
+  cursor: pointer;
+}
+.app-header-no-engine svg { color: var(--tc-tx-f5c518); flex-shrink: 0; display: block; }
+.app-header-no-engine-tip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  gap: 3px;
+  min-width: 220px;
+  padding: 8px 10px;
+  background: var(--tc-bg-16161a);
+  border: 1px solid var(--tc-ln-f5c518-35);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--text-secondary, var(--tc-tx-b8b8b8));
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.app-header-no-engine-tip strong { color: var(--tc-tx-f5c518); font-weight: 600; font-size: 12px; }
+.app-header-no-engine:hover .app-header-no-engine-tip,
+.app-header-no-engine:focus-visible .app-header-no-engine-tip { display: flex; }
+/* Write tab keeps its scene-element picker (ACTION) in the middle — sit just left of it, so the pair is centred. */
+.app-header-bar:has(.spe-toolbar-center) .app-header-no-engine { transform: translate(calc(-100% - 14px), -50%); }
+.app-header-no-engine:hover { color: var(--text-primary, #fff); }

@@ -1,0 +1,946 @@
+/* ═══════════════════════════════════════════════════════════════
+   Finish — Styles
+   
+   Dark, premium, Riverside-inspired.
+   Uses design tokens from globals.css exclusively.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── Page Layout ─── */
+
+.finish-page {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    overflow: hidden;
+}
+
+/* ─── Header ─── */
+
+.finish-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-sm) var(--space-lg);
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-subtle);
+    flex-shrink: 0;
+    min-height: 52px;
+}
+
+.finish-header__left {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+}
+
+.finish-header__center {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+}
+
+.finish-header__right {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+}
+
+.finish-header__back {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: 6px 12px;
+    background: transparent;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.finish-header__back:hover {
+    background: rgba(var(--tint-rgb), 0.04);
+    color: var(--text-primary);
+    border-color: var(--border-focus);
+}
+
+/* ─── Transport Controls ─── */
+
+.finish-transport {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.finish-transport__btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 18px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.finish-transport__btn:hover {
+    background: rgba(var(--tint-rgb), 0.06);
+    color: var(--text-primary);
+}
+
+.finish-transport__btn--play {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--gold);
+    color: #0f1117;
+    font-size: 20px;
+}
+
+.finish-transport__btn--play:hover {
+    background: var(--gold);
+    filter: brightness(1.1);
+    transform: scale(1.05);
+}
+
+.finish-transport__btn--play:active {
+    transform: scale(0.97);
+}
+
+.finish-time {
+    font-size: 13px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    color: var(--text-secondary);
+    min-width: 120px;
+    text-align: center;
+    letter-spacing: 0.02em;
+}
+
+.finish-time__current {
+    color: var(--text-primary);
+}
+
+.finish-time__separator {
+    color: var(--text-muted);
+    margin: 0 4px;
+}
+
+/* ─── Main Content Area ─── */
+
+.finish-main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.finish-main__player-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* ─── Sequence Player ─── */
+
+.finish-player {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: var(--space-md) var(--space-lg);
+}
+
+.finish-player__viewport {
+    flex: 1;
+    position: relative;
+    background: #000;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.finish-player__viewport--empty {
+    background: var(--bg-card);
+    border: 1px dashed var(--border-default);
+}
+
+.finish-player__empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-md);
+    color: var(--text-muted);
+}
+
+.finish-player__empty-icon {
+    font-size: 48px;
+    opacity: 0.4;
+}
+
+.finish-player__empty-text {
+    font-size: 14px;
+    text-align: center;
+    max-width: 280px;
+    line-height: 1.5;
+}
+
+.finish-video-pool__element {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: opacity 80ms ease;
+}
+
+/* ─── Scrub Bar ─── */
+
+.finish-scrub {
+    position: relative;
+    height: 32px;
+    margin-top: var(--space-sm);
+    cursor: pointer;
+}
+
+.finish-scrub__track {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 2px;
+    transform: translateY(-50%);
+}
+
+.finish-scrub__progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    background: var(--gold);
+    border-radius: 2px;
+    transition: width 60ms linear;
+}
+
+.finish-scrub__thumb {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    background: var(--gold);
+    border: 2px solid var(--bg-primary);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: transform var(--transition-fast);
+    z-index: 2;
+}
+
+.finish-scrub:hover .finish-scrub__thumb {
+    transform: translate(-50%, -50%) scale(1.3);
+}
+
+.finish-scrub__marker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: rgba(255, 255, 255, 0.12);
+    z-index: 1;
+}
+
+.finish-scrub__marker--scene {
+    width: 2px;
+    background: var(--gold-030);
+}
+
+/* ─── Strip ─── */
+
+.finish-strip {
+    flex-shrink: 0;
+    border-top: 1px solid var(--border-subtle);
+    background: var(--bg-secondary);
+    padding: var(--space-md) var(--space-lg);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-default) transparent;
+}
+
+.finish-strip__content {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    min-width: min-content;
+}
+
+/* ─── Scene Divider ─── */
+
+.finish-scene-divider {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: 4px 12px;
+    margin-right: var(--space-xs);
+    flex-shrink: 0;
+    align-self: center;
+}
+
+.finish-scene-divider__accent {
+    width: 3px;
+    height: 28px;
+    border-radius: 2px;
+    background: var(--gold);
+    flex-shrink: 0;
+}
+
+.finish-scene-divider__label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ─── Clip Card ─── */
+
+.finish-clip {
+    display: flex;
+    flex-direction: column;
+    width: 120px;
+    min-width: 120px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    overflow: visible;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    flex-shrink: 0;
+    position: relative;
+}
+
+.finish-clip:hover {
+    border-color: var(--border-default);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-card);
+}
+
+.finish-clip--selected {
+    border-color: var(--gold-050);
+    box-shadow: 0 0 0 1px var(--gold-020), var(--shadow-elevated);
+}
+
+.finish-clip--playing {
+    border-color: var(--gold);
+}
+
+.finish-clip__thumbnail {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    overflow: hidden;
+}
+
+.finish-clip__thumbnail img,
+.finish-clip__thumbnail video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.finish-clip__thumbnail-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-muted);
+    font-size: 20px;
+}
+
+.finish-clip__playing-indicator {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+    animation: finish-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes finish-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+.finish-clip__body {
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.finish-clip__beat {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.finish-clip__duration {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+.finish-clip__audio-indicators {
+    display: flex;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.finish-clip__audio-bar {
+    height: 3px;
+    border-radius: 1.5px;
+    flex: 1;
+    background: rgba(var(--tint-rgb), 0.06);
+    overflow: hidden;
+}
+
+.finish-clip__audio-bar-fill {
+    height: 100%;
+    border-radius: 1.5px;
+    transition: width var(--transition-default);
+}
+
+.finish-clip__audio-bar--dialogue .finish-clip__audio-bar-fill {
+    background: var(--gold);
+}
+
+.finish-clip__audio-bar--ambient .finish-clip__audio-bar-fill {
+    background: var(--green);
+}
+
+.finish-clip__audio-bar--music .finish-clip__audio-bar-fill {
+    background: #818cf8;
+}
+
+/* ─── Empty State (No Clips) ─── */
+
+.finish-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: var(--space-lg);
+    padding: var(--space-xl);
+}
+
+.finish-empty__icon {
+    font-size: 64px;
+    opacity: 0.3;
+}
+
+.finish-empty__title {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.finish-empty__description {
+    font-size: 14px;
+    color: var(--text-muted);
+    text-align: center;
+    max-width: 400px;
+    line-height: 1.6;
+}
+
+.finish-empty__action {
+    padding: 10px 20px;
+    background: var(--gold);
+    color: #0f1117;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.finish-empty__action:hover {
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+}
+
+/* ─── Phase 2: Trim Handles ─── */
+
+.finish-clip__trim-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 10px;
+    cursor: col-resize;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+}
+
+.finish-clip:hover .finish-clip__trim-handle {
+    opacity: 1;
+}
+
+.finish-clip__trim-handle--in {
+    left: -5px;
+}
+
+.finish-clip__trim-handle--out {
+    right: -5px;
+}
+
+.finish-clip__trim-handle-bar {
+    width: 3px;
+    height: 24px;
+    border-radius: 2px;
+    background: var(--gold);
+    opacity: 0.7;
+    transition: all var(--transition-fast);
+}
+
+.finish-clip__trim-handle:hover .finish-clip__trim-handle-bar {
+    opacity: 1;
+    height: 32px;
+    box-shadow: 0 0 6px var(--gold-030);
+}
+
+.finish-clip--trimming {
+    box-shadow: 0 0 0 2px var(--gold-030), var(--shadow-elevated);
+}
+
+/* ─── Phase 2: Drag & Drop ─── */
+
+.finish-strip--dragging .finish-clip {
+    opacity: 0.7;
+}
+
+.finish-strip--dragging .finish-clip:hover {
+    opacity: 1;
+}
+
+.finish-clip--drag-over {
+    opacity: 1 !important;
+}
+
+.finish-clip__drop-indicator {
+    position: absolute;
+    left: -4px;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--gold);
+    border-radius: 2px;
+    z-index: 10;
+    box-shadow: 0 0 8px var(--gold-030);
+    animation: finish-drop-pulse 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes finish-drop-pulse {
+    from { opacity: 0.6; }
+    to { opacity: 1; }
+}
+
+/* ─── Phase 3: Inspector Sidebar ─── */
+
+.finish-inspector {
+    width: 260px;
+    min-width: 260px;
+    background: var(--bg-secondary);
+    border-left: 1px solid var(--border-subtle);
+    padding: var(--space-md);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-default) transparent;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+}
+
+.finish-inspector__empty {
+    color: var(--text-muted);
+    font-size: 13px;
+    text-align: center;
+    padding: var(--space-xl) var(--space-md);
+}
+
+.finish-inspector__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+.finish-inspector__section-title {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.finish-inspector__meta-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.finish-inspector__meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-sm);
+}
+
+.finish-inspector__meta-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.finish-inspector__meta-value {
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.finish-inspector__meta-value--accent {
+    color: var(--gold);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+}
+
+/* ─── Gain Sliders ─── */
+
+.finish-inspector__gain {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: 2px 0;
+}
+
+.finish-inspector__gain--disabled {
+    opacity: 0.35;
+    pointer-events: none;
+}
+
+.finish-inspector__gain-label {
+    font-size: 11px;
+    color: var(--text-secondary);
+    min-width: 72px;
+    flex-shrink: 0;
+}
+
+.finish-inspector__gain-slider {
+    flex: 1;
+    height: 4px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: linear-gradient(
+        to right,
+        var(--slider-fill, var(--gold)) 0%,
+        var(--slider-fill, var(--gold)) var(--slider-pct, 50%),
+        rgba(255, 255, 255, 0.08) var(--slider-pct, 50%),
+        rgba(255, 255, 255, 0.08) 100%
+    );
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+}
+
+.finish-inspector__gain-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--slider-fill, var(--gold));
+    border: 2px solid var(--bg-secondary);
+    cursor: pointer;
+    transition: transform var(--transition-fast);
+}
+
+.finish-inspector__gain-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+}
+
+.finish-inspector__gain-value {
+    font-size: 11px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    color: var(--text-muted);
+    min-width: 24px;
+    text-align: right;
+}
+
+/* ─── Trim Controls ─── */
+
+.finish-inspector__trim-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+}
+
+.finish-inspector__trim-input {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+}
+
+.finish-inspector__trim-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.finish-inspector__trim-field {
+    width: 100%;
+    padding: 4px 6px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    outline: none;
+    transition: border-color var(--transition-fast);
+}
+
+.finish-inspector__trim-field:focus {
+    border-color: var(--gold-050);
+}
+
+.finish-inspector__trim-duration {
+    font-size: 12px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    color: var(--gold);
+    font-weight: 600;
+    min-width: 40px;
+    text-align: center;
+    align-self: flex-end;
+    padding-bottom: 4px;
+}
+
+/* ─── Responsive ─── */
+/* ─── Phase 4: Export Menu ─── */
+
+.finish-export__menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: 240px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-elevated);
+    padding: 4px;
+    z-index: 100;
+    animation: finish-menu-appear 150ms ease;
+}
+
+@keyframes finish-menu-appear {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.finish-export__item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    width: 100%;
+    padding: 8px 10px;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    cursor: pointer;
+    text-align: left;
+    transition: background var(--transition-fast);
+}
+
+.finish-export__item:hover {
+    background: rgba(var(--tint-rgb), 0.05);
+}
+
+.finish-export__item--disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.finish-export__item--disabled:hover {
+    background: transparent;
+}
+
+.finish-export__item-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.finish-export__item-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.finish-export__item-desc {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 1px;
+}
+
+/* ─── Phase 5: DOM Overlays ─── */
+
+.finish-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--space-lg);
+}
+
+.finish-overlay__scene-heading {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7), 0 0 24px rgba(0, 0, 0, 0.4);
+    transition: opacity 100ms ease;
+    align-self: flex-start;
+    padding: 6px 14px;
+    background: var(--tc-bg-000000-35);
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--gold);
+}
+
+.finish-overlay__beat {
+    position: absolute;
+    top: var(--space-md);
+    right: var(--space-md);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 3px 8px;
+    background: var(--tc-bg-000000-50);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--gold-020);
+}
+
+.finish-overlay__timecode {
+    align-self: flex-end;
+    font-size: 12px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    color: rgba(var(--tint-rgb), 0.6);
+    padding: 3px 8px;
+    background: var(--tc-bg-000000-40);
+    border-radius: var(--radius-sm);
+    letter-spacing: 0.03em;
+}
+
+/* ─── Phase 5: Crossfade Transition ─── */
+
+.finish-video-pool__element {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: opacity 150ms ease;
+}
+
+/* ─── Overlay Toggle Button ─── */
+
+.finish-overlay-toggle {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    background: transparent;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.finish-overlay-toggle:hover {
+    border-color: var(--border-default);
+    color: var(--text-secondary);
+}
+
+.finish-overlay-toggle--active {
+    border-color: var(--gold-030);
+    color: var(--gold);
+}
+
+/* ─── Responsive ─── */
+
+@media (max-width: 768px) {
+    .finish-header {
+        padding: var(--space-sm) var(--space-md);
+    }
+    
+    .finish-player {
+        padding: var(--space-sm) var(--space-md);
+    }
+    
+    .finish-strip {
+        padding: var(--space-sm) var(--space-md);
+    }
+    
+    .finish-clip {
+        width: 100px;
+        min-width: 100px;
+    }
+
+    .finish-inspector {
+        display: none;
+    }
+}

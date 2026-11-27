@@ -1,0 +1,25 @@
+{
+    "id": "ltx-pixel-upscaler-4k-v2",
+    "capability": "video-pixel-upscaler-4k",
+    "workflowFile": "video-pixel-upscaler-4k/workflow.json",
+    "description": "LTX-2.3 native pixel spatial upscaler (x4 IC-LoRA) — generative DETAIL upscale of a clip toward 4K. Rebuilds fine texture (hair, fabric, edges) via the LTX multi-scale pipeline. FIXED v2: the shipped workflow's audio node (VAEEncodeAudio) was broken and is replaced with a dynamic empty-audio latent; frame count is derived automatically from the input clip. Local, $0.",
+    "inputs": [
+        {"nodeId": "5022", "fieldName": "file", "type": "video", "role": "source_video",
+         "description": "The clip to upscale. Upload via /upload/image (type=input, root subfolder), inject the returned filename.", "required": true},
+        {"nodeId": "2483", "fieldName": "text", "type": "text", "role": "prompt",
+         "description": "REQUIRED and CRITICAL: must DESCRIBE THE ACTUAL SOURCE CLIP (subjects, wardrobe, setting). This is a prompt-guided model — a wrong/generic prompt makes it hallucinate detail onto the video (melted faces, fake symbols). Reuse the prompt that generated the clip, or auto-caption it.", "required": true},
+        {"nodeId": "5007", "fieldName": "resize_type.shorter_size", "type": "number", "role": "target_short_side",
+         "description": "Output short-edge in pixels. 1088 = ~1080p clean (any clip length). 2160 = true 4K but VRAM-heavy (3090 handles only SHORT clips ~13 frames at 4K; longer OOMs). Default 1088.", "required": false},
+        {"nodeId": "4967", "fieldName": "noise_seed", "type": "number", "role": "seed", "description": "Seed.", "required": false}
+    ],
+    "outputs": [
+        {"nodeId": "5014", "type": "video", "description": "Upscaled clip (video+audio). At shorter_size=2160 -> ~3712x2048 (4K). Saved output/storytown/... .mp4."}
+    ],
+    "version": "2.0.0",
+    "notes": [
+        "PROVEN: shorter_size=2160 produced 3712x2048 with audio on the 3090 (13-frame clip).",
+        "VRAM: true 4K only fits short clips on 24GB. For longer clips, use shorter_size=1088 (clean ~1080p) or chunk the clip.",
+        "The audio fix (empty-audio latent, nodes 9001/9002; removed 5050/5056) is baked into workflow.json — do not re-add the audio-encode path.",
+        "PROMPT IS MANDATORY and must match the clip's content, or output hallucinates."
+    ]
+}

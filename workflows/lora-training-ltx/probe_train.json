@@ -1,0 +1,107 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
+      "type": "ltxv",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "a cinematic still in the house style",
+      "clip": [
+        "2",
+        0
+      ]
+    }
+  },
+  "4": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ltx-2.5-video-vae-conv-bf16.safetensors"
+    }
+  },
+  "5": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "FluxMachine_00013_.png"
+    }
+  },
+  "6": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "5",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ]
+    }
+  },
+  "7": {
+    "class_type": "TrainLoraNode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "latents": [
+        "6",
+        0
+      ],
+      "positive": [
+        "3",
+        0
+      ],
+      "batch_size": 1,
+      "grad_accumulation_steps": 1,
+      "steps": 8,
+      "learning_rate": 0.0005,
+      "rank": 8,
+      "optimizer": "AdamW",
+      "loss_function": "MSE",
+      "seed": 42,
+      "training_dtype": "bf16",
+      "lora_dtype": "bf16",
+      "quantized_backward": true,
+      "algorithm": "LoRA",
+      "gradient_checkpointing": true,
+      "checkpoint_depth": 1,
+      "offloading": true,
+      "existing_lora": "[None]",
+      "bucket_mode": false,
+      "bypass_mode": false
+    }
+  },
+  "8": {
+    "class_type": "SaveLoRA",
+    "inputs": {
+      "lora": [
+        "7",
+        0
+      ],
+      "prefix": "LTX/probe_style_v1"
+    }
+  },
+  "9": {
+    "class_type": "LossGraphNode",
+    "inputs": {
+      "loss": [
+        "7",
+        1
+      ],
+      "filename_prefix": "ltx_probe_loss"
+    }
+  }
+}

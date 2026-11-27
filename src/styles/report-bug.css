@@ -1,0 +1,49 @@
+/* ReportBugDialog (components/ReportBugDialog.tsx) — theme colours ONLY on top of the shared
+   ui/dialog + ui/button + ui/textarea. The shared DialogContent hardcodes the dark navy panel, so
+   the light block below re-points it (soft greys, same values as the Settings window's light block).
+   Dark values = the dialog's own navy look. Everything is scoped under .rbd. */
+
+.rbd {
+  --rbd-bg: #12161f;
+  --rbd-bg2: #1a1f2b;
+  --rbd-line: rgba(255, 255, 255, 0.12);
+  --rbd-tx: #e8ecf4;
+  --rbd-tx2: #9aa3b2;
+  --rbd-acc: #f97316;
+  --rbd-acc-tx: #fff;
+  --rbd-bad: #e5484d;
+}
+
+[data-theme="light"] .rbd {
+  --rbd-bg: #f2f4f6;
+  --rbd-bg2: #e8ebef;
+  --rbd-line: #cdd2d9;
+  --rbd-tx: #1c2330;
+  --rbd-tx2: #4a5363;
+  --rbd-bad: #dc2626;
+  box-shadow: 0 24px 80px rgba(15, 23, 42, 0.22);
+}
+
+.rbd.rbd { background: var(--rbd-bg); color: var(--rbd-tx); border-color: var(--rbd-line); }
+.rbd > div { border-color: var(--rbd-line); }
+.rbd .rbd-muted { color: var(--rbd-tx2); }
+.rbd .rbd-bad { color: var(--rbd-bad); }
+
+.rbd .rbd-text {
+  background: var(--rbd-bg2);
+  color: var(--rbd-tx);
+  border-color: var(--rbd-line);
+}
+.rbd .rbd-text:focus-visible { border-color: var(--rbd-acc); }
+
+.rbd .rbd-btn { color: var(--rbd-tx); border-color: var(--rbd-line); }
+.rbd .rbd-btn-go { background: var(--rbd-acc); color: var(--rbd-acc-tx); border: 1px solid var(--rbd-acc); }
+.rbd .rbd-btn-go:hover:not(:disabled) { filter: brightness(1.08); }
+
+.rbd .rbd-thumb {
+  height: 56px;
+  max-width: 120px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid var(--rbd-line);
+}

@@ -1,0 +1,104 @@
+{
+  "recipe": "ltx-clean-plate",
+  "official": "2.5/LTX-2.5_V2V_ICLoRA_Single_Stage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "5509",
+      "input": "value",
+      "official": "",
+      "ours": "person, people, human, figure, limb, arm, hand, leg, body part, backpack, shadow of a person, leftover people, leftover figures, ghosting, semi-transparent remnants, blurry, soft, distorted, inconsistent motion, jitter, worst quality, cartoon, video game, ugly",
+      "kind": "doc",
+      "reason": "The negative prompt is the one the model card gives (a setting you can change); LTX's generic V2V file leaves it empty.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate (negative prompt); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")"
+    },
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/ltx-tool",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    },
+    {
+      "nodeId": "5001",
+      "input": "*",
+      "official": "LoadVideo",
+      "ours": "VHS_LoadVideo",
+      "kind": "doc",
+      "reason": "Loads your clip resampled to the card's frame rate (frames dropped or repeated; length and sound stay); LTX's generic file takes the clip's own rate.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate (trained / reference fps; \"resample the frame rate if the source differs\"; frames); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")"
+    },
+    {
+      "nodeId": "5014:2612",
+      "input": "text",
+      "official": "",
+      "ours": "person, people, human, figure, limb, arm, hand, leg, body part, backpack, shadow of a person, leftover people, leftover figures, ghosting, semi-transparent remnants, blurry, soft, distorted, inconsistent motion, jitter, worst quality, cartoon, video game, ugly",
+      "kind": "doc",
+      "reason": "The negative prompt is the one the model card gives (a setting you can change); LTX's generic V2V file leaves it empty.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate (negative prompt); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")"
+    },
+    {
+      "nodeId": "5014:5505",
+      "input": "prompt",
+      "official": "",
+      "ours": "person, people, human, figure, limb, arm, hand, leg, body part, backpack, shadow of a person, leftover people, leftover figures, ghosting, semi-transparent remnants, blurry, soft, distorted, inconsistent motion, jitter, worst quality, cartoon, video game, ugly",
+      "kind": "doc",
+      "reason": "The negative prompt is the one the model card gives (a setting you can change); LTX's generic V2V file leaves it empty.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate (negative prompt); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")"
+    },
+    {
+      "nodeId": "5548:9006",
+      "input": "*",
+      "official": "GetVideoComponents",
+      "ours": null,
+      "kind": "doc",
+      "reason": "Loads your clip resampled to the card's frame rate (frames dropped or repeated; length and sound stay); LTX's generic file takes the clip's own rate.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate (trained / reference fps; \"resample the frame rate if the source differs\"; frames); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")"
+    },
+    {
+      "nodeId": "5548:5026",
+      "input": "resize_type.shorter_size",
+      "official": 544,
+      "ours": 576,
+      "kind": "doc",
+      "reason": "The working size is the one the model card trained / recommends (576 short side, a setting you can change); LTX's generic V2V file uses 544.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate (Recommended Settings: resolution); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")"
+    },
+    {
+      "nodeId": "2004",
+      "input": "image",
+      "official": "example.png",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your own picture; LTX's file names its example image \"example.png\"."
+    },
+    {
+      "nodeId": "5518:4849",
+      "input": "chroma_subsampling",
+      "official": "none",
+      "ours": null,
+      "kind": "doc",
+      "reason": "Our GPU runs ComfyUI 0.41, whose Create Video has no \"chroma subsampling\" choice yet; it keeps the node's own colour sampling.",
+      "doc": "https://github.com/Comfy-Org/ComfyUI/blob/v0.41.0/comfy_extras/nodes_video.py (CreateVideo, the version on our GPU)"
+    },
+    {
+      "nodeId": "5004:5606",
+      "input": "lora_name",
+      "official": "ltx-2.3-22b-ic-lora-deblur-0.9.safetensors",
+      "ours": "ltx-2.5-22b-ic-lora-clean-plate-1.0.safetensors",
+      "kind": "doc",
+      "reason": "This tool loads its own adapter (ltx-2.5-22b-ic-lora-clean-plate-1.0.safetensors); LTX's generic V2V file ships the Deblur adapter as its example (\"swap the LoRA\").",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate; https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (Clean-Plate row)"
+    },
+    {
+      "nodeId": "S_fps",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveFloat",
+      "kind": "doc",
+      "reason": "Holds the frame rate the model card trained at (a setting).",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate (trained / reference fps; \"resample the frame rate if the source differs\"; frames); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")"
+    }
+  ]
+}

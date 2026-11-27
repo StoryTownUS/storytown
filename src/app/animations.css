@@ -1,0 +1,280 @@
+﻿/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   MICRO-ANIMATIONS â€” Step 9: Production polish
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+
+/* â”€â”€â”€ 1. Staggered Card Entrance â”€â”€â”€ */
+@keyframes vpb-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* â”€â”€â”€ 2. Generate Button CTA Pulse â”€â”€â”€ */
+@keyframes vpb-cta-pulse {
+
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(232, 168, 76, 0);
+  }
+
+  50% {
+    box-shadow: 0 0 12px 2px var(--gold-015);
+  }
+}
+
+/* â”€â”€â”€ 3. Approve Button Success Flash â”€â”€â”€ */
+
+/* â”€â”€â”€ 4. Image Fade-In On Load â”€â”€â”€ */
+.vpb-shot-image {
+  animation: vpb-img-reveal 0.35s ease-out both;
+}
+
+@keyframes vpb-img-reveal {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+/* â”€â”€â”€ 5. Tab Switch Polish â”€â”€â”€ */
+.vpb-card-tab {
+  position: relative;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.vpb-card-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 20%;
+  right: 20%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gold-070);
+  animation: vpb-tab-underline 0.2s ease-out both;
+}
+
+@keyframes vpb-tab-underline {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+/* â”€â”€â”€ 6. Smooth Status Badge Transitions â”€â”€â”€ */
+.vpb-beat-badge {
+  transition: background 0.3s ease, color 0.3s ease, transform 0.15s ease;
+}
+
+.vpb-beat-badge:hover {
+  transform: scale(1.05);
+}
+
+/* â”€â”€â”€ 7. Version Badge Enter â”€â”€â”€ */
+.vpb-version-badge {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vpb-version-badge:hover {
+  transform: scale(1.15);
+  box-shadow: 0 0 8px var(--gold-030);
+}
+
+/* â”€â”€â”€ 8. Approved Card Glow â”€â”€â”€ */
+.vpb-shot-card.vpb-shot-approved {
+  position: relative;
+  box-shadow: 0 0 20px rgba(74, 222, 128, 0.08), 0 4px 24px rgba(0, 0, 0, 0.3);
+}
+/* Breathing glow, cheap form (Oct 21): only OPACITY animates on a fixed glow layer,
+   so the graphics card does it — never animate box-shadow itself (repaints every frame). */
+.vpb-shot-card.vpb-shot-approved::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 22px rgba(74, 222, 128, 0.16);
+  opacity: 0;
+  will-change: opacity;
+  animation: vpb-glow-breathe 3s ease-in-out infinite;
+}
+
+@keyframes vpb-approved-glow {
+
+  0%,
+  100% {
+    box-shadow: 0 0 20px rgba(74, 222, 128, 0.08), 0 4px 24px rgba(0, 0, 0, 0.3);
+  }
+
+  50% {
+    box-shadow: 0 0 28px rgba(74, 222, 128, 0.14), 0 4px 24px rgba(0, 0, 0, 0.3);
+  }
+}
+
+/* â”€â”€â”€ 9. Upload Icon Micro-Animation â”€â”€â”€ */
+.vpb-upload-icon {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.vpb-upload-icon:active {
+  transform: scale(0.9);
+}
+
+/* â”€â”€â”€ 10. Spinner Entry â”€â”€â”€ */
+.vpb-shot-generating {
+  animation: vpb-gen-fade-in 0.3s ease-out both;
+}
+
+@keyframes vpb-gen-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* â”€â”€â”€ 11. Lightbox Enhanced Entrance â”€â”€â”€ */
+.vpb-lightbox-image {
+  animation: vpb-lightbox-zoom 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes vpb-lightbox-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* â”€â”€â”€ 12. Muybridge Card Stagger (mirroring storyboard) â”€â”€â”€ */
+.muybridge-card {
+  animation: vpb-card-enter 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--card-i, 0) * 60ms);
+}
+
+/* â•â•â• Accessibility: Respect reduced motion â•â•â• */
+
+/* â”€â”€â”€ 13. Progressive Disclosure Controls â”€â”€â”€ */
+.vpb-controls-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 12px;
+  background: rgba(var(--tint-rgb), 0.03);
+  border: none;
+  border-top: 1px solid var(--tc-ln-94a3b8-06);
+  border-bottom: 1px solid var(--tc-ln-94a3b8-06);
+  color: rgba(var(--tint-rgb), 0.5);
+  font-size: 10px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.vpb-controls-toggle:hover {
+  background: var(--gold-005);
+  color: rgba(232, 168, 76, 0.8);
+}
+
+.vpb-controls-toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vpb-controls-summary {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--gold-060);
+}
+
+.vpb-controls-chevron {
+  font-size: 12px;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: rotate(-90deg);
+}
+
+.vpb-controls-chevron.expanded {
+  transform: rotate(0deg);
+}
+
+.vpb-controls-animated {
+  animation: vpb-controls-expand 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes vpb-controls-expand {
+  from {
+    opacity: 0;
+    max-height: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    max-height: 500px;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .vpb-shot-card,
+  .muybridge-card {
+    animation: none !important;
+  }
+
+  .vpb-action-generate-full {
+    animation: none !important;
+  }
+
+  .vpb-shot-image {
+    animation: none !important;
+  }
+
+  .vpb-shot-card.vpb-shot-approved {
+    animation: none !important;
+  }
+
+  .vpb-lightbox-image {
+    animation: none !important;
+  }
+
+  .vpb-card-tab.active::after {
+    animation: none !important;
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes vpb-glow-breathe {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}

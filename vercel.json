@@ -1,0 +1,6 @@
+{
+  "framework": "nextjs",
+  "crons": [
+    { "path": "/api/authorship/upgrade-stamps", "schedule": "0 6 * * *" }
+  ]
+}

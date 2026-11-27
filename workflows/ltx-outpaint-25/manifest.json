@@ -1,0 +1,301 @@
+{
+ "id": "ltx-outpaint-25",
+ "capability": "video-outpaint",
+ "title": "LTX-2.5 Outpaint (Reframe)",
+ "workflowFile": "ltx-outpaint-25/workflow.json",
+ "source": {
+  "file": "vendor/ltx-official/2.5/LTX-2.5_ICLoRA_Outpaint_Two_Stage_Distilled.json",
+  "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+  "doc": "https://docs.ltx.io/open-source-model/feature-guides/editing-effects/in-outpainting",
+  "basis": "official"
+ },
+ "makerDifferences": [
+  {
+   "reason": "LTX's optional first-frame picture branch, switched off in its file (\"use image\" = false). This tool has no picture input, so the off branch is left out; the text-only enhancer it would pick is the one we run.",
+   "places": 7
+  },
+  {
+   "reason": "Our GPU runs ComfyUI 0.41, whose Create Video has no \"chroma subsampling\" choice yet; it keeps the node's own colour sampling.",
+   "doc": "https://github.com/Comfy-Org/ComfyUI/blob/v0.41.0/comfy_extras/nodes_video.py (CreateVideo, the version on our GPU)",
+   "places": 1
+  },
+  {
+   "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\".",
+   "places": 1
+  }
+ ],
+ "version": "1.0.0",
+ "description": "The clip padded to a new frame (target W x H) and the new area painted in: In/Outpaint IC-LoRA on the 2.5 distilled base, two stages, the original pixels blended back.",
+ "officialRecipe": "https://github.com/Lightricks/ComfyUI-LTXVideo/tree/master/example_workflows/2.5/LTX-2.5_ICLoRA_Outpaint_Two_Stage_Distilled.json",
+ "inputs": [
+  {
+   "nodeId": "5368",
+   "fieldName": "file",
+   "type": "video",
+   "role": "source_video",
+   "required": true,
+   "description": "The clip."
+  },
+  {
+   "nodeId": "5404",
+   "fieldName": "value",
+   "type": "text",
+   "role": "prompt",
+   "required": false,
+   "description": "What the wider frame shows."
+  },
+  {
+   "nodeId": "5408:5399",
+   "fieldName": "resize_type.shorter_size",
+   "type": "number",
+   "role": "short_side",
+   "required": false,
+   "description": "The clip scaled to this shorter side first (official 1024)."
+  },
+  {
+   "nodeId": "9009",
+   "fieldName": "value",
+   "type": "number",
+   "role": "width",
+   "required": false,
+   "description": "New frame width (official 1920)."
+  },
+  {
+   "nodeId": "9010",
+   "fieldName": "value",
+   "type": "number",
+   "role": "height",
+   "required": false,
+   "description": "New frame height (1088)."
+  },
+  {
+   "nodeId": "5410:4832",
+   "fieldName": "noise_seed",
+   "type": "number",
+   "role": "seed",
+   "required": false,
+   "description": "Seed."
+  }
+ ],
+ "outputs": [
+  {
+   "nodeId": "5228",
+   "type": "video",
+   "description": "MP4 at width x height with the clip sound."
+  }
+ ],
+ "notes": [
+  "Prompt Enhance ON (official default, t2v enhancer gemma4_e2b); the words that reached the model = PreviewAny 5429. The card: prompt only the NEW area (or nothing) \u2014 with an empty prompt the enhancer still writes one.",
+  "The clip is never cropped: 5408:5371 multiple 1 (official 64 floors to /64 and cuts up to 63 px); the target W\u00d7H must be /64.",
+  "Image conditioning bypassed (official default)."
+ ],
+ "models": [
+  {
+   "file": "ltx-2.5-audio-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-video-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+   "folder": "latent_upscale_models",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "gemma4_e2b_it_bf16.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.3-22b-ic-lora-in-outpainting-0.9.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+   "folder": "diffusion_models",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  }
+ ],
+ "requiredNodes": [
+  {
+   "name": "ComfyUI-LTXVideo",
+   "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+  }
+ ],
+ "settings": [
+  {
+   "key": "modelBuild",
+   "label": "Model build",
+   "makerDefault": "bf16",
+   "doc": "https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\" = the reference stack; \"Lower-VRAM ComfyUI configuration\" = the three INT8/conv files together)",
+   "options": [
+    {
+     "value": "bf16",
+     "label": "Full quality (BF16)",
+     "writes": [
+      {
+       "nodeId": "5407:5601",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-bf16.safetensors"
+      },
+      {
+       "nodeId": "5407:5606",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors"
+      },
+      {
+       "nodeId": "5407:5602",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "5408:9023",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "5408:9024",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      }
+     ]
+    },
+    {
+     "value": "int8",
+     "label": "Low memory (INT8)",
+     "writes": [
+      {
+       "nodeId": "5407:5601",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-conv-bf16.safetensors"
+      },
+      {
+       "nodeId": "5407:5606",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5407:5602",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5408:9023",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5408:9024",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      }
+     ]
+    }
+   ],
+   "note": "BF16 = the docs' reference stack. INT8 = their lower-VRAM build: the INT8 transformer and Gemma encoder plus the lighter conv video VAE, swapped together."
+  },
+  {
+   "key": "enhancePrompt",
+   "label": "Prompt Enhance",
+   "makerDefault": true,
+   "doc": "new_LTX-2.5_ICLoRA_Outpaint_Two_Stage_Distilled.json node 5408:5610 (switch true = on)",
+   "targets": [
+    {
+     "nodeId": "5408:5610",
+     "fieldName": "switch"
+    }
+   ],
+   "note": "On = a small Gemma rewrites your words first; the words that really reached the model are shown after the run."
+  },
+  {
+   "key": "loraStrength",
+   "label": "LoRA strength",
+   "makerDefault": 1,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "doc": "new_LTX-2.5_ICLoRA_Outpaint_Two_Stage_Distilled.json node 5407:5607 (strength 1)",
+   "targets": [
+    {
+     "nodeId": "5407:5607",
+     "fieldName": "strength_model"
+    }
+   ],
+   "note": "The In/Outpaint card gives no range; the maker's graph runs 1.0."
+  },
+  {
+   "key": "negativePrompt",
+   "label": "Negative prompt",
+   "makerDefault": "",
+   "doc": "new_LTX-2.5_ICLoRA_Outpaint_Two_Stage_Distilled.json node 9008 (empty)",
+   "targets": [
+    {
+     "nodeId": "9008",
+     "fieldName": "value"
+    }
+   ]
+  },
+  {
+   "key": "workingShortSide",
+   "label": "Working short side",
+   "makerDefault": 1024,
+   "min": 256,
+   "max": 1088,
+   "step": 32,
+   "doc": "new_LTX-2.5_ICLoRA_Outpaint_Two_Stage_Distilled.json node 5408:5399 (shorter side 1024)",
+   "targets": [
+    {
+     "nodeId": "5408:5399",
+     "fieldName": "resize_type.shorter_size"
+    }
+   ],
+   "note": "Your clip is scaled to this short side before the new frame is painted around it. The app sends the clip's own value as this setting."
+  },
+  {
+   "key": "cfg",
+   "label": "CFG",
+   "makerDefault": 1,
+   "min": 1,
+   "max": 1.5,
+   "step": 0.05,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+   "targets": [
+    {
+     "nodeId": "5410:4828",
+     "fieldName": "cfg"
+    },
+    {
+     "nodeId": "5414:5209",
+     "fieldName": "cfg"
+    }
+   ],
+   "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+  }
+ ],
+ "effectivePromptNode": "5429",
+ "enhancerSystemPrompt": "ltx2-t2v"
+}

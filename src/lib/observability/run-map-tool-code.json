@@ -1,0 +1,1602 @@
+{
+  "addBackgroundSeats": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "addBackgroundSeats",
+    "line": 1280
+  },
+  "addBeat": {
+    "file": "src/lib/assistant-director/ad-story-tools.ts",
+    "symbol": "addBeatTool",
+    "line": 100
+  },
+  "addBibleCards": {
+    "file": "src/lib/assistant-director/ad-bible-tools.ts",
+    "symbol": "addBibleCards",
+    "line": 224
+  },
+  "addCanvasCard": {
+    "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
+    "symbol": "addCanvasCard",
+    "line": 85
+  },
+  "addCardToTimeline": {
+    "file": "src/lib/assistant-director/ad-muybridge-doors.ts",
+    "symbol": "addCardToTimeline",
+    "line": 85
+  },
+  "addCoverageCamera": {
+    "file": "src/lib/assistant-director/ad-bible-canvas-tools.ts",
+    "symbol": "addCoverageCamera",
+    "line": 201
+  },
+  "addCoverageLine": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "addCoverageLine",
+    "line": 206
+  },
+  "addDraftShot": {
+    "file": "src/lib/assistant-director/ad-muybridge-doors.ts",
+    "symbol": "addDraftShot",
+    "line": 62
+  },
+  "addGroupWalkPath": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "addGroupWalkPath",
+    "line": 1618
+  },
+  "addGuestBudget": {
+    "file": "src/lib/assistant-director/ad-guest-tools.ts",
+    "symbol": "addGuestBudget",
+    "line": 35
+  },
+  "addInsertOnLine": {
+    "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
+    "symbol": "addInsertOnLine",
+    "line": 85
+  },
+  "addLibraryLight": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "addLibraryLightTool",
+    "line": 2177
+  },
+  "addPictureToolCard": {
+    "file": "src/lib/assistant-director/ad-media-export-tools.ts",
+    "symbol": "addPictureToolCard",
+    "line": 424
+  },
+  "addScene": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "addScene",
+    "line": 208
+  },
+  "addShot": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "addShot",
+    "line": 1051
+  },
+  "addStickyNote": {
+    "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
+    "symbol": "addStickyNote",
+    "line": 373
+  },
+  "addToSceneCast": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "addToSceneCast",
+    "line": 1004
+  },
+  "addToolCard": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "addToolCard",
+    "line": 3900
+  },
+  "addTrack": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "addTrack",
+    "line": 294
+  },
+  "addTreatmentSection": {
+    "file": "src/lib/assistant-director/ad-story-tools.ts",
+    "symbol": "addTreatmentSectionTool",
+    "line": 222
+  },
+  "aimCoverageCamera": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "aimCoverageCamera",
+    "line": 723
+  },
+  "aimCoverageLight": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "aimCoverageLight",
+    "line": 2316
+  },
+  "anglePicture": {
+    "file": "src/lib/assistant-director/ad-picture-tools.ts",
+    "symbol": "anglePictureTool",
+    "line": 436
+  },
+  "approveAllCoverageLines": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "approveAllCoverageLines",
+    "line": 1026
+  },
+  "approveCoverageLine": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "approveCoverageLine",
+    "line": 190
+  },
+  "arrangeCanvas": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "arrangeCanvasTool",
+    "line": 1304
+  },
+  "askCinematographer": {
+    "file": "src/lib/assistant-director/ad-coverage-doors.ts",
+    "symbol": "askCinematographer",
+    "line": 57
+  },
+  "attachCoverageToScene": {
+    "file": "src/lib/assistant-director/ad-bible-canvas-tools.ts",
+    "symbol": "attachCoverageToScene",
+    "line": 222
+  },
+  "authorshipStatus": {
+    "file": "src/lib/assistant-director/ad-authorship-tools.ts",
+    "symbol": "authorshipStatus",
+    "line": 19
+  },
+  "beatToScene": {
+    "file": "src/lib/assistant-director/ad-story-tools.ts",
+    "symbol": "beatToScene",
+    "line": 298
+  },
+  "beatsToTreatment": {
+    "file": "src/lib/assistant-director/ad-story-tools.ts",
+    "symbol": "beatsToTreatment",
+    "line": 196
+  },
+  "bibleStatus": {
+    "file": "src/lib/assistant-director/ad-bible-tools.ts",
+    "symbol": "bibleStatus",
+    "line": 393
+  },
+  "blockShotsTogether": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "blockShotsTogether",
+    "line": 1885
+  },
+  "breakApartGroupSection": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "breakApartGroupSection",
+    "line": 1356
+  },
+  "bringSoundToTimeline": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "bringSoundToTimeline",
+    "line": 3831
+  },
+  "buildLocationSet3D": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "buildLocationSet3D",
+    "line": 1460
+  },
+  "cancelGpuJob": {
+    "file": "src/lib/assistant-director/ad-cloud-gpu-tools.ts",
+    "symbol": "cancelGpuJobTool",
+    "line": 198
+  },
+  "captionTrainingClips": {
+    "file": "src/lib/assistant-director/ad-training-tools.ts",
+    "symbol": "captionTrainingClipsTool",
+    "line": 118
+  },
+  "chainCameraMoves": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "chainCameraMoves",
+    "line": 1814
+  },
+  "changeClip": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "changeClip",
+    "line": 2728
+  },
+  "characterStaysPut": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "characterStaysPut",
+    "line": 2475
+  },
+  "checkClipTakes": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "checkClipTakes",
+    "line": 1607
+  },
+  "checkCoverageRules": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "checkCoverageRules",
+    "line": 1069
+  },
+  "classifyDocument": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "classifyDocument",
+    "line": 702
+  },
+  "clearInOut": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "clearInOut",
+    "line": 425
+  },
+  "clearScenePictures": {
+    "file": "src/lib/assistant-director/ad-delete-tools.ts",
+    "symbol": "clearScenePictures",
+    "line": 243
+  },
+  "cloudGpuStatus": {
+    "file": "src/lib/assistant-director/ad-cloud-gpu-tools.ts",
+    "symbol": "cloudGpuStatusTool",
+    "line": 120
+  },
+  "composeShotPicture": {
+    "file": "src/lib/assistant-director/ad-compose.ts",
+    "symbol": "composeShotPicture",
+    "line": 187
+  },
+  "connectNodes": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "connectNodes",
+    "line": 3542
+  },
+  "continueTraining": {
+    "file": "src/lib/assistant-director/ad-training-tools.ts",
+    "symbol": "continueTrainingTool",
+    "line": 147
+  },
+  "copyClips": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "copyClips",
+    "line": 444
+  },
+  "coverScene": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "coverScene",
+    "line": 901
+  },
+  "createBackgroundGroup": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "createBackgroundGroup",
+    "line": 1262
+  },
+  "createProject": {
+    "file": "src/lib/assistant-director/ad-project-tools.ts",
+    "symbol": "createProject",
+    "line": 155
+  },
+  "cropOnCanvas": {
+    "file": "src/lib/assistant-director/ad-media-export-tools.ts",
+    "symbol": "cropOnCanvas",
+    "line": 287
+  },
+  "cropPicture": {
+    "file": "src/lib/assistant-director/ad-media-export-tools.ts",
+    "symbol": "cropPicture",
+    "line": 226
+  },
+  "cutClips": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "cutClips",
+    "line": 461
+  },
+  "cutMusicIntoShots": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "cutMusicIntoShots",
+    "line": 3029
+  },
+  "deleteBeat": {
+    "file": "src/lib/assistant-director/ad-story-tools.ts",
+    "symbol": "deleteBeatTool",
+    "line": 170
+  },
+  "deleteBibleCard": {
+    "file": "src/lib/assistant-director/ad-delete-tools.ts",
+    "symbol": "deleteBibleCard",
+    "line": 138
+  },
+  "deleteBinItem": {
+    "file": "src/lib/assistant-director/ad-bin-tools.ts",
+    "symbol": "deleteBinItem",
+    "line": 116
+  },
+  "deleteCanvasCard": {
+    "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
+    "symbol": "deleteCanvasCard",
+    "line": 271
+  },
+  "deleteFromTimeline": {
+    "file": "src/lib/assistant-director/ad-delete-tools.ts",
+    "symbol": "deleteFromTimeline",
+    "line": 50
+  },
+  "deleteGap": {
+    "file": "src/lib/assistant-director/ad-delete-tools.ts",
+    "symbol": "deleteGap",
+    "line": 203
+  },
+  "deleteScene": {
+    "file": "src/lib/assistant-director/ad-scene-delete-tool.ts",
+    "symbol": "deleteScene",
+    "line": 131
+  },
+  "deleteShot": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "deleteShot",
+    "line": 1693
+  },
+  "deleteStoryboardShot": {
+    "file": "src/lib/assistant-director/ad-delete-tools.ts",
+    "symbol": "deleteStoryboardShot",
+    "line": 113
+  },
+  "deleteTrack": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "deleteTrack",
+    "line": 334
+  },
+  "deleteTreatmentSection": {
+    "file": "src/lib/assistant-director/ad-write-doors.ts",
+    "symbol": "deleteTreatmentSection",
+    "line": 94
+  },
+  "describeFloorPlanSide": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "describeFloorPlanSide",
+    "line": 854
+  },
+  "describeShotPlacement": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "describeShotPlacement",
+    "line": 1162
+  },
+  "disconnectNodes": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "disconnectNodes",
+    "line": 3589
+  },
+  "duplicateCanvasCard": {
+    "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
+    "symbol": "duplicateCanvasCard",
+    "line": 296
+  },
+  "duplicateClips": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "duplicateClips",
+    "line": 520
+  },
+  "duplicateCoverageLight": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "duplicateCoverageLight",
+    "line": 2388
+  },
+  "duplicateShot": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "duplicateShot",
+    "line": 1718
+  },
+  "editBeat": {
+    "file": "src/lib/assistant-director/ad-story-tools.ts",
+    "symbol": "editBeat",
+    "line": 133
+  },
+  "editPicture": {
+    "file": "src/lib/assistant-director/ad-picture-tools.ts",
+    "symbol": "editPictureTool",
+    "line": 389
+  },
+  "editSceneNotes": {
+    "file": "src/lib/assistant-director/ad-storyboard-doors.ts",
+    "symbol": "editSceneNotesTool",
+    "line": 62
+  },
+  "editShotPictureArea": {
+    "file": "src/lib/assistant-director/ad-shot-picture.ts",
+    "symbol": "editShotPictureArea",
+    "line": 328
+  },
+  "editTechLine": {
+    "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
+    "symbol": "editTechLine",
+    "line": 139
+  },
+  "editTreatmentSection": {
+    "file": "src/lib/assistant-director/ad-story-tools.ts",
+    "symbol": "editTreatmentSection",
+    "line": 242
+  },
+  "enhanceFace": {
+    "file": "src/lib/assistant-director/ad-picture-tools.ts",
+    "symbol": "enhanceFaceTool",
+    "line": 498
+  },
+  "expandPicture": {
+    "file": "src/lib/assistant-director/ad-picture-tools.ts",
+    "symbol": "expandPictureTool",
+    "line": 238
+  },
+  "explainFilmRule": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "explainFilmRule",
+    "line": 1094
+  },
+  "explainTrainingSetting": {
+    "file": "src/lib/assistant-director/ad-training-tools.ts",
+    "symbol": "explainTrainingSettingTool",
+    "line": 62
+  },
+  "exportProject": {
+    "file": "src/lib/assistant-director/ad-export-tools.ts",
+    "symbol": "exportProject",
+    "line": 59
+  },
+  "exportScreenplay": {
+    "file": "src/lib/assistant-director/ad-export-tools.ts",
+    "symbol": "exportScreenplay",
+    "line": 113
+  },
+  "exportShotAudio": {
+    "file": "src/lib/assistant-director/ad-media-export-tools.ts",
+    "symbol": "exportShotAudio",
+    "line": 350
+  },
+  "exportShotFrame": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "exportShotFrameTool",
+    "line": 2595
+  },
+  "exportTimeline": {
+    "file": "src/lib/assistant-director/ad-media-export-tools.ts",
+    "symbol": "exportTimeline",
+    "line": 121
+  },
+  "extendCloudGpu": {
+    "file": "src/lib/assistant-director/ad-cloud-gpu-tools.ts",
+    "symbol": "extendCloudGpuTool",
+    "line": 171
+  },
+  "extractCharactersFromPicture": {
+    "file": "src/lib/assistant-director/ad-storyboard-doors.ts",
+    "symbol": "extractCharactersFromPictureTool",
+    "line": 154
+  },
+  "faceCoverageCharacter": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "faceCoverageCharacter",
+    "line": 2432
+  },
+  "featureFromGroup": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "featureFromGroup",
+    "line": 1304
+  },
+  "featureFromPersonCard": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "featureFromPersonCard",
+    "line": 1396
+  },
+  "fillMakeBox": {
+    "file": "src/lib/assistant-director/ad-make-box-tools.ts",
+    "symbol": "fillMakeBox",
+    "line": 33
+  },
+  "findInScript": {
+    "file": "src/lib/assistant-director/ad-reading-tools.ts",
+    "symbol": "findInScriptTool",
+    "line": 150
+  },
+  "finishFilm": {
+    "file": "src/lib/assistant-director/ad-finish-film-tool.ts",
+    "symbol": "finishFilm",
+    "line": 80
+  },
+  "flipCameraMove": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "flipCameraMove",
+    "line": 1778
+  },
+  "forgetLine": {
+    "file": "src/lib/assistant-director/ad-notebook-tools.ts",
+    "symbol": "forgetLine",
+    "line": 136
+  },
+  "generateConcepts": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "generateConcepts",
+    "line": 647
+  },
+  "generateImage": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "generateImage",
+    "line": 305
+  },
+  "generateMusic": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "generateMusic",
+    "line": 510
+  },
+  "generateSfx": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "generateSfx",
+    "line": 483
+  },
+  "generateVideo": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "generateVideo",
+    "line": 363
+  },
+  "generateVoice": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "generateVoice",
+    "line": 411
+  },
+  "giveShotACamera": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "giveShotACamera",
+    "line": 876
+  },
+  "groupCanvasCards": {
+    "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
+    "symbol": "groupCanvasCards",
+    "line": 320
+  },
+  "importMediaFromDisk": {
+    "file": "src/lib/assistant-director/ad-media-export-tools.ts",
+    "symbol": "importMediaFromDisk",
+    "line": 532
+  },
+  "importScreenplay": {
+    "file": "src/lib/assistant-director/ad-script-tools.ts",
+    "symbol": "importScreenplay",
+    "line": 306
+  },
+  "importTimeline": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "importTimeline",
+    "line": 217
+  },
+  "ingestBeatsheet": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "ingestBeatsheet",
+    "line": 734
+  },
+  "ingestDocument": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "ingestStoryDocument",
+    "line": 830
+  },
+  "ingestVisualBible": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "ingestVisualBible",
+    "line": 909
+  },
+  "insertStoryboardShot": {
+    "file": "src/lib/assistant-director/ad-storyboard-doors.ts",
+    "symbol": "insertStoryboardShotTool",
+    "line": 105
+  },
+  "joinTechLines": {
+    "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
+    "symbol": "joinTechLines",
+    "line": 179
+  },
+  "keepShotTake": {
+    "file": "src/lib/assistant-director/ad-shot-picture.ts",
+    "symbol": "keepShotTakeTool",
+    "line": 480
+  },
+  "landTreatment": {
+    "file": "src/lib/assistant-director/ad-treatment-tool.ts",
+    "symbol": "landTreatment",
+    "line": 50
+  },
+  "linkShotToNextShot": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "linkShotToNextShot",
+    "line": 1851
+  },
+  "lipsync": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "lipsync",
+    "line": 541
+  },
+  "listBin": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "listBin",
+    "line": 134
+  },
+  "listClipVersions": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "listClipVersions",
+    "line": 4346
+  },
+  "listConcepts": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "listConcepts",
+    "line": 618
+  },
+  "listFilmLooks": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "listFilmLooks",
+    "line": 191
+  },
+  "listGpuTools": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "listGpuTools",
+    "line": 1579
+  },
+  "listLineReads": {
+    "file": "src/lib/assistant-director/ad-voice-tools.ts",
+    "symbol": "listLineReads",
+    "line": 389
+  },
+  "listModels": {
+    "file": "src/lib/assistant-director/ad-model-tools.ts",
+    "symbol": "listModels",
+    "line": 20
+  },
+  "listMoreTools": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "listMoreTools",
+    "line": 1010
+  },
+  "listPictureModels": {
+    "file": "src/lib/assistant-director/ad-picture-models.ts",
+    "symbol": "listPictureModels",
+    "line": 30
+  },
+  "listProjects": {
+    "file": "src/lib/assistant-director/ad-project-tools.ts",
+    "symbol": "listProjects",
+    "line": 66
+  },
+  "listVideoEngines": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "listVideoEngines",
+    "line": 2056
+  },
+  "lookAtPicture": {
+    "file": "src/lib/assistant-director/ad-look-tool.ts",
+    "symbol": "lookAtPicture",
+    "line": 27
+  },
+  "lookUpPrice": {
+    "file": "src/lib/assistant-director/ad-price-tool.ts",
+    "symbol": "lookUpPrice",
+    "line": 393
+  },
+  "makeBackgroundSeatPicture": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "makeBackgroundSeatPicture",
+    "line": 1418
+  },
+  "makeBiblePicture": {
+    "file": "src/lib/assistant-director/ad-bible-tools.ts",
+    "symbol": "makeBiblePicture",
+    "line": 330
+  },
+  "makeIt4k": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "makeIt4k",
+    "line": 1397
+  },
+  "makeLineRead": {
+    "file": "src/lib/assistant-director/ad-voice-tools.ts",
+    "symbol": "makeLineRead",
+    "line": 279
+  },
+  "makeSceneReads": {
+    "file": "src/lib/assistant-director/ad-voice-tools.ts",
+    "symbol": "makeSceneReads",
+    "line": 328
+  },
+  "makeSegment": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "makeSegment",
+    "line": 474
+  },
+  "makeShotBackgroundCrop": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "makeShotBackgroundCrop",
+    "line": 1556
+  },
+  "makeShotPicture": {
+    "file": "src/lib/assistant-director/ad-shot-picture.ts",
+    "symbol": "makeShotPicture",
+    "line": 201
+  },
+  "makeToolCard": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "makeToolCard",
+    "line": 3986
+  },
+  "markCoverageRuleOnPurpose": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "markCoverageRuleOnPurpose",
+    "line": 1111
+  },
+  "mergeShotWithNext": {
+    "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
+    "symbol": "mergeShotWithNext",
+    "line": 103
+  },
+  "moveBeat": {
+    "file": "src/lib/assistant-director/ad-story-tools.ts",
+    "symbol": "moveBeat",
+    "line": 151
+  },
+  "moveCameraAcrossShots": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "moveCameraAcrossShots",
+    "line": 1913
+  },
+  "moveCameraDuringShot": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "moveCameraDuringShot",
+    "line": 1740
+  },
+  "moveCharacterDuringShot": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "moveCharacterDuringShot",
+    "line": 1971
+  },
+  "moveClips": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "moveClips",
+    "line": 553
+  },
+  "moveCoverageCamera": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "moveCoverageCamera",
+    "line": 707
+  },
+  "moveCoverageCharacter": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "moveCoverageCharacter",
+    "line": 751
+  },
+  "moveCoverageLight": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "moveCoverageLight",
+    "line": 2286
+  },
+  "moveDoorOrWindow": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "moveDoorOrWindow",
+    "line": 2085
+  },
+  "moveTreatmentSection": {
+    "file": "src/lib/assistant-director/ad-write-doors.ts",
+    "symbol": "moveTreatmentSection",
+    "line": 70
+  },
+  "newBibleOnCanvas": {
+    "file": "src/lib/assistant-director/ad-bible-canvas-tools.ts",
+    "symbol": "newBibleOnCanvas",
+    "line": 84
+  },
+  "newProjectLora": {
+    "file": "src/lib/assistant-director/ad-lora-tools.ts",
+    "symbol": "newProjectLora",
+    "line": 33
+  },
+  "newShotOverLines": {
+    "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
+    "symbol": "newShotOverLines",
+    "line": 66
+  },
+  "openBibleCard": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "openBibleCard",
+    "line": 1485
+  },
+  "openProject": {
+    "file": "src/lib/assistant-director/ad-project-tools.ts",
+    "symbol": "openProject",
+    "line": 196
+  },
+  "openSection": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "openSection",
+    "line": 118
+  },
+  "openSkill": {
+    "file": "src/lib/assistant-director/ad-skill-tools.ts",
+    "symbol": "openSkill",
+    "line": 13
+  },
+  "openTraining": {
+    "file": "src/lib/assistant-director/ad-lora-tools.ts",
+    "symbol": "openTraining",
+    "line": 101
+  },
+  "pasteClips": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "pasteClips",
+    "line": 491
+  },
+  "perfTransfer": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "perfTransfer",
+    "line": 581
+  },
+  "pickCharacterVoice": {
+    "file": "src/lib/assistant-director/ad-voice-tools.ts",
+    "symbol": "pickCharacterVoice",
+    "line": 232
+  },
+  "pickLineRead": {
+    "file": "src/lib/assistant-director/ad-voice-tools.ts",
+    "symbol": "pickLineRead",
+    "line": 349
+  },
+  "pickLocationRoom": {
+    "file": "src/lib/assistant-director/ad-bible-canvas-tools.ts",
+    "symbol": "pickLocationRoom",
+    "line": 112
+  },
+  "pickRoom": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "pickRoom",
+    "line": 326
+  },
+  "placeCharacterOnFloorPlan": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "placeCharacterOnFloorPlan",
+    "line": 2227
+  },
+  "placeFloorPlanThing": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "placeFloorPlanThing",
+    "line": 2035
+  },
+  "placeGroupOnFloorPlan": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "placeGroupOnFloorPlan",
+    "line": 1577
+  },
+  "placeMediaOnTimeline": {
+    "file": "src/lib/assistant-director/ad-media-export-tools.ts",
+    "symbol": "placeMediaOnTimeline",
+    "line": 597
+  },
+  "planJob": {
+    "file": "src/lib/assistant-director/ad-job.ts",
+    "symbol": "planJob",
+    "line": 204
+  },
+  "previewVoice": {
+    "file": "src/lib/assistant-director/ad-voice-tools.ts",
+    "symbol": "previewVoice",
+    "line": 258
+  },
+  "proposeForDirectorSheet": {
+    "file": "src/lib/assistant-director/ad-notebook-tools.ts",
+    "symbol": "proposeForDirectorSheet",
+    "line": 119
+  },
+  "putBibleOnCanvas": {
+    "file": "src/lib/assistant-director/ad-bible-canvas-tools.ts",
+    "symbol": "putBibleOnCanvas",
+    "line": 53
+  },
+  "putClipVersionAbove": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "putClipVersionAbove",
+    "line": 4416
+  },
+  "putCoverageCardOnCanvas": {
+    "file": "src/lib/assistant-director/ad-bible-canvas-tools.ts",
+    "symbol": "putCoverageCardOnCanvas",
+    "line": 159
+  },
+  "putOnCanvas": {
+    "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
+    "symbol": "putOnCanvas",
+    "line": 227
+  },
+  "readActionLog": {
+    "file": "src/lib/assistant-director/ad-action-log.ts",
+    "symbol": "readActionLog",
+    "line": 98
+  },
+  "readBackgroundCast": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "readBackgroundCast",
+    "line": 1246
+  },
+  "readCanvas": {
+    "file": "src/lib/assistant-director/ad-canvas-read.ts",
+    "symbol": "readCanvas",
+    "line": 188
+  },
+  "readCoverage": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "readCoverage",
+    "line": 132
+  },
+  "readExport": {
+    "file": "src/lib/assistant-director/ad-media-export-tools.ts",
+    "symbol": "readExport",
+    "line": 188
+  },
+  "readFilmCheck": {
+    "file": "src/lib/assistant-director/ad-script-tools.ts",
+    "symbol": "readFilmCheck",
+    "line": 259
+  },
+  "readFloorPlan": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "readFloorPlan",
+    "line": 622
+  },
+  "readLocationSet3D": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "readLocationSet3D",
+    "line": 1444
+  },
+  "readMakeBox": {
+    "file": "src/lib/assistant-director/ad-make-box-tools.ts",
+    "symbol": "readMakeBox",
+    "line": 81
+  },
+  "readMediaAssets": {
+    "file": "src/lib/assistant-director/ad-media-export-tools.ts",
+    "symbol": "readMediaAssets",
+    "line": 510
+  },
+  "readPlayOrder": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "readPlayOrder",
+    "line": 3433
+  },
+  "readProject": {
+    "file": "src/lib/assistant-director/ad-script-tools.ts",
+    "symbol": "readProject",
+    "line": 65
+  },
+  "readProjectBudget": {
+    "file": "src/lib/assistant-director/ad-budget-tools.ts",
+    "symbol": "readProjectBudget",
+    "line": 116
+  },
+  "readRecipeSettings": {
+    "file": "src/lib/assistant-director/ad-maker-tools.ts",
+    "symbol": "readRecipeSettings",
+    "line": 79
+  },
+  "readRoom": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "readRoom",
+    "line": 374
+  },
+  "readScene": {
+    "file": "src/lib/assistant-director/ad-reading-tools.ts",
+    "symbol": "readScene",
+    "line": 113
+  },
+  "readScriptAgain": {
+    "file": "src/lib/assistant-director/ad-script-tools.ts",
+    "symbol": "readScriptAgain",
+    "line": 393
+  },
+  "readShotBackgroundCrop": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "readShotBackgroundCrop",
+    "line": 1536
+  },
+  "readStoryboard": {
+    "file": "src/lib/assistant-director/ad-storyboard-read.ts",
+    "symbol": "readStoryboard",
+    "line": 7
+  },
+  "readTakeWords": {
+    "file": "src/lib/assistant-director/ad-maker-tools.ts",
+    "symbol": "readTakeWords",
+    "line": 146
+  },
+  "readTechScript": {
+    "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
+    "symbol": "readTechScript",
+    "line": 34
+  },
+  "readTimeline": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "readTimeline",
+    "line": 72
+  },
+  "readToolCards": {
+    "file": "src/lib/assistant-director/ad-tool-card-read.ts",
+    "symbol": "readToolCards",
+    "line": 203
+  },
+  "readToolEngines": {
+    "file": "src/lib/assistant-director/ad-model-tools.ts",
+    "symbol": "readToolEngines",
+    "line": 138
+  },
+  "readTrainingStudio": {
+    "file": "src/lib/assistant-director/ad-training-tools.ts",
+    "symbol": "readTrainingStudioTool",
+    "line": 36
+  },
+  "reblockFromScript": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "reblockFromScript",
+    "line": 410
+  },
+  "rebuildShotList": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "rebuildShotList",
+    "line": 931
+  },
+  "recreatePicture": {
+    "file": "src/lib/assistant-director/ad-media-export-tools.ts",
+    "symbol": "recreatePictureTool",
+    "line": 372
+  },
+  "redoEdit": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "redoEdit",
+    "line": 274
+  },
+  "relinkShotClip": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "relinkShotClipTool",
+    "line": 1216
+  },
+  "rememberInMyNotes": {
+    "file": "src/lib/assistant-director/ad-notebook-tools.ts",
+    "symbol": "rememberInMyNotes",
+    "line": 104
+  },
+  "rememberInProductionBook": {
+    "file": "src/lib/assistant-director/ad-notebook-tools.ts",
+    "symbol": "rememberInProductionBook",
+    "line": 82
+  },
+  "removeCoverageLine": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "removeCoverageLine",
+    "line": 447
+  },
+  "removeFloorPlanThing": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "removeFloorPlanThing",
+    "line": 2404
+  },
+  "removeGroupArea": {
+    "file": "src/lib/assistant-director/ad-coverage-doors.ts",
+    "symbol": "removeGroupArea",
+    "line": 148
+  },
+  "removeGroupWalk": {
+    "file": "src/lib/assistant-director/ad-coverage-doors.ts",
+    "symbol": "removeGroupWalk",
+    "line": 170
+  },
+  "removeTechLine": {
+    "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
+    "symbol": "removeTechLine",
+    "line": 227
+  },
+  "renameBibleCard": {
+    "file": "src/lib/assistant-director/ad-bible-doors.ts",
+    "symbol": "renameBibleCard",
+    "line": 30
+  },
+  "renameBinItem": {
+    "file": "src/lib/assistant-director/ad-bin-tools.ts",
+    "symbol": "renameBinItem",
+    "line": 83
+  },
+  "renameProject": {
+    "file": "src/lib/assistant-director/ad-script-tools.ts",
+    "symbol": "renameProject",
+    "line": 426
+  },
+  "renameTrack": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "renameTrack",
+    "line": 312
+  },
+  "rentCloudGpu": {
+    "file": "src/lib/assistant-director/ad-cloud-gpu-tools.ts",
+    "symbol": "rentCloudGpuTool",
+    "line": 75
+  },
+  "replaceClipFromDisk": {
+    "file": "src/lib/assistant-director/ad-media-export-tools.ts",
+    "symbol": "replaceClipFromDisk",
+    "line": 550
+  },
+  "reportBug": {
+    "file": "src/lib/assistant-director/ad-project-tools.ts",
+    "symbol": "reportBug",
+    "line": 289
+  },
+  "rereadScene": {
+    "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
+    "symbol": "rereadScene",
+    "line": 249
+  },
+  "resizeCoverageLine": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "resizeCoverageLine",
+    "line": 508
+  },
+  "rippleDelete": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "rippleDelete",
+    "line": 155
+  },
+  "runFilmCheck": {
+    "file": "src/lib/assistant-director/ad-script-tools.ts",
+    "symbol": "runFilmCheck",
+    "line": 217
+  },
+  "runGpuTool": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "runGpuTool",
+    "line": 1463
+  },
+  "runPictureToolCard": {
+    "file": "src/lib/assistant-director/ad-media-export-tools.ts",
+    "symbol": "runPictureToolCard",
+    "line": 463
+  },
+  "saveProjectToCloud": {
+    "file": "src/lib/assistant-director/ad-project-tools.ts",
+    "symbol": "saveProjectToCloudTool",
+    "line": 254
+  },
+  "scriptMap": {
+    "file": "src/lib/assistant-director/ad-reading-tools.ts",
+    "symbol": "scriptMap",
+    "line": 80
+  },
+  "selectConcept": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "selectConcept",
+    "line": 674
+  },
+  "sendShotsToTimeline": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "sendShotsToTimeline",
+    "line": 3645
+  },
+  "sendSoundToCanvas": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "sendSoundToCanvas",
+    "line": 3804
+  },
+  "sendToolCardToTimeline": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "sendToolCardToTimeline",
+    "line": 4262
+  },
+  "setApproval": {
+    "file": "src/lib/assistant-director/ad-approval-mode.ts",
+    "symbol": "setApproval",
+    "line": 50
+  },
+  "setBackgroundSeatLook": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "setBackgroundSeatLook",
+    "line": 1376
+  },
+  "setBeatAct": {
+    "file": "src/lib/assistant-director/ad-write-doors.ts",
+    "symbol": "setBeatAct",
+    "line": 46
+  },
+  "setBiblePictureVersion": {
+    "file": "src/lib/assistant-director/ad-bible-doors.ts",
+    "symbol": "setBiblePictureVersion",
+    "line": 172
+  },
+  "setCanvasCard": {
+    "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
+    "symbol": "setCanvasCard",
+    "line": 138
+  },
+  "setCastTier": {
+    "file": "src/lib/assistant-director/ad-bible-tools.ts",
+    "symbol": "setCastTier",
+    "line": 118
+  },
+  "setCharacterStartInShot": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "setCharacterStartInShot",
+    "line": 1938
+  },
+  "setCharacterWalkShape": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "setCharacterWalkShape",
+    "line": 2456
+  },
+  "setClipSpeed": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "setClipSpeed",
+    "line": 185
+  },
+  "setClipVersion": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "setClipVersion",
+    "line": 4382
+  },
+  "setCoverageLight": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "setCoverageLight",
+    "line": 2334
+  },
+  "setCoverageLineSize": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "setCoverageLineSize",
+    "line": 480
+  },
+  "setDirectorStyle": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "setDirectorStyle",
+    "line": 280
+  },
+  "setFilmLook": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "setFilmLook",
+    "line": 161
+  },
+  "setFloorPlanRoomSize": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "setFloorPlanRoomSize",
+    "line": 298
+  },
+  "setFloorPlanSetting": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "setFloorPlanSetting",
+    "line": 816
+  },
+  "setFrameShape": {
+    "file": "src/lib/assistant-director/ad-bible-tools.ts",
+    "symbol": "setFrameShape",
+    "line": 94
+  },
+  "setGuestOn": {
+    "file": "src/lib/assistant-director/ad-guest-tools.ts",
+    "symbol": "setGuestOn",
+    "line": 63
+  },
+  "setInOut": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "setInOut",
+    "line": 395
+  },
+  "setLocationDetails": {
+    "file": "src/lib/assistant-director/ad-bible-doors.ts",
+    "symbol": "setLocationDetails",
+    "line": 86
+  },
+  "setLogline": {
+    "file": "src/lib/assistant-director/ad-story-tools.ts",
+    "symbol": "setLogline",
+    "line": 74
+  },
+  "setLookPreset": {
+    "file": "src/lib/assistant-director/ad-bible-tools.ts",
+    "symbol": "setLookPreset",
+    "line": 198
+  },
+  "setLookRows": {
+    "file": "src/lib/assistant-director/ad-bible-doors.ts",
+    "symbol": "setLookRows",
+    "line": 133
+  },
+  "setPersonOnScreen": {
+    "file": "src/lib/assistant-director/ad-bible-doors.ts",
+    "symbol": "setPersonOnScreen",
+    "line": 59
+  },
+  "setPictureModel": {
+    "file": "src/lib/assistant-director/ad-picture-models.ts",
+    "symbol": "setPictureModel",
+    "line": 57
+  },
+  "setPictureSettings": {
+    "file": "src/lib/assistant-director/ad-picture-models.ts",
+    "symbol": "setPictureSettings",
+    "line": 88
+  },
+  "setPlayhead": {
+    "file": "src/lib/assistant-director/ad-muybridge-doors.ts",
+    "symbol": "setPlayhead",
+    "line": 184
+  },
+  "setProjectBudget": {
+    "file": "src/lib/assistant-director/ad-budget-tools.ts",
+    "symbol": "setProjectBudget",
+    "line": 66
+  },
+  "setProjectLora": {
+    "file": "src/lib/assistant-director/ad-lora-tools.ts",
+    "symbol": "setProjectLora",
+    "line": 57
+  },
+  "setRecipeSetting": {
+    "file": "src/lib/assistant-director/ad-maker-tools.ts",
+    "symbol": "setRecipeSetting",
+    "line": 108
+  },
+  "setSceneColor": {
+    "file": "src/lib/assistant-director/ad-storyboard-doors.ts",
+    "symbol": "setSceneColorTool",
+    "line": 30
+  },
+  "setSceneTurn": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "setSceneTurn",
+    "line": 966
+  },
+  "setSegmentPicture": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "setSegmentPicture",
+    "line": 2381
+  },
+  "setShotCamera": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "setShotCamera",
+    "line": 1650
+  },
+  "setShotFormat": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "setShotFormat",
+    "line": 2864
+  },
+  "setShotIngredient": {
+    "file": "src/lib/assistant-director/ad-shot-ingredients.ts",
+    "symbol": "setShotIngredientTool",
+    "line": 14
+  },
+  "setShotInput": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "setShotInputTool",
+    "line": 2537
+  },
+  "setShotPrompt": {
+    "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
+    "symbol": "setShotPrompt",
+    "line": 181
+  },
+  "setShotSettings": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "setShotSettings",
+    "line": 3246
+  },
+  "setShotShape": {
+    "file": "src/lib/assistant-director/ad-storyboard-doors.ts",
+    "symbol": "setShotShapeTool",
+    "line": 130
+  },
+  "setShotSubjects": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "setShotSubjects",
+    "line": 267
+  },
+  "setShotTake": {
+    "file": "src/lib/assistant-director/ad-shot-picture.ts",
+    "symbol": "setShotTake",
+    "line": 415
+  },
+  "setStartFrom": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "setStartFrom",
+    "line": 634
+  },
+  "setStoryWorld": {
+    "file": "src/lib/assistant-director/ad-story-tools.ts",
+    "symbol": "setStoryWorld",
+    "line": 82
+  },
+  "setSummary": {
+    "file": "src/lib/assistant-director/ad-story-tools.ts",
+    "symbol": "setSummary",
+    "line": 78
+  },
+  "setTimelineOrder": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "setTimelineOrder",
+    "line": 3453
+  },
+  "setToolCard": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "setToolCard",
+    "line": 4191
+  },
+  "setTrackLock": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "setTrackLock",
+    "line": 390
+  },
+  "setTrackMute": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "setTrackMute",
+    "line": 389
+  },
+  "setUpFloorPlan": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "setUpFloorPlan",
+    "line": 690
+  },
+  "setVideoEngine": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "setVideoEngine",
+    "line": 2352
+  },
+  "setWhoIsOnLine": {
+    "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
+    "symbol": "setWhoIsOnLine",
+    "line": 199
+  },
+  "setWriteFormat": {
+    "file": "src/lib/assistant-director/ad-write-doors.ts",
+    "symbol": "setWriteFormat",
+    "line": 25
+  },
+  "showBinItem": {
+    "file": "src/lib/assistant-director/ad-bin-tools.ts",
+    "symbol": "showBinItem",
+    "line": 50
+  },
+  "showCastTiers": {
+    "file": "src/lib/assistant-director/ad-bible-tools.ts",
+    "symbol": "showCastTiers",
+    "line": 161
+  },
+  "showInBlocking": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "showInBlocking",
+    "line": 2152
+  },
+  "showShot": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "showShot",
+    "line": 1264
+  },
+  "showTakesDrawer": {
+    "file": "src/lib/assistant-director/ad-bin-tools.ts",
+    "symbol": "showTakesDrawer",
+    "line": 162
+  },
+  "splitClip": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "splitClip",
+    "line": 90
+  },
+  "splitShotAtLine": {
+    "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
+    "symbol": "splitShotAtLine",
+    "line": 121
+  },
+  "splitTechLine": {
+    "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
+    "symbol": "splitTechLine",
+    "line": 157
+  },
+  "startTraining": {
+    "file": "src/lib/assistant-director/ad-training-tools.ts",
+    "symbol": "startTrainingTool",
+    "line": 75
+  },
+  "stopCameraMove": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "stopCameraMove",
+    "line": 1795
+  },
+  "stopCloudGpu": {
+    "file": "src/lib/assistant-director/ad-cloud-gpu-tools.ts",
+    "symbol": "stopCloudGpuTool",
+    "line": 153
+  },
+  "stopTraining": {
+    "file": "src/lib/assistant-director/ad-training-tools.ts",
+    "symbol": "stopTrainingTool",
+    "line": 99
+  },
+  "storyboardQuickPiece": {
+    "file": "src/lib/assistant-director/ad-quick-piece.ts",
+    "symbol": "storyboardQuickPiece",
+    "line": 130
+  },
+  "surpriseMe": {
+    "file": "src/lib/assistant-director/ad-spark-tool.ts",
+    "symbol": "surpriseMe",
+    "line": 27
+  },
+  "swapCoverageLight": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "swapCoverageLight",
+    "line": 2369
+  },
+  "switchPersonality": {
+    "file": "src/lib/assistant-director/ad-persona-tools.ts",
+    "symbol": "switchPersonality",
+    "line": 18
+  },
+  "switchTimeline": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "switchTimeline",
+    "line": 619
+  },
+  "treatmentToScene": {
+    "file": "src/lib/assistant-director/ad-story-tools.ts",
+    "symbol": "treatmentToScene",
+    "line": 275
+  },
+  "trimClip": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "trimClip",
+    "line": 119
+  },
+  "turnCoverageCharacter": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "turnCoverageCharacter",
+    "line": 773
+  },
+  "turnFloorPlanCompass": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "turnFloorPlanCompass",
+    "line": 836
+  },
+  "undoCoverageRuleOnPurpose": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "undoCoverageRuleOnPurpose",
+    "line": 1138
+  },
+  "undoEdit": {
+    "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
+    "symbol": "undoEdit",
+    "line": 239
+  },
+  "unfeatureToGroup": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "unfeatureToGroup",
+    "line": 1326
+  },
+  "ungroupCanvasCards": {
+    "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
+    "symbol": "ungroupCanvasCards",
+    "line": 352
+  },
+  "unlinkShot": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "unlinkShot",
+    "line": 1119
+  },
+  "updateShotAction": {
+    "file": "src/lib/assistant-director/ad-tools.ts",
+    "symbol": "updateShotAction",
+    "line": 243
+  },
+  "upscalePicture": {
+    "file": "src/lib/assistant-director/ad-picture-tools.ts",
+    "symbol": "upscalePictureTool",
+    "line": 349
+  },
+  "useCinematographerPicks": {
+    "file": "src/lib/assistant-director/ad-coverage-doors.ts",
+    "symbol": "useCinematographerPicksTool",
+    "line": 86
+  },
+  "writeSceneLines": {
+    "file": "src/lib/assistant-director/ad-scene-write-tool.ts",
+    "symbol": "writeSceneLines",
+    "line": 71
+  },
+  "writeShotDescription": {
+    "file": "src/lib/assistant-director/ad-shot-description.ts",
+    "symbol": "writeShotDescription",
+    "line": 32
+  }
+}

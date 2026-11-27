@@ -1,0 +1,226 @@
+{
+  "6": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "hidream_o1_image_fp8_scaled.safetensors"
+    }
+  },
+  "124": {
+    "class_type": "ModelNoiseScale",
+    "inputs": {
+      "model": [
+        "6",
+        0
+      ],
+      "noise_scale": 8.0
+    }
+  },
+  "232": {
+    "class_type": "HiDreamO1PatchSeamSmoothing",
+    "inputs": {
+      "model": [
+        "124",
+        0
+      ],
+      "start_percent": 0.8,
+      "end_percent": 1.0,
+      "pattern": "single_shift",
+      "passes": "ramp_2_4",
+      "blend": "median",
+      "strength": 1.0
+    }
+  },
+  "112": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "model": [
+        "124",
+        0
+      ],
+      "scheduler": "normal",
+      "steps": 40,
+      "denoise": 1.0
+    }
+  },
+  "125": {
+    "class_type": "SamplerLCM",
+    "inputs": {
+      "s_noise": 1.0,
+      "s_noise_end": 1.0,
+      "noise_clip_std": 2.5
+    }
+  },
+  "230": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "dpmpp_2m_sde_gpu"
+    }
+  },
+  "300": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": false,
+      "on_false": [
+        "230",
+        0
+      ],
+      "on_true": [
+        "125",
+        0
+      ]
+    }
+  },
+  "110": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "6",
+        1
+      ],
+      "text": ""
+    }
+  },
+  "188": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "6",
+        1
+      ],
+      "text": ""
+    }
+  },
+  "213": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "input.png"
+    }
+  },
+  "104": {
+    "class_type": "HiDreamO1ReferenceImages",
+    "inputs": {
+      "positive": [
+        "110",
+        0
+      ],
+      "negative": [
+        "188",
+        0
+      ],
+      "images.image_1": [
+        "196",
+        0
+      ]
+    }
+  },
+  "108": {
+    "class_type": "SamplerCustom",
+    "inputs": {
+      "model": [
+        "232",
+        0
+      ],
+      "add_noise": true,
+      "noise_seed": 42,
+      "cfg": 5.0,
+      "positive": [
+        "104",
+        0
+      ],
+      "negative": [
+        "104",
+        1
+      ],
+      "sampler": [
+        "300",
+        0
+      ],
+      "sigmas": [
+        "112",
+        0
+      ],
+      "latent_image": [
+        "172",
+        0
+      ]
+    }
+  },
+  "105": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "108",
+        0
+      ],
+      "vae": [
+        "6",
+        2
+      ]
+    }
+  },
+  "227": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "105",
+        0
+      ],
+      "filename_prefix": "storytown/hidream-edit"
+    }
+  },
+  "196": {
+    "class_type": "ImageScaleToTotalPixels",
+    "inputs": {
+      "image": [
+        "213",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "megapixels": 4.0,
+      "resolution_steps": 1
+    }
+  },
+  "157": {
+    "class_type": "GetImageSize",
+    "inputs": {
+      "image": [
+        "196",
+        0
+      ]
+    }
+  },
+  "218": {
+    "class_type": "ComfyMathExpression",
+    "inputs": {
+      "expression": "floor(a/32)*32",
+      "values.a": [
+        "157",
+        0
+      ]
+    }
+  },
+  "219": {
+    "class_type": "ComfyMathExpression",
+    "inputs": {
+      "expression": "floor(a/32)*32",
+      "values.a": [
+        "157",
+        1
+      ]
+    }
+  },
+  "172": {
+    "class_type": "EmptyHiDreamO1LatentImage",
+    "inputs": {
+      "width": [
+        "218",
+        1
+      ],
+      "height": [
+        "219",
+        1
+      ],
+      "batch_size": 1
+    }
+  }
+}

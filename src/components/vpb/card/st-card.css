@@ -1,0 +1,90 @@
+/* ═══════════════════════════════════════════════════════════════
+   StCard — the ONE canvas card look (card/StCard.tsx, CardMedia.tsx). Every kind on StCard gets
+   the same header line, the same picture frame and the same spacing from HERE; a kind's own sheet
+   keeps only what is truly its own (colour, its back's controls). Scoped under `.react-flow__node`
+   (canvas only) so these win over the older per-kind rules without !important.
+   DM Sans · corners ≤ 6px · selected = the house --st-sel underline on the header.
+   ═══════════════════════════════════════════════════════════════ */
+
+.st-card { position: relative; border-radius: 6px; font-family: var(--font-sans, 'DM Sans', sans-serif); }
+/* ONE font on every card (DM Sans, the app's chrome font): no Inter, no mono — inner kind rules can't override it. */
+.react-flow__node .st-card[data-st-card] { font-family: var(--font-sans, 'DM Sans', sans-serif); }
+.react-flow__node .st-card *:not(svg):not(svg *) { font-family: inherit; }
+
+/* ── ONE header line: num · mark · take ▾ · model ▾ … ── */
+.react-flow__node .st-card .st-card__head {
+    position: static;
+    display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; min-width: 0;
+    min-height: 30px; height: 30px; padding: 6px 12px; box-sizing: border-box;   /* FIXED (light-size 2026-11-13): canvas-speed HEAD_H — the light box is computed from it */
+    font-family: inherit; font-size: 11px; line-height: 1.2; white-space: nowrap;
+    background: none; border-bottom: 1px solid rgba(var(--tint-rgb, 255, 255, 255), .06);
+    border-radius: 6px 6px 0 0;
+}
+.st-card__sep { flex: none; color: rgba(232, 236, 244, .35); font-size: 11px; line-height: 1; }
+/* Selected = the house underline (st-design.css --st-sel), on the header only. */
+.react-flow__node.selected .st-card .st-card__head,
+.react-flow__node .st-card.is-selected .st-card__head { background: var(--st-sel); }
+
+/* Anywhere (menus, popovers too): a CardMedia picture is never cropped or stretched. */
+.st-card__media { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.st-card__media > img, .st-card__media > video { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+
+/* ── ONE picture frame: the media's REAL shape (--card-ar, CardMedia), contain, never crop/stretch;
+      a tall shape stops at --frame-max-h and narrows, centred; the card ends at the frame (no band). ── */
+.react-flow__node .st-card .st-card__media {
+    position: relative; flex: none; box-sizing: border-box;
+    aspect-ratio: var(--card-ar, 16 / 9);
+    width: min(100%, calc(var(--frame-max-h, 640px) * (var(--card-ar, 16 / 9))));
+    height: auto; min-height: 0; margin: 0 auto; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: #0d1018; border-radius: 0; overflow: hidden;
+}
+.react-flow__node .st-card .st-card__media > img,
+.react-flow__node .st-card .st-card__media > video,
+.react-flow__node .st-card .st-card__media .segment-front__player > img,
+.react-flow__node .st-card .st-card__media .segment-front__player > video {
+    display: block; width: 100%; height: 100%; object-fit: contain;
+}
+/* Sound = a slim player row, no picture box. FIXED 48px (light-size 2026-11-14: card/light-box.ts SOUND_ROW_H — the light
+   card is header + this row): with no sound yet its words sit on ONE line in the same row. */
+.react-flow__node .st-card .st-card__media--sound { aspect-ratio: auto; width: 100%; height: 48px; padding: 8px 12px; background: none; overflow: hidden; }
+.react-flow__node .st-card .st-card__media--sound .segment-front__empty { flex-direction: row; gap: 8px; padding: 0; min-width: 0; white-space: nowrap; }
+.react-flow__node .st-card .st-card__media--sound .segment-front__empty > span:not(.segment-front__wave) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.react-flow__node .st-card .st-card__media--sound .segment-front__wave { font-size: 18px; line-height: 1; }
+.react-flow__node .st-card .st-card__audio, .st-card__audio { display: block; width: 100%; height: 32px; min-height: 32px; }
+:root[data-theme="light"] .react-flow__node .st-card .st-card__media:not(.st-card__media--sound) { background: #dfe2e6; }
+
+/* ── The flip (kinds that pass a back): both faces share ONE grid cell; the hidden face takes no
+      height and no clicks (the card hugs the face you see). ── */
+.st-card--flips .st-card__flip { display: grid; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.4, 0, .2, 1); }
+.st-card--flips.is-flipped .st-card__flip { transform: rotateY(180deg); }
+.st-card__face { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.st-card__back { transform: rotateY(180deg); }
+.st-card--flips:not(.is-flipped) .st-card__back,
+.st-card--flips.is-flipped .st-card__front { height: 0; min-height: 100%; }
+.st-card--flips.is-flipped .st-card__front, .st-card--flips.is-flipped .st-card__front *,
+.st-card--flips:not(.is-flipped) .st-card__back, .st-card--flips:not(.is-flipped) .st-card__back * { pointer-events: none !important; }
+@media (prefers-reduced-motion: reduce) { .st-card--flips .st-card__flip { transition: none; } }
+
+/* ── Light mode (zoomed out, canvas-speed): the light box IS the frame — CardMedia `bare` draws only the poster
+      (`.canvas-lite__poster`, contain), no frame box per card (~1000 drawn at once). ── */
+
+/* ── The storyboard frame (cardNode) now hugs its picture like the others: header row + frame,
+      no fixed --card-h footprint (owner GO 2026-11-13). ── */
+.react-flow__node .st-card.muybridge-card-node { height: auto; }
+.react-flow__node .st-card.muybridge-card-node .mv2-card { height: auto; overflow: visible; }
+.react-flow__node .st-card.muybridge-card-node .mv2-poster { height: auto; min-height: 0; }
+
+/* ── Tool cards: the frame runs edge to edge like the shot's and the picture's. ── */
+.react-flow__node .st-card .tool-card__media-wrap { padding: 0; }
+
+/* ── Picture cards: the frame runs edge to edge (no inner margin), like the shot's. ── */
+.react-flow__node .st-card .muybridge-import-card__body { margin: 0 auto; border-radius: 0; }
+
+/* ── The frame-grab preview under a storyboard clip: a small frame, its real shape. ── */
+.react-flow__node .st-card .muybridge-grab-frame { width: 80px; margin: 4px 0 0; background: none; }
+.react-flow__node .st-card .muybridge-grab-frame > .muybridge-grab-preview { margin: 0; }
+
+/* The frame closes the card: round its bottom corners when it is the last thing in it. */
+.react-flow__node .st-card > .st-card__media:last-child,
+.react-flow__node .st-card .st-card__front > .st-card__media:last-child { border-radius: 0 0 6px 6px; }

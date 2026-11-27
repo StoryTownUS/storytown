@@ -1,0 +1,108 @@
+{
+  "recipe": "ltx-ingredients",
+  "official": "2.5/LTX-2.5_ICLoRA_Ingredients_Single_Stage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "5509",
+      "input": "value",
+      "official": "",
+      "ours": "worst quality, inconsistent motion, blurry, jittery, distorted",
+      "kind": "doc",
+      "reason": "The negative prompt the Ingredients card gives (a setting).",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Ingredients (README negative)"
+    },
+    {
+      "nodeId": "2004",
+      "input": "image",
+      "official": "example.png",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your own picture; LTX's file names its example image \"example.png\"."
+    },
+    {
+      "nodeId": "5014:2612",
+      "input": "text",
+      "official": "",
+      "ours": "worst quality, inconsistent motion, blurry, jittery, distorted",
+      "kind": "doc",
+      "reason": "The negative prompt the Ingredients card gives (a setting).",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Ingredients (README negative)"
+    },
+    {
+      "nodeId": "5014:5505",
+      "input": "prompt",
+      "official": "",
+      "ours": "worst quality, inconsistent motion, blurry, jittery, distorted",
+      "kind": "doc",
+      "reason": "The negative prompt the Ingredients card gives (a setting).",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Ingredients (README negative)"
+    },
+    {
+      "nodeId": "5004:5606",
+      "input": "lora_name",
+      "official": "ltx-2.3-22b-ic-lora-ingredients-0.9.safetensors",
+      "ours": "ltx-2.5-22b-ic-lora-ingredients-0.9.safetensors",
+      "kind": "doc",
+      "reason": "The LTX-2.5 Ingredients adapter at the card's strength 1.0. LTX's file still loads the LTX-2.3 adapter at 1.3; the docs say follow either the workflow's or the card's checkpoint exactly, never mix.",
+      "doc": "https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (Ingredients: \"Follow the exact checkpoint required by the workflow or adapter card you are using\")"
+    },
+    {
+      "nodeId": "5004:5606",
+      "input": "strength_model",
+      "official": 1.3,
+      "ours": 1,
+      "kind": "doc",
+      "reason": "The LTX-2.5 Ingredients adapter at the card's strength 1.0. LTX's file still loads the LTX-2.3 adapter at 1.3; the docs say follow either the workflow's or the card's checkpoint exactly, never mix.",
+      "doc": "https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (Ingredients: \"Follow the exact checkpoint required by the workflow or adapter card you are using\")"
+    },
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/ltx-ingredients",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    },
+    {
+      "nodeId": "R2",
+      "input": "*",
+      "official": null,
+      "ours": "LoadImage",
+      "kind": "node",
+      "reason": "Builds the one reference sheet from up to three of your pictures (Story Bible characters / places), sized to your shot; LTX's file loads one ready-made sheet."
+    },
+    {
+      "nodeId": "R3",
+      "input": "*",
+      "official": null,
+      "ours": "LoadImage",
+      "kind": "node",
+      "reason": "Builds the one reference sheet from up to three of your pictures (Story Bible characters / places), sized to your shot; LTX's file loads one ready-made sheet."
+    },
+    {
+      "nodeId": "S1",
+      "input": "*",
+      "official": null,
+      "ours": "ImageStitch",
+      "kind": "node",
+      "reason": "Builds the one reference sheet from up to three of your pictures (Story Bible characters / places), sized to your shot; LTX's file loads one ready-made sheet."
+    },
+    {
+      "nodeId": "S2",
+      "input": "*",
+      "official": null,
+      "ours": "ImageStitch",
+      "kind": "node",
+      "reason": "Builds the one reference sheet from up to three of your pictures (Story Bible characters / places), sized to your shot; LTX's file loads one ready-made sheet."
+    },
+    {
+      "nodeId": "P",
+      "input": "*",
+      "official": null,
+      "ours": "ResizeAndPadImage",
+      "kind": "node",
+      "reason": "Builds the one reference sheet from up to three of your pictures (Story Bible characters / places), sized to your shot; LTX's file loads one ready-made sheet."
+    }
+  ]
+}

@@ -1,0 +1,779 @@
+/* ═══════════════════════════════════════════════════════════════
+   LOOK SPACE — design system (#72)
+   One accent (film gold, matching Story Town's --gold), true-neutral
+   greys, real elevation, a tuned type scale. Tokens live on .space
+   (canvas) and .shell (overlay chrome) so both rooms share the DNA.
+   ═══════════════════════════════════════════════════════════════ */
+
+.space,
+.shell {
+    --lk-void: #08090b;
+    --lk-canvas: #0b0d10;
+    --lk-surface: #15171b;
+    --lk-surface-2: #1b1e24;
+    --lk-sunken: #0c0e11;
+
+    --lk-line: rgba(var(--tint-rgb), 0.075);
+    --lk-line-strong: rgba(var(--tint-rgb), 0.15);
+
+    --lk-ink: #eceef2;
+    --lk-ink-2: #a5abb5;
+    --lk-ink-3: #6d737d;
+    --lk-ink-4: #4d525a;
+
+    --lk-accent: #d4a24a;
+    --lk-accent-hi: #ecc179;
+    --lk-accent-08: rgba(212, 162, 74, 0.08);
+    --lk-accent-14: rgba(212, 162, 74, 0.14);
+    --lk-accent-22: rgba(212, 162, 74, 0.22);
+    --lk-accent-40: rgba(212, 162, 74, 0.40);
+
+    --lk-live: #4ade80;
+    --lk-danger: #f87171;
+
+    --lk-r-card: 13px;
+    --lk-r-ctl: 9px;
+
+    --lk-lift: 0 1px 0 rgba(var(--tint-rgb), 0.045) inset, 0 18px 44px -14px rgba(0, 0, 0, 0.75);
+    --lk-lift-hi: 0 1px 0 rgba(var(--tint-rgb), 0.07) inset, 0 24px 56px -14px rgba(0, 0, 0, 0.85);
+
+    --lk-font: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --lk-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    font-family: var(--lk-font);
+    color: var(--lk-ink);
+}
+
+.space {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background:
+        radial-gradient(120% 90% at 50% -10%, #101317 0%, transparent 60%),
+        var(--lk-canvas);
+}
+
+/* ── Type scale ─────────────────────────────────────────────── */
+.overline {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lk-ink-3);
+}
+.label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--lk-ink);
+    margin-bottom: 3px;
+    letter-spacing: 0.005em;
+}
+.hint {
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--lk-ink-3);
+}
+.mono {
+    font-family: var(--lk-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 9.5px;
+    letter-spacing: 0.02em;
+    color: var(--lk-ink-4);
+}
+.truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ── Cards ──────────────────────────────────────────────────── */
+.node {
+    background: var(--lk-surface);
+    border: 1px solid var(--lk-line);
+    border-radius: var(--lk-r-card);
+    color: var(--lk-ink);
+    font-family: var(--lk-font);
+    box-shadow: var(--lk-lift);
+    overflow: hidden;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.node:hover {
+    border-color: var(--lk-line-strong);
+    box-shadow: var(--lk-lift-hi);
+}
+.nodeAccent {
+    composes: node;
+    border-color: var(--lk-accent-22);
+}
+.nodeAccent:hover { border-color: var(--lk-accent-40); }
+
+.nodeHead {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 11px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lk-ink-2);
+    background: linear-gradient(180deg, rgba(var(--tint-rgb), 0.035), transparent);
+    border-bottom: 1px solid var(--lk-line);
+}
+.nodeHead svg { color: var(--lk-ink-3); flex-shrink: 0; }
+.nodeAccent .nodeHead svg { color: var(--lk-accent); }
+.headSpacer { flex: 1; }
+/* Station numeral — the canvas reads 1→2→3→4 left to right, so the flow
+   teaches itself without a paragraph of instructions. */
+.badge {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--lk-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: var(--lk-accent);
+    background: var(--lk-accent-14);
+    border: 1px solid var(--lk-accent-22);
+}
+.headMeta {
+    font-family: var(--lk-mono);
+    font-size: 9px;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--lk-ink-4);
+}
+
+.body { padding: 11px; }
+.foot {
+    padding: 10px 11px;
+    border-top: 1px solid var(--lk-line);
+    background: rgba(0, 0, 0, 0.18);
+}
+
+.media {
+    display: block;
+    width: 100%;
+    background: var(--lk-sunken);
+    border-radius: 9px;
+    border: 1px solid var(--lk-line);
+}
+
+/* ── Controls ───────────────────────────────────────────────── */
+.field {
+    width: 100%;
+    background: var(--lk-sunken);
+    color: var(--lk-ink);
+    border: 1px solid var(--lk-line);
+    border-radius: var(--lk-r-ctl);
+    padding: 7px 9px;
+    font-size: 12px;
+    font-family: var(--lk-font);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.field::placeholder { color: var(--lk-ink-4); }
+.field:hover { border-color: var(--lk-line-strong); }
+.field:focus {
+    border-color: var(--lk-accent-40);
+    box-shadow: 0 0 0 3px var(--lk-accent-08);
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: var(--lk-r-ctl);
+    padding: 8px 13px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--lk-font);
+    line-height: 1;
+    cursor: pointer;
+    border: 1px solid var(--lk-line);
+    background: var(--lk-surface-2);
+    color: var(--lk-ink-2);
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.btn:hover:not(:disabled) {
+    background: #242830;
+    border-color: var(--lk-line-strong);
+    color: var(--lk-ink);
+}
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btnPrimary {
+    composes: btn;
+    background: linear-gradient(180deg, var(--lk-accent-hi), var(--lk-accent));
+    border-color: transparent;
+    color: #1a1206;
+    font-weight: 700;
+    box-shadow: 0 6px 18px -8px rgba(212, 162, 74, 0.7);
+}
+.btnPrimary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #f4cd8b, #dcae5b);
+    border-color: transparent;
+    color: #1a1206;
+}
+
+.btnQuiet {
+    composes: btn;
+    background: transparent;
+    border-color: var(--lk-line);
+    color: var(--lk-ink-3);
+}
+
+.iconBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: var(--lk-r-ctl);
+    border: 1px solid var(--lk-line);
+    background: var(--lk-surface-2);
+    color: var(--lk-ink-2);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.iconBtn:hover:not(:disabled) { background: #242830; color: var(--lk-ink); border-color: var(--lk-line-strong); }
+.iconBtn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.spin {
+    display: inline-flex;
+    animation: lkspin 0.9s linear infinite;
+}
+@keyframes lkspin { to { transform: rotate(360deg); } }
+
+.ghostBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    padding: 3px;
+    border-radius: 6px;
+    color: var(--lk-ink-4);
+    cursor: pointer;
+    transition: color 0.15s ease, background 0.15s ease;
+}
+.ghostBtn:hover { color: var(--lk-ink); background: rgba(var(--tint-rgb), 0.06); }
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--lk-font);
+    line-height: 1;
+    cursor: pointer;
+    border: 1px solid var(--lk-line);
+    background: rgba(21, 23, 27, 0.75);
+    color: var(--lk-ink-2);
+    backdrop-filter: blur(10px);
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.chip:hover { border-color: var(--lk-line-strong); color: var(--lk-ink); }
+.chipActive {
+    composes: chip;
+    background: var(--lk-accent-14);
+    border-color: var(--lk-accent-40);
+    color: var(--lk-accent-hi);
+}
+.chipActive:hover { background: var(--lk-accent-22); color: var(--lk-accent-hi); }
+
+/* ── Floating panels ────────────────────────────────────────── */
+.panel {
+    background: rgba(17, 19, 23, 0.86);
+    border: 1px solid var(--lk-line);
+    border-radius: var(--lk-r-card);
+    backdrop-filter: blur(16px) saturate(1.2);
+    box-shadow: var(--lk-lift);
+    padding: 12px;
+    font-family: var(--lk-font);
+}
+.panelHead {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lk-ink-3);
+}
+.panelHead::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--lk-line);
+}
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--lk-line);
+    background: rgba(21, 23, 27, 0.75);
+    backdrop-filter: blur(10px);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--lk-ink-2);
+}
+.dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--lk-ink-4);
+    flex-shrink: 0;
+}
+.dotLive { background: var(--lk-live); box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.15); }
+.dotDead { background: var(--lk-danger); box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.15); }
+
+.alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    max-width: 520px;
+    padding: 9px 12px;
+    border-radius: var(--lk-r-ctl);
+    background: rgba(60, 12, 12, 0.75);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    color: #fca5a5;
+    font-size: 11px;
+    line-height: 1.5;
+    backdrop-filter: blur(10px);
+}
+
+/* ── Dropzone ───────────────────────────────────────────────── */
+.drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    aspect-ratio: 16 / 10;
+    padding: 10px;
+    text-align: center;
+    border-radius: 10px;
+    border: 1px dashed var(--lk-line-strong);
+    background:
+        repeating-linear-gradient(135deg, rgba(var(--tint-rgb), 0.014) 0 8px, transparent 8px 16px),
+        var(--lk-sunken);
+    color: var(--lk-ink-4);
+    font-size: 10.5px;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.drop:hover, .dropOver {
+    border-color: var(--lk-accent-40);
+    color: var(--lk-ink-2);
+}
+.drop svg { color: var(--lk-ink-4); }
+.drop:hover svg { color: var(--lk-accent); }
+
+/* ── Reference well — station 1, the visible home for dropped stills ── */
+.wellSlots {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin-top: 9px;
+}
+.slot {
+    aspect-ratio: 1;
+    border-radius: 5px;
+    border: 1px dashed var(--lk-line-strong);
+}
+.slotFull {
+    composes: slot;
+    border-style: solid;
+    border-color: var(--lk-accent-40);
+    background: var(--lk-accent-14);
+}
+
+/* ── Contact-sheet ghost ────────────────────────────────────── */
+.ghostZone {
+    width: 500px;
+    padding: 26px;
+    border-radius: 16px;
+    border: 1.5px dashed var(--lk-line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+    pointer-events: none;
+    font-family: var(--lk-font);
+}
+.ghostGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    width: 100%;
+}
+.ghostCell {
+    aspect-ratio: 16 / 10;
+    border-radius: 7px;
+    border: 1px solid var(--lk-line);
+    background: rgba(var(--tint-rgb), 0.018);
+}
+.ghostCellLit {
+    composes: ghostCell;
+    border-color: var(--lk-accent-22);
+    background: var(--lk-accent-08);
+}
+
+/* ── Overlay chrome ─────────────────────────────────────────── */
+.shell {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    flex-direction: column;
+    background: rgba(6, 7, 9, 0.92);
+    backdrop-filter: blur(14px);
+}
+.bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 22px;
+    flex-shrink: 0;
+    background: rgba(11, 13, 16, 0.9);
+}
+.barTop { border-bottom: 1px solid var(--lk-line); }
+.barBottom { border-top: 1px solid var(--lk-line); }
+
+.mark {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--lk-accent);
+    border: 1px solid var(--lk-accent-40);
+    background: var(--lk-accent-08);
+}
+.title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--lk-ink);
+    letter-spacing: -0.01em;
+}
+.subtitle {
+    font-size: 11px;
+    color: var(--lk-ink-3);
+    margin-top: 1px;
+}
+
+.meter {
+    width: 128px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(var(--tint-rgb), 0.07);
+    overflow: hidden;
+}
+.meterFill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--lk-ink-3);
+    transition: width 0.3s ease, background 0.3s ease;
+}
+.meterFillReady { background: linear-gradient(90deg, var(--lk-accent), var(--lk-accent-hi)); }
+
+/* Film-grammar dock — collapsible, quiet by default */
+.dock {
+    flex-shrink: 0;
+    border-top: 1px solid var(--lk-line);
+    background: rgba(11, 13, 16, 0.9);
+}
+.dockSummary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 22px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lk-ink-3);
+    user-select: none;
+}
+.dockSummary::-webkit-details-marker { display: none; }
+.dockSummary:hover { color: var(--lk-ink-2); }
+.dockSummary:focus { outline: none; }
+.dockSummary:focus-visible { outline: 1px solid var(--lk-accent-40); outline-offset: -3px; border-radius: 6px; }
+/* Only the chevron (direct-child svg) rotates — not icons inside buttons in the summary. */
+.dockSummary > svg { transition: transform 0.18s ease; }
+.dock[open] .dockSummary > svg { transform: rotate(90deg); }
+.dockBrowse { margin-left: auto; flex-shrink: 0; font-size: 11px; padding: 6px 11px; }
+.dockNote {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--lk-ink-4);
+}
+.dockBody {
+    padding: 0 22px 12px;
+    max-height: 30vh;
+    overflow-y: auto;
+}
+
+/* Scoped restyle of the injected film-grammar chips (bible-studio.css owns
+   the orange elsewhere — this only bites inside the Look Space dock). */
+.dockBody :global(.bsp-chip) {
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 10.5px;
+    border-color: var(--lk-line);
+    background: rgba(var(--tint-rgb), 0.03);
+    color: var(--lk-ink-3);
+}
+.dockBody :global(.bsp-chip:hover) { border-color: var(--lk-line-strong); color: var(--lk-ink-2); }
+.dockBody :global(.bsp-chip.active) {
+    background: var(--lk-accent-14);
+    border-color: var(--lk-accent-40);
+    color: var(--lk-accent-hi);
+}
+.dockBody :global(.bsp-label) { color: var(--lk-ink-4); }
+
+/* Starter looks. ponytail: styled only here — the film-grammar panel is rendered
+   nowhere but this dock. Move to bible-studio.css if it ever escapes. */
+.dockBody :global(.bsp-starters) {
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--lk-line);
+}
+.dockBody :global(.bsp-presets) {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--tint-rgb), 0.13) transparent;
+}
+.dockBody :global(.bsp-presets)::-webkit-scrollbar { height: 6px; }
+.dockBody :global(.bsp-presets)::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.13); border-radius: 3px; }
+.dockBody :global(.bsp-preset) {
+    flex: 0 0 auto;
+    width: 128px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 7px 8px 8px;
+    text-align: left;
+    font-family: inherit;
+    background: var(--lk-surface);
+    border: 1px solid var(--lk-line);
+    border-radius: var(--lk-r-ctl);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+.dockBody :global(.bsp-preset:hover) {
+    border-color: var(--lk-line-strong);
+    background: var(--lk-surface-2);
+    transform: translateY(-1px);
+}
+.dockBody :global(.bsp-preset.active) {
+    border-color: var(--lk-accent-40);
+    background: var(--lk-accent-08);
+    box-shadow: 0 0 0 1px var(--lk-accent-22) inset;
+}
+.dockBody :global(.bsp-preset-swatch) {
+    display: block;
+    height: 22px;
+    border-radius: 5px;
+    border: 1px solid rgba(0, 0, 0, 0.4);
+}
+.dockBody :global(.bsp-preset-name) {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--lk-ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.dockBody :global(.bsp-preset.active .bsp-preset-name) { color: var(--lk-accent-hi); }
+.dockBody :global(.bsp-preset-note) {
+    font-size: 9.5px;
+    line-height: 1.35;
+    color: var(--lk-ink-4);
+}
+.dockBody :global(.bsp-starters-hint) {
+    display: block;
+    margin-top: 8px;
+    font-size: 10.5px;
+    color: var(--lk-ink-4);
+}
+
+/* ── Reference Browser — pull real stills/photos onto the canvas ── */
+.browserOverlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    background: rgba(8, 9, 11, 0.86);
+    backdrop-filter: blur(16px);
+    animation: lkfade 0.16s ease;
+}
+@keyframes lkfade { from { opacity: 0; } to { opacity: 1; } }
+.browserBar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--lk-line);
+    color: var(--lk-ink-3);
+}
+.browserBar form { margin: 0; }
+/* Palette filter — Pexels dominant-color swatches. How a director browses. */
+.paletteRow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--lk-line);
+    flex-wrap: wrap;
+}
+.swatch {
+    width: 22px;
+    height: 22px;
+    padding: 2px;
+    border-radius: 999px;
+    border: 1px solid var(--lk-line-strong);
+    background: transparent;
+    cursor: pointer;
+    display: inline-flex;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.swatch > span {
+    flex: 1;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 0, 0, 0.35);
+}
+.swatch:hover { transform: scale(1.12); }
+.swatchActive { box-shadow: 0 0 0 2px var(--lk-accent); border-color: var(--lk-accent); }
+.swatchAny {
+    background:
+        conic-gradient(from 0deg, #e5484d, #f2762e, #f5d90a, #46a758, #3bb2b8, #3b82f6, #8b5cf6, #ec4899, #e5484d);
+    opacity: 0.9;
+}
+.browserBody { flex: 1; overflow-y: auto; padding: 16px 18px 22px; }
+.browserGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+}
+.browserCell {
+    position: relative;
+    display: block;
+    padding: 0;
+    border: 1px solid var(--lk-line);
+    border-radius: var(--lk-r-ctl);
+    overflow: hidden;
+    background: var(--lk-sunken);
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.browserCell:hover { border-color: var(--lk-accent-40); transform: translateY(-2px); }
+.browserCell:disabled { cursor: wait; }
+.browserCell img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+}
+.browserMeta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 9px;
+    font-size: 10.5px;
+    color: var(--lk-ink-2);
+}
+.browserTag {
+    flex-shrink: 0;
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: var(--lk-accent-14);
+    color: var(--lk-accent-hi);
+}
+.browserPicking {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(8, 9, 11, 0.55);
+    color: var(--lk-accent);
+}
+
+/* ── Scrollbars ─────────────────────────────────────────────── */
+.scroll { scrollbar-width: thin; scrollbar-color: rgba(var(--tint-rgb), 0.13) transparent; }
+.scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.13); border-radius: 3px; }
+.scroll::-webkit-scrollbar-track { background: transparent; }
+
+/* ── React Flow, brought into the system ────────────────────── */
+.space :global(.react-flow__controls) {
+    background: rgba(17, 19, 23, 0.86);
+    border: 1px solid var(--lk-line);
+    border-radius: 10px;
+    backdrop-filter: blur(14px);
+    box-shadow: var(--lk-lift);
+    overflow: hidden;
+}
+.space :global(.react-flow__controls-button) {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--lk-line);
+    color: var(--lk-ink-2);
+    width: 28px;
+    height: 28px;
+}
+.space :global(.react-flow__controls-button:last-child) { border-bottom: none; }
+.space :global(.react-flow__controls-button:hover) { background: rgba(var(--tint-rgb), 0.06); color: var(--lk-ink); }
+.space :global(.react-flow__controls-button svg) { fill: currentColor; }
+
+.space :global(.react-flow__handle) {
+    width: 8px;
+    height: 8px;
+    border: 1px solid rgba(0, 0, 0, 0.5);
+    background: var(--lk-accent);
+}
+.space :global(.react-flow__edge-path) { stroke-width: 1.5; }
+.space :global(.react-flow__node.selected > *) {
+    outline: 1px solid var(--lk-accent-40);
+    outline-offset: 2px;
+    border-radius: var(--lk-r-card);
+}
+.space :global(.react-flow__attribution) { display: none; }

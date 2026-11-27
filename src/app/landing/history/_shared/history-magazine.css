@@ -1,0 +1,106 @@
+/* History magazine — scoped to History pages only. */
+.history-magazine{--history-ink:#f4f0e7;--history-muted:#c5c0b8;--history-line:rgba(242,235,219,.22);color:var(--history-ink)}
+.history-magazine a{color:inherit;text-decoration-color:#e5bc76;text-decoration-thickness:2px;text-underline-offset:4px}
+.history-magazine a:hover{color:#f3ce8e}
+.history-shell{width:min(1160px,calc(100% - 40px));margin:0 auto;padding:clamp(112px,10vw,140px) 0 clamp(42px,7vw,100px)}
+.history-kicker{font-size:.72rem;font-weight:750;letter-spacing:.19em;text-transform:uppercase;color:#e5bc76}
+.history-headline{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:clamp(3.4rem,9vw,8.2rem);letter-spacing:-.055em;line-height:.95;margin:18px 0 24px}
+.history-lede{font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.25rem,2.5vw,1.9rem);line-height:1.45;max-width:720px;color:var(--history-muted)}
+.history-rule{border:0;border-top:1px solid var(--history-line);margin:44px 0}
+/* Each chapter has an editorial composition; no empty image placeholders. */
+.history-masthead{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:clamp(24px,3vw,40px);row-gap:24px;align-items:center}
+.history-masthead>.history-kicker{grid-column:1/-1}
+.history-masthead .history-headline{margin:0;grid-column:1}
+.history-masthead .history-lede{margin:0;max-width:20em;color:#e5bc76;font-size:clamp(1.35rem,2.4vw,2rem)}
+.history-introduction{grid-column:1/-1;line-height:1.8;margin:8px 0 0;color:var(--history-muted);max-width:none}
+.history-chapter{margin-block:64px 88px}
+.history-section-head{display:flex;justify-content:space-between;align-items:baseline;gap:20px;margin:0 0 28px}
+.history-section-head h2{font-family:Georgia,serif;font-size:clamp(1.8rem,4vw,3rem);font-weight:400;margin:0}
+.history-section-head>.history-kicker{flex-shrink:0}
+.history-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:36px;list-style:none;padding:0;margin:0}
+.history-entry{grid-column:span 6;min-width:0;border-top:1px solid var(--history-line);padding-top:22px}
+.history-entry h3{font-family:Georgia,serif;font-size:clamp(1.8rem,3vw,2.7rem);font-weight:400;letter-spacing:-.035em;line-height:1.12;margin:14px 0 0;text-wrap:balance}
+.history-entry h3 a{text-decoration:none}
+.history-entry-copy>p{color:var(--history-muted);line-height:1.75;max-width:36em;margin:18px 0 0}
+.history-entry a.history-entry-link{display:inline-flex;gap:18px;align-items:center;margin-top:22px;font-weight:600;font-size:.85rem;text-decoration:none;border-bottom:1px solid #e5bc76;padding:8px 0}
+.history-entry-figure{margin:0 0 24px}
+.history-art{display:block;overflow:hidden;background:#17191b}
+.history-art-photo img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.history-image-credit{font-size:.73rem;line-height:1.6;margin-top:10px;color:var(--history-muted)}
+.history-image-credit a{text-decoration:underline;text-decoration-color:#e5bc76}
+/* Opening essay followed by two photographs in a close, equal pairing. */
+.history-chapter--origins .history-entry:first-child{grid-column:1/-1;display:grid;grid-template-columns:1.35fr 1fr;gap:clamp(24px,7vw,100px);align-items:end;padding:30px 0 24px}
+.history-chapter--origins .history-entry:first-child h3{font-size:clamp(2.8rem,5.4vw,4.8rem);max-width:12em}
+.history-chapter--origins .history-entry:first-child .history-entry-copy{padding-bottom:8px}
+/* The photographic sequence is evidence: preserve every frame, without cropping. */
+.history-chapter--panorama .history-entry{grid-column:1/-1;display:grid;grid-template-columns:1.25fr 1fr;column-gap:clamp(24px,5vw,72px)}
+.history-chapter--panorama .history-entry-figure{grid-column:1/-1;margin-bottom:32px}
+.history-chapter--panorama .history-art-photo img{aspect-ratio:1536/952}
+.history-chapter--panorama h3{font-size:clamp(2.8rem,5vw,4.6rem);max-width:12em}
+.history-chapter--panorama .history-entry-copy{align-self:end}
+/* A text-only pause: the headline carries the left, the question carries the right. */
+.history-chapter--interlude{border-block:1px solid var(--history-line);padding-block:38px 48px}
+.history-chapter--interlude .history-entry{grid-column:1/-1;border:0;padding:18px 0 0;display:grid;grid-template-columns:1.4fr 1fr;gap:clamp(24px,8vw,120px);align-items:center}
+.history-chapter--interlude h3{font-size:clamp(3rem,6vw,5.8rem);color:#e5bc76;max-width:11em}
+.history-chapter--interlude .history-entry-copy>p{font-family:Georgia,serif;font-size:clamp(1.2rem,2vw,1.6rem);line-height:1.6}
+/* One substantial essay beside two shorter invitations; all three share a spread. */
+.history-chapter--perspectives .history-grid{column-gap:clamp(32px,7vw,100px);row-gap:32px}
+.history-chapter--perspectives .history-entry:first-child{grid-row:span 2;padding-right:clamp(0px,2vw,28px)}
+.history-chapter--perspectives .history-entry:first-child h3{font-size:clamp(2.8rem,5vw,4.6rem);max-width:10em}
+.history-chapter--perspectives .history-entry:not(:first-child) h3{font-size:clamp(1.7rem,2.8vw,2.5rem)}
+.history-magazine a:focus-visible{outline:2px solid #e5bc76;outline-offset:6px;border-radius:2px}
+@media(max-width:760px){
+ .history-masthead{grid-template-columns:1fr;gap:22px}
+ .history-masthead .history-lede{max-width:24em}
+ .history-chapter{margin-block:44px 60px}
+ .history-grid{grid-template-columns:1fr;gap:30px}
+ .history-chapter--perspectives .history-grid{column-gap:0}
+ .history-section-head{display:block}
+ .history-section-head>.history-kicker{display:block;margin-top:12px}
+ .history-chapter .history-entry,.history-chapter--origins .history-entry:first-child,.history-chapter--panorama .history-entry,.history-chapter--interlude .history-entry{grid-column:1/-1;grid-template-columns:1fr;gap:0}
+ .history-chapter--perspectives .history-entry:first-child{grid-row:auto;padding-right:0}
+ .history-chapter--interlude{padding-block:28px 36px}
+ .history-chapter--interlude .history-entry-copy>p{margin-top:24px}
+}
+.history-story{max-width:830px;margin:0 auto}
+.history-breadcrumb{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:.82rem;margin-bottom:40px;color:var(--history-muted)}
+.history-breadcrumb a{text-decoration:none;border-bottom:1px solid #e5bc76}
+.history-story h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(2.8rem,7vw,5.6rem);letter-spacing:-.04em;line-height:1.04;margin:16px 0 24px}
+.history-story-dek{font-family:Georgia,serif;font-size:clamp(1.25rem,2.7vw,1.8rem);line-height:1.5;color:var(--history-muted)}
+.history-prose{max-width:690px;margin:42px auto;font-size:clamp(1.08rem,2vw,1.2rem);line-height:1.9}
+.history-prose p{margin:0 0 1.6em}
+.history-prose h2{font-family:Georgia,serif;font-size:clamp(1.75rem,3vw,2.5rem);font-weight:400;line-height:1.2;margin:2em 0 .6em}
+.history-prose a{font-weight:600}
+.history-resources{border-top:1px solid var(--history-line);padding-top:30px;margin-top:60px}
+.history-resources h2{font-family:Georgia,serif;font-size:2rem;font-weight:400}
+.history-resource-list{list-style:none;padding:0;display:grid;gap:12px}
+.history-resource-list li{padding:18px;border:1px solid var(--history-line);border-radius:6px}
+.history-resource-list a{display:inline-block;font-weight:750;margin-bottom:6px}
+.history-resource-list span{display:block;color:var(--history-muted);font-size:.94rem;line-height:1.5}
+.history-next{margin-top:64px;border-top:1px solid var(--history-line);padding-top:24px}
+.history-next h2{font-family:Georgia,serif;font-weight:400;font-size:2rem}
+.history-next-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.history-next-list a{padding:22px;border:1px solid var(--history-line);font-family:Georgia,serif;font-size:1.25rem;text-decoration:none}
+.history-back{display:inline-flex;margin-top:28px;padding:12px 0;font-weight:700}
+@media(max-width:700px){.history-shell{width:min(100% - 32px,1160px);padding-top:132px}.history-next-list{grid-template-columns:1fr}.history-story{max-width:100%}.history-prose{margin-top:32px}.history-section-head{display:block}}
+@media(prefers-reduced-motion:no-preference){.history-entry-link,.history-next-list a{transition:color .18s ease,border-color .18s ease}.history-next-list a:hover{border-color:#e5bc76}}
+
+/* Article photographs retain their attribution below the full image. */
+.history-story-figure{margin:42px 0 0}
+.history-story-figure img{width:100%;height:auto;object-fit:cover;display:block;background:#15181a;border:1px solid var(--history-line)}
+.history-story-figure figcaption{font-size:.82rem;line-height:1.55;color:var(--history-muted);margin-top:10px}
+.history-story-figure figcaption a{text-decoration:underline}
+
+/* Article illustrations live within the narrative; their frames match their images. */
+.history-inline-figure{margin:48px -70px;clear:both}
+.history-inline-figure img{display:block;width:100%;height:auto;object-fit:cover}
+.history-inline-figure figcaption{font-size:.82rem;line-height:1.6;margin-top:14px;color:var(--history-muted)}
+.history-figure-caption{display:block;color:var(--history-ink);font-size:.94rem;margin-bottom:5px}
+.history-figure-credit{display:block}
+.history-figure-credit a{text-decoration:underline;text-decoration-color:#e5bc76}
+.history-inline-figure--compact{max-width:480px;margin-inline:auto}
+@media(max-width:900px){.history-inline-figure{margin:36px 0}.history-inline-figure--compact{margin-inline:auto}}
+@media(max-width:760px){.history-masthead .history-headline,.history-masthead .history-lede{grid-column:1/-1}.history-masthead .history-lede{margin-top:-4px}}
+
+.history-byline{font-size:.85rem;color:var(--history-muted);margin:20px 0 0}
+.history-byline a{text-decoration:underline}

@@ -1,0 +1,111 @@
+{
+    "id": "pulid-character-v1",
+    "capability": "character-composite",
+    "workflowFile": "character-consistent/workflow.json",
+    "description": "PuLID face-consistent portrait on Flux dev + realism LoRAs (Samsung_UltraReal 0.8 + aidmaRealisticSkin 0.5 baked in). Transfers a reference face's identity onto a prompted scene without training. Directive #73 Tier 2, capability character-consistent.",
+    "inputs": [
+        {
+            "nodeId": "54",
+            "fieldName": "image",
+            "type": "image",
+            "role": "identity_image",
+            "description": "IDENTITY reference (Directive #73 identity role) \u2014 the face/look to keep. Upload via /upload/image, inject the returned filename.",
+            "required": true
+        },
+        {
+            "nodeId": "6",
+            "fieldName": "text",
+            "type": "text",
+            "description": "Scene prompt. Describe wardrobe, environment, action, camera \u2014 NOT the face (describing features fights PuLID).",
+            "required": true
+        },
+        {
+            "nodeId": "25",
+            "fieldName": "noise_seed",
+            "type": "number",
+            "description": "Random seed for reproducible generation.",
+            "required": false
+        },
+        {
+            "nodeId": "62",
+            "fieldName": "weight",
+            "type": "number",
+            "role": "strength",
+            "description": "Identity strength (0-1). Default 0.9. Drop to ~0.75 if the face looks pasted; raise toward 1.0 if it drifts.",
+            "required": false
+        },
+        {
+            "nodeId": "27",
+            "fieldName": "width",
+            "type": "number",
+            "description": "Output width, multiple of 32. Default 1024.",
+            "required": false
+        },
+        {
+            "nodeId": "27",
+            "fieldName": "height",
+            "type": "number",
+            "description": "Output height, multiple of 32. Default 1440.",
+            "required": false
+        }
+    ],
+    "outputs": [
+        {
+            "nodeId": "60",
+            "type": "image",
+            "description": "Final face-consistent portrait (SaveImage, prefix storytown/pulid)."
+        }
+    ],
+    "version": "1.0.0",
+    "title": "PuLID Character-Consistent Portrait (Flux)",
+    "models": [
+        {
+            "file": "flux1-dev.safetensors",
+            "folder": "diffusion_models",
+            "url": "https://huggingface.co/Comfy-Org/flux1-dev/resolve/main/flux1-dev.safetensors",
+            "sizeGB": 23.8,
+            "license": "flux-1-dev-non-commercial-license (Black Forest Labs)"
+        },
+        {
+            "file": "clip_l.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/clip_l.safetensors",
+            "sizeGB": 0.25,
+            "license": "OpenAI CLIP (MIT-style)"
+        },
+        {
+            "file": "t5xxl_fp16.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/t5xxl_fp16.safetensors",
+            "sizeGB": 9.8,
+            "license": "Apache-2.0 (Google T5)"
+        },
+        {
+            "file": "ae.safetensors",
+            "folder": "vae",
+            "url": "https://huggingface.co/Comfy-Org/Lumina_Image_2.0_Repackaged/resolve/main/split_files/vae/ae.safetensors",
+            "sizeGB": 0.3,
+            "license": "flux-1-dev-non-commercial-license"
+        },
+        {
+            "file": "pulid_flux_v0.9.1.safetensors",
+            "folder": "pulid",
+            "url": "https://huggingface.co/guozinan/PuLID/resolve/main/pulid_flux_v0.9.1.safetensors",
+            "sizeGB": 1.1,
+            "license": "Apache-2.0 (PuLID, ByteDance)"
+        },
+        {
+            "file": "EVA02_CLIP_L_336_psz14_s6B.pt",
+            "folder": "clip_vision",
+            "url": "https://huggingface.co/QuanSun/EVA-CLIP/resolve/main/EVA02_CLIP_L_336_psz14_s6B.pt",
+            "sizeGB": 0.86,
+            "license": "MIT (EVA-CLIP)"
+        }
+    ],
+    "requiredNodes": [
+        {
+            "name": "ComfyUI-PuLID-Flux-Enhanced",
+            "url": "https://github.com/sipherxyz/comfyui-pulid-flux-enhanced"
+        }
+    ]
+}

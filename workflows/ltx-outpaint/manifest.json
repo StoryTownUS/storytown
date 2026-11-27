@@ -1,0 +1,223 @@
+{
+ "id": "ltx-outpaint",
+ "capability": "video-outpaint",
+ "title": "LTX-2.3 Outpaint (Reframe)",
+ "workflowFile": "ltx-outpaint/workflow.json",
+ "source": {
+  "file": "vendor/ltx-official/2.3/LTX-2.3_ICLoRA_Outpaint_Two_Stage_Distilled.json",
+  "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+  "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-In-Outpainting (the 2.3 card; the docs page now links the 2.5 graph)",
+  "basis": "official"
+ },
+ "makerDifferences": [
+  {
+   "reason": "The app sends your own picture; LTX's file names its example image \"example.png\".",
+   "places": 1
+  },
+  {
+   "reason": "The app sends your own clip; LTX's file names its example clip \"outpainting_input.mp4\".",
+   "places": 1
+  },
+  {
+   "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\".",
+   "places": 1
+  }
+ ],
+ "version": "1.0.0",
+ "description": "The clip padded to a new frame (target W x H) and the new area painted in (In/Outpaint IC-LoRA), two stages, the original pixels blended back (Laplacian pyramid).",
+ "officialRecipe": "https://github.com/Lightricks/ComfyUI-LTXVideo/tree/master/example_workflows/2.3/LTX-2.3_ICLoRA_Outpaint_Two_Stage_Distilled.json",
+ "inputs": [
+  {
+   "nodeId": "5368",
+   "fieldName": "file",
+   "type": "video",
+   "role": "source_video",
+   "required": true,
+   "description": "The clip."
+  },
+  {
+   "nodeId": "2483",
+   "fieldName": "text",
+   "type": "text",
+   "role": "prompt",
+   "required": false,
+   "description": "What the wider frame shows (official empty)."
+  },
+  {
+   "nodeId": "5393",
+   "fieldName": "resize_type.shorter_size",
+   "type": "number",
+   "role": "short_side",
+   "required": false,
+   "description": "The clip scaled to this shorter side first (official 1024)."
+  },
+  {
+   "nodeId": "5363",
+   "fieldName": "target_width",
+   "type": "number",
+   "role": "width",
+   "required": false,
+   "description": "New frame width (official 1920)."
+  },
+  {
+   "nodeId": "5363",
+   "fieldName": "target_height",
+   "type": "number",
+   "role": "height",
+   "required": false,
+   "description": "New frame height (1088)."
+  },
+  {
+   "nodeId": "4832",
+   "fieldName": "noise_seed",
+   "type": "number",
+   "role": "seed",
+   "required": false,
+   "description": "Seed."
+  },
+  {
+   "nodeId": "2004",
+   "fieldName": "image",
+   "type": "image",
+   "role": "source_image",
+   "required": false,
+   "description": "First-frame image (official bypass = true: unused). Cut out of the graph.",
+   "omitWhenMissing": {
+    "remove": [
+     "2004",
+     "5188",
+     "5381",
+     "3159",
+     "5213"
+    ],
+    "rewire": [
+     {
+      "from": [
+       "3159",
+       0
+      ],
+      "to": [
+       "3059",
+       0
+      ]
+     },
+     {
+      "from": [
+       "5213",
+       0
+      ],
+      "to": [
+       "5267",
+       0
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "outputs": [
+  {
+   "nodeId": "5228",
+   "type": "video",
+   "description": "MP4 at width x height with the clip sound."
+  }
+ ],
+ "notes": [
+  "Image conditioning bypass = true in the official graph (PrimitiveBoolean 5088), so the LoadImage branch is cut."
+ ],
+ "models": [
+  {
+   "file": "ltx-2.3-22b-dev.safetensors",
+   "folder": "checkpoints",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.3-22b-distilled-lora-384-1.1.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.3-22b-ic-lora-in-outpainting-0.9.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  }
+ ],
+ "requiredNodes": [
+  {
+   "name": "ComfyUI-LTXVideo",
+   "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+  }
+ ],
+ "settings": [
+  {
+   "key": "loraStrength",
+   "label": "LoRA strength",
+   "makerDefault": 1,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "doc": "LTX-2.3_ICLoRA_Outpaint_Two_Stage_Distilled.json node 5011 (strength 1)",
+   "targets": [
+    {
+     "nodeId": "5011",
+     "fieldName": "strength_model"
+    }
+   ],
+   "note": "The In/Outpaint card gives no range; the maker's graph runs 1.0."
+  },
+  {
+   "key": "negativePrompt",
+   "label": "Negative prompt",
+   "makerDefault": "pc game, console game, video game, cartoon, childish, ugly",
+   "doc": "LTX-2.3_ICLoRA_Outpaint_Two_Stage_Distilled.json node 2612",
+   "targets": [
+    {
+     "nodeId": "2612",
+     "fieldName": "text"
+    }
+   ]
+  },
+  {
+   "key": "workingShortSide",
+   "label": "Working short side",
+   "makerDefault": 1024,
+   "min": 256,
+   "max": 1088,
+   "step": 32,
+   "doc": "LTX-2.3_ICLoRA_Outpaint_Two_Stage_Distilled.json node 5393 (shorter side 1024)",
+   "targets": [
+    {
+     "nodeId": "5393",
+     "fieldName": "resize_type.shorter_size"
+    }
+   ],
+   "note": "Your clip is scaled to this short side before the new frame is painted around it. The app sends the clip's own value as this setting."
+  },
+  {
+   "key": "cfg",
+   "label": "CFG",
+   "makerDefault": 1,
+   "min": 1,
+   "max": 1.5,
+   "step": 0.05,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+   "targets": [
+    {
+     "nodeId": "4828",
+     "fieldName": "cfg"
+    },
+    {
+     "nodeId": "5209",
+     "fieldName": "cfg"
+    }
+   ],
+   "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+  }
+ ]
+}

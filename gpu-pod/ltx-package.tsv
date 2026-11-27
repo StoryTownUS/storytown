@@ -1,0 +1,75 @@
+# THE LTX PACKAGE — every official Lightricks LTX-2.5 / 2.3 file a professional install needs (the owner 2026-10-18:
+# "it needs to run fully and completely… always make sure we have all of the available tools").
+# One line = one file:  repo <TAB> path-in-repo <TAB> ComfyUI models sub-folder <TAB> name to save as
+# Checked against huggingface.co/api/models?author=Lightricks on 2026-10-18 (58 files listed; this list = all of them
+# except the nvfp4 low-memory copies (the int8 build is listed: the user can pick it), and the 2.3 merged-distilled checkpoint
+# (= 2.3 dev + the distilled LoRA, already here). Re-check that page before each rental for NEW add-ons.
+# Total ≈ 290 GB (250 + the 37 GB int8 build) → rent with --disk-size 350.
+# A line starting with "#later<TAB>" = parked: install + check skip it, DEPLOY.md still lists it. (None parked today: the owner wants the COMPLETE engine.)
+#
+# --- LTX-2.5 core (best quality = bf16) ---
+Lightricks/LTX-2.5	diffusion_models/ltx-2.5-22b-dev-transformer-bf16.safetensors	diffusion_models	ltx-2.5-22b-dev-transformer-bf16.safetensors
+Lightricks/LTX-2.5	diffusion_models/ltx-2.5-22b-distilled-transformer-bf16.safetensors	diffusion_models	ltx-2.5-22b-distilled-transformer-bf16.safetensors
+# --- LTX-2.5 low-VRAM build (docs.ltx.io workflow-asset-compatibility "Lower-VRAM ComfyUI configuration"; the user's
+#     modelBuild=int8 choice; with ltx-2.5-video-vae-conv-bf16 below). Real files, 21.5 GB + 15.4 GB (HF API 2026-11-14). ---
+Lightricks/LTX-2.5	diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors	diffusion_models	ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors
+Lightricks/LTX-2.5	text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors	text_encoders	gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors
+Lightricks/LTX-2.5	text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors	text_encoders	gemma4-12b-with-proj-ltx-2.5-bf16.safetensors
+Comfy-Org/gemma-4	text_encoders/gemma4_e2b_it_bf16.safetensors	text_encoders	gemma4_e2b_it_bf16.safetensors
+Lightricks/LTX-2.5	vae/ltx-2.5-video-vae-bf16.safetensors	vae	ltx-2.5-video-vae-bf16.safetensors
+Lightricks/LTX-2.5	vae/ltx-2.5-video-vae-conv-bf16.safetensors	vae	ltx-2.5-video-vae-conv-bf16.safetensors
+Lightricks/LTX-2.5	vae/ltx-2.5-audio-vae-bf16.safetensors	vae	ltx-2.5-audio-vae-bf16.safetensors
+Lightricks/LTX-2.5	latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors	latent_upscale_models	ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors
+Lightricks/LTX-2.5	latent_upscale_models/ltx-2.5-latent-temporal-upscaler-x2-bf16-1.0.safetensors	latent_upscale_models	ltx-2.5-latent-temporal-upscaler-x2-bf16-1.0.safetensors
+Lightricks/LTX-2.5	loras/ltx-2.5-22b-distilled-lora-450-bf16.safetensors	loras	ltx-2.5-22b-distilled-lora-450-bf16.safetensors
+Lightricks/LTX-2.5	model_patches/ltx-2.5-duration-head-bf16.safetensors	model_patches	ltx-2.5-duration-head-bf16.safetensors
+# --- LTX-2.5 tools (IC-LoRAs + LoRAs) ---
+Lightricks/LTX-2.5-22b-IC-LoRA-SDR-To-HDR	ltx-2.5-22b-ic-lora-sdr-to-hdr-1.0.safetensors	loras	ltx-2.5-22b-ic-lora-sdr-to-hdr-1.0.safetensors
+Lightricks/LTX-2.5-22b-IC-LoRA-SDR-To-HDR	ltx-2.5-22b-ic-lora-sdr-to-hdr-scene-emb.safetensors	embeddings	ltx-2.5-22b-ic-lora-sdr-to-hdr-scene-emb.safetensors
+Lightricks/LTX-2.5-22b-IC-LoRA-Alpha-Gen	ltx-2.5-22b-ic-lora-alpha-gen-0.9.safetensors	loras	ltx-2.5-22b-ic-lora-alpha-gen-0.9.safetensors
+Lightricks/LTX-2.5-22b-IC-LoRA-Layout-To-Render	ltx-2.5-22b-ic-lora-layout-to-render-1.0.safetensors	loras	ltx-2.5-22b-ic-lora-layout-to-render-1.0.safetensors
+Lightricks/LTX-2.5-22b-IC-LoRA-Refine-Details	ltx-2.5-22b-ic-lora-refine-details-1.0.safetensors	loras	ltx-2.5-22b-ic-lora-refine-details-1.0.safetensors
+Lightricks/LTX-2.5-22b-IC-LoRA-Restore	ltx-2.5-22b-ic-lora-restore-1.0.safetensors	loras	ltx-2.5-22b-ic-lora-restore-1.0.safetensors
+Lightricks/LTX-2.5-22b-IC-LoRA-Pixel-Spatial-Upscaler	ltx-2.5-22b-ic-lora-pixel-spatial-upscaler-x2-1.0.safetensors	loras	ltx-2.5-22b-ic-lora-pixel-spatial-upscaler-x2-1.0.safetensors
+Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate	ltx-2.5-22b-ic-lora-clean-plate-1.0.safetensors	loras	ltx-2.5-22b-ic-lora-clean-plate-1.0.safetensors
+Lightricks/LTX-2.5-22b-IC-LoRA-Colorization	ltx-2.5-22b-ic-lora-colorization-0.9.safetensors	loras	ltx-2.5-22b-ic-lora-colorization-0.9.safetensors
+Lightricks/LTX-2.5-22b-IC-LoRA-Day-To-Night	ltx-2.5-22b-ic-lora-day-to-night-0.9.safetensors	loras	ltx-2.5-22b-ic-lora-day-to-night-0.9.safetensors
+Lightricks/LTX-2.5-22b-IC-LoRA-Deblur	ltx-2.5-22b-ic-lora-deblur-0.9.safetensors	loras	ltx-2.5-22b-ic-lora-deblur-0.9.safetensors
+Lightricks/LTX-2.5-22b-IC-LoRA-Decompression	ltx-2.5-22b-ic-lora-decompression-0.9.safetensors	loras	ltx-2.5-22b-ic-lora-decompression-0.9.safetensors
+Lightricks/LTX-2.5-22b-IC-LoRA-Ingredients	ltx-2.5-22b-ic-lora-ingredients-0.9.safetensors	loras	ltx-2.5-22b-ic-lora-ingredients-0.9.safetensors
+Lightricks/LTX-2.5-22b-IC-LoRA-Water-Simulation	ltx-2.5-22b-ic-lora-water-simulation-0.9.safetensors	loras	ltx-2.5-22b-ic-lora-water-simulation-0.9.safetensors
+Lightricks/LTX-2.5-22b-LoRA-Cinemagraph	ltx-2.5-22b-lora-cinemagraph-0.9.safetensors	loras	ltx-2.5-22b-lora-cinemagraph-0.9.safetensors
+Lightricks/LTX-2.5-22b-LoRA-Slow-Motion-Control	ltx-2.5-22b-lora-slow-motion-control-1.0.safetensors	loras	ltx-2.5-22b-lora-slow-motion-control-1.0.safetensors
+# --- LTX-2.3 core (Relight / Foley / Dub-It / Instant-Shave / Cross-Eyed exist only for 2.3; the official 2.5
+#     graphs also load ltx-2.3-22b-dev in their prompt node) ---
+Lightricks/LTX-2.3	ltx-2.3-22b-dev.safetensors	checkpoints	ltx-2.3-22b-dev.safetensors
+Lightricks/LTX-2.3	ltx-2.3-22b-distilled-lora-384-1.1.safetensors	loras	ltx-2.3-22b-distilled-lora-384-1.1.safetensors
+Lightricks/LTX-2.3	ltx-2.3-spatial-upscaler-x2-1.1.safetensors	latent_upscale_models	ltx-2.3-spatial-upscaler-x2-1.1.safetensors
+Lightricks/LTX-2.3	ltx-2.3-spatial-upscaler-x1.5-1.0.safetensors	latent_upscale_models	ltx-2.3-spatial-upscaler-x1.5-1.0.safetensors
+Lightricks/LTX-2.3	ltx-2.3-temporal-upscaler-x2-1.0.safetensors	latent_upscale_models	ltx-2.3-temporal-upscaler-x2-1.0.safetensors
+Comfy-Org/ltx-2	split_files/text_encoders/gemma_3_12B_it.safetensors	text_encoders	comfy_gemma_3_12B_it.safetensors
+# --- LTX-2.3 tools ---
+Lightricks/LTX-2.3-22b-IC-LoRA-Relight	ltx-2.3-22b-ic-lora-relight-1.0.safetensors	loras	ltx-2.3-22b-ic-lora-relight-1.0.safetensors
+Lightricks/LTX-2.3-22b-LoRA-Foley-V2A	ltx-2.3-22b-lora-foley-v2a-1.0.safetensors	loras	ltx-2.3-22b-lora-foley-v2a-1.0.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-DubIt	ltx-2.3-22b-ic-lora-dubit-0.9.safetensors	loras	ltx-2.3-22b-ic-lora-dubit-0.9.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-Instant-Shave	ltx-2.3-22b-ic-lora-instant-shave-0.9.safetensors	loras	ltx-2.3-22b-ic-lora-instant-shave-0.9.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-Cross-Eyed	ltx-2.3-22b-ic-lora-cross-eyed-0.9.safetensors	loras	ltx-2.3-22b-ic-lora-cross-eyed-0.9.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-In-Outpainting	ltx-2.3-22b-ic-lora-in-outpainting-0.9.safetensors	loras	ltx-2.3-22b-ic-lora-in-outpainting-0.9.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-Union-Control	ltx-2.3-22b-ic-lora-union-control-ref0.5.safetensors	loras	ltx-2.3-22b-ic-lora-union-control-ref0.5.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-Motion-Track-Control	ltx-2.3-22b-ic-lora-motion-track-control-ref0.5.safetensors	loras	ltx-2.3-22b-ic-lora-motion-track-control-ref0.5.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-HDR	ltx-2.3-22b-ic-lora-hdr-0.9.safetensors	loras	ltx-2.3-22b-ic-lora-hdr-0.9.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-HDR	ltx-2.3-22b-ic-lora-hdr-scene-emb.safetensors	embeddings	ltx-2.3-22b-ic-lora-hdr-scene-emb.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-Pixel-Spatial-Upscaler	ltx-2.3-22b-ic-lora-pixel-spatial-upscaler-x4-0.9.safetensors	loras	ltx-2.3-22b-ic-lora-pixel-spatial-upscaler-x4-0.9.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-Pixel-Spatial-Upscaler	ltx-2.3-22b-ic-lora-pixel-spatial-upscaler-x2-0.9.safetensors	loras	ltx-2.3-22b-ic-lora-pixel-spatial-upscaler-x2-0.9.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-Deblur	ltx-2.3-22b-ic-lora-deblur-0.9.safetensors	loras	ltx-2.3-22b-ic-lora-deblur-0.9.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-Ingredients	ltx-2.3-22b-ic-lora-ingredients-0.9.safetensors	loras	ltx-2.3-22b-ic-lora-ingredients-0.9.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-Clean-Plate	ltx-2.3-22b-ic-lora-clean-plate-1.0.safetensors	loras	ltx-2.3-22b-ic-lora-clean-plate-1.0.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-Day-To-Night	ltx-2.3-22b-ic-lora-day-to-night-0.9.safetensors	loras	ltx-2.3-22b-ic-lora-day-to-night-0.9.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-Colorization	ltx-2.3-22b-ic-lora-colorization-0.9.safetensors	loras	ltx-2.3-22b-ic-lora-colorization-0.9.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-Decompression	ltx-2.3-22b-ic-lora-decompression-0.9.safetensors	loras	ltx-2.3-22b-ic-lora-decompression-0.9.safetensors
+Lightricks/LTX-2.3-22b-IC-LoRA-Water-Simulation	ltx-2.3-22b-ic-lora-water-simulation-0.9.safetensors	loras	ltx-2.3-22b-ic-lora-water-simulation-0.9.safetensors
+Lightricks/LTX-2.3-22b-LoRA-Cinemagraph	ltx-2.3-22b-lora-cinemagraph-0.9.safetensors	loras	ltx-2.3-22b-lora-cinemagraph-0.9.safetensors
+# --- helpers the official Union Control graphs use (pose + depth preprocessors) ---
+hr16/DWPose-TorchScript-BatchSize5	dw-ll_ucoco_384_bs5.torchscript.pt	../custom_nodes/comfyui_controlnet_aux/ckpts/hr16/DWPose-TorchScript-BatchSize5	dw-ll_ucoco_384_bs5.torchscript.pt
+yzd-v/DWPose	yolox_l.onnx	../custom_nodes/comfyui_controlnet_aux/ckpts/yzd-v/DWPose	yolox_l.onnx
+depth-anything/Video-Depth-Anything-Small	video_depth_anything_vits.pth	videodepthanything	video_depth_anything_vits.pth

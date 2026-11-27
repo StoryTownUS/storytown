@@ -1,0 +1,223 @@
+{
+ "id": "ltx-cross-eyed",
+ "capability": "video-cross-eyed",
+ "title": "LTX-2.3 Cross-Eyed",
+ "workflowFile": "ltx-cross-eyed/workflow.json",
+ "source": {
+  "file": "vendor/ltx-official/2.3/LTX-2.3_V2V_ICLoRA_Single_Stage_Distilled.json",
+  "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+  "doc": "https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (Cross-Eyed row) + https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-Cross-Eyed (card: LTX-2.3 only) + the 2.3 generic V2V workflow",
+  "basis": "official"
+ },
+ "makerDifferences": [
+  {
+   "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\".",
+   "places": 1
+  },
+  {
+   "reason": "The negative prompt is the one the model card gives (a setting you can change); LTX's generic V2V file leaves it empty.",
+   "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-Cross-Eyed (negative prompt); https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (\"The model card is the source of truth\")",
+   "places": 1
+  },
+  {
+   "reason": "The app sends your own picture; LTX's file names its example image \"example.png\".",
+   "places": 1
+  },
+  {
+   "reason": "This tool loads its own adapter (ltx-2.3-22b-ic-lora-cross-eyed-0.9.safetensors); LTX's generic V2V file ships the Instant Shave adapter as its example (\"swap the LoRA\").",
+   "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-Cross-Eyed; https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (Cross-Eyed row)",
+   "places": 1
+  },
+  {
+   "reason": "The app sends your own clip; LTX's file names its example clip \"instant_shave_input.mp4\".",
+   "places": 1
+  },
+  {
+   "reason": "Your prompt is wired in here; LTX's file has its own example words typed into this node.",
+   "places": 1
+  },
+  {
+   "reason": "Holds your prompt, so the same words go to the model and to the \"words sent\" read-back.",
+   "places": 1
+  },
+  {
+   "reason": "Shows you the exact words that were sent to the model (an output only: it changes nothing in the run).",
+   "places": 1
+  }
+ ],
+ "version": "1.0.0",
+ "description": "Close-up portrait clip -> the same clip with crossed eyes (convergent strabismus); expression, head movement, light and framing kept. LTX-2.3 stack (the adapter is LTX-2.3-only).",
+ "officialRecipe": "https://github.com/Lightricks/ComfyUI-LTXVideo/tree/master/example_workflows/2.3/LTX-2.3_V2V_ICLoRA_Single_Stage_Distilled.json",
+ "inputs": [
+  {
+   "nodeId": "5102",
+   "fieldName": "file",
+   "type": "video",
+   "role": "source_video",
+   "required": true,
+   "description": "The clip."
+  },
+  {
+   "nodeId": "5508",
+   "fieldName": "value",
+   "type": "text",
+   "role": "prompt",
+   "required": false,
+   "description": "The card's prompt with your scene."
+  },
+  {
+   "nodeId": "4832",
+   "fieldName": "noise_seed",
+   "type": "number",
+   "role": "seed",
+   "required": false,
+   "description": "Seed."
+  },
+  {
+   "nodeId": "2004",
+   "fieldName": "image",
+   "type": "image",
+   "role": "source_image",
+   "required": false,
+   "description": "Never sent (bypass_i2v = true in the official graph). Cut out of the graph.",
+   "omitWhenMissing": {
+    "remove": [
+     "2004",
+     "5107"
+    ],
+    "rewire": [
+     {
+      "from": [
+       "5107",
+       0
+      ],
+      "to": [
+       "5101",
+       0
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "outputs": [
+  {
+   "nodeId": "4852",
+   "type": "video",
+   "description": "MP4 at the clip size (544 short side) with the clip sound."
+  }
+ ],
+ "notes": [
+  "Card https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-Cross-Eyed: trainer inference 30 steps / guidance 4 / STG — the card's ComfyUI path is the 2.3 IC-LoRA V2V graph, which runs the distilled 8 sigmas at CFG 1 (kept). LoRA 1.0 (the graph's; the card gives none). Buckets 960x544 / 544x960, frames 8n+1."
+ ],
+ "models": [
+  {
+   "file": "ltx-2.3-22b-dev.safetensors",
+   "folder": "checkpoints",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.3-22b-distilled-lora-384-1.1.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.3-22b-ic-lora-cross-eyed-0.9.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  }
+ ],
+ "promptTemplate": "A close-up portrait video of {scene} with permanent severe convergent strabismus. Both eyes are continuously turned inward toward the nose throughout the shot. The subject maintains natural facial expression, head movement, lighting, and camera framing.",
+ "requiredNodes": [
+  {
+   "name": "ComfyUI-LTXVideo",
+   "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+  }
+ ],
+ "settings": [
+  {
+   "key": "loraStrength",
+   "label": "Effect strength",
+   "makerDefault": 1,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "doc": "LTX-2.3_V2V_ICLoRA_Single_Stage_Distilled.json node 5011 (IC-LoRA strength 1; the card gives none)",
+   "targets": [
+    {
+     "nodeId": "5011",
+     "fieldName": "strength_model"
+    }
+   ],
+   "note": "0 = no effect."
+  },
+  {
+   "key": "negativePrompt",
+   "label": "Negative prompt",
+   "makerDefault": "worst quality, inconsistent motion, blurry, jittery, distorted, normal eyes, straight eyes, corrected eyes, gaze correction",
+   "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-Cross-Eyed (\"Example Prompts\": Negative)",
+   "targets": [
+    {
+     "nodeId": "2612",
+     "fieldName": "text"
+    }
+   ],
+   "note": "Has little pull at CFG 1 (the distilled graph)."
+  },
+  {
+   "key": "workingShortSide",
+   "label": "Working size (short side)",
+   "makerDefault": 544,
+   "min": 256,
+   "max": 1088,
+   "step": 32,
+   "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-Cross-Eyed (resolution buckets 960x544 / 544x960); LTX-2.3_V2V_ICLoRA_Single_Stage_Distilled.json node 5101 (544)",
+   "targets": [
+    {
+     "nodeId": "5101",
+     "fieldName": "resize_type.shorter_size"
+    }
+   ],
+   "note": "The made clip is this size."
+  },
+  {
+   "key": "guideStrength",
+   "label": "Clip guide strength",
+   "makerDefault": 1,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "doc": "LTX-2.3_V2V_ICLoRA_Single_Stage_Distilled.json node 5012 LTXAddVideoICLoRAGuide strength 1",
+   "targets": [
+    {
+     "nodeId": "5012",
+     "fieldName": "strength"
+    }
+   ],
+   "note": "How tightly the made clip follows yours. The maker runs 1.0."
+  },
+  {
+   "key": "cfg",
+   "label": "CFG",
+   "makerDefault": 1,
+   "min": 1,
+   "max": 1.5,
+   "step": 0.05,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+   "targets": [
+    {
+     "nodeId": "4828",
+     "fieldName": "cfg"
+    }
+   ],
+   "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+  }
+ ],
+ "effectivePromptNode": "5544"
+}

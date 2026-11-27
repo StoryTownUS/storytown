@@ -1,0 +1,1894 @@
+{
+  "count": 34,
+  "next": "https://dash.higgsfield.ai/api/v2/pricing/models/?page=2",
+  "previous": null,
+  "results": [
+    {
+      "model_slug": "genjutsu",
+      "title": "Genjutsu",
+      "og_description": "Turn one video into endless new versions.",
+      "icon": "IconModelsHiggsfield",
+      "company": {
+        "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+        "slug": "higgsfield",
+        "name": "Higgsfield"
+      },
+      "output_types": [
+        "video"
+      ],
+      "operation_types": [
+        "video2video"
+      ],
+      "availability_state": "available",
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ],
+      "durations_seconds": [
+        1,
+        30
+      ],
+      "duration_schema": null,
+      "released_on": "2026-09-17",
+      "mode_count": 2,
+      "pricing": {
+        "primary": {
+          "amount": "0.159",
+          "original_amount": "0.318",
+          "discount_percentage": 50,
+          "discount_expires_at": null,
+          "max_discount_amount": "0.159",
+          "max_discount_percentage": 50,
+          "currency": "USD",
+          "unit": "second",
+          "discount_after_expiry_percentage": null,
+          "discount_after_expiry_expires_at": null,
+          "qualifier": "from"
+        },
+        "max_discount": {
+          "amount": "0.159",
+          "percentage": 50,
+          "currency": "USD",
+          "unit": "second",
+          "qualifier": "from",
+          "already_applied": true
+        }
+      },
+      "modes": [
+        {
+          "id": "d41d4525-43d0-4dde-859c-c6acf41a2e27",
+          "slug": "higgsfield/genjutsu/motion-transfer/v1.0",
+          "model_slug": "genjutsu",
+          "title": "Genjutsu",
+          "display_title": "Genjutsu · Motion Transfer",
+          "og_description": "Turn one video into endless new versions.",
+          "variant_title": "Motion Transfer",
+          "icon": "IconModelsHiggsfield",
+          "company": {
+            "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+            "slug": "higgsfield",
+            "name": "Higgsfield"
+          },
+          "output_type": "video",
+          "operation_types": [
+            "video2video"
+          ],
+          "availability_state": "available",
+          "resolutions": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "durations_seconds": [
+            1,
+            30
+          ],
+          "duration_schema": null,
+          "pricing": {
+            "primary": {
+              "amount": "0.159",
+              "original_amount": "0.318",
+              "discount_percentage": 50,
+              "discount_expires_at": null,
+              "max_discount_amount": "0.159",
+              "max_discount_percentage": 50,
+              "currency": "USD",
+              "unit": "second",
+              "discount_after_expiry_percentage": null,
+              "discount_after_expiry_expires_at": null,
+              "qualifier": "from"
+            },
+            "max_discount": {
+              "amount": "0.159",
+              "percentage": 50,
+              "currency": "USD",
+              "unit": "second",
+              "qualifier": "from",
+              "already_applied": true
+            },
+            "options": [
+              {
+                "amount": "0.159",
+                "original_amount": "0.318",
+                "discount_percentage": 50,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.159",
+                "max_discount_percentage": 50,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "480p",
+                  "duration_seconds": 1,
+                  "batch_size": null
+                }
+              },
+              {
+                "amount": "0.3405",
+                "original_amount": "0.681",
+                "discount_percentage": 50,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.3405",
+                "max_discount_percentage": 50,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "720p",
+                  "duration_seconds": 1,
+                  "batch_size": null
+                }
+              },
+              {
+                "amount": "0.816",
+                "original_amount": "1.632",
+                "discount_percentage": 50,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.816",
+                "max_discount_percentage": 50,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "1080p",
+                  "duration_seconds": 1,
+                  "batch_size": null
+                }
+              }
+            ]
+          },
+          "released_on": "2026-09-17"
+        },
+        {
+          "id": "89ca1afc-237e-4a0a-80b8-860655a2cf19",
+          "slug": "higgsfield/genjutsu/object-swap/v1.0",
+          "model_slug": "genjutsu",
+          "title": "Genjutsu",
+          "display_title": "Genjutsu · Object Swap",
+          "og_description": "Turn one video into endless new versions",
+          "variant_title": "Object Swap",
+          "icon": "IconModelsHiggsfield",
+          "company": {
+            "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+            "slug": "higgsfield",
+            "name": "Higgsfield"
+          },
+          "output_type": "video",
+          "operation_types": [
+            "video2video"
+          ],
+          "availability_state": "available",
+          "resolutions": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "durations_seconds": [
+            1,
+            30
+          ],
+          "duration_schema": null,
+          "pricing": {
+            "primary": {
+              "amount": "0.159",
+              "original_amount": "0.318",
+              "discount_percentage": 50,
+              "discount_expires_at": null,
+              "max_discount_amount": "0.159",
+              "max_discount_percentage": 50,
+              "currency": "USD",
+              "unit": "second",
+              "discount_after_expiry_percentage": null,
+              "discount_after_expiry_expires_at": null,
+              "qualifier": "from"
+            },
+            "max_discount": {
+              "amount": "0.159",
+              "percentage": 50,
+              "currency": "USD",
+              "unit": "second",
+              "qualifier": "from",
+              "already_applied": true
+            },
+            "options": [
+              {
+                "amount": "0.159",
+                "original_amount": "0.318",
+                "discount_percentage": 50,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.159",
+                "max_discount_percentage": 50,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "480p",
+                  "duration_seconds": 1,
+                  "batch_size": null
+                }
+              },
+              {
+                "amount": "0.3405",
+                "original_amount": "0.681",
+                "discount_percentage": 50,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.3405",
+                "max_discount_percentage": 50,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "720p",
+                  "duration_seconds": 1,
+                  "batch_size": null
+                }
+              },
+              {
+                "amount": "0.816",
+                "original_amount": "1.632",
+                "discount_percentage": 50,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.816",
+                "max_discount_percentage": 50,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "1080p",
+                  "duration_seconds": 1,
+                  "batch_size": null
+                }
+              }
+            ]
+          },
+          "released_on": "2026-09-17"
+        }
+      ]
+    },
+    {
+      "model_slug": "genjutsu-light",
+      "title": "Genjutsu Light",
+      "og_description": "Turn one video into endless new versions.",
+      "icon": "IconModelsHiggsfield",
+      "company": {
+        "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+        "slug": "higgsfield",
+        "name": "Higgsfield"
+      },
+      "output_types": [
+        "video"
+      ],
+      "operation_types": [
+        "video2video"
+      ],
+      "availability_state": "available",
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ],
+      "durations_seconds": [
+        4
+      ],
+      "duration_schema": null,
+      "released_on": "2026-10-20",
+      "mode_count": 2,
+      "pricing": {
+        "primary": {
+          "amount": "0.025",
+          "original_amount": "0.05",
+          "discount_percentage": 50,
+          "discount_expires_at": null,
+          "max_discount_amount": "0.025",
+          "max_discount_percentage": 50,
+          "currency": "USD",
+          "unit": "second",
+          "discount_after_expiry_percentage": null,
+          "discount_after_expiry_expires_at": null,
+          "qualifier": "from"
+        },
+        "max_discount": {
+          "amount": "0.025",
+          "percentage": 50,
+          "currency": "USD",
+          "unit": "second",
+          "qualifier": "from",
+          "already_applied": true
+        }
+      },
+      "modes": [
+        {
+          "id": "06a65dce-8b36-41f2-a830-f898b57e96ae",
+          "slug": "higgsfield/genjutsu-light/motion-transfer/v1.0",
+          "model_slug": "genjutsu-light",
+          "title": "Genjutsu Light",
+          "display_title": "Genjutsu Light · Motion Transfer",
+          "og_description": "Turn one video into endless new versions.",
+          "variant_title": "Motion Transfer",
+          "icon": "IconModelsHiggsfield",
+          "company": {
+            "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+            "slug": "higgsfield",
+            "name": "Higgsfield"
+          },
+          "output_type": "video",
+          "operation_types": [
+            "video2video"
+          ],
+          "availability_state": "available",
+          "resolutions": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "durations_seconds": [
+            4
+          ],
+          "duration_schema": null,
+          "pricing": {
+            "primary": {
+              "amount": "0.025",
+              "original_amount": "0.05",
+              "discount_percentage": 50,
+              "discount_expires_at": null,
+              "max_discount_amount": "0.025",
+              "max_discount_percentage": 50,
+              "currency": "USD",
+              "unit": "second",
+              "discount_after_expiry_percentage": null,
+              "discount_after_expiry_expires_at": null,
+              "qualifier": "from"
+            },
+            "max_discount": {
+              "amount": "0.025",
+              "percentage": 50,
+              "currency": "USD",
+              "unit": "second",
+              "qualifier": "from",
+              "already_applied": true
+            },
+            "options": [
+              {
+                "amount": "0.025",
+                "original_amount": "0.05",
+                "discount_percentage": 50,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.025",
+                "max_discount_percentage": 50,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "480p",
+                  "duration_seconds": 4,
+                  "batch_size": null
+                }
+              },
+              {
+                "amount": "0.05",
+                "original_amount": "0.1",
+                "discount_percentage": 50,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.05",
+                "max_discount_percentage": 50,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "720p",
+                  "duration_seconds": 4,
+                  "batch_size": null
+                }
+              },
+              {
+                "amount": "0.1",
+                "original_amount": "0.2",
+                "discount_percentage": 50,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.1",
+                "max_discount_percentage": 50,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "1080p",
+                  "duration_seconds": 4,
+                  "batch_size": null
+                }
+              }
+            ]
+          },
+          "released_on": "2026-10-20"
+        },
+        {
+          "id": "4a75328b-a57d-47c7-be5f-fdd93521e6c8",
+          "slug": "higgsfield/genjutsu-light/object-swap/v1.0",
+          "model_slug": "genjutsu-light",
+          "title": "Genjutsu Light",
+          "display_title": "Genjutsu Light · Object Swap",
+          "og_description": "Turn one video into endless new versions",
+          "variant_title": "Object Swap",
+          "icon": "IconModelsHiggsfield",
+          "company": {
+            "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+            "slug": "higgsfield",
+            "name": "Higgsfield"
+          },
+          "output_type": "video",
+          "operation_types": [
+            "video2video"
+          ],
+          "availability_state": "available",
+          "resolutions": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "durations_seconds": [
+            4
+          ],
+          "duration_schema": null,
+          "pricing": {
+            "primary": {
+              "amount": "0.025",
+              "original_amount": "0.05",
+              "discount_percentage": 50,
+              "discount_expires_at": null,
+              "max_discount_amount": "0.025",
+              "max_discount_percentage": 50,
+              "currency": "USD",
+              "unit": "second",
+              "discount_after_expiry_percentage": null,
+              "discount_after_expiry_expires_at": null,
+              "qualifier": "from"
+            },
+            "max_discount": {
+              "amount": "0.025",
+              "percentage": 50,
+              "currency": "USD",
+              "unit": "second",
+              "qualifier": "from",
+              "already_applied": true
+            },
+            "options": [
+              {
+                "amount": "0.025",
+                "original_amount": "0.05",
+                "discount_percentage": 50,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.025",
+                "max_discount_percentage": 50,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "480p",
+                  "duration_seconds": 4,
+                  "batch_size": null
+                }
+              },
+              {
+                "amount": "0.05",
+                "original_amount": "0.1",
+                "discount_percentage": 50,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.05",
+                "max_discount_percentage": 50,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "720p",
+                  "duration_seconds": 4,
+                  "batch_size": null
+                }
+              },
+              {
+                "amount": "0.1",
+                "original_amount": "0.2",
+                "discount_percentage": 50,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.1",
+                "max_discount_percentage": 50,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "1080p",
+                  "duration_seconds": 4,
+                  "batch_size": null
+                }
+              }
+            ]
+          },
+          "released_on": "2026-10-20"
+        }
+      ]
+    },
+    {
+      "model_slug": "bytedance-seedance-2-5",
+      "title": "Seedance 2.5",
+      "og_description": "Turn written prompts into generated video scenes.",
+      "icon": "IconModelsSeedance",
+      "company": {
+        "id": "b0e49055-beaf-4301-90c8-2924f1014236",
+        "slug": "bytedance",
+        "name": "ByteDance"
+      },
+      "output_types": [
+        "video"
+      ],
+      "operation_types": [
+        "text2video",
+        "image2video",
+        "video2video"
+      ],
+      "availability_state": "available",
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ],
+      "durations_seconds": [
+        4,
+        30
+      ],
+      "duration_schema": {
+        "type": "integer",
+        "minimum": 4,
+        "maximum": 30
+      },
+      "released_on": "2026-07-01",
+      "mode_count": 5,
+      "pricing": {
+        "primary": {
+          "amount": "0.144",
+          "original_amount": "0.2057",
+          "discount_percentage": 30,
+          "discount_expires_at": null,
+          "max_discount_amount": "0.144",
+          "max_discount_percentage": 30,
+          "currency": "USD",
+          "unit": "second",
+          "discount_after_expiry_percentage": null,
+          "discount_after_expiry_expires_at": null,
+          "qualifier": "from"
+        },
+        "max_discount": {
+          "amount": "0.144",
+          "percentage": 30,
+          "currency": "USD",
+          "unit": "second",
+          "qualifier": "from",
+          "already_applied": true
+        }
+      },
+      "modes": [
+        {
+          "id": "05df0507-cfff-4cac-98d2-b1557d81739d",
+          "slug": "bytedance/seedance-2.5/text-to-video",
+          "model_slug": "bytedance-seedance-2-5",
+          "title": "Seedance 2.5",
+          "display_title": "Seedance 2.5 · Text to Video",
+          "og_description": "Turn written prompts into generated video scenes.",
+          "variant_title": "Text to Video",
+          "icon": "IconModelsSeedance",
+          "company": {
+            "id": "b0e49055-beaf-4301-90c8-2924f1014236",
+            "slug": "bytedance",
+            "name": "ByteDance"
+          },
+          "output_type": "video",
+          "operation_types": [
+            "text2video"
+          ],
+          "availability_state": "available",
+          "resolutions": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "durations_seconds": [
+            4,
+            30
+          ],
+          "duration_schema": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 30
+          },
+          "pricing": {
+            "primary": {
+              "amount": "0.144",
+              "original_amount": "0.2057",
+              "discount_percentage": 30,
+              "discount_expires_at": null,
+              "max_discount_amount": "0.144",
+              "max_discount_percentage": 30,
+              "currency": "USD",
+              "unit": "second",
+              "discount_after_expiry_percentage": null,
+              "discount_after_expiry_expires_at": null,
+              "qualifier": "from"
+            },
+            "max_discount": {
+              "amount": "0.144",
+              "percentage": 30,
+              "currency": "USD",
+              "unit": "second",
+              "qualifier": "from",
+              "already_applied": true
+            },
+            "options": [
+              {
+                "amount": "0.144",
+                "original_amount": "0.2057",
+                "discount_percentage": 30,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.144",
+                "max_discount_percentage": 30,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "480p",
+                  "duration_seconds": 4,
+                  "batch_size": null
+                }
+              },
+              {
+                "amount": "0.7961",
+                "original_amount": "1.1373",
+                "discount_percentage": 30,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.7961",
+                "max_discount_percentage": 30,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "1080p",
+                  "duration_seconds": 30,
+                  "batch_size": null
+                }
+              }
+            ]
+          },
+          "released_on": "2026-07-01"
+        },
+        {
+          "id": "5bc100eb-f0c2-4c47-bd0c-86e44d6fb7ed",
+          "slug": "bytedance/seedance-2.5/reference-to-video",
+          "model_slug": "bytedance-seedance-2-5",
+          "title": "Seedance 2.5",
+          "display_title": "Seedance 2.5 · Reference to Video",
+          "og_description": "Create videos guided by visual references and a prompt.",
+          "variant_title": "Reference to Video (with video reference)",
+          "icon": "IconModelsSeedance",
+          "company": {
+            "id": "b0e49055-beaf-4301-90c8-2924f1014236",
+            "slug": "bytedance",
+            "name": "ByteDance"
+          },
+          "output_type": "video",
+          "operation_types": [
+            "image2video",
+            "video2video"
+          ],
+          "availability_state": "available",
+          "resolutions": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "durations_seconds": [
+            4,
+            30
+          ],
+          "duration_schema": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 30
+          },
+          "pricing": {
+            "primary": {
+              "amount": "0.1728",
+              "original_amount": "0.2468",
+              "discount_percentage": 30,
+              "discount_expires_at": null,
+              "max_discount_amount": "0.1728",
+              "max_discount_percentage": 30,
+              "currency": "USD",
+              "unit": "second",
+              "discount_after_expiry_percentage": null,
+              "discount_after_expiry_expires_at": null,
+              "qualifier": "from"
+            },
+            "max_discount": {
+              "amount": "0.1728",
+              "percentage": 30,
+              "currency": "USD",
+              "unit": "second",
+              "qualifier": "from",
+              "already_applied": true
+            },
+            "options": [
+              {
+                "amount": "0.1728",
+                "original_amount": "0.2468",
+                "discount_percentage": 30,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.1728",
+                "max_discount_percentage": 30,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "480p",
+                  "duration_seconds": 4,
+                  "batch_size": null
+                }
+              },
+              {
+                "amount": "0.9553",
+                "original_amount": "1.3647",
+                "discount_percentage": 30,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.9553",
+                "max_discount_percentage": 30,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "1080p",
+                  "duration_seconds": 30,
+                  "batch_size": null
+                }
+              }
+            ]
+          },
+          "released_on": "2026-07-01"
+        },
+        {
+          "id": "beb3e807-93aa-49a9-933d-f3fdd4641acf",
+          "slug": "bytedance/seedance-2.5/video-edit",
+          "model_slug": "bytedance-seedance-2-5",
+          "title": "Seedance 2.5",
+          "display_title": "Seedance 2.5 · Video Edit",
+          "og_description": "Transform existing video footage with written instructions.",
+          "variant_title": "Video Edit",
+          "icon": "IconModelsSeedance",
+          "company": {
+            "id": "b0e49055-beaf-4301-90c8-2924f1014236",
+            "slug": "bytedance",
+            "name": "ByteDance"
+          },
+          "output_type": "video",
+          "operation_types": [
+            "video2video"
+          ],
+          "availability_state": "available",
+          "resolutions": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "durations_seconds": [
+            4,
+            30
+          ],
+          "duration_schema": null,
+          "pricing": {
+            "primary": {
+              "amount": "0.1728",
+              "original_amount": "0.2468",
+              "discount_percentage": 30,
+              "discount_expires_at": null,
+              "max_discount_amount": "0.1728",
+              "max_discount_percentage": 30,
+              "currency": "USD",
+              "unit": "second",
+              "discount_after_expiry_percentage": null,
+              "discount_after_expiry_expires_at": null,
+              "qualifier": "from"
+            },
+            "max_discount": {
+              "amount": "0.1728",
+              "percentage": 30,
+              "currency": "USD",
+              "unit": "second",
+              "qualifier": "from",
+              "already_applied": true
+            },
+            "options": [
+              {
+                "amount": "0.1728",
+                "original_amount": "0.2468",
+                "discount_percentage": 30,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.1728",
+                "max_discount_percentage": 30,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "480p",
+                  "duration_seconds": 4,
+                  "batch_size": null
+                }
+              },
+              {
+                "amount": "0.9553",
+                "original_amount": "1.3647",
+                "discount_percentage": 30,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.9553",
+                "max_discount_percentage": 30,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "1080p",
+                  "duration_seconds": 30,
+                  "batch_size": null
+                }
+              }
+            ]
+          },
+          "released_on": "2026-07-01"
+        },
+        {
+          "id": "d0491306-0e1e-4b1c-8649-389a67e176f8",
+          "slug": "bytedance/seedance-2.5/image-to-video",
+          "model_slug": "bytedance-seedance-2-5",
+          "title": "Seedance 2.5",
+          "display_title": "Seedance 2.5 · Image to Video",
+          "og_description": "Animate a source image into a video from your prompt.",
+          "variant_title": "Image to Video",
+          "icon": "IconModelsSeedance",
+          "company": {
+            "id": "b0e49055-beaf-4301-90c8-2924f1014236",
+            "slug": "bytedance",
+            "name": "ByteDance"
+          },
+          "output_type": "video",
+          "operation_types": [
+            "image2video"
+          ],
+          "availability_state": "available",
+          "resolutions": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "durations_seconds": [
+            4,
+            30
+          ],
+          "duration_schema": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 30
+          },
+          "pricing": {
+            "primary": {
+              "amount": "0.144",
+              "original_amount": "0.2057",
+              "discount_percentage": 30,
+              "discount_expires_at": null,
+              "max_discount_amount": "0.144",
+              "max_discount_percentage": 30,
+              "currency": "USD",
+              "unit": "second",
+              "discount_after_expiry_percentage": null,
+              "discount_after_expiry_expires_at": null,
+              "qualifier": "from"
+            },
+            "max_discount": {
+              "amount": "0.144",
+              "percentage": 30,
+              "currency": "USD",
+              "unit": "second",
+              "qualifier": "from",
+              "already_applied": true
+            },
+            "options": [
+              {
+                "amount": "0.144",
+                "original_amount": "0.2057",
+                "discount_percentage": 30,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.144",
+                "max_discount_percentage": 30,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "480p",
+                  "duration_seconds": 4,
+                  "batch_size": null
+                }
+              },
+              {
+                "amount": "0.7961",
+                "original_amount": "1.1373",
+                "discount_percentage": 30,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.7961",
+                "max_discount_percentage": 30,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "1080p",
+                  "duration_seconds": 30,
+                  "batch_size": null
+                }
+              }
+            ]
+          },
+          "released_on": "2026-07-01"
+        },
+        {
+          "id": "ec4d0e2d-ce0e-4d98-8c48-e0190d769b68",
+          "slug": "bytedance/seedance-2.5/video-extend",
+          "model_slug": "bytedance-seedance-2-5",
+          "title": "Seedance 2.5",
+          "display_title": "Seedance 2.5 · Video Extend",
+          "og_description": "Continue an existing video with newly generated footage.",
+          "variant_title": "Video Extend",
+          "icon": "IconModelsSeedance",
+          "company": {
+            "id": "b0e49055-beaf-4301-90c8-2924f1014236",
+            "slug": "bytedance",
+            "name": "ByteDance"
+          },
+          "output_type": "video",
+          "operation_types": [
+            "video2video"
+          ],
+          "availability_state": "available",
+          "resolutions": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "durations_seconds": [
+            4,
+            30
+          ],
+          "duration_schema": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 30
+          },
+          "pricing": {
+            "primary": {
+              "amount": "0.1728",
+              "original_amount": "0.2468",
+              "discount_percentage": 30,
+              "discount_expires_at": null,
+              "max_discount_amount": "0.1728",
+              "max_discount_percentage": 30,
+              "currency": "USD",
+              "unit": "second",
+              "discount_after_expiry_percentage": null,
+              "discount_after_expiry_expires_at": null,
+              "qualifier": "from"
+            },
+            "max_discount": {
+              "amount": "0.1728",
+              "percentage": 30,
+              "currency": "USD",
+              "unit": "second",
+              "qualifier": "from",
+              "already_applied": true
+            },
+            "options": [
+              {
+                "amount": "0.1728",
+                "original_amount": "0.2468",
+                "discount_percentage": 30,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.1728",
+                "max_discount_percentage": 30,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "480p",
+                  "duration_seconds": 4,
+                  "batch_size": null
+                }
+              },
+              {
+                "amount": "0.9553",
+                "original_amount": "1.3647",
+                "discount_percentage": 30,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.9553",
+                "max_discount_percentage": 30,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "1080p",
+                  "duration_seconds": 30,
+                  "batch_size": null
+                }
+              }
+            ]
+          },
+          "released_on": "2026-07-01"
+        }
+      ]
+    },
+    {
+      "model_slug": "marketing-studio-image",
+      "title": "Marketing Studio Image",
+      "og_description": "Create or edit campaign images with optional preset enhancement.",
+      "icon": "IconModelsHiggsfield",
+      "company": {
+        "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+        "slug": "higgsfield",
+        "name": "Higgsfield"
+      },
+      "output_types": [
+        "image"
+      ],
+      "operation_types": [
+        "image_edit",
+        "text2image"
+      ],
+      "availability_state": "available",
+      "resolutions": [
+        "1k",
+        "2k",
+        "4k"
+      ],
+      "durations_seconds": [],
+      "duration_schema": null,
+      "released_on": "2026-09-01",
+      "mode_count": 3,
+      "pricing": {
+        "primary": {
+          "amount": "0.0107",
+          "original_amount": "0.0126",
+          "discount_percentage": 15,
+          "discount_expires_at": null,
+          "max_discount_amount": "0.0107",
+          "max_discount_percentage": 15,
+          "currency": "USD",
+          "unit": "image",
+          "discount_after_expiry_percentage": null,
+          "discount_after_expiry_expires_at": null,
+          "qualifier": "from"
+        },
+        "max_discount": {
+          "amount": "0.0107",
+          "percentage": 15,
+          "currency": "USD",
+          "unit": "image",
+          "qualifier": "from",
+          "already_applied": true
+        }
+      },
+      "modes": [
+        {
+          "id": "11ab4a22-d2c2-4c93-969d-b48607ca58cf",
+          "slug": "marketing-studio/image/sunburst",
+          "model_slug": "marketing-studio-image",
+          "title": "Marketing Studio Image",
+          "display_title": "Marketing Studio Image · 2.5 Sunburst",
+          "og_description": "Create or edit campaign images with optional preset enhancement.",
+          "variant_title": "2.5 Sunburst",
+          "icon": "IconModelsHiggsfield",
+          "company": {
+            "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+            "slug": "higgsfield",
+            "name": "Higgsfield"
+          },
+          "output_type": "image",
+          "operation_types": [
+            "image_edit",
+            "text2image"
+          ],
+          "availability_state": "available",
+          "resolutions": [
+            "1k",
+            "2k",
+            "4k"
+          ],
+          "durations_seconds": [],
+          "duration_schema": null,
+          "pricing": {
+            "primary": {
+              "amount": "0.0107",
+              "original_amount": "0.0126",
+              "discount_percentage": 15,
+              "discount_expires_at": null,
+              "max_discount_amount": "0.0107",
+              "max_discount_percentage": 15,
+              "currency": "USD",
+              "unit": "image",
+              "discount_after_expiry_percentage": null,
+              "discount_after_expiry_expires_at": null,
+              "qualifier": "from"
+            },
+            "max_discount": {
+              "amount": "0.0107",
+              "percentage": 15,
+              "currency": "USD",
+              "unit": "image",
+              "qualifier": "from",
+              "already_applied": true
+            },
+            "options": [
+              {
+                "amount": "0.0107",
+                "original_amount": "0.0126",
+                "discount_percentage": 15,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.0107",
+                "max_discount_percentage": 15,
+                "currency": "USD",
+                "unit": "image",
+                "configuration": {
+                  "resolution": "1k",
+                  "duration_seconds": null,
+                  "batch_size": null,
+                  "quality": "low",
+                  "aspect_ratio": "21:9"
+                }
+              },
+              {
+                "amount": "0.6136",
+                "original_amount": "0.7219",
+                "discount_percentage": 15,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.6136",
+                "max_discount_percentage": 15,
+                "currency": "USD",
+                "unit": "image",
+                "configuration": {
+                  "resolution": "4k",
+                  "duration_seconds": null,
+                  "batch_size": null,
+                  "quality": "max",
+                  "aspect_ratio": "1:1"
+                }
+              }
+            ]
+          },
+          "released_on": "2026-09-01"
+        },
+        {
+          "id": "3befc4c7-9bac-4201-a32a-012b48ca1aae",
+          "slug": "marketing-studio/image/flare",
+          "model_slug": "marketing-studio-image",
+          "title": "Marketing Studio Image",
+          "display_title": "Marketing Studio Image · 2.5 Flare",
+          "og_description": "Create or edit campaign images with optional preset enhancement.",
+          "variant_title": "2.5 Flare",
+          "icon": "IconModelsHiggsfield",
+          "company": {
+            "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+            "slug": "higgsfield",
+            "name": "Higgsfield"
+          },
+          "output_type": "image",
+          "operation_types": [
+            "image_edit",
+            "text2image"
+          ],
+          "availability_state": "available",
+          "resolutions": [
+            "1k",
+            "2k",
+            "4k"
+          ],
+          "durations_seconds": [],
+          "duration_schema": null,
+          "pricing": {
+            "primary": {
+              "amount": "0.0107",
+              "original_amount": "0.0126",
+              "discount_percentage": 15,
+              "discount_expires_at": null,
+              "max_discount_amount": "0.0107",
+              "max_discount_percentage": 15,
+              "currency": "USD",
+              "unit": "image",
+              "discount_after_expiry_percentage": null,
+              "discount_after_expiry_expires_at": null,
+              "qualifier": "from"
+            },
+            "max_discount": {
+              "amount": "0.0107",
+              "percentage": 15,
+              "currency": "USD",
+              "unit": "image",
+              "qualifier": "from",
+              "already_applied": true
+            },
+            "options": [
+              {
+                "amount": "0.0107",
+                "original_amount": "0.0126",
+                "discount_percentage": 15,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.0107",
+                "max_discount_percentage": 15,
+                "currency": "USD",
+                "unit": "image",
+                "configuration": {
+                  "resolution": "1k",
+                  "duration_seconds": null,
+                  "batch_size": null,
+                  "quality": "low",
+                  "aspect_ratio": "21:9"
+                }
+              },
+              {
+                "amount": "0.6136",
+                "original_amount": "0.7219",
+                "discount_percentage": 15,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.6136",
+                "max_discount_percentage": 15,
+                "currency": "USD",
+                "unit": "image",
+                "configuration": {
+                  "resolution": "4k",
+                  "duration_seconds": null,
+                  "batch_size": null,
+                  "quality": "max",
+                  "aspect_ratio": "1:1"
+                }
+              }
+            ]
+          },
+          "released_on": "2026-09-01"
+        },
+        {
+          "id": "d5a6d1cd-b763-499e-937e-d900a420e23a",
+          "slug": "marketing-studio/image",
+          "model_slug": "marketing-studio-image",
+          "title": "Marketing Studio Image",
+          "display_title": "Marketing Studio Image · 2.0 Alpha",
+          "og_description": "Create or edit campaign images with optional preset enhancement.",
+          "variant_title": "2.0 Alpha",
+          "icon": "IconModelsHiggsfield",
+          "company": {
+            "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+            "slug": "higgsfield",
+            "name": "Higgsfield"
+          },
+          "output_type": "image",
+          "operation_types": [
+            "image_edit",
+            "text2image"
+          ],
+          "availability_state": "available",
+          "resolutions": [
+            "1k",
+            "2k",
+            "4k"
+          ],
+          "durations_seconds": [],
+          "duration_schema": null,
+          "pricing": {
+            "primary": {
+              "amount": "0.0138",
+              "original_amount": "0.0162",
+              "discount_percentage": 15,
+              "discount_expires_at": null,
+              "max_discount_amount": "0.0138",
+              "max_discount_percentage": 15,
+              "currency": "USD",
+              "unit": "image",
+              "discount_after_expiry_percentage": null,
+              "discount_after_expiry_expires_at": null,
+              "qualifier": "from"
+            },
+            "max_discount": {
+              "amount": "0.0138",
+              "percentage": 15,
+              "currency": "USD",
+              "unit": "image",
+              "qualifier": "from",
+              "already_applied": true
+            },
+            "options": [
+              {
+                "amount": "0.0138",
+                "original_amount": "0.0162",
+                "discount_percentage": 15,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.0138",
+                "max_discount_percentage": 15,
+                "currency": "USD",
+                "unit": "image",
+                "configuration": {
+                  "resolution": "1k",
+                  "duration_seconds": null,
+                  "batch_size": null,
+                  "quality": "low",
+                  "aspect_ratio": "auto"
+                }
+              },
+              {
+                "amount": "0.6136",
+                "original_amount": "0.7219",
+                "discount_percentage": 15,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": "0.6136",
+                "max_discount_percentage": 15,
+                "currency": "USD",
+                "unit": "image",
+                "configuration": {
+                  "resolution": "4k",
+                  "duration_seconds": null,
+                  "batch_size": null,
+                  "quality": "high",
+                  "aspect_ratio": "auto"
+                }
+              }
+            ]
+          },
+          "released_on": "2026-09-01"
+        }
+      ]
+    },
+    {
+      "model_slug": "higgsfield/cinema-studio/4.0",
+      "title": "Cinema Studio 4.0",
+      "og_description": "Create videos with camera, lens, lighting, and movement controls.",
+      "icon": "IconModelsHiggsfield",
+      "company": {
+        "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+        "slug": "higgsfield",
+        "name": "Higgsfield"
+      },
+      "output_types": [
+        "video"
+      ],
+      "operation_types": [
+        "video2video"
+      ],
+      "availability_state": "available",
+      "resolutions": [
+        "480p",
+        "720p"
+      ],
+      "durations_seconds": [
+        4,
+        30
+      ],
+      "duration_schema": {
+        "type": "integer",
+        "minimum": 4,
+        "maximum": 30
+      },
+      "released_on": "2026-09-18",
+      "mode_count": 1,
+      "pricing": {
+        "primary": {
+          "amount": "0.2057",
+          "original_amount": null,
+          "discount_percentage": null,
+          "discount_expires_at": null,
+          "max_discount_amount": null,
+          "max_discount_percentage": null,
+          "currency": "USD",
+          "unit": "second",
+          "discount_after_expiry_percentage": null,
+          "discount_after_expiry_expires_at": null,
+          "qualifier": "from"
+        },
+        "max_discount": null
+      },
+      "modes": [
+        {
+          "id": "722a3d76-a86b-4d3c-9528-030e8b8d5eca",
+          "slug": "higgsfield/cinema-studio/4.0",
+          "model_slug": "higgsfield/cinema-studio/4.0",
+          "title": "Cinema Studio 4.0",
+          "display_title": "Cinema Studio 4.0",
+          "og_description": "Create videos with camera, lens, lighting, and movement controls.",
+          "variant_title": "",
+          "icon": "IconModelsHiggsfield",
+          "company": {
+            "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+            "slug": "higgsfield",
+            "name": "Higgsfield"
+          },
+          "output_type": "video",
+          "operation_types": [
+            "video2video"
+          ],
+          "availability_state": "available",
+          "resolutions": [
+            "480p",
+            "720p"
+          ],
+          "durations_seconds": [
+            4,
+            30
+          ],
+          "duration_schema": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 30
+          },
+          "pricing": {
+            "primary": {
+              "amount": "0.2057",
+              "original_amount": null,
+              "discount_percentage": null,
+              "discount_expires_at": null,
+              "max_discount_amount": null,
+              "max_discount_percentage": null,
+              "currency": "USD",
+              "unit": "second",
+              "discount_after_expiry_percentage": null,
+              "discount_after_expiry_expires_at": null,
+              "qualifier": "from"
+            },
+            "max_discount": null,
+            "options": [
+              {
+                "amount": "0.2057",
+                "original_amount": null,
+                "discount_percentage": null,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": null,
+                "max_discount_percentage": null,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "480p",
+                  "duration_seconds": 4,
+                  "batch_size": null
+                }
+              },
+              {
+                "amount": "0.4623",
+                "original_amount": null,
+                "discount_percentage": null,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": null,
+                "max_discount_percentage": null,
+                "currency": "USD",
+                "unit": "second",
+                "configuration": {
+                  "resolution": "720p",
+                  "duration_seconds": 30,
+                  "batch_size": null
+                }
+              }
+            ]
+          },
+          "released_on": "2026-09-18"
+        }
+      ]
+    },
+    {
+      "model_slug": "higgsfield-ai/soul/standard",
+      "title": "Soul Standard",
+      "og_description": "Generate images from written prompts.",
+      "icon": "IconModelsHiggsfield",
+      "company": {
+        "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+        "slug": "higgsfield",
+        "name": "Higgsfield"
+      },
+      "output_types": [
+        "image"
+      ],
+      "operation_types": [
+        "text2image"
+      ],
+      "availability_state": "available",
+      "resolutions": [
+        "720p",
+        "1080p"
+      ],
+      "durations_seconds": [],
+      "duration_schema": null,
+      "released_on": "2025-06-01",
+      "mode_count": 1,
+      "pricing": {
+        "primary": {
+          "amount": "0.0938",
+          "original_amount": null,
+          "discount_percentage": null,
+          "discount_expires_at": null,
+          "max_discount_amount": null,
+          "max_discount_percentage": null,
+          "currency": "USD",
+          "unit": "image",
+          "discount_after_expiry_percentage": null,
+          "discount_after_expiry_expires_at": null,
+          "qualifier": "from"
+        },
+        "max_discount": null
+      },
+      "modes": [
+        {
+          "id": "36e97a35-829d-47a3-93cc-dcac69ee6a50",
+          "slug": "higgsfield-ai/soul/standard",
+          "model_slug": "higgsfield-ai/soul/standard",
+          "title": "Soul Standard",
+          "display_title": "Soul Standard",
+          "og_description": "Generate images from written prompts.",
+          "variant_title": "",
+          "icon": "IconModelsHiggsfield",
+          "company": {
+            "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+            "slug": "higgsfield",
+            "name": "Higgsfield"
+          },
+          "output_type": "image",
+          "operation_types": [
+            "text2image"
+          ],
+          "availability_state": "available",
+          "resolutions": [
+            "720p",
+            "1080p"
+          ],
+          "durations_seconds": [],
+          "duration_schema": null,
+          "pricing": {
+            "primary": {
+              "amount": "0.0938",
+              "original_amount": null,
+              "discount_percentage": null,
+              "discount_expires_at": null,
+              "max_discount_amount": null,
+              "max_discount_percentage": null,
+              "currency": "USD",
+              "unit": "image",
+              "discount_after_expiry_percentage": null,
+              "discount_after_expiry_expires_at": null,
+              "qualifier": "from"
+            },
+            "max_discount": null,
+            "options": [
+              {
+                "amount": "0.0938",
+                "original_amount": null,
+                "discount_percentage": null,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": null,
+                "max_discount_percentage": null,
+                "currency": "USD",
+                "unit": "image",
+                "configuration": {
+                  "resolution": "720p",
+                  "duration_seconds": null,
+                  "batch_size": 1
+                }
+              },
+              {
+                "amount": "0.1875",
+                "original_amount": null,
+                "discount_percentage": null,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": null,
+                "max_discount_percentage": null,
+                "currency": "USD",
+                "unit": "image",
+                "configuration": {
+                  "resolution": "1080p",
+                  "duration_seconds": null,
+                  "batch_size": 1
+                }
+              }
+            ]
+          },
+          "released_on": "2025-06-01"
+        }
+      ]
+    },
+    {
+      "model_slug": "soul-2",
+      "title": "Soul 2",
+      "og_description": "Generate portraits and scenes from written prompts.",
+      "icon": "IconModelsHiggsfield",
+      "company": {
+        "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+        "slug": "higgsfield",
+        "name": "Higgsfield"
+      },
+      "output_types": [
+        "image"
+      ],
+      "operation_types": [
+        "text2image",
+        "image_edit"
+      ],
+      "availability_state": "available",
+      "resolutions": [
+        "720p",
+        "1080p"
+      ],
+      "durations_seconds": [],
+      "duration_schema": null,
+      "released_on": "2026-02-01",
+      "mode_count": 2,
+      "pricing": {
+        "primary": {
+          "amount": "0.0032",
+          "original_amount": null,
+          "discount_percentage": null,
+          "discount_expires_at": null,
+          "max_discount_amount": null,
+          "max_discount_percentage": null,
+          "currency": "USD",
+          "unit": "image",
+          "discount_after_expiry_percentage": null,
+          "discount_after_expiry_expires_at": null,
+          "qualifier": "from"
+        },
+        "max_discount": null
+      },
+      "modes": [
+        {
+          "id": "5ee68890-04de-4e4f-9db0-ffd83d3d63c3",
+          "slug": "higgsfield-ai/soul/v2/standard",
+          "model_slug": "soul-2",
+          "title": "Soul 2",
+          "display_title": "Soul 2 Standard · Text to Image",
+          "og_description": "Generate portraits and scenes from written prompts.",
+          "variant_title": "Text to Image",
+          "icon": "IconModelsHiggsfield",
+          "company": {
+            "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+            "slug": "higgsfield",
+            "name": "Higgsfield"
+          },
+          "output_type": "image",
+          "operation_types": [
+            "text2image"
+          ],
+          "availability_state": "available",
+          "resolutions": [
+            "720p",
+            "1080p"
+          ],
+          "durations_seconds": [],
+          "duration_schema": null,
+          "pricing": {
+            "primary": {
+              "amount": "0.0032",
+              "original_amount": null,
+              "discount_percentage": null,
+              "discount_expires_at": null,
+              "max_discount_amount": null,
+              "max_discount_percentage": null,
+              "currency": "USD",
+              "unit": "image",
+              "discount_after_expiry_percentage": null,
+              "discount_after_expiry_expires_at": null,
+              "qualifier": "from"
+            },
+            "max_discount": null,
+            "options": [
+              {
+                "amount": "0.0032",
+                "original_amount": null,
+                "discount_percentage": null,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": null,
+                "max_discount_percentage": null,
+                "currency": "USD",
+                "unit": "image",
+                "configuration": {
+                  "resolution": "720p",
+                  "duration_seconds": null,
+                  "batch_size": 1,
+                  "aspect_ratio": "4:3"
+                }
+              },
+              {
+                "amount": "0.0057",
+                "original_amount": null,
+                "discount_percentage": null,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": null,
+                "max_discount_percentage": null,
+                "currency": "USD",
+                "unit": "image",
+                "configuration": {
+                  "resolution": "1080p",
+                  "duration_seconds": null,
+                  "batch_size": 1,
+                  "aspect_ratio": "4:3"
+                }
+              }
+            ]
+          },
+          "released_on": "2026-02-01"
+        },
+        {
+          "id": "a3825fdb-91e3-44c4-a09a-4989884bf9bc",
+          "slug": "higgsfield-ai/soul/v2/image-to-image",
+          "model_slug": "soul-2",
+          "title": "Soul 2",
+          "display_title": "Soul 2 · Image to Image",
+          "og_description": "Generate portraits and scenes from written prompts.",
+          "variant_title": "Image to Image",
+          "icon": "IconModelsHiggsfield",
+          "company": {
+            "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+            "slug": "higgsfield",
+            "name": "Higgsfield"
+          },
+          "output_type": "image",
+          "operation_types": [
+            "image_edit"
+          ],
+          "availability_state": "available",
+          "resolutions": [
+            "720p",
+            "1080p"
+          ],
+          "durations_seconds": [],
+          "duration_schema": null,
+          "pricing": {
+            "primary": {
+              "amount": "0.0032",
+              "original_amount": null,
+              "discount_percentage": null,
+              "discount_expires_at": null,
+              "max_discount_amount": null,
+              "max_discount_percentage": null,
+              "currency": "USD",
+              "unit": "image",
+              "discount_after_expiry_percentage": null,
+              "discount_after_expiry_expires_at": null,
+              "qualifier": "from"
+            },
+            "max_discount": null,
+            "options": [
+              {
+                "amount": "0.0032",
+                "original_amount": null,
+                "discount_percentage": null,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": null,
+                "max_discount_percentage": null,
+                "currency": "USD",
+                "unit": "image",
+                "configuration": {
+                  "resolution": "720p",
+                  "duration_seconds": null,
+                  "batch_size": 1,
+                  "aspect_ratio": "4:3"
+                }
+              },
+              {
+                "amount": "0.0057",
+                "original_amount": null,
+                "discount_percentage": null,
+                "discount_expires_at": null,
+                "discount_after_expiry_percentage": null,
+                "discount_after_expiry_expires_at": null,
+                "max_discount_amount": null,
+                "max_discount_percentage": null,
+                "currency": "USD",
+                "unit": "image",
+                "configuration": {
+                  "resolution": "1080p",
+                  "duration_seconds": null,
+                  "batch_size": 1,
+                  "aspect_ratio": "4:3"
+                }
+              }
+            ]
+          },
+          "released_on": "2026-02-01"
+        }
+      ]
+    },
+    {
+      "model_slug": "synthetic-unmapped-output-TEST-ONLY",
+      "title": "Synthetic Unmapped-Output Row (test fixture only, not a real Higgsfield model)",
+      "og_description": "Added by bridgedev for test coverage of the unknown-output-type drop rule; not a real curl result.",
+      "icon": "IconModelsHiggsfield",
+      "company": {
+        "id": "test",
+        "slug": "higgsfield",
+        "name": "Higgsfield"
+      },
+      "output_types": [
+        "3d"
+      ],
+      "operation_types": [
+        "text2video"
+      ],
+      "availability_state": "available",
+      "resolutions": [],
+      "durations_seconds": [],
+      "duration_schema": null,
+      "released_on": "2026-01-01",
+      "mode_count": 1,
+      "pricing": {
+        "primary": null,
+        "max_discount": null
+      },
+      "modes": []
+    }
+  ]
+}

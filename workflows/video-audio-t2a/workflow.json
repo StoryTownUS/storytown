@@ -1,0 +1,426 @@
+{
+  "27": {
+    "inputs": {
+      "vae_name": "ltx-2.5-audio-vae-bf16.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Load VAE - Audio"
+    }
+  },
+  "28": {
+    "inputs": {
+      "unet_name": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Load Diffusion Model"
+    }
+  },
+  "30": {
+    "inputs": {
+      "model": [
+        "28",
+        0
+      ]
+    },
+    "class_type": "LTXVAudioOnlyModel",
+    "_meta": {
+      "title": "Switch model into audio-only mode"
+    }
+  },
+  "31": {
+    "inputs": {
+      "clip_name": "gemma4_e2b_it_bf16.safetensors",
+      "type": "ltxv",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Load CLIP - Text Enhancer"
+    }
+  },
+  "32": {
+    "inputs": {
+      "clip_name": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+      "type": "ltxv",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Load CLIP - Text Encoder"
+    }
+  },
+  "5508": {
+    "inputs": {
+      "value": "An old man says in a raspy, husky, deep voice: \"the tide is coming in.\""
+    },
+    "class_type": "PrimitiveStringMultiline",
+    "_meta": {
+      "title": "Prompt (positive) - describe the voice, quote the line"
+    }
+  },
+  "5509": {
+    "inputs": {
+      "value": ""
+    },
+    "class_type": "PrimitiveStringMultiline",
+    "_meta": {
+      "title": "Prompt (negative)"
+    }
+  },
+  "5511": {
+    "inputs": {
+      "value": 24
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "fps (frames per second)"
+    }
+  },
+  "5512": {
+    "inputs": {
+      "value": 5
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "duration in seconds"
+    }
+  },
+  "2483": {
+    "inputs": {
+      "text": [
+        "5556",
+        0
+      ],
+      "clip": [
+        "32",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIP Text Encode (Positive)"
+    }
+  },
+  "2612": {
+    "inputs": {
+      "text": [
+        "5509",
+        0
+      ],
+      "clip": [
+        "32",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIP Text Encode (Negative)"
+    }
+  },
+  "5017": {
+    "inputs": {
+      "value": [
+        "5511",
+        0
+      ]
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "fps"
+    }
+  },
+  "5507": {
+    "inputs": {
+      "value": [
+        "5512",
+        0
+      ]
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "duration seconds"
+    }
+  },
+  "5561": {
+    "inputs": {
+      "expression": "1 + floor(a*b/8)*8",
+      "values.a": [
+        "5017",
+        0
+      ],
+      "values.b": [
+        "5507",
+        0
+      ]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "calculate frames count"
+    }
+  },
+  "4988": {
+    "inputs": {
+      "value": [
+        "5561",
+        1
+      ]
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "number of frames"
+    }
+  },
+  "1241": {
+    "inputs": {
+      "positive": [
+        "2483",
+        0
+      ],
+      "negative": [
+        "2612",
+        0
+      ],
+      "frame_rate": [
+        "5017",
+        0
+      ]
+    },
+    "class_type": "LTXVConditioning",
+    "_meta": {
+      "title": "LTXVConditioning"
+    }
+  },
+  "5563": {
+    "inputs": {
+      "audio_vae": [
+        "27",
+        0
+      ],
+      "frames_number": [
+        "4988",
+        0
+      ],
+      "frame_rate": [
+        "5562",
+        0
+      ],
+      "batch_size": 1
+    },
+    "class_type": "LTXVEmptyLatentAudio",
+    "_meta": {
+      "title": "LTXV Empty Latent Audio"
+    }
+  },
+  "5562": {
+    "inputs": {
+      "a": [
+        "5017",
+        0
+      ]
+    },
+    "class_type": "LTXFloatToInt",
+    "_meta": {
+      "title": "Float To Int"
+    }
+  },
+  "5564": {
+    "inputs": {},
+    "class_type": "LTXVAudioOnlyEmptyVideoLatent",
+    "_meta": {
+      "title": "Dummy video latent (required, never attended)"
+    }
+  },
+  "5565": {
+    "inputs": {
+      "video_latent": [
+        "5564",
+        0
+      ],
+      "audio_latent": [
+        "5563",
+        0
+      ]
+    },
+    "class_type": "LTXVConcatAVLatent",
+    "_meta": {
+      "title": "LTXVConcatAVLatent"
+    }
+  },
+  "5566": {
+    "inputs": {
+      "noise_seed": 42
+    },
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "RandomNoise"
+    }
+  },
+  "5567": {
+    "inputs": {
+      "cfg": 1,
+      "model": [
+        "30",
+        0
+      ],
+      "positive": [
+        "1241",
+        0
+      ],
+      "negative": [
+        "1241",
+        1
+      ]
+    },
+    "class_type": "CFGGuider",
+    "_meta": {
+      "title": "CFG Guider"
+    }
+  },
+  "5568": {
+    "inputs": {
+      "sampler_name": "euler_ancestral"
+    },
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "KSamplerSelect"
+    }
+  },
+  "5569": {
+    "inputs": {
+      "sigmas": "1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0"
+    },
+    "class_type": "ManualSigmas",
+    "_meta": {
+      "title": "ManualSigmas (8-step distilled)"
+    }
+  },
+  "5570": {
+    "inputs": {
+      "noise": [
+        "5566",
+        0
+      ],
+      "guider": [
+        "5567",
+        0
+      ],
+      "sampler": [
+        "5568",
+        0
+      ],
+      "sigmas": [
+        "5569",
+        0
+      ],
+      "latent_image": [
+        "5565",
+        0
+      ]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "SamplerCustomAdvanced"
+    }
+  },
+  "5571": {
+    "inputs": {
+      "av_latent": [
+        "5570",
+        0
+      ]
+    },
+    "class_type": "LTXVSeparateAVLatent",
+    "_meta": {
+      "title": "LTXVSeparateAVLatent"
+    }
+  },
+  "5573": {
+    "inputs": {
+      "samples": [
+        "5571",
+        1
+      ],
+      "audio_vae": [
+        "27",
+        0
+      ]
+    },
+    "class_type": "LTXVAudioVAEDecode",
+    "_meta": {
+      "title": "LTXV Audio VAE Decode"
+    }
+  },
+  "9012": {
+    "inputs": {
+      "audio": [
+        "5573",
+        0
+      ],
+      "filename_prefix": "storytown/video-audio-t2a",
+      "format": "flac"
+    },
+    "class_type": "SaveAudio",
+    "_meta": {
+      "title": "Save Audio"
+    }
+  },
+  "5549": {
+    "class_type": "TextGenerateLTX2Prompt",
+    "inputs": {
+      "prompt": [
+        "5508",
+        0
+      ],
+      "max_length": 600,
+      "sampling_mode": "on",
+      "sampling_mode.temperature": 0.01,
+      "sampling_mode.top_k": 0,
+      "sampling_mode.top_p": 1,
+      "sampling_mode.min_p": 0,
+      "sampling_mode.repetition_penalty": 1.15,
+      "sampling_mode.seed": 0,
+      "sampling_mode.presence_penalty": 0,
+      "thinking": false,
+      "use_default_template": true,
+      "clip": [
+        "31",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Positive prompt (t2v) enhancer (T2A 5549)"
+    }
+  },
+  "5556": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": false,
+      "on_false": [
+        "5508",
+        0
+      ],
+      "on_true": [
+        "5549",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Prompt Enhance on/off (T2A 5556)"
+    }
+  },
+  "13": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "5556",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Effective positive prompt (T2A 13)"
+    }
+  }
+}

@@ -1,0 +1,405 @@
+                   Story Town Community License Agreement
+                         License date: November 26, 2026
+
+   Adapted, with thanks, from the LTX-2.x Community License Agreement by
+   Lightricks Ltd. (https://github.com/Lightricks/LTX-2, LICENSE-2_x, as
+   amended November 11, 2026). The structure and most wording are theirs;
+   the subject matter is changed from AI model weights to application
+   source code.
+
+   By downloading, using, accessing or distributing any portion or
+   element of Story Town, you agree that you have read and accepted to be
+   bound by this Agreement.
+
+   1. Definitions
+
+      1.1 "Agreement" means the terms and conditions for this Story Town
+          Community License Agreement and the exhibits, attachments, and
+          Complementary Materials, as specified in this document.
+
+      1.2 "Complementary Materials" means the accompanying
+          documentation, examples, configuration files, workflows and
+          other materials made available by Licensor together with the
+          Story Town source code, in each case as distributed by
+          Licensor, but excluding Third-Party Components.
+
+      1.3 "Control" means the direct or indirect ownership of more than
+          fifty percent (50%) of the voting securities or other
+          ownership interests, or the power to direct the management and
+          policies of such Entity through voting rights, contract, or
+          otherwise.
+
+      1.4 "Derivatives of Story Town" means all modifications to Story
+          Town, works based on Story Town, and any software that
+          incorporates a substantial portion of Story Town, including
+          (i) forks and modified versions of the source code, and (ii)
+          any modified or extended versions of the Complementary
+          Materials. Derivatives of Story Town do not include
+          Third-Party Components or any modification of them, which are
+          governed solely by their own licenses.
+
+      1.5 "Entity" means any individual, corporation, partnership,
+          limited liability company, or other legal entity. For purposes
+          of this Agreement, an Entity shall be deemed to include, on an
+          aggregative basis, all subsidiaries, affiliates, and other
+          companies under common Control with such Entity. When
+          determining whether an Entity meets any threshold under this
+          Agreement (including revenue thresholds in Section 2.1), all
+          subsidiaries, affiliates, and companies under common Control
+          shall be considered collectively.
+
+      1.6 "Harm" includes but is not limited to physical, mental,
+          psychological, financial and reputational damage, pain, or
+          loss.
+
+      1.7 "Licensor" means the owner that is granting the license under
+          this Agreement. For the purposes of this Agreement, the
+          Licensor is Alejandro Renteria.
+
+      1.8 "Story Town" means the Story Town application and its software
+          and algorithms, including source code, scripts, workflows,
+          prompts, configuration, tests and all other elements of the
+          foregoing distributed and made publicly available by Licensor
+          (including, for example, at https://github.com/StoryTownUS/storytown),
+          but excluding Third-Party Components.
+
+      1.9 "Output" means the stories, screenplays, images, video, audio
+          and other content you create using Story Town.
+
+      1.10 "you" (or "your") means an individual or legal Entity
+           licensing Story Town in accordance with this Agreement and/or
+           otherwise downloading, accessing, distributing or using Story
+           Town for whichever purpose and in any field of use.
+
+      1.11 "Third-Party Components" means software, models, workflows,
+           fonts, icons and other materials made by others and included
+           with or downloaded by Story Town, each listed with its own
+           license in the credits (src/lib/credits.ts, shown at /credits)
+           or in a license file next to it.
+
+   2. Grant of License.
+
+      2.1 Subject to your compliance with the terms and conditions of
+          this Agreement, you are granted a non-exclusive, worldwide,
+          non-transferable and royalty-free limited license under
+          Licensor's intellectual property or other rights owned by
+          Licensor embodied in Story Town to use, reproduce, prepare,
+          distribute, publicly display, publicly perform, sublicense,
+          copy, create derivative works of, and make modifications to
+          Story Town, for any purpose, subject to the restrictions set
+          forth in Attachment A; provided however, that Entities with
+          annual revenues of at least $1,000,000 (the "Commercial
+          Entities") are required to obtain a paid license for any use
+          (excluding use solely for a Non-Commercial Purpose as set
+          forth in Section 2.2) of Story Town and Derivatives of Story
+          Town (such paid license referred to herein as a "Commercial Use
+          Agreement"), as will be provided by the Licensor. Commercial
+          Entities interested in such a commercial license are required
+          to contact Licensor (ale@thinkingmonkeys.us). Any use of Story
+          Town or Derivatives of Story Town by Commercial Entities not in
+          accordance with this Agreement and/or the Commercial Use
+          Agreement is strictly prohibited and shall be deemed a
+          material breach of this Agreement. In the event of such
+          material breach, and without limiting Licensor's right to
+          terminate the Agreement or to pursue any other remedies
+          available at law or in equity, you shall pay Licensor the
+          license fees owed for the period such Commercial Entity used
+          Story Town (calculated at Licensor's standard commercial
+          license fees, in effect during the relevant period or, absent
+          published standard fees, a reasonable market rate for a
+          comparable license), within thirty (30) days of Licensor's
+          written demand.
+
+      2.2 Notwithstanding the foregoing or anything to the contrary in
+          this Agreement, a Commercial Entity may download and use Story
+          Town and Derivatives of Story Town without obtaining the
+          Commercial Use Agreement solely for a Non-Commercial Purpose.
+          "Non-Commercial Purpose" means any of the following uses, but
+          only so far as such Commercial Entity does not receive any
+          direct or indirect payment arising from the use of Story Town
+          or Derivatives of Story Town: (i) use by an individual acting
+          in a personal capacity for research, experimentation,
+          learning, private study, hobby or recreational projects, or
+          personal entertainment, in each case where such use is not
+          connected, directly or indirectly, to any commercial activity,
+          business operation, or the performance of duties for an
+          employer or any other Entity; and (ii) use by a Commercial
+          Entity for testing, evaluation, or non-commercial research and
+          development in a non-production or development environment.
+          For clarity, use (a) for revenue-generating activity in any
+          manner, whether direct or indirect, or (b) in direct
+          interactions with or that has impact on end users, in each
+          case, is not a Non-Commercial Purpose and requires all
+          Commercial Entities to obtain a paid license under the
+          Commercial Use Agreement prior to such use. For the avoidance
+          of doubt, the permission granted under this Section 2.2 is a
+          limited right of use only and does not convey or transfer any
+          ownership right, title, or interest in or to Story Town or any
+          Derivatives of Story Town.
+
+      2.3 Third-Party Components. Third-Party Components are not
+          licensed under this Agreement. Each is licensed to you
+          separately under its own license, and nothing in this
+          Agreement limits your rights in them under those licenses.
+          Some materials Licensor uses under a paid license (for
+          example, the Iconly Pro icons) are NOT included in this
+          distribution; to use them you must obtain your own license
+          from their maker.
+
+   3. Distribution and Redistribution. You may host for third parties
+      remote access purposes (e.g. software-as-a-service), reproduce and
+      distribute copies of Story Town or Derivatives of Story Town in
+      any medium, with or without modifications, provided that you meet
+      the following conditions:
+
+      3.1 Use-based restrictions as referenced in Section 4 and all
+          provisions of Attachment A MUST be included as an enforceable
+          provision by you in any type of legal agreement (e.g. a
+          license) governing the use and/or distribution of Story Town
+          or Derivatives of Story Town, and you shall give notice to
+          subsequent users you distribute to, that Story Town or
+          Derivatives of Story Town are subject to Section 4 and
+          Attachment A in their entirety;
+
+      3.2 You must provide any third-party recipients of Story Town or
+          Derivatives of Story Town a copy of this Agreement, including
+          all attachments. Any Derivative of Story Town must be
+          distributed exclusively under the terms of this Agreement,
+          subject to Section 3.5, with a complete copy of this Agreement
+          included;
+
+      3.3 You must cause any modified files to carry prominent notices
+          stating that you changed the files;
+
+      3.4 You must retain all copyright, patent, trademark, and
+          attribution notices, including the credits for Third-Party
+          Components, excluding those notices that do not pertain to any
+          part of Story Town or Derivatives of Story Town.
+
+      3.5 You may add your own copyright statement to your modifications
+          and may provide additional license terms and conditions -
+          respecting Section 3.1 - for use, reproduction, or
+          distribution of your modifications, provided your use,
+          reproduction, and distribution of Story Town otherwise
+          complies with the conditions stated in this Agreement, and you
+          provide a complete copy of this Agreement with any such use,
+          reproduction and distribution; provided that any such
+          additional terms shall be additive only and shall not derogate
+          from, conflict with, waive, or purport to modify any term of
+          this Agreement, and this Agreement shall govern in the event
+          of any conflict.
+
+   4. Use-based restrictions. The restrictions set forth in Attachment A
+      are considered Use-based restrictions. Therefore, you cannot use
+      Story Town and the Derivatives of Story Town in violation of the
+      specified restricted uses. You may use Story Town subject to this
+      Agreement, only for lawful purposes and in accordance with the
+      Agreement. You shall require all of your users who use Story Town
+      or a Derivative of Story Town to comply with the terms of this
+      Section 4.
+
+   5. The Output You Generate. Licensor claims no rights in the Output
+      you generate using Story Town. You are accountable for input you
+      insert into Story Town, the Output you generate and its subsequent
+      uses. No use of the Output can contravene any provision as stated
+      in the Agreement. The AI models Story Town connects to are made by
+      others; their own terms govern what they generate.
+
+   6. Provenance and AI Regulations. To the extent applicable to you,
+      you shall comply with all laws and regulations governing
+      artificial intelligence that apply to your use, deployment, or
+      distribution of Story Town, Derivatives of Story Town, or Outputs.
+      You shall not remove, disable, alter, or circumvent, in any copy
+      you make available to others, any disclosures, metadata, content
+      provenance (including C2PA records), proof-of-authorship records,
+      or other transparency features included in Story Town, and you
+      shall include equivalent obligations in any agreement governing
+      your distribution of Story Town or any Derivative of Story Town.
+
+   7. Export Controls and Sanctions Compliance. You acknowledge that
+      Story Town may be subject to export control laws and regulations,
+      including but not limited to the U.S. Export Administration
+      Regulations and sanctions programs administered by the Office of
+      Foreign Assets Control (OFAC). You shall not export, re-export, or
+      transfer Story Town, directly or indirectly, in violation of any
+      applicable export control or sanctions laws or regulations.
+
+   8. Trademarks; Reservation of Rights. Nothing in this Agreement
+      permits you to make use of Licensor's trademarks, trade names,
+      logos (including the names "Story Town" and "Storytown" and the
+      Story Town logo) or to otherwise suggest endorsement or
+      misrepresent the relationship between the parties; and any rights
+      not expressly granted herein are reserved by the Licensor. Except
+      as expressly set forth in this Agreement, Licensor does not grant,
+      directly or by implication, estoppel, statute or otherwise, any
+      right or license in its, or its affiliates', intellectual property
+      rights or other proprietary rights.
+
+   9. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides Story Town on an "AS IS"
+      BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either
+      express or implied, including, without limitation, any warranties
+      or conditions of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or
+      FITNESS FOR A PARTICULAR PURPOSE. You are solely responsible for
+      determining the appropriateness of using or redistributing Story
+      Town and Derivatives of Story Town and assume any risks associated
+      with your exercise of permissions under this Agreement.
+
+   10. Limitation of Liability. To the fullest extent permitted by
+       applicable law, in no event and under no legal theory, whether in
+       tort (including negligence), contract, or otherwise, unless
+       required by applicable law (such as deliberate and grossly
+       negligent acts) or agreed to in writing, shall Licensor be liable
+       to you or any other individual or Entity for damages, including
+       any direct, indirect, special, incidental, or consequential
+       damages of any character arising as a result of this Agreement or
+       out of the use of, or inability to use Story Town or any
+       Derivative of Story Town (including but not limited to damages
+       for loss of goodwill, work stoppage, computer failure or
+       malfunction, or any and all other commercial damages or losses),
+       even if Licensor has been advised of the possibility of such
+       damages.
+
+   11. Accepting Warranty or Additional Liability. While redistributing
+       Story Town and Derivatives of Story Town, you may, provided you
+       do not violate the terms of this Agreement, choose to offer and
+       charge a fee for, acceptance of support, warranty, indemnity, or
+       other liability obligations. However, in accepting such
+       obligations, you may act only on your own behalf and on your sole
+       responsibility, not on behalf of Licensor, and only if you agree
+       to indemnify, defend, and hold Licensor harmless for any
+       liability incurred by, or claims asserted against Licensor, by
+       reason of your accepting any such warranty or additional
+       liability.
+
+   12. Governing Law. This Agreement and all relations, disputes, claims
+       and other matters arising hereunder (including non-contractual
+       disputes or claims) will be governed exclusively by, and
+       construed exclusively in accordance with, the laws of the State
+       of New York and applicable U.S. federal law. To the extent
+       permitted by law, choice of laws rules and the United Nations
+       Convention on Contracts for the International Sale of Goods will
+       not apply. The prevailing party in any claim or dispute between
+       the parties under this Agreement will be entitled to
+       reimbursement of its reasonable attorneys' fees and costs.
+
+   13. Term and Termination. This Agreement is effective upon your
+       acceptance and continues until terminated. Licensor may terminate
+       this Agreement immediately upon written notice to you if you
+       breach any provision of this Agreement, including but not limited
+       to violations of the use restrictions in Attachment A or
+       unauthorized commercial use. This Agreement also terminates
+       immediately and automatically, without notice, upon any material
+       breach of this Agreement, including any use in violation of
+       applicable AI Regulations or any unauthorized commercial use of
+       Story Town or Derivatives of Story Town by a Commercial Entity. Upon
+       termination: (a) all rights granted to you under this Agreement
+       will immediately cease; (b) you must immediately cease all use of
+       Story Town and Derivatives of Story Town; (c) you must delete or
+       destroy all copies of Story Town and Derivatives of Story Town in your
+       possession or control; and (d) you must notify any third parties
+       to whom you distributed Story Town or Derivatives of Story Town of the
+       termination. Sections 1, 2.1 (solely with respect to payment
+       obligations), 3.5, 4-16 and Attachment A shall survive
+       termination of this Agreement. Termination does not
+       relieve you of any obligations incurred prior to termination,
+       including payment obligations under Section 2 and adhering to the
+       restrictions under Section 3. In addition, if You commence a
+       lawsuit or other proceedings (including a cross-claim or
+       counterclaim in a lawsuit) against Licensor or any person or
+       entity alleging that Story Town or any Output, or any portion of any
+       of the foregoing, infringe any intellectual property or other
+       right owned or licensable by you, then all licenses granted to
+       you under this Agreement shall terminate as of the date such
+       lawsuit or other proceeding is filed.
+
+   14. Disputes and Arbitration; Waiver of Jury Trial; Class Action
+       Waiver. IF YOU ARE NOT ACTING AS A CONSUMER UNDER APPLICABLE LAW,
+       YOU HEREBY WAIVE THE RIGHT TO A TRIAL BY JURY, TO PARTICIPATE IN
+       A CLASS OR REPRESENTATIVE ACTION (INCLUDING IN ARBITRATION), OR
+       TO COMBINE INDIVIDUAL PROCEEDINGS IN COURT OR IN ARBITRATION
+       WITHOUT THE CONSENT OF ALL PARTIES. All disputes arising in
+       connection with this Agreement shall be finally settled by
+       arbitration under the Rules of Arbitration of the International
+       Chamber of Commerce ("ICC Rules"), by one (1) arbitrator
+       appointed in accordance with the ICC Rules. The seat of
+       arbitration shall be New York, NY, USA, and the proceedings shall
+       be conducted in English. The arbitrator shall be empowered to
+       grant any relief that a court could grant. Judgment on the
+       arbitration award may be entered by any court having jurisdiction
+       thereof. Notwithstanding the foregoing, either party may seek
+       injunctive or other equitable relief in respect of any actual or
+       threatened breach of the license restrictions under this
+       Agreement (including Attachment A and the Acceptable Use Policy)
+       or any actual or threatened infringement, misappropriation, or
+       violation of Licensor's intellectual property rights, in the
+       state or federal courts located in the County of New York, State
+       of New York, and each party irrevocably consents to the
+       jurisdiction of, and venue in, such courts for that limited
+       purpose. The foregoing waivers do not apply to, and are not
+       enforceable against, any licensee acting as a consumer under the
+       mandatory consumer-protection laws of its jurisdiction of
+       residence (including, without limitation, the European Union, the
+       United Kingdom, and the State of California), and nothing in this
+       Agreement limits any rights under such laws that cannot be waived
+       or limited by contract. If any waiver in this Section is held
+       invalid or unenforceable as to a particular licensee or dispute,
+       such waiver shall be severed to that extent only and shall not
+       affect the validity or enforceability of the remainder of this
+       Section.
+
+   15. In the event of any exception to the application of binding
+       arbitration, all disputes, claims, and other matters arising
+       hereunder shall be brought exclusively in the state or federal
+       courts located in the County of New York, State of New York. You
+       waive all defenses of lack of personal jurisdiction and forum non
+       conveniens with respect to venue and jurisdiction in such courts,
+       and consent to their exclusive jurisdiction and venue.
+
+   16. Severability. If any provision of this Agreement is held to be
+       invalid, illegal or unenforceable, the remaining provisions shall
+       be unaffected thereby and remain valid as if such provision had
+       not been set forth herein.
+
+                      END OF TERMS AND CONDITIONS
+
+                              Attachment A
+                            Use Restrictions
+
+   You agree not to use Story Town, its Derivatives or the Outputs in
+   any of the following ways:
+
+      1) In any way that violates any applicable national, federal,
+         state, local or international law or regulation;
+
+      2) For the purpose of exploiting, Harming or attempting to exploit
+         or Harm minors in any way;
+
+      3) Knowingly generate or disseminate verifiably false information
+         and/or content with the intent to deceive, defraud, or
+         otherwise unlawfully Harm others;
+
+      4) To defame others, or to engage in the unlawful harassment of
+         others;
+
+      5) To impersonate or attempt to impersonate (e.g. deepfakes)
+         others without their consent;
+
+      6) To generate and/or disseminate malware (including - but not
+         limited to - ransomware) or any other content to be used for
+         the purpose of harming electronic systems;
+
+      7) To engage in, promote, incite, or facilitate the harassment,
+         abuse, threatening, or bullying of individuals or groups of
+         individuals;
+
+      8) To circumvent, disable, or interfere with any content
+         provenance, proof-of-authorship or disclosure functionalities
+         implemented in Story Town by Licensor, in any copy made
+         available to others;
+
+      9) To use Story Town or Derivatives of Story Town in any product,
+         service, or application that directly competes with Licensor's
+         commercial products or services, or is designed to replace or
+         substitute Licensor's offerings in the market, without
+         obtaining a separate commercial license from Licensor.

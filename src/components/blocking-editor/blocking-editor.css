@@ -1,0 +1,423 @@
+/* ═══════════════════════════════════════════════════════════════
+   blocking-editor.css — Styles for the 3D Blocking Editor.
+
+   Follows the existing overlay pattern (muybridge-crop-overlay,
+   muybridge-perf-overlay) for portal overlays.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Overlay ── */
+.blocking-editor-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0, 0, 0, 0.85);
+    display: flex;
+    flex-direction: column;
+    font-family: Inter, system-ui, sans-serif;
+}
+
+/* ── Top bar ── */
+.blocking-editor__topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px;
+    background: rgba(20, 20, 24, 0.95);
+    border-bottom: 1px solid rgba(var(--tint-rgb), 0.08);
+    flex-shrink: 0;
+    z-index: 2;
+}
+
+.blocking-editor__title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #e0e0e0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.blocking-editor__title svg {
+    opacity: 0.6;
+}
+
+.blocking-editor__spacer {
+    flex: 1;
+}
+
+.blocking-editor__close-btn {
+    padding: 4px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(var(--tint-rgb), 0.12);
+    background: rgba(var(--tint-rgb), 0.06);
+    color: #ccc;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.blocking-editor__close-btn:hover {
+    background: rgba(var(--tint-rgb), 0.12);
+}
+
+/* ── Main layout: sidebar + canvas ── */
+.blocking-editor__main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+}
+
+/* ── Sidebar — actor/prop list ── */
+.blocking-editor__sidebar {
+    width: 220px;
+    background: rgba(18, 18, 22, 0.95);
+    border-right: 1px solid rgba(var(--tint-rgb), 0.08);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    flex-shrink: 0;
+}
+
+.blocking-editor__sidebar-section {
+    padding: 12px;
+    border-bottom: 1px solid rgba(var(--tint-rgb), 0.06);
+}
+
+.blocking-editor__sidebar-title {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #888;
+    margin-bottom: 8px;
+}
+
+.blocking-editor__sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    color: #bbb;
+    transition: background 0.1s;
+}
+.blocking-editor__sidebar-item:hover {
+    background: rgba(var(--tint-rgb), 0.06);
+}
+.blocking-editor__sidebar-item.is-selected {
+    background: rgba(60, 120, 200, 0.2);
+    color: #8cc;
+}
+
+.blocking-editor__sidebar-item-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    background: rgba(var(--tint-rgb), 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    flex-shrink: 0;
+}
+
+.blocking-editor__sidebar-add {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px dashed rgba(var(--tint-rgb), 0.15);
+    background: transparent;
+    color: #777;
+    font-size: 11px;
+    cursor: pointer;
+    margin-top: 4px;
+    width: 100%;
+    transition: border-color 0.15s, color 0.15s;
+}
+.blocking-editor__sidebar-add:hover {
+    border-color: rgba(var(--tint-rgb), 0.3);
+    color: #aaa;
+}
+
+/* ── Canvas wrapper ── */
+.blocking-editor__canvas-wrap {
+    flex: 1;
+    position: relative;
+    background: #111114;
+}
+
+/* ── Camera info HUD (top-right of canvas) ── */
+.blocking-editor__camera-hud {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(0, 0, 0, 0.6);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    color: #999;
+    pointer-events: none;
+    z-index: 1;
+    display: flex;
+    gap: 12px;
+}
+
+.blocking-editor__camera-hud strong {
+    color: #ccc;
+}
+
+/* ── Bottom panel — timeline + controls ── */
+.blocking-editor__bottom {
+    background: rgba(18, 18, 22, 0.95);
+    border-top: 1px solid rgba(var(--tint-rgb), 0.08);
+    padding: 8px 16px 12px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* ── Run bar ── */
+.blocking-editor__run-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(var(--tint-rgb), 0.06);
+}
+
+.blocking-editor__run-btn {
+    padding: 6px 20px;
+    border-radius: 8px;
+    border: none;
+    background: linear-gradient(135deg, #cc4422, #dd6644);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+}
+.blocking-editor__run-btn:hover {
+    opacity: 0.9;
+    transform: scale(1.02);
+}
+.blocking-editor__run-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+}
+.blocking-editor__run-btn.is-busy {
+    background: linear-gradient(135deg, #666, #777);
+}
+
+.blocking-editor__run-status {
+    font-size: 12px;
+    color: #888;
+}
+.blocking-editor__run-status.is-error {
+    color: #e55;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BlockingTimeline styles (bt-timeline)
+   ═══════════════════════════════════════════════════════════════ */
+
+.bt-timeline {
+    width: 100%;
+}
+
+.bt-timeline__header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+.bt-timeline__play-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid rgba(var(--tint-rgb), 0.15);
+    background: rgba(var(--tint-rgb), 0.06);
+    color: #ccc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.1s;
+    flex-shrink: 0;
+}
+.bt-timeline__play-btn:hover {
+    background: rgba(var(--tint-rgb), 0.12);
+}
+
+.bt-timeline__time {
+    font-size: 12px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    color: #999;
+    min-width: 50px;
+}
+
+.bt-timeline__set-kf-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 204, 0, 0.3);
+    background: rgba(255, 204, 0, 0.08);
+    color: #ccaa33;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background 0.1s;
+}
+.bt-timeline__set-kf-btn:hover {
+    background: rgba(255, 204, 0, 0.15);
+}
+
+.bt-timeline__count {
+    font-size: 11px;
+    color: #666;
+    margin-left: auto;
+}
+
+.bt-timeline__track {
+    position: relative;
+    height: 32px;
+    background: rgba(var(--tint-rgb), 0.04);
+    border-radius: 6px;
+    border: 1px solid rgba(var(--tint-rgb), 0.08);
+    cursor: crosshair;
+    overflow: visible;
+}
+
+.bt-timeline__markers {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.bt-timeline__marker {
+    position: absolute;
+    bottom: 2px;
+    transform: translateX(-50%);
+    font-size: 9px;
+    color: #555;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+.bt-timeline__playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #ff6644;
+    transform: translateX(-1px);
+    pointer-events: none;
+    z-index: 2;
+    border-radius: 1px;
+}
+.bt-timeline__playhead::before {
+    content: '';
+    position: absolute;
+    top: -4px;
+    left: -4px;
+    width: 10px;
+    height: 10px;
+    background: #ff6644;
+    border-radius: 50%;
+}
+
+.bt-timeline__pin {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    cursor: grab;
+    z-index: 3;
+}
+.bt-timeline__pin--dragging {
+    cursor: grabbing;
+    z-index: 4;
+}
+
+.bt-timeline__pin-diamond {
+    width: 12px;
+    height: 12px;
+    background: #ccaa33;
+    transform: rotate(45deg);
+    border: 1.5px solid #ffdd44;
+    border-radius: 2px;
+}
+
+.bt-timeline__pin-remove {
+    position: absolute;
+    top: -10px;
+    right: -8px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(200, 50, 50, 0.7);
+    color: #fff;
+    font-size: 10px;
+    line-height: 1;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+.bt-timeline__pin:hover .bt-timeline__pin-remove {
+    display: flex;
+}
+
+.bt-timeline__footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    font-size: 10px;
+    color: #555;
+}
+
+/* ── Passive chip (in-node) ── */
+.blocking-chip {
+    padding: 6px 8px;
+    cursor: pointer;
+}
+
+.blocking-chip__open {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(var(--tint-rgb), 0.12);
+    background: rgba(var(--tint-rgb), 0.04);
+    color: #bbb;
+    font-size: 12px;
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.1s;
+}
+.blocking-chip__open:hover {
+    background: rgba(var(--tint-rgb), 0.08);
+}
+.blocking-chip__open:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.blocking-chip__hint {
+    font-size: 11px;
+    color: #666;
+    margin-top: 4px;
+    display: block;
+}
+
+.blocking-chip__summary {
+    font-size: 11px;
+    color: #888;
+    margin-top: 4px;
+    display: block;
+}

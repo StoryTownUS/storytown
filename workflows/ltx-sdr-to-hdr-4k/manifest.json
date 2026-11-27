@@ -1,0 +1,229 @@
+{
+ "id": "ltx-sdr-to-hdr-4k",
+ "capability": "video-sdr-to-hdr",
+ "title": "LTX-2.5 SDR to HDR 4K (Tiled Fusion, EXR + HLG)",
+ "workflowFile": "ltx-sdr-to-hdr-4k/workflow.json",
+ "source": {
+  "file": "vendor/ltx-official/2.5/HDR_workflows/LTX-2.5_V2V_TiledFusion_SDR_to_HDR.json",
+  "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+  "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/sdr-to-hdr (\"For larger output canvases\")",
+  "basis": "official"
+ },
+ "makerDifferences": [
+  {
+   "reason": "NOT YET MATCHED: our HDR tail is LTX's previous version of this file (decode in ACEScct, LTXVHDRDecodePostprocess writes the EXRs + HLG master). The current file converts to linear ACEScg and saves with Save Image Advanced. Moving needs a GPU test.",
+   "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/sdr-to-hdr (\"Both surfaces use ACEScct internally. The current ComfyUI workflow saves scene-linear ACEScg EXR by default\")",
+   "places": 1
+  },
+  {
+   "reason": "NOT YET MATCHED: part of LTX's previous version of this file (its HDR post-process tail and a silent sound latent); the current file dropped them. Moving needs a GPU test.",
+   "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/sdr-to-hdr",
+   "places": 7
+  },
+  {
+   "reason": "Keeps the video decoder in full 32-bit precision, as LTX's node does; our GPU's node set has LTXVVAEForceFloat32, not the newer VAEComputeDtype.",
+   "doc": "workflows/ltx-pod-snapshot.json (no VAEComputeDtype on our GPU)",
+   "places": 1
+  },
+  {
+   "reason": "LTX's output / preview node (PreviewAny); the app saves the result with its own output node instead.",
+   "places": 1
+  },
+  {
+   "reason": "Our GPU runs ComfyUI 0.41, whose Create Video has no \"chroma subsampling\" choice yet; it keeps the node's own colour sampling.",
+   "doc": "https://github.com/Comfy-Org/ComfyUI/blob/v0.41.0/comfy_extras/nodes_video.py (CreateVideo, the version on our GPU)",
+   "places": 1
+  },
+  {
+   "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"hdr/hlg\".",
+   "places": 1
+  },
+  {
+   "reason": "LTX's output / preview node (SaveImageAdvanced); the app saves the result with its own output node instead.",
+   "places": 1
+  },
+  {
+   "reason": "Scales the result to the exact size you asked for: LTX's /32 canvas stretches the picture slightly (1920×1080 -> 3840×2176), this undoes it.",
+   "places": 1
+  }
+ ],
+ "version": "1.0.0",
+ "description": "SDR clip -> HDR at FullHD on the whole canvas, latent x2, fused tiles at 4K (official Tiled Fusion SDR->HDR) -> 16-bit half ACEScg EXR frames + HLG preview.",
+ "officialRecipe": "https://github.com/Lightricks/ComfyUI-LTXVideo/tree/master/example_workflows/2.5/HDR_workflows/LTX-2.5_V2V_TiledFusion_SDR_to_HDR.json",
+ "inputs": [
+  {
+   "nodeId": "5001",
+   "fieldName": "file",
+   "type": "video",
+   "role": "source_video",
+   "required": true,
+   "description": "The SDR clip."
+  },
+  {
+   "nodeId": "9327",
+   "fieldName": "output_dir",
+   "type": "text",
+   "role": "exr_dir",
+   "required": true,
+   "description": "EXR folder under ComfyUI output/ — one per run."
+  },
+  {
+   "nodeId": "5516:9100",
+   "fieldName": "seed",
+   "type": "number",
+   "role": "seed",
+   "required": false,
+   "description": "Stage-1 seed."
+  },
+  {
+   "nodeId": "9019:9312",
+   "fieldName": "seed",
+   "type": "number",
+   "role": "seed_stage2",
+   "required": false,
+   "description": "Stage-2 seed."
+  },
+  {
+   "nodeId": "T1",
+   "fieldName": "width",
+   "type": "number",
+   "role": "out_width",
+   "required": false,
+   "description": "Exact delivered width (the app: tiledOutputSize 4K, e.g. 3840)."
+  },
+  {
+   "nodeId": "T1",
+   "fieldName": "height",
+   "type": "number",
+   "role": "out_height",
+   "required": false,
+   "description": "Exact delivered height (e.g. 2160, not the canvas 2176)."
+  }
+ ],
+ "outputs": [
+  {
+   "nodeId": "9329",
+   "type": "video",
+   "description": "HLG BT.2020 10-bit preview at 4K."
+  }
+ ],
+ "notes": [
+  "EXR frames: LTXVHDRDecodePostprocess save_exr=true, exr_color_space=acescg, half_precision=true (official: 16-bit half, scene-linear ACEScg). Written to output/<exr_dir>/frame_00000.exr …; the app fetches them via /view by name, zips them (one take) and keeps the HLG mp4 as the viewable take.",
+  "Scene embedding from models/embeddings/ (LTXVLoadConditioning).",
+  "Exact size: tail T1 (lanczos) scales the /32 canvas to out_width×out_height before the EXR writer and the preview."
+ ],
+ "models": [
+  {
+   "file": "ltx-2.5-audio-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-video-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+   "folder": "diffusion_models",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-22b-ic-lora-sdr-to-hdr-1.0.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+   "folder": "latent_upscale_models",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-22b-ic-lora-sdr-to-hdr-scene-emb.safetensors",
+   "folder": "embeddings",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  }
+ ],
+ "exrDir": "storytown_hdr_exr",
+ "requiredNodes": [
+  {
+   "name": "ComfyUI-LTXVideo",
+   "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+  }
+ ],
+ "settings": [
+  {
+   "key": "modelBuild",
+   "label": "Model build",
+   "makerDefault": "bf16",
+   "doc": "https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\" = the reference stack; \"Lower-VRAM ComfyUI configuration\" = the three INT8/conv files together)",
+   "options": [
+    {
+     "value": "bf16",
+     "label": "Full quality (BF16)",
+     "writes": [
+      {
+       "nodeId": "5004:5601",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5602",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      }
+     ]
+    },
+    {
+     "value": "int8",
+     "label": "Low memory (INT8)",
+     "writes": [
+      {
+       "nodeId": "5004:5601",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-conv-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5602",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      }
+     ]
+    }
+   ],
+   "note": "BF16 = the docs' reference stack. INT8 = their lower-VRAM build: the INT8 transformer and Gemma encoder plus the lighter conv video VAE, swapped together. This recipe has no text encoder (none to swap)."
+  },
+  {
+   "key": "cfg",
+   "label": "CFG",
+   "makerDefault": 1,
+   "min": 1,
+   "max": 1.5,
+   "step": 0.05,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+   "targets": [
+    {
+     "nodeId": "5516:9100",
+     "fieldName": "cfg"
+    },
+    {
+     "nodeId": "9019:9312",
+     "fieldName": "cfg"
+    }
+   ],
+   "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+  }
+ ]
+}

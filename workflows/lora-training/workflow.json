@@ -1,0 +1,130 @@
+{
+  "1": {
+    "class_type": "TrainDatasetGeneralConfig",
+    "inputs": {
+      "color_aug": false,
+      "flip_aug": false,
+      "shuffle_caption": false,
+      "caption_dropout_rate": 0.0,
+      "alpha_mask": false,
+      "caption_extension": ".txt"
+    }
+  },
+  "2": {
+    "class_type": "TrainDatasetAdd",
+    "inputs": {
+      "dataset_config": [
+        "1",
+        0
+      ],
+      "width": 768,
+      "height": 768,
+      "batch_size": 1,
+      "dataset_path": "REPLACE_WITH_DATASET_FOLDER",
+      "class_tokens": "mytrigger",
+      "enable_bucket": true,
+      "bucket_no_upscale": false,
+      "num_repeats": 10,
+      "min_bucket_reso": 256,
+      "max_bucket_reso": 1024
+    }
+  },
+  "3": {
+    "class_type": "FluxTrainModelSelect",
+    "inputs": {
+      "transformer": "flux1-dev.safetensors",
+      "vae": "ae.safetensors",
+      "clip_l": "clip_l.safetensors",
+      "t5": "t5xxl_fp16.safetensors",
+      "lora_path": ""
+    }
+  },
+  "4": {
+    "class_type": "OptimizerConfig",
+    "inputs": {
+      "optimizer_type": "adamw8bit",
+      "max_grad_norm": 1.0,
+      "lr_scheduler": "constant",
+      "lr_warmup_steps": 0,
+      "lr_scheduler_num_cycles": 1,
+      "lr_scheduler_power": 1.0,
+      "min_snr_gamma": 5.0,
+      "extra_optimizer_args": ""
+    }
+  },
+  "5": {
+    "class_type": "InitFluxLoRATraining",
+    "inputs": {
+      "flux_models": [
+        "3",
+        0
+      ],
+      "dataset": [
+        "2",
+        0
+      ],
+      "optimizer_settings": [
+        "4",
+        0
+      ],
+      "output_name": "mycharacter_lora",
+      "output_dir": "flux_trainer_output",
+      "network_dim": 16,
+      "network_alpha": 16.0,
+      "learning_rate": 0.0004,
+      "max_train_steps": 100000,
+      "apply_t5_attn_mask": true,
+      "cache_latents": "disk",
+      "cache_text_encoder_outputs": "disk",
+      "blocks_to_swap": 0,
+      "weighting_scheme": "logit_normal",
+      "logit_mean": 0.0,
+      "logit_std": 1.0,
+      "mode_scale": 1.29,
+      "timestep_sampling": "shift",
+      "sigmoid_scale": 1.0,
+      "model_prediction_type": "raw",
+      "guidance_scale": 1.0,
+      "discrete_flow_shift": 3.1582,
+      "highvram": false,
+      "fp8_base": true,
+      "gradient_dtype": "bf16",
+      "save_dtype": "bf16",
+      "attention_mode": "sdpa",
+      "sample_prompts": "a photo of mytrigger",
+      "train_text_encoder": "disabled",
+      "gradient_checkpointing": "enabled"
+    }
+  },
+  "6": {
+    "class_type": "FluxTrainLoop",
+    "inputs": {
+      "network_trainer": [
+        "5",
+        0
+      ],
+      "steps": 1000
+    }
+  },
+  "7": {
+    "class_type": "FluxTrainSave",
+    "inputs": {
+      "network_trainer": [
+        "6",
+        0
+      ],
+      "save_state": false,
+      "copy_to_comfy_lora_folder": true
+    }
+  },
+  "8": {
+    "class_type": "FluxTrainEnd",
+    "inputs": {
+      "network_trainer": [
+        "7",
+        0
+      ],
+      "save_state": false
+    }
+  }
+}

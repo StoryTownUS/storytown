@@ -1,0 +1,1202 @@
+/* ─── Light theme job 1 (t_ab5b7526): colour tokens ───
+   Shares --mbn-bed-* with muybridge-nodes.css (same canvas-bed gradient).
+   Dark = EXACT old literal (LAW 1). Light = Daylight Slate level 2.
+   Gold/orange/green/red accents and "over media" fills stay literal — Keep,
+   see the theme-audit report. */
+:root {
+    --mbt-card: rgba(14, 12, 22, 0.92);
+    --mbt-scroll-edge: rgba(10, 8, 18, 0.8);
+    --mbt-chat-panel: rgba(10, 8, 18, 0.96);
+    --mbt-floating-bar: rgba(10, 8, 18, 0.95);
+    --mbt-hint: rgba(10, 8, 18, 0.7);
+}
+
+:root[data-theme="light"] {
+    --mbt-card: rgba(236, 238, 240, 0.92);
+    --mbt-scroll-edge: rgba(226, 228, 231, 0.5);
+    --mbt-chat-panel: rgba(226, 228, 231, 0.96);
+    --mbt-floating-bar: rgba(226, 228, 231, 0.95);
+    --mbt-hint: rgba(226, 228, 231, 0.7);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Muybridge — Timeline Mode (Simplified Linear Strip)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── View Mode Toggle ─── */
+
+.muybridge-view-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 2px;
+    margin-right: 12px;
+}
+
+.muybridge-view-toggle__btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.4);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+
+.muybridge-view-toggle__btn:hover {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.muybridge-view-toggle__btn--active {
+    background: rgba(255, 215, 0, 0.12);
+    color: rgba(255, 215, 0, 0.9);
+    box-shadow: 0 0 8px rgba(255, 215, 0, 0.08);
+}
+
+/* ─── Timeline Container ─── */
+
+.muybridge-timeline {
+    position: relative;
+    width: 100%;
+    height: calc(100dvh - 400px);
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 8px;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 40% 40%, var(--mbn-bed-a), var(--mbn-bed-b));
+}
+
+.muybridge-timeline__scroll {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 0;
+    padding: 20px 24px 12px;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 215, 0, 0.2) transparent;
+}
+
+/* ─── Hover Scroll Zones ─── */
+
+.muybridge-tl-scroll-zone {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 48px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 700;
+    color: rgba(255, 215, 0, 0.3);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.muybridge-tl-scroll-zone:hover {
+    color: rgba(255, 215, 0, 0.9);
+    width: 56px;
+}
+
+.muybridge-tl-scroll-zone--left {
+    left: 0;
+    background: linear-gradient(90deg, var(--mbt-scroll-edge) 0%, transparent 100%);
+}
+
+.muybridge-tl-scroll-zone--right {
+    right: 0;
+    background: linear-gradient(270deg, var(--mbt-scroll-edge) 0%, transparent 100%);
+}
+
+.muybridge-timeline__scroll::-webkit-scrollbar {
+    height: 6px;
+}
+
+.muybridge-timeline__scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 215, 0, 0.2);
+    border-radius: 3px;
+}
+
+/* ─── Timeline Card ─── */
+
+.muybridge-tl-card {
+    flex-shrink: 0 !important;
+    width: 280px;
+    min-width: 280px;
+    border-radius: 12px;
+    background: var(--mbt-card);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.03),
+        0 8px 32px rgba(0, 0, 0, 0.4);
+    overflow: hidden;
+    scroll-snap-align: start;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    backdrop-filter: blur(12px);
+}
+
+.muybridge-tl-card:hover {
+    border-color: rgba(255, 215, 0, 0.2);
+}
+
+.muybridge-tl-card--generating {
+    border-color: rgba(255, 180, 0, 0.4);
+    box-shadow:
+        0 0 0 1px rgba(255, 180, 0, 0.1),
+        0 0 24px rgba(255, 180, 0, 0.1),
+        0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+.muybridge-tl-card--done {
+    border-color: rgba(80, 200, 120, 0.25);
+}
+
+/* ─── Card Header ─── */
+
+.muybridge-tl-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.muybridge-tl-shot-num {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: rgba(255, 215, 0, 0.7);
+}
+
+.muybridge-tl-shot-label {
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.35);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 140px;
+}
+
+.muybridge-tl-status {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.muybridge-tl-status--idle {
+    color: rgba(255, 255, 255, 0.25);
+}
+
+.muybridge-tl-status--generating {
+    color: rgba(255, 180, 0, 0.8);
+}
+
+.muybridge-tl-status--done {
+    color: rgba(80, 200, 120, 0.8);
+}
+
+/* ─── Card Image / Video ─── */
+
+.muybridge-tl-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    cursor: pointer;
+    background: rgba(0, 0, 0, 0.3);
+}
+
+.muybridge-tl-media img,
+.muybridge-tl-media video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.muybridge-tl-media__overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.muybridge-tl-media:hover .muybridge-tl-media__overlay {
+    opacity: 1;
+}
+
+.muybridge-tl-generating-spinner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.6);
+    font-size: 11px;
+    color: rgba(255, 180, 0, 0.8);
+}
+
+/* ─── Card Body (Prompt + Controls) ─── */
+
+.muybridge-tl-body {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Prompt textarea */
+.muybridge-tl-prompt {
+    width: 100%;
+    min-height: 64px;
+    max-height: 120px;
+    resize: vertical;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 11px;
+    font-family: inherit;
+    line-height: 1.5;
+    padding: 8px 10px;
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.muybridge-tl-prompt:focus {
+    border-color: rgba(255, 215, 0, 0.3);
+}
+
+.muybridge-tl-prompt::placeholder {
+    color: rgba(255, 255, 255, 0.2);
+    font-style: italic;
+}
+
+.muybridge-tl-prompt-label {
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: rgba(255, 255, 255, 0.25);
+    margin-bottom: -4px;
+}
+
+/* Motion row — compact inline */
+.muybridge-tl-motion-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.muybridge-tl-motion-row label {
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: rgba(255, 255, 255, 0.3);
+    white-space: nowrap;
+}
+
+.muybridge-tl-motion-select {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 11px;
+    padding: 4px 6px;
+    outline: none;
+    cursor: pointer;
+}
+
+.muybridge-tl-motion-select:focus {
+    border-color: rgba(255, 215, 0, 0.3);
+}
+
+/* ─── Generate / Retake Button ─── */
+
+.muybridge-tl-actions {
+    padding: 0 12px 10px;
+    display: flex;
+    gap: 6px;
+}
+
+.muybridge-tl-generate-btn {
+    flex: 1;
+    padding: 8px 0;
+    border-radius: 8px;
+    background: linear-gradient(135deg, rgba(255, 140, 0, 0.7), rgba(255, 80, 0, 0.7));
+    border: none;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.muybridge-tl-generate-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(255, 160, 20, 0.9), rgba(255, 100, 20, 0.9));
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(255, 100, 0, 0.3);
+}
+
+.muybridge-tl-generate-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.muybridge-tl-generate-btn--done {
+    background: linear-gradient(135deg, rgba(30, 120, 60, 0.8), rgba(20, 80, 40, 0.8)) !important;
+}
+
+.muybridge-tl-retake-btn {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.muybridge-tl-retake-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 215, 0, 0.3);
+    color: rgba(255, 255, 255, 0.9);
+}
+
+/* ─── Continuity Arrow (between cards) ─── */
+
+.muybridge-tl-continuity {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    align-self: stretch;
+    min-height: 200px;
+}
+
+.muybridge-tl-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.muybridge-tl-arrow__line {
+    width: 24px;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(255, 215, 0, 0.3), rgba(255, 215, 0, 0.5));
+    border-radius: 1px;
+}
+
+.muybridge-tl-arrow__head {
+    font-size: 10px;
+    color: rgba(255, 215, 0, 0.5);
+}
+
+/* Frame thumbnails in continuity zone */
+.muybridge-tl-frame-pair {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+}
+
+.muybridge-tl-frame-thumb {
+    width: 36px;
+    height: 20px;
+    border-radius: 3px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.muybridge-tl-frame-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.muybridge-tl-frame-label {
+    font-size: 7px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: rgba(255, 255, 255, 0.25);
+}
+
+/* Chain break marker */
+.muybridge-tl-chain-break {
+    font-size: 14px;
+    opacity: 0.6;
+    cursor: pointer;
+    transition: opacity 0.15s;
+}
+
+.muybridge-tl-chain-break:hover {
+    opacity: 1;
+}
+
+/* ─── Timeline Toolbar (bottom bar) ─── */
+
+.muybridge-tl-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* ─── Empty state ─── */
+
+.muybridge-tl-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    color: rgba(255, 255, 255, 0.2);
+    font-size: 14px;
+    text-align: center;
+    padding: 40px;
+    line-height: 1.6;
+}
+
+/* ─── Responsive ─── */
+
+@media (max-width: 768px) {
+    .muybridge-tl-card {
+        width: 240px;
+    }
+
+    .muybridge-tl-continuity {
+        width: 32px;
+    }
+}
+
+/* ─── Spinner (reuse from existing) ─── */
+
+.muybridge-tl-spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 180, 0, 0.2);
+    border-top-color: rgba(255, 180, 0, 0.8);
+    border-radius: 50%;
+    animation: muybridge-tl-spin 0.6s linear infinite;
+}
+
+@keyframes muybridge-tl-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ─── Chat AI Button on Card ─── */
+
+.muybridge-tl-chat-btn {
+    width: 100%;
+    padding: 5px 0;
+    background: rgba(212, 149, 74, 0.12);
+    border: 1px solid rgba(212, 149, 74, 0.2);
+    border-radius: 6px;
+    color: rgba(212, 149, 74, 0.9);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.muybridge-tl-chat-btn:hover {
+    background: rgba(212, 149, 74, 0.2);
+    border-color: rgba(212, 149, 74, 0.4);
+    transform: translateY(-1px);
+}
+
+/* ─── Shot Chat Panel (Inline in VpbShotCard — Phase C-1) ─── */
+
+.shot-chat-panel {
+    position: relative;
+    width: 100%;
+    max-height: 380px;
+    background: var(--mbt-chat-panel);
+    border-top: 1px solid rgba(212, 149, 74, 0.25);
+    backdrop-filter: blur(20px);
+    display: flex;
+    flex-direction: column;
+    animation: shot-chat-slide-up 0.25s ease-out;
+}
+
+@keyframes shot-chat-slide-up {
+    from { transform: translateY(12px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+/* Header */
+.shot-chat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    flex-shrink: 0;
+}
+
+.shot-chat-header__left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.shot-chat-header__icon {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    color: rgba(212, 149, 74, 0.9);
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(212, 149, 74, 0.12);
+    border: 1px solid rgba(212, 149, 74, 0.2);
+}
+
+.shot-chat-header__title {
+    font-size: 12px;
+    font-weight: 700;
+    color: rgba(212, 149, 74, 0.9);
+    letter-spacing: 0.3px;
+}
+
+.shot-chat-close {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.05);
+    border: none;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+}
+
+.shot-chat-close:hover {
+    background: rgba(255, 100, 100, 0.15);
+    color: #ff6666;
+}
+
+/* Context Bar */
+.shot-chat-context {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    flex-shrink: 0;
+}
+
+.shot-chat-thumb {
+    width: 48px;
+    height: 27px;
+    border-radius: 4px;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.shot-chat-context__info {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    overflow: hidden;
+}
+
+.shot-chat-context__beat {
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255, 215, 0, 0.7);
+}
+
+.shot-chat-context__action {
+    font-size: 9px;
+    color: rgba(255, 255, 255, 0.4);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.shot-chat-context__prompt {
+    font-size: 9px;
+    color: rgba(212, 149, 74, 0.5);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-style: italic;
+}
+
+/* Quick Actions */
+.shot-chat-quick {
+    display: flex;
+    gap: 4px;
+    padding: 6px 14px;
+    overflow-x: auto;
+    flex-shrink: 0;
+    scrollbar-width: none;
+}
+
+.shot-chat-quick::-webkit-scrollbar { display: none; }
+
+.shot-chat-quick__btn {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: rgba(212, 149, 74, 0.08);
+    border: 1px solid rgba(212, 149, 74, 0.15);
+    color: rgba(212, 149, 74, 0.8);
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+
+.shot-chat-quick__btn:hover:not(:disabled) {
+    background: rgba(212, 149, 74, 0.16);
+    border-color: rgba(212, 149, 74, 0.3);
+}
+
+.shot-chat-quick__btn:disabled {
+    opacity: 0.4;
+    cursor: wait;
+}
+
+/* Messages */
+.shot-chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(212, 149, 74, 0.15) transparent;
+}
+
+.shot-chat-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: rgba(255, 255, 255, 0.15);
+    font-size: 11px;
+    font-style: italic;
+}
+
+.shot-chat-msg {
+    max-width: 85%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.shot-chat-msg--user {
+    align-self: flex-end;
+}
+
+.shot-chat-msg--assistant {
+    align-self: flex-start;
+}
+
+.shot-chat-msg__text {
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.shot-chat-msg--user .shot-chat-msg__text {
+    background: rgba(212, 149, 74, 0.15);
+    color: rgba(255, 255, 255, 0.85);
+    border-bottom-right-radius: 4px;
+}
+
+.shot-chat-msg--assistant .shot-chat-msg__text {
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(255, 255, 255, 0.8);
+    border-bottom-left-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Typing indicator */
+.shot-chat-typing {
+    display: inline-flex;
+    gap: 3px;
+    align-items: center;
+    padding: 4px 0;
+}
+
+.shot-chat-typing span {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: rgba(212, 149, 74, 0.5);
+    animation: shot-chat-dot 1s ease-in-out infinite;
+}
+
+.shot-chat-typing span:nth-child(2) { animation-delay: 0.15s; }
+.shot-chat-typing span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes shot-chat-dot {
+    0%, 80% { opacity: 0.3; transform: scale(0.8); }
+    40% { opacity: 1; transform: scale(1); }
+}
+
+/* ─── Action Applied Tags (auto-execute feedback) ─── */
+
+.shot-chat-action-applied {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-top: 4px;
+}
+
+.shot-chat-action-applied__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: rgba(80, 200, 120, 0.1);
+    border: 1px solid rgba(80, 200, 120, 0.2);
+    color: rgba(80, 200, 120, 0.85);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+}
+
+/* ─── Proposal inline (proposeShotDescription) ─── */
+
+.shot-chat-proposal {
+    margin-top: 6px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(212, 149, 74, 0.15);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.shot-chat-proposal__text {
+    font-size: 11px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.75);
+    font-style: italic;
+}
+
+/* Apply to Prompt button */
+.shot-chat-apply-btn {
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, rgba(80, 200, 120, 0.15), rgba(80, 200, 120, 0.25));
+    border: 1px solid rgba(80, 200, 120, 0.3);
+    color: rgba(80, 200, 120, 0.9);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.shot-chat-apply-btn:hover {
+    background: linear-gradient(135deg, rgba(80, 200, 120, 0.25), rgba(80, 200, 120, 0.4));
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(80, 200, 120, 0.2);
+}
+
+/* ─── Ask-first Confirmation Cards ─── */
+
+.shot-chat-confirmations {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 4px;
+}
+
+.shot-chat-action-confirm {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(255, 180, 0, 0.06);
+    border: 1px solid rgba(255, 180, 0, 0.2);
+}
+
+.shot-chat-action-confirm__label {
+    flex: 1;
+    font-size: 11px;
+    color: rgba(255, 180, 0, 0.85);
+    font-weight: 500;
+}
+
+.shot-chat-action-confirm__yes {
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: rgba(80, 200, 120, 0.15);
+    border: 1px solid rgba(80, 200, 120, 0.3);
+    color: rgba(80, 200, 120, 0.9);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.shot-chat-action-confirm__yes:hover {
+    background: rgba(80, 200, 120, 0.25);
+}
+
+.shot-chat-action-confirm__no {
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: rgba(255, 100, 100, 0.08);
+    border: 1px solid rgba(255, 100, 100, 0.2);
+    color: rgba(255, 100, 100, 0.8);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.shot-chat-action-confirm__no:hover {
+    background: rgba(255, 100, 100, 0.15);
+}
+
+/* ─── Inline Error Banner ─── */
+
+.shot-chat-error-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    background: rgba(255, 60, 60, 0.06);
+    border-top: 1px solid rgba(255, 60, 60, 0.15);
+    flex-shrink: 0;
+    font-size: 11px;
+    color: rgba(255, 100, 100, 0.85);
+}
+
+.shot-chat-error-banner button {
+    flex-shrink: 0;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: rgba(255, 100, 100, 0.1);
+    border: 1px solid rgba(255, 100, 100, 0.2);
+    color: rgba(255, 100, 100, 0.9);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.shot-chat-error-banner button:hover {
+    background: rgba(255, 100, 100, 0.2);
+}
+
+/* Input Area */
+.shot-chat-input-area {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    flex-shrink: 0;
+}
+
+.shot-chat-input {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 12px;
+    padding: 8px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.shot-chat-input:focus {
+    border-color: rgba(212, 149, 74, 0.4);
+}
+
+.shot-chat-input::placeholder {
+    color: rgba(255, 255, 255, 0.2);
+}
+
+.shot-chat-send {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgba(212, 149, 74, 0.5);
+    border: none;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+}
+
+.shot-chat-send:hover:not(:disabled) {
+    background: rgba(212, 149, 74, 0.7);
+}
+
+.shot-chat-send:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+/* ─── VpbShotCard AD Toggle (active state) ─── */
+
+.vpb-action-btn--active {
+    background: rgba(212, 149, 74, 0.2) !important;
+    border-color: rgba(212, 149, 74, 0.4) !important;
+    color: rgba(212, 149, 74, 1) !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   Floating Chat Bar — Press T to chat (video game style)
+   ═══════════════════════════════════════════════════════════════ */
+
+.floating-chat-bar {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    width: min(600px, calc(100% - 48px));
+    border-radius: 12px;
+    background: var(--mbt-floating-bar);
+    border: 1px solid rgba(212, 149, 74, 0.3);
+    backdrop-filter: blur(20px);
+    box-shadow:
+        0 0 0 1px rgba(212, 149, 74, 0.08),
+        0 8px 32px rgba(0, 0, 0, 0.5),
+        0 0 24px rgba(212, 149, 74, 0.08);
+    overflow: hidden;
+    animation: floating-chat-appear 0.2s ease-out;
+}
+
+@keyframes floating-chat-appear {
+    from { transform: translateX(-50%) translateY(20px); opacity: 0; }
+    to { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
+
+/* Input row */
+.floating-chat-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+}
+
+.floating-chat-badge {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(212, 149, 74, 0.2);
+    border: 1px solid rgba(212, 149, 74, 0.3);
+    color: rgba(212, 149, 74, 0.9);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.floating-chat-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 13px;
+    outline: none;
+    font-family: inherit;
+}
+
+.floating-chat-input::placeholder {
+    color: rgba(255, 255, 255, 0.2);
+}
+
+.floating-chat-loading {
+    color: rgba(212, 149, 74, 0.7);
+    font-size: 10px;
+    letter-spacing: 3px;
+    animation: floating-chat-pulse 1s ease-in-out infinite;
+}
+
+@keyframes floating-chat-pulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+}
+
+.floating-chat-hint {
+    flex-shrink: 0;
+    font-size: 9px;
+    color: rgba(255, 255, 255, 0.15);
+    padding: 2px 6px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 4px;
+}
+
+/* Response area (expands above input) */
+.floating-chat-response {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    max-height: 160px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(212, 149, 74, 0.15) transparent;
+}
+
+.floating-chat-response__text {
+    flex: 1;
+    font-size: 12px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.8);
+    white-space: pre-wrap;
+}
+
+.floating-chat-apply {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, rgba(80, 200, 120, 0.15), rgba(80, 200, 120, 0.25));
+    border: 1px solid rgba(80, 200, 120, 0.3);
+    color: rgba(80, 200, 120, 0.9);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+
+.floating-chat-apply:hover {
+    background: linear-gradient(135deg, rgba(80, 200, 120, 0.25), rgba(80, 200, 120, 0.4));
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(80, 200, 120, 0.2);
+}
+
+/* T-key hint (shown on canvas when chat is closed) */
+.muybridge-t-hint {
+    position: absolute;
+    bottom: 12px;
+    right: 16px;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--mbt-hint);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.2);
+    font-size: 10px;
+    pointer-events: none;
+}
+
+.muybridge-t-hint kbd {
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 10px;
+    font-family: inherit;
+    color: rgba(212, 149, 74, 0.6);
+}
+
+/* ── Scene Audio Drawer (#63 full-bleed law) ── */
+.muybridge-audio-drawer {
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    margin-top: 4px;
+}
+
+.muybridge-audio-drawer__toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.02);
+    border: none;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 11px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+}
+
+.muybridge-audio-drawer__toggle:hover {
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.muybridge-audio-drawer__count {
+    font-size: 9px;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.25);
+    margin-left: auto;
+}
+
+.muybridge-audio-drawer__content {
+    padding: 8px 0;
+    animation: audio-drawer-open 0.2s ease-out;
+}
+
+@keyframes audio-drawer-open {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+}

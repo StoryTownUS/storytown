@@ -1,0 +1,22 @@
+{
+ "entities": [
+  { "kind": "character", "name": "LEO", "description": { "age": "10", "wardrobe": "rocket pyjamas" } },
+  { "kind": "character", "name": "WITCH", "description": { "age": "60s", "looks": "a pointy hat and a scowl" } },
+  { "kind": "location", "name": "LEO'S BEDROOM" }
+ ],
+ "scenes": [
+  {
+   "sceneHeadingLineId": "L1",
+   "lines": [
+    { "kind": "action", "text": "LEO (10), in rocket pyjamas, reads a comic under the covers.", "sourceLineIds": ["L2"], "presence": { "LEO": "present" } },
+    { "kind": "action", "text": "A WITCH (60s), complete with a pointy hat and a scowl, climbs in through the window.", "sourceLineIds": ["L3"], "presence": { "LEO": "present", "WITCH": "present" } },
+    { "kind": "dialogue", "speaker": "WITCH", "text": "Bedtime, little man.", "sourceLineIds": ["L5"], "presence": { "LEO": "present", "WITCH": "present" } },
+    { "kind": "dialogue", "speaker": "LEO", "text": "You're not my babysitter!", "sourceLineIds": ["L7"], "presence": { "LEO": "present", "WITCH": "present" } },
+    { "kind": "action", "text": "She waves her wand.", "sourceLineIds": ["L8"], "presence": { "LEO": "present", "WITCH": "present" } },
+    { "kind": "action", "text": "POOF! A cloud of green smoke fills the room.", "sourceLineIds": ["L8"], "presence": { "LEO": "present", "WITCH": "present" } },
+    { "kind": "dialogue", "speaker": "LEO", "text": "Poof!", "sourceLineIds": ["L10"], "presence": { "LEO": "present", "WITCH": "present" } },
+    { "kind": "action", "text": "Leo coughs and laughs.", "sourceLineIds": ["L11"], "presence": { "LEO": "present", "WITCH": "present" } }
+   ]
+  }
+ ]
+}

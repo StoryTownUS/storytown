@@ -1,0 +1,37 @@
+/* PROPERTIES — one place, one way, for EVERY card (owner GO 2026-11-14). CardPanel.tsx / shot-words.tsx / the shot
+   card's read-only back. DM Sans (inherit), corners ≤ 6px, never sideways scroll. */
+
+/* The slot the canvas portals a non-shot card's panel into (VideoEditor). */
+.st-card-panel-slot { height: 100%; min-width: 0; }
+.st-card-panel-slot > .seg-settings { background: var(--mb-card-bg); }
+.card-panel .card-panel__name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-panel__body { overflow-x: clip; }
+
+/* A kind's OWN controls drawn in the bar: in the flow (not a positioned canvas node), full width; its cable dots hidden. */
+.card-panel .card-panel__card.react-flow__node { position: relative; transform: none; width: 100%; max-width: 100%; pointer-events: all; cursor: default; }
+.card-panel .card-panel__card > * { max-width: 100%; }
+.card-panel .react-flow__handle { display: none !important; }
+
+/* Tool cards (ToolCardShell `ToolCardPanel`). */
+.tool-panel { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tool-panel__pick { width: 100%; min-width: 0; font: inherit; color: inherit; background: transparent; border: 1px solid rgba(127, 159, 196, .35); border-radius: 4px; padding: 3px 6px; }
+.tool-panel__unit { text-decoration: none; opacity: .6; margin-left: 3px; }
+.tool-panel__wide { padding: 0 0 4px 96px; min-width: 0; }
+.tool-panel__wide input[type="range"] { width: 100%; }
+.tool-panel .dv-row__v input, .tool-panel .dv-row__v select { max-width: 100%; }
+
+/* The shot's prompt box — FIRST in its panel (shot-words.tsx `ShotPromptBox`). */
+.seg-prompt { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 10px 10px 4px; min-width: 0; }
+.seg-prompt__k { font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--sp-label-c, rgba(232, 236, 244, .42)); }
+.seg-prompt__box {
+  width: 100%; min-height: 128px; resize: vertical; padding: 8px; border-radius: 4px; font: inherit; font-size: 13px; line-height: 1.45;
+  background: rgba(0, 0, 0, .35); border: 1px solid rgba(127, 159, 196, .35); color: inherit;
+}
+.seg-prompt__box:focus { outline: none; border-color: rgba(127, 159, 196, .85); }
+:root[data-theme="light"] .seg-prompt__box { background: #fff; border-color: rgba(30, 41, 59, .2); }
+
+/* The shot card's BACK = a read-only summary (SegmentCard). */
+.segment-back__summary { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.segment-back__take { font-weight: 600; }
+.segment-back__take.is-failed { color: #fbbf24; font-weight: 500; }
+.segment-back__said { color: rgba(220, 232, 245, .75); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }

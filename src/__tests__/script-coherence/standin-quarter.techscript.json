@@ -1,0 +1,334 @@
+{
+ "entities": [
+  {
+   "kind": "character",
+   "name": "MARIA",
+   "description": {
+    "age": "40s",
+    "looks": "Elegant. Lipstick slightly smudged from a long day."
+   }
+  },
+  {
+   "kind": "character",
+   "name": "DANIEL",
+   "description": {
+    "age": "20s",
+    "other": "her late brother"
+   }
+  },
+  {
+   "kind": "character",
+   "name": "LUCIA",
+   "description": {
+    "age": "30s",
+    "wardrobe": "Raincoat dripping.",
+    "looks": "Car keys in her hand."
+   }
+  },
+  {
+   "kind": "location",
+   "name": "MARIA'S KITCHEN"
+  },
+  {
+   "kind": "prop",
+   "name": "graduation photo"
+  },
+  {
+   "kind": "prop",
+   "name": "Maria's phone"
+  }
+ ],
+ "scenes": [
+  {
+   "sceneHeadingLineId": "L2",
+   "lines": [
+    {
+     "kind": "divider",
+     "text": "EPISODE 1:",
+     "sourceLineIds": [
+      "L1"
+     ],
+     "presence": {}
+    },
+    {
+     "kind": "action",
+     "text": "She pours a glass of red wine while looking at her graduation photo.",
+     "sourceLineIds": [
+      "L3"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "DANIEL": "photo"
+     }
+    },
+    {
+     "kind": "action",
+     "text": "She and her late brother DANIEL, 20s, laugh in the picture.",
+     "sourceLineIds": [
+      "L3"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "DANIEL": "photo"
+     }
+    },
+    {
+     "kind": "action",
+     "text": "She sets the frame face down on the counter.",
+     "sourceLineIds": [
+      "L3"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "DANIEL": "photo"
+     }
+    },
+    {
+     "kind": "action",
+     "text": "It clicks.",
+     "sourceLineIds": [
+      "L3"
+     ],
+     "presence": {
+      "MARIA": "present"
+     }
+    },
+    {
+     "kind": "action",
+     "text": "Rushes in.",
+     "sourceLineIds": [
+      "L4"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present"
+     }
+    },
+    {
+     "kind": "dialogue",
+     "text": "I drove straight here. The bridge was closed",
+     "speaker": "LUCIA",
+     "sourceLineIds": [
+      "L6"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present"
+     }
+    },
+    {
+     "kind": "action",
+     "text": "(Noticing the wine)",
+     "sourceLineIds": [
+      "L6"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present"
+     }
+    },
+    {
+     "kind": "dialogue",
+     "text": "Are you drinking alone?",
+     "speaker": "LUCIA",
+     "sourceLineIds": [
+      "L6"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present"
+     }
+    },
+    {
+     "kind": "dialogue",
+     "text": "Daniel's lawyer called.",
+     "speaker": "MARIA",
+     "sourceLineIds": [
+      "L8"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present",
+      "DANIEL": "mentioned"
+     }
+    },
+    {
+     "kind": "action",
+     "text": "Lucia freezes.",
+     "sourceLineIds": [
+      "L9"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present"
+     }
+    },
+    {
+     "kind": "dialogue",
+     "text": "He left the house to someone else.",
+     "speaker": "MARIA",
+     "sourceLineIds": [
+      "L11"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present",
+      "DANIEL": "mentioned"
+     }
+    },
+    {
+     "kind": "dialogue",
+     "text": "Who?",
+     "speaker": "LUCIA",
+     "sourceLineIds": [
+      "L13"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present"
+     }
+    },
+    {
+     "kind": "dialogue",
+     "text": "A woman I've never heard of. Daniel never said a word.",
+     "speaker": "MARIA",
+     "sourceLineIds": [
+      "L15"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present",
+      "DANIEL": "mentioned"
+     }
+    },
+    {
+     "kind": "action",
+     "text": "Maria wipes her eyes.",
+     "sourceLineIds": [
+      "L16"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present"
+     }
+    },
+    {
+     "kind": "dialogue",
+     "text": "I'm so sorry.",
+     "speaker": "LUCIA",
+     "sourceLineIds": [
+      "L18"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present"
+     }
+    }
+   ]
+  },
+  {
+   "sceneHeadingLineId": "L20",
+   "lines": [
+    {
+     "kind": "divider",
+     "text": "EPISODE 2:",
+     "sourceLineIds": [
+      "L19"
+     ],
+     "presence": {}
+    },
+    {
+     "kind": "dialogue",
+     "text": "You knew about her, didn't you?",
+     "speaker": "MARIA",
+     "sourceLineIds": [
+      "L22"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present"
+     }
+    },
+    {
+     "kind": "dialogue",
+     "text": "Why would I know?",
+     "speaker": "LUCIA",
+     "sourceLineIds": [
+      "L24"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present"
+     }
+    },
+    {
+     "kind": "dialogue",
+     "text": "Because you didn't ask her name.",
+     "speaker": "MARIA",
+     "sourceLineIds": [
+      "L26"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present"
+     }
+    },
+    {
+     "kind": "action",
+     "text": "Maria's phone buzzes.",
+     "sourceLineIds": [
+      "L27"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present"
+     }
+    },
+    {
+     "kind": "action",
+     "text": "She reads the screen and sets it down slowly.",
+     "sourceLineIds": [
+      "L27"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present"
+     }
+    },
+    {
+     "kind": "dialogue",
+     "text": "Daniel always kept one secret too many.",
+     "speaker": "MARIA",
+     "sourceLineIds": [
+      "L29"
+     ],
+     "presence": {
+      "MARIA": "voice",
+      "LUCIA": "present",
+      "DANIEL": "mentioned"
+     }
+    },
+    {
+     "kind": "dialogue",
+     "text": "Maria... there's something I should have told you.",
+     "speaker": "LUCIA",
+     "sourceLineIds": [
+      "L31"
+     ],
+     "presence": {
+      "MARIA": "present",
+      "LUCIA": "present"
+     }
+    },
+    {
+     "kind": "divider",
+     "text": "EPISODE 3:",
+     "sourceLineIds": [
+      "L32"
+     ],
+     "presence": {}
+    }
+   ]
+  }
+ ]
+}

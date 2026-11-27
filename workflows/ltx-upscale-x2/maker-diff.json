@@ -1,0 +1,41 @@
+{
+  "recipe": "ltx-upscale-x2",
+  "official": "2.5/LTX-2.5_V2V_ICLoRA_Single_Stage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/ltx-tool",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    },
+    {
+      "nodeId": "2004",
+      "input": "image",
+      "official": "example.png",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your own picture; LTX's file names its example image \"example.png\"."
+    },
+    {
+      "nodeId": "5518:4849",
+      "input": "chroma_subsampling",
+      "official": "none",
+      "ours": null,
+      "kind": "doc",
+      "reason": "Our GPU runs ComfyUI 0.41, whose Create Video has no \"chroma subsampling\" choice yet; it keeps the node's own colour sampling.",
+      "doc": "https://github.com/Comfy-Org/ComfyUI/blob/v0.41.0/comfy_extras/nodes_video.py (CreateVideo, the version on our GPU)"
+    },
+    {
+      "nodeId": "5004:5606",
+      "input": "lora_name",
+      "official": "ltx-2.3-22b-ic-lora-deblur-0.9.safetensors",
+      "ours": "ltx-2.5-22b-ic-lora-pixel-spatial-upscaler-x2-1.0.safetensors",
+      "kind": "doc",
+      "reason": "This tool loads its own adapter (ltx-2.5-22b-ic-lora-pixel-spatial-upscaler-x2-1.0.safetensors); LTX's generic V2V file ships the Deblur adapter as its example (\"swap the LoRA\").",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Pixel-Spatial-Upscaler; https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (Pixel-Spatial-Upscaler row)"
+    }
+  ]
+}

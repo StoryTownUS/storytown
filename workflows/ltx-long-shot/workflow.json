@@ -1,0 +1,401 @@
+{
+ "M_unet": {
+  "inputs": {
+   "unet_name": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+   "weight_dtype": "default"
+  },
+  "class_type": "UNETLoader",
+  "_meta": {
+   "title": "LTX-2.5 transformer"
+  }
+ },
+ "M_clip": {
+  "inputs": {
+   "clip_name": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+   "type": "ltxv",
+   "device": "default"
+  },
+  "class_type": "CLIPLoader",
+  "_meta": {
+   "title": "LTX-2.5 text encoder"
+  }
+ },
+ "M_vae": {
+  "inputs": {
+   "vae_name": "ltx-2.5-video-vae-bf16.safetensors"
+  },
+  "class_type": "VAELoader",
+  "_meta": {
+   "title": "LTX-2.5 video VAE"
+  }
+ },
+ "5508": {
+  "inputs": {
+   "value": ""
+  },
+  "class_type": "PrimitiveStringMultiline",
+  "_meta": {
+   "title": "Prompts, one per part: \"part 1 | part 2 | \u2026\""
+  }
+ },
+ "5509": {
+  "inputs": {
+   "value": "pc game, console game, video game, cartoon, childish, ugly"
+  },
+  "class_type": "PrimitiveStringMultiline",
+  "_meta": {
+   "title": "Negative prompt (setting negativePrompt)"
+  }
+ },
+ "T_pos": {
+  "inputs": {
+   "text": [
+    "5508",
+    0
+   ],
+   "clip": [
+    "M_clip",
+    0
+   ]
+  },
+  "class_type": "CLIPTextEncode",
+  "_meta": {
+   "title": "Encode prompt"
+  }
+ },
+ "T_neg": {
+  "inputs": {
+   "text": [
+    "5509",
+    0
+   ],
+   "clip": [
+    "M_clip",
+    0
+   ]
+  },
+  "class_type": "CLIPTextEncode",
+  "_meta": {
+   "title": "Encode negative"
+  }
+ },
+ "5544": {
+  "inputs": {
+   "source": [
+    "5508",
+    0
+   ]
+  },
+  "class_type": "PreviewAny",
+  "_meta": {
+   "title": "Words sent to the model (no enhancer in this graph)"
+  }
+ },
+ "S_cfg": {
+  "inputs": {
+   "value": "1"
+  },
+  "class_type": "PrimitiveString",
+  "_meta": {
+   "title": "CFG (setting cfg)"
+  }
+ },
+ "K_noise": {
+  "inputs": {
+   "noise_seed": 42
+  },
+  "class_type": "RandomNoise",
+  "_meta": {
+   "title": "Seed"
+  }
+ },
+ "K_sampler": {
+  "inputs": {
+   "sampler_name": "euler_ancestral"
+  },
+  "class_type": "KSamplerSelect",
+  "_meta": {
+   "title": "Sampler (distilled template)"
+  }
+ },
+ "K_sigmas": {
+  "inputs": {
+   "sigmas": "1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0"
+  },
+  "class_type": "ManualSigmas",
+  "_meta": {
+   "title": "Distilled sigmas (template stage 1)"
+  }
+ },
+ "P_multi": {
+  "inputs": {
+   "prompts": [
+    "5508",
+    0
+   ],
+   "clip": [
+    "M_clip",
+    0
+   ]
+  },
+  "class_type": "MultiPromptProvider",
+  "_meta": {
+   "title": "One prompt per temporal tile"
+  }
+ },
+ "T_cond": {
+  "inputs": {
+   "positive": [
+    "T_pos",
+    0
+   ],
+   "negative": [
+    "T_neg",
+    0
+   ],
+   "frame_rate": [
+    "S_fps",
+    0
+   ]
+  },
+  "class_type": "LTXVConditioning",
+  "_meta": {
+   "title": "Frame rate"
+  }
+ },
+ "S_fps": {
+  "inputs": {
+   "value": 24.0
+  },
+  "class_type": "PrimitiveFloat",
+  "_meta": {
+   "title": "Frame rate (setting fps)"
+  }
+ },
+ "S_seconds": {
+  "inputs": {
+   "value": 20.0
+  },
+  "class_type": "PrimitiveFloat",
+  "_meta": {
+   "title": "Seconds (setting seconds)"
+  }
+ },
+ "W": {
+  "inputs": {
+   "value": 1280
+  },
+  "class_type": "PrimitiveInt",
+  "_meta": {
+   "title": "Width"
+  }
+ },
+ "H": {
+  "inputs": {
+   "value": 704
+  },
+  "class_type": "PrimitiveInt",
+  "_meta": {
+   "title": "Height"
+  }
+ },
+ "L_n": {
+  "inputs": {
+   "expression": "1 + floor(a*b/8)*8",
+   "values.a": [
+    "S_fps",
+    0
+   ],
+   "values.b": [
+    "S_seconds",
+    0
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "Frames = 1 + floor(fps\u00b7sec/8)\u00b78 (as the templates)"
+  }
+ },
+ "L_lat": {
+  "inputs": {
+   "width": [
+    "W",
+    0
+   ],
+   "height": [
+    "H",
+    0
+   ],
+   "length": [
+    "L_n",
+    1
+   ],
+   "batch_size": 1
+  },
+  "class_type": "EmptyLTXVLatentVideo",
+  "_meta": {
+   "title": "The whole long latent"
+  }
+ },
+ "K_guider": {
+  "inputs": {
+   "model": [
+    "M_unet",
+    0
+   ],
+   "positive": [
+    "T_cond",
+    0
+   ],
+   "negative": [
+    "T_cond",
+    1
+   ],
+   "skip_steps_sigma_threshold": 0.998,
+   "cfg_star_rescale": true,
+   "sigmas": "1.0",
+   "cfg_values": [
+    "S_cfg",
+    0
+   ],
+   "stg_scale_values": "0",
+   "stg_rescale_values": "1",
+   "stg_layers_indices": "[28]"
+  },
+  "class_type": "STGGuiderAdvanced",
+  "_meta": {
+   "title": "STG guider (the node docs require it) at the distilled rule"
+  }
+ },
+ "2004": {
+  "inputs": {
+   "image": "NO_DEFAULT__app_must_send_or_omit.png"
+  },
+  "class_type": "LoadImage",
+  "_meta": {
+   "title": "Opening frame (optional)"
+  }
+ },
+ "L_loop": {
+  "inputs": {
+   "model": [
+    "M_unet",
+    0
+   ],
+   "vae": [
+    "M_vae",
+    0
+   ],
+   "noise": [
+    "K_noise",
+    0
+   ],
+   "sampler": [
+    "K_sampler",
+    0
+   ],
+   "sigmas": [
+    "K_sigmas",
+    0
+   ],
+   "guider": [
+    "K_guider",
+    0
+   ],
+   "latents": [
+    "L_lat",
+    0
+   ],
+   "temporal_tile_size": 80,
+   "temporal_overlap": 24,
+   "guiding_strength": 1.0,
+   "temporal_overlap_cond_strength": 0.5,
+   "cond_image_strength": 1.0,
+   "horizontal_tiles": 1,
+   "vertical_tiles": 1,
+   "spatial_overlap": 1,
+   "adain_factor": 0.0,
+   "optional_cond_images": [
+    "2004",
+    0
+   ],
+   "optional_positive_conditionings": [
+    "P_multi",
+    0
+   ],
+   "guiding_start_step": 0,
+   "guiding_end_step": 1000,
+   "optional_cond_image_indices": "0"
+  },
+  "class_type": "LTXVLoopingSampler",
+  "_meta": {
+   "title": "Long shot (node docs defaults)"
+  }
+ },
+ "L_dec": {
+  "inputs": {
+   "samples": [
+    "L_loop",
+    0
+   ],
+   "vae": [
+    "M_vae",
+    0
+   ],
+   "tile_size": 512,
+   "overlap": 64,
+   "temporal_size": 128,
+   "temporal_overlap": 32
+  },
+  "class_type": "VAEDecodeTiled",
+  "_meta": {
+   "title": "Decode"
+  }
+ },
+ "L_video": {
+  "inputs": {
+   "images": [
+    "L_dec",
+    0
+   ],
+   "fps": [
+    "S_fps",
+    0
+   ],
+   "bit_depth": 8,
+   "color_space": "sRGB"
+  },
+  "class_type": "CreateVideo",
+  "_meta": {
+   "title": "Long shot (no sound)"
+  }
+ },
+ "4852": {
+  "inputs": {
+   "video": [
+    "L_video",
+    0
+   ],
+   "filename_prefix": "storytown/ltx-long-shot",
+   "format": "auto",
+   "codec": "auto",
+   "format.codec": "auto"
+  },
+  "class_type": "SaveVideo",
+  "_meta": {
+   "title": "Save"
+  }
+ },
+ "L_framesOut": {
+  "inputs": {
+   "source": [
+    "L_n",
+    1
+   ]
+  },
+  "class_type": "PreviewAny",
+  "_meta": {
+   "title": "Length read-back: frames made"
+  }
+ }
+}

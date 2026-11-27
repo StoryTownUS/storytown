@@ -1,0 +1,80 @@
+{
+  "recipe": "ltx-outpaint-25",
+  "official": "2.5/LTX-2.5_ICLoRA_Outpaint_Two_Stage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "5409:3159",
+      "input": "*",
+      "official": "LTXVImgToVideoConditionOnly",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional first-frame picture branch, switched off in its file (\"use image\" = false). This tool has no picture input, so the off branch is left out; the text-only enhancer it would pick is the one we run."
+    },
+    {
+      "nodeId": "5409:5388",
+      "input": "*",
+      "official": "LTXVPreprocess",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional first-frame picture branch, switched off in its file (\"use image\" = false). This tool has no picture input, so the off branch is left out; the text-only enhancer it would pick is the one we run."
+    },
+    {
+      "nodeId": "9006:5227",
+      "input": "chroma_subsampling",
+      "official": "none",
+      "ours": null,
+      "kind": "doc",
+      "reason": "Our GPU runs ComfyUI 0.41, whose Create Video has no \"chroma subsampling\" choice yet; it keeps the node's own colour sampling.",
+      "doc": "https://github.com/Comfy-Org/ComfyUI/blob/v0.41.0/comfy_extras/nodes_video.py (CreateVideo, the version on our GPU)"
+    },
+    {
+      "nodeId": "5413:5213",
+      "input": "*",
+      "official": "LTXVImgToVideoConditionOnly",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional first-frame picture branch, switched off in its file (\"use image\" = false). This tool has no picture input, so the off branch is left out; the text-only enhancer it would pick is the one we run."
+    },
+    {
+      "nodeId": "2004",
+      "input": "*",
+      "official": "LoadImage",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional first-frame picture branch, switched off in its file (\"use image\" = false). This tool has no picture input, so the off branch is left out; the text-only enhancer it would pick is the one we run."
+    },
+    {
+      "nodeId": "5228",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/ltx-reframe",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    },
+    {
+      "nodeId": "5408:5188",
+      "input": "*",
+      "official": "ResizeImageMaskNode",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional first-frame picture branch, switched off in its file (\"use image\" = false). This tool has no picture input, so the off branch is left out; the text-only enhancer it would pick is the one we run."
+    },
+    {
+      "nodeId": "5408:5609",
+      "input": "*",
+      "official": "ComfySwitchNode",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional first-frame picture branch, switched off in its file (\"use image\" = false). This tool has no picture input, so the off branch is left out; the text-only enhancer it would pick is the one we run."
+    },
+    {
+      "nodeId": "5408:5406",
+      "input": "*",
+      "official": "TextGenerateLTX2Prompt",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional first-frame picture branch, switched off in its file (\"use image\" = false). This tool has no picture input, so the off branch is left out; the text-only enhancer it would pick is the one we run."
+    }
+  ]
+}

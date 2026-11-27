@@ -1,0 +1,225 @@
+{
+ "id": "ltx-relight",
+ "capability": "video-relight",
+ "title": "LTX-2.3 Relight (sun direction)",
+ "workflowFile": "ltx-relight/workflow.json",
+ "source": {
+  "file": "vendor/ltx-official/hf/LTX-2.3-22b-IC-LoRA-Relight/LTX-2.3_Relight_ICLoRA_SingleStage_Distilled.json",
+  "revision": "aa64fa30f382cc507bfe40ece59d37c1fc9d2d92",
+  "doc": "https://docs.ltx.io/open-source-model/feature-guides/editing-effects/relight",
+  "basis": "official"
+ },
+ "makerDifferences": [
+  {
+   "reason": "LTX's side-by-side preview videos (source | relit, with the light ball); the app keeps only the relit clip.",
+   "places": 3
+  },
+  {
+   "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\".",
+   "places": 1
+  },
+  {
+   "reason": "LTX's output / preview node (SaveVideo); the app saves the result with its own output node instead.",
+   "places": 2
+  },
+  {
+   "reason": "The app sends your own clip; LTX's file names its example clip \"01_ocean_input_control.mp4\".",
+   "places": 1
+  },
+  {
+   "reason": "The light-direction ball: the same Sphere-Light-Render node; our GPU has its current name (SphereLightManualNode, rotation / elevation / intensity).",
+   "doc": "https://github.com/eric-venti-seeds/Sphere-Light-Render-ComfyUI (the card's node)",
+   "places": 1
+  }
+ ],
+ "version": "1.0.0",
+ "description": "Exterior clip -> the same clip relit to the light-direction ball in the corner (official ball: hard low-angle sun from the right) + the caption's look. Single stage at the clip size.",
+ "officialRecipe": "https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-Relight/blob/main/LTX-2.3_Relight_ICLoRA_SingleStage_Distilled.json",
+ "inputs": [
+  {
+   "nodeId": "5001",
+   "fieldName": "file",
+   "type": "video",
+   "role": "source_video",
+   "required": true,
+   "description": "The clip."
+  },
+  {
+   "nodeId": "2483",
+   "fieldName": "text",
+   "type": "text",
+   "role": "prompt",
+   "required": false,
+   "description": "README caption + the look."
+  },
+  {
+   "nodeId": "7003",
+   "fieldName": "width",
+   "type": "number",
+   "role": "width",
+   "required": false,
+   "description": "Frame width (official 1280)."
+  },
+  {
+   "nodeId": "7003",
+   "fieldName": "height",
+   "type": "number",
+   "role": "height",
+   "required": false,
+   "description": "Frame height (official 704)."
+  },
+  {
+   "nodeId": "5069",
+   "fieldName": "resize_type.shorter_size",
+   "type": "number",
+   "role": "short_side",
+   "required": false,
+   "description": "Shorter side (= frame height)."
+  },
+  {
+   "nodeId": "7002",
+   "fieldName": "width",
+   "type": "number",
+   "role": "ball",
+   "required": false,
+   "description": "Ball px (143 at 1280)."
+  },
+  {
+   "nodeId": "7002",
+   "fieldName": "height",
+   "type": "number",
+   "role": "ball_h",
+   "required": false,
+   "description": "Ball px."
+  },
+  {
+   "nodeId": "7004",
+   "fieldName": "x",
+   "type": "number",
+   "role": "ball_x",
+   "required": false,
+   "description": "Ball x (top-right, 22 px margin at 1280)."
+  },
+  {
+   "nodeId": "7004",
+   "fieldName": "y",
+   "type": "number",
+   "role": "ball_y",
+   "required": false,
+   "description": "Ball y."
+  },
+  {
+   "nodeId": "5072",
+   "fieldName": "value",
+   "type": "number",
+   "role": "frames",
+   "required": false,
+   "description": "Frames (1+8k; official 121)."
+  },
+  {
+   "nodeId": "9925",
+   "fieldName": "duration",
+   "type": "number",
+   "role": "seconds",
+   "required": false,
+   "description": "Seconds read from the clip (official 5)."
+  },
+  {
+   "nodeId": "4832",
+   "fieldName": "noise_seed",
+   "type": "number",
+   "role": "seed",
+   "required": false,
+   "description": "Seed."
+  }
+ ],
+ "outputs": [
+  {
+   "nodeId": "4852",
+   "type": "video",
+   "description": "MP4 at the frame size with the clip sound."
+  }
+ ],
+ "notes": [
+  "LTX-2.3 dev checkpoint + distilled LoRA 384 at 0.5 + Relight IC-LoRA 1.0, 8 distilled sigmas (official)."
+ ],
+ "models": [
+  {
+   "file": "ltx-2.3-22b-dev.safetensors",
+   "folder": "checkpoints",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.3-22b-distilled-lora-384-1.1.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.3-22b-ic-lora-relight-1.0.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  }
+ ],
+ "requiredNodes": [
+  {
+   "name": "ComfyUI-LTXVideo",
+   "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+  },
+  {
+   "name": "Sphere-Light-Render-ComfyUI",
+   "url": "https://github.com/eric-venti-seeds/Sphere-Light-Render-ComfyUI"
+  }
+ ],
+ "settings": [
+  {
+   "key": "loraStrength",
+   "label": "LoRA strength",
+   "makerDefault": 1,
+   "min": 1,
+   "max": 1,
+   "step": 0.05,
+   "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-Relight (\"LoRA strength / weight: 1.0\")",
+   "targets": [
+    {
+     "nodeId": "5011",
+     "fieldName": "strength_model"
+    }
+   ],
+   "note": "The Relight LoRA is used at full strength only."
+  },
+  {
+   "key": "negativePrompt",
+   "label": "Negative prompt",
+   "makerDefault": "pc game, console game, video game, cartoon, childish, ugly, blurry, deformed\n",
+   "doc": "HF LTX-2.3_Relight_ICLoRA_SingleStage_Distilled.json node 2612",
+   "targets": [
+    {
+     "nodeId": "2612",
+     "fieldName": "text"
+    }
+   ]
+  },
+  {
+   "key": "cfg",
+   "label": "CFG",
+   "makerDefault": 1,
+   "min": 1,
+   "max": 1.5,
+   "step": 0.05,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+   "targets": [
+    {
+     "nodeId": "4828",
+     "fieldName": "cfg"
+    }
+   ],
+   "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+  }
+ ]
+}

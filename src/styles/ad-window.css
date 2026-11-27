@@ -1,0 +1,523 @@
+/* ═══════════════════════════════════════════════════════════════
+   Assistant Director window — the StoryTown look (DESIGN-SYSTEM.md)
+   the owner, 2026-10-15: "feels like a patch". Now:
+   • the app's navy panel (#12161f), not a grey from another app
+   • the Story Bible's gold glow frame (--st-gold) — the AD is StoryTown's own
+   • ONE input box holding everything you touch (text, +, model, mic, send);
+     the conversation sits above it
+   • readable answers (14px, bright, real bold) and quiet step lines
+   Solid surfaces only, tight corners (6 panel / 4 controls / 3 tags).
+   ═══════════════════════════════════════════════════════════════ */
+
+.ad-panel {
+  --ad-bg: #12161f;          /* --iel-panel2 */
+  --ad-deep: #0f131c;        /* --iel-panel */
+  --ad-line: rgba(var(--tint-rgb), 0.08);
+  --ad-line2: rgba(127, 159, 196, 0.30);
+  /* Owner 2026-11-01 (Job 16): soft grey text #c3cad6 (never full white — tiring); bold one step brighter
+     (#d8dde6). App UI font, regular 14px / 1.6, NOT condensed. Our colours stay (blue + gold line). */
+  --ad-txt: #c3cad6;
+  --ad-dim: rgba(195, 202, 214, 0.62);
+  --ad-dim2: rgba(232, 236, 244, 0.38);
+  position: relative;
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column;
+  border-radius: var(--radius-lg, 6px);
+  background: var(--ad-bg);
+  color: var(--ad-txt);
+  font-family: var(--font-sans);
+  overflow: hidden;
+  /* The gold frame: a steady thin outline + a soft glow, like the Bible's gold card. */
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--st-gold) 45%, transparent),
+    0 0 28px color-mix(in srgb, var(--st-gold) 10%, transparent),
+    0 18px 50px rgba(0, 0, 0, 0.55);
+}
+
+/* Light theme (owner 2026-11-02): same names, light slate values; the gold frame stays. */
+[data-theme="light"] .ad-panel {
+  --ad-bg: #e2e4e7; /* panel grey (owner 2026-11-03), one step lighter than the room grey --bg-desk */
+  --ad-deep: #d9dce0;
+  --ad-line: rgba(15, 23, 42, 0.10);
+  --ad-line2: rgba(71, 98, 140, 0.28);
+  --ad-txt: #2a3140;
+  --ad-dim: rgba(42, 49, 64, 0.66);
+  --ad-dim2: rgba(42, 49, 64, 0.42);
+}
+
+/* ── Header ── */
+.ad-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 8px 8px 14px;
+  border-bottom: 1px solid var(--ad-line);
+  cursor: grab; user-select: none; touch-action: none;
+}
+.ad-head:active { cursor: grabbing; }
+.ad-head-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto;
+  background: var(--st-gold); box-shadow: 0 0 8px var(--st-gold);
+}
+.ad-head-name { font-size: 13px; font-weight: 600; color: var(--st-gold); pointer-events: none; }
+.ad-head-role { font-size: 13px; font-weight: 500; color: var(--ad-dim); pointer-events: none; }
+/* AD-P2: the name is the button that opens the personality list (no new icon). */
+.ad-head-persona { border-radius: 4px; }
+.ad-head-persona:hover .ad-head-role, .ad-head-persona[data-state="open"] .ad-head-role { color: var(--foreground); }
+.ad-head-persona:focus-visible { outline: 1px solid var(--st-gold); outline-offset: 2px; }
+.ad-head-tools { margin-left: auto; display: flex; gap: 2px; }
+/* AD-P2: the app's own line in the chat ("Walt is on the picture. Briefed from …"): centred, quiet, both themes. */
+.ad-app-line { align-self: center; max-width: 92%; text-align: center; font-size: 12px; color: var(--ad-dim); padding: 2px 8px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+.ad-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; flex: 0 0 auto;
+  border: none; border-radius: 4px; background: transparent;
+  color: var(--ad-dim); cursor: pointer;
+}
+.ad-icon-btn:hover:not(:disabled) { color: var(--ad-txt); background: rgba(var(--tint-rgb), 0.06); }
+.ad-icon-btn:disabled { opacity: 0.4; cursor: default; }
+.ad-icon-btn.is-on { color: var(--ad-txt); background: rgba(var(--tint-rgb), 0.08); }
+.ad-icon-btn.is-rec { color: var(--tc-tx-f3a3a3); background: rgba(220, 38, 38, 0.14); }
+
+/* ── Verdict (research record): Good / Not right + why, under an AD reply ── */
+.ad-verdict { margin-top: 4px; }
+.ad-verdict-row { display: flex; align-items: center; gap: 2px; }
+.ad-verdict-btn { width: 24px; height: 24px; color: var(--ad-dim2); }
+.ad-verdict-btn.is-good { color: var(--tc-tx-86d0a0); background: rgba(34, 197, 94, 0.12); }
+.ad-verdict-btn.is-wrong { color: var(--tc-tx-f3a3a3); background: rgba(220, 38, 38, 0.12); }
+.ad-verdict-why { margin-left: 6px; font-size: 11.5px; color: var(--ad-dim); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 80%; }
+.ad-verdict-input {
+  margin-top: 4px; width: 100%; height: 28px; padding: 0 8px;
+  border: 1px solid var(--ad-line2); border-radius: 4px;
+  background: rgba(var(--tint-rgb), 0.04); color: var(--ad-txt); font-size: 12.5px;
+}
+.ad-verdict-input:focus { outline: none; border-color: rgba(127, 159, 196, 0.6); }
+
+/* ── Conversation ── */
+.ad-transcript {
+  flex: 1; min-height: 0; overflow-y: auto;
+  padding: 16px 18px 8px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.ad-transcript::-webkit-scrollbar { width: 6px; }
+.ad-transcript::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 3px; }
+.ad-empty { font-size: 13.5px; color: var(--ad-dim); padding: 4px 0; }
+
+/* What the director said — right side, thin gold edge line + a very faint gold wash so it's easy to spot
+   (Job 16, owner 2026-11-01). Soft text colour, never white. */
+.ad-you {
+  align-self: flex-end; max-width: 80%; width: fit-content; box-sizing: border-box;
+  padding: 8px 12px; border-radius: 6px;
+  background: rgba(212, 168, 83, 0.07);
+  border-right: 2px solid var(--st-gold);
+  font-size: 14px; line-height: 1.6; letter-spacing: normal; color: var(--ad-txt);
+  white-space: pre-wrap; word-break: break-word;
+}
+
+/* The AD's answer — plain on the page, full width. Job 16: app UI font, regular 14/1.6, no tightening. */
+.ad-say { font-size: 14px; font-weight: 400; line-height: 1.6; letter-spacing: normal; color: var(--ad-txt); word-break: break-word; }
+.ad-md-p { margin: 0 0 10px; }
+.ad-md-p:last-child { margin-bottom: 0; }
+.ad-md-b { color: var(--tc-tx-d8dde6); font-weight: 600; } /* one step brighter than --ad-txt, never white (Job 16) */
+.ad-md-list { margin: 0 0 10px; padding-left: 20px; list-style: disc; }
+ol.ad-md-list { list-style: decimal; }
+.ad-md-list li { margin: 3px 0; padding-left: 2px; }
+.ad-md-list li::marker { color: var(--st-gold); font-size: 0.7em; } /* owner: keep gold, smaller */
+.ad-md a { color: var(--tc-tx-7d97ff); }
+
+/* Step lines — quiet, small, a little dot; the answer is what you read. */
+.ad-step {
+  align-self: flex-start;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 1px 0; margin: -4px 0;
+  font-size: 11.5px; line-height: 1.5; color: var(--ad-dim2);
+  background: none; border: none; text-align: left; font-family: inherit;
+}
+.ad-step::before {
+  content: ''; width: 4px; height: 4px; border-radius: 50%; flex: 0 0 auto;
+  background: rgba(232, 236, 244, 0.3);
+}
+button.ad-step { cursor: pointer; }
+button.ad-step:hover { color: var(--ad-dim); }
+.ad-step-detail {
+  margin: 0 0 4px 10px; padding: 6px 10px; border-radius: 4px; max-height: 220px; overflow: auto;
+  font-family: var(--font-mono); font-size: 11px; line-height: 1.45;
+  white-space: pre-wrap; word-break: break-word;
+  color: var(--ad-dim); background: var(--ad-deep); border: 1px solid var(--ad-line);
+}
+.ad-step-live::before { background: var(--st-gold); animation: ad-breathe 1.2s ease-in-out infinite; }
+@keyframes ad-breathe { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .ad-step-live::before { animation: none; } }
+
+/* The approval card — gold outline (the special moment), one main button. */
+.ad-ask {
+  align-self: stretch;
+  margin-top: 2px; padding: 11px 12px; border-radius: 6px;
+  background: var(--tc-bg-161a24);
+  border: 1px solid color-mix(in srgb, var(--st-gold) 45%, transparent);
+  font-size: 13px; line-height: 1.55; color: var(--ad-txt);
+}
+.ad-ask-btns { display: flex; gap: 8px; margin-top: 10px; }
+.ad-btn-primary {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 14px;
+  border: none; border-radius: 4px; cursor: pointer;
+  background: linear-gradient(180deg, #5b7cfa, #7d97ff); color: #fff;
+  font-size: 12px; font-weight: 600; font-family: inherit;
+}
+.ad-btn-secondary {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 12px;
+  border-radius: 4px; cursor: pointer;
+  background: var(--tc-bg-090c14-88); border: 1px solid var(--ad-line2); color: var(--tc-tx-cfd6e4);
+  font-size: 12px; font-family: inherit;
+}
+.ad-btn-primary:disabled, .ad-btn-secondary:disabled { opacity: 0.55; cursor: default; }
+
+/* ── The ONE input box: text on top, everything you touch along the bottom ── */
+/* Job 16 (owner-approved mockup 2026-11-01): one clean see-through box, thin line that turns gold while
+   typing, Brain/Approval as plain words (grey name, gold value), smaller quiet icons, SQUARE gold send. */
+.ad-composer { padding: 8px 14px 14px; }
+.ad-box {
+  position: relative;
+  border-radius: 6px; background: transparent;
+  border: 1px solid var(--ad-line2);
+  transition: border-color 0.15s ease;
+}
+.ad-box:focus-within { border-color: color-mix(in srgb, var(--st-gold) 70%, transparent); }
+.ad-box-input {
+  display: block; width: 100%; box-sizing: border-box; min-height: 42px;
+  padding: 12px 12px 10px; border: none; outline: none; background: transparent;
+  color: var(--ad-txt); font-size: 14px; font-weight: 400; letter-spacing: normal; font-family: inherit;
+  caret-color: var(--st-gold);
+  /* Grows with its words (ADComposerText sets the height): wraps, never scrolls sideways, ≤ ~8 lines. */
+  line-height: 20px; resize: none; overflow-x: hidden; overflow-wrap: anywhere; white-space: pre-wrap;
+  max-height: 182px; margin: 0;
+}
+.ad-box-input::placeholder { color: var(--ad-dim2); }
+.ad-box-bar { display: flex; align-items: center; gap: 10px; padding: 2px 8px 8px; font-size: 12px; }
+.ad-box-bar .ad-grow { flex: 1; }
+/* Smaller, quieter icons inside the box (header icons unchanged). */
+.ad-box-bar .ad-icon-btn { width: 22px; height: 22px; }
+.ad-box-bar .ad-icon-btn svg { width: 14px; height: 14px; }
+.ad-box-bar .ad-icon-btn.is-dictating { width: auto; height: 22px; }
+.ad-box-bar .ad-icon-btn.is-dictating svg { width: 9px; height: 9px; }
+/* Brain + Approval pickers → plain words: grey name, gold value. Same buttons, same dropdowns. */
+.ad-box-bar .brain-picker .brain-picker__trigger {
+  height: 22px; padding: 0 2px; gap: 4px;
+  border: none; background: transparent;
+  font-size: 12px; font-weight: 400; color: var(--st-gold);
+}
+.ad-box-bar .brain-picker__trigger:hover { background: transparent; border: none; color: var(--st-gold); }
+.ad-box-bar .brain-picker__trigger::before { color: var(--ad-dim); margin-right: 1px; }
+.ad-box-bar .brain-picker__trigger:hover::before { color: var(--ad-txt); }
+.ad-box-bar .ad-opt-brain .brain-picker__trigger::before { content: 'Brain'; }
+.ad-box-bar .brain-picker:not(.ad-opt-brain) .brain-picker__trigger::before { content: 'Approval'; }
+.ad-box-bar .brain-picker__dot { display: none; }
+.ad-box-bar .brain-picker__trigger:focus-visible { outline: 1px solid color-mix(in srgb, var(--st-gold) 60%, transparent); outline-offset: 2px; }
+/* Send stays the SQUARE gold button (owner change #2 — not the mockup's round one). */
+.ad-send {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 4px; border: none; cursor: pointer;
+  background: var(--st-gold); color: #12161f;
+}
+.ad-send:disabled { background: rgba(var(--tint-rgb), 0.08); color: var(--ad-dim2); cursor: default; }
+
+/* ── The "+" tool DRAWER (2026-10-15): a small tray over the input — every tool is
+      an icon you can see at once, one short row per group. No long scrolling list,
+      nothing lost at the bottom. Hover/focus names the tool in the line below. ── */
+.ad-drawer {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 370;
+  padding: 10px 10px 8px; border-radius: 6px;
+  background: var(--ad-bg);
+  border: 1px solid color-mix(in srgb, var(--st-gold) 35%, transparent);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.3), 0 10px 30px rgba(0,0,0,0.45), 0 0 18px color-mix(in srgb, var(--st-gold) 12%, transparent);
+  animation: adDrawerUp 0.14s ease-out;
+}
+@keyframes adDrawerUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ad-drawer-row { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
+.ad-drawer-heading {
+  width: 58px; flex: 0 0 auto;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ad-dim);
+}
+.ad-drawer-icons { display: flex; flex-wrap: wrap; gap: 4px; }
+.ad-drawer-btn {
+  width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 6px; border: 1px solid var(--ad-line); background: var(--ad-deep);
+  color: var(--ad-txt); cursor: pointer; transition: border-color 0.12s, background 0.12s, color 0.12s;
+}
+.ad-drawer-btn:hover, .ad-drawer-btn:focus-visible {
+  outline: none; color: var(--st-gold);
+  border-color: color-mix(in srgb, var(--st-gold) 60%, transparent);
+  background: color-mix(in srgb, var(--st-gold) 10%, var(--ad-deep));
+}
+.ad-drawer-hint {
+  margin-top: 6px; padding-top: 7px; border-top: 1px solid var(--ad-line);
+  font-size: 12px; color: var(--ad-dim); min-height: 16px;
+}
+
+/* ── Story Bible cards live in the chat + the progress line (2026-10-15) ── */
+.ad-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.ad-card {
+  border-radius: 6px; padding: 6px; background: var(--ad-deep);
+  border: 1px solid color-mix(in srgb, var(--st-gold) 30%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--st-gold) 8%, transparent);
+}
+.ad-card-frame {
+  position: relative; aspect-ratio: 1 / 1; border-radius: 4px; overflow: hidden;
+  background: rgba(var(--tint-rgb), 0.03); display: flex; align-items: center; justify-content: center;
+}
+.ad-card-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ad-card-empty { font-size: 11px; color: var(--ad-dim2); }
+.ad-card-busy { position: absolute; inset: auto 0 0 0; padding: 3px; font-size: 10.5px; text-align: center; background: var(--tc-bg-000000-60); color: var(--ad-txt); }
+.ad-card-name { margin-top: 6px; font-size: 12.5px; font-weight: 600; color: var(--ad-txt); line-height: 1.25; }
+.ad-card-kind { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--st-gold); opacity: 0.8; }
+.ad-card-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.ad-card-actions button, .ad-card-change button {
+  flex: 1 1 auto; padding: 4px 6px; border-radius: 4px; font-size: 11px; cursor: pointer;
+  border: 1px solid var(--ad-line2); background: transparent; color: var(--ad-txt);
+}
+.ad-card-actions button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--st-gold) 60%, transparent); color: var(--st-gold); }
+.ad-card-actions .ad-card-primary { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 600; }
+.ad-card-actions .ad-card-primary:hover:not(:disabled) { background: var(--tc-bg-1d4ed8); color: #fff; }
+.ad-card-actions button:disabled, .ad-card-change button:disabled { opacity: 0.45; cursor: default; }
+.ad-card-change { display: flex; gap: 4px; margin-top: 6px; }
+.ad-card-change input {
+  flex: 1; min-width: 0; padding: 4px 6px; border-radius: 4px; font-size: 11.5px;
+  border: 1px solid var(--ad-line2); background: var(--ad-bg); color: var(--ad-txt); outline: none;
+}
+.ad-prog { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 6px 14px; border-bottom: 1px solid var(--ad-line); font-size: 11.5px; }
+.ad-prog-step { color: var(--ad-dim2); }
+.ad-prog-step.is-done { color: var(--ad-dim); }
+.ad-prog-step.is-now { color: var(--st-gold); font-weight: 600; }
+
+/* Dictation — the SAME square mic button, widened: "■ 0:13", pulsing, click to stop. */
+.ad-icon-btn.is-dictating { width: auto; padding: 0 8px; gap: 6px; color: var(--tc-tx-cfe0ff);
+  background: rgba(96, 165, 250, 0.18); animation: ad-dict-pulse 1.6s ease-in-out infinite; }
+.ad-icon-btn.is-dictating:hover:not(:disabled) { color: #fff; background: rgba(96, 165, 250, 0.28); }
+.ad-dict-clock { font-family: ui-monospace, monospace; font-size: 12px; }
+@keyframes ad-dict-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.45); } 50% { box-shadow: 0 0 0 4px rgba(96, 165, 250, 0); } }
+@media (prefers-reduced-motion: reduce) { .ad-icon-btn.is-dictating { animation: none; } }
+
+/* ── Dock mode: app makes room ── */
+/* Main app container shifts left when AD is docked */
+/* The top bar ALWAYS keeps the full width; only the work area below it shrinks. */
+.pipeline-page-container > :not(.app-header-bar) {
+  margin-right: var(--ad-dock-w, 0px);
+  transition: margin-right 0.2s ease;
+}
+/* The zoom wrapper has CSS `zoom: --app-zoom`, which scales its own margin too — divide it back out so the page's
+   right edge is exactly the AD's left edge at every zoom (job 29: gap when zoomed in, under the AD when zoomed out). */
+.pipeline-page-container > .pipeline-zoom-wrapper {
+  margin-right: calc(var(--ad-dock-w, 0px) / var(--app-zoom, 1));
+}
+/* Docked panel: never wider than itself — long step lines wrap, no sideways scroll. */
+/* Docked = the SAME navy panel + gold frame as the floating window (one look, set in
+   `.ad-panel` above). Only the shape differs: square corners, no drop shadow, the gold
+   line still drawn (the owner, 2026-10-26: "docked was grey, keep the dark blue"). */
+.ad-panel.ad-docked {
+  border-radius: 0;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--st-gold) 45%, transparent);
+}
+/* Docked = the SAME window as floating (no rebuild on dock/float). Rnd keeps its own inline
+   position/size/transform for the floating spot; while docked these pin it to the right edge. */
+.ad-panel.ad-docked {
+  top: var(--app-header-h, 38px) !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: auto !important;
+  transform: none !important;
+  width: var(--ad-dock-px, 420px) !important;
+  height: auto !important;
+}
+.ad-panel.ad-docked:hover {
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.35) !important;
+}
+/* "Show earlier" — the long-chat window (only the latest messages are drawn). Quiet like a step line. */
+.ad-earlier {
+  align-self: center; padding: 2px 10px; margin-bottom: 2px;
+  font: inherit; font-size: 11.5px; color: var(--ad-dim);
+  background: none; border: 1px solid var(--ad-line); border-radius: 4px; cursor: pointer;
+}
+.ad-earlier:hover { color: var(--ad-txt); border-color: var(--ad-line2); }
+.ad-docked .ad-transcript { overflow-x: hidden; }
+.ad-docked .ad-step { max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+.ad-docked .ad-transcript * { max-width: 100%; overflow-wrap: anywhere; }
+
+/* ── AD-W1 · The welcome entrance on an empty project (owner-approved mockup 2026-11-05) ──
+   Storyi artwork with a soft edge fade, the question, two doors, one plain line. No boxes beyond the doors. */
+.ad-welcome-wrap { flex: 1; min-height: 0; overflow-y: auto; display: flex; }
+.ad-welcome {
+  margin: auto; padding: 18px 20px 12px; width: 100%;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.ad-welcome-art {
+  width: 520px; max-width: 90%; height: auto; border-radius: 6px; user-select: none;
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 60%, transparent 100%);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 60%, transparent 100%);
+}
+.ad-welcome-ask { margin: 6px 0 18px; font-size: 15px; color: var(--ad-dim); }
+.ad-welcome-doors { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; width: 100%; }
+.ad-welcome-door {
+  flex: 0 1 300px; min-width: 220px; padding: 16px 18px; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; gap: 4px;
+  background: var(--ad-deep); border: 1px solid var(--ad-line2); border-radius: 4px; color: var(--ad-txt);
+  font-family: inherit; transition: border-color .2s, transform .2s;
+}
+.ad-welcome-door:hover, .ad-welcome-door:focus-visible { border-color: var(--st-gold); transform: translateY(-2px); outline: none; }
+.ad-welcome-door-title { font-size: 17px; font-weight: 600; color: #f7c66b; }
+.ad-welcome-door-sub { font-size: 13px; line-height: 1.45; color: var(--ad-dim); }
+.ad-welcome-door-to { margin-top: 4px; font-size: 11px; color: var(--ad-dim2); }
+.ad-welcome-line { margin-top: 16px; font-size: 12.5px; color: var(--ad-dim); }
+/* AD-F13: the AD's last reply, readable inside the welcome (never hidden behind it). */
+.ad-welcome-reply { margin: -4px 0 14px; max-width: 640px; font-size: 13.5px; line-height: 1.5; color: var(--ad-txt); text-align: center; }
+/* Light: soft greys and a deeper gold, never stark white (operations §10). */
+[data-theme="light"] .ad-panel .ad-welcome-door-title { color: #9a6a12; }
+@media (prefers-reduced-motion: reduce) {
+  .ad-welcome-door { transition: none; }
+  .ad-welcome-door:hover, .ad-welcome-door:focus-visible { transform: none; }
+}
+
+/* ═══ Make box (owner 2026-11-12, phase 1) — the SAME .ad-box in its Make state: blue outline + the mode chip.
+   Fits the docked panel with no sideways scroll: everything wraps. Soft greys in Light (never stark white). ═══ */
+.ad-box.is-make { border-color: color-mix(in srgb, #5b7cfa 75%, transparent); }
+.ad-box.is-make:focus-within { border-color: #7d97ff; }
+.mk-box { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 10px; min-width: 0; font-size: 12px; color: var(--ad-txt); }
+.mk-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mk-mode { padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 600; color: #c9d4ff; background: color-mix(in srgb, #5b7cfa 22%, transparent); border: 1px solid color-mix(in srgb, #5b7cfa 55%, transparent); }
+.mk-back { background: none; border: none; color: var(--ad-dim); font-size: 11px; cursor: pointer; padding: 2px 4px; }
+.mk-back:hover { color: var(--ad-txt); }
+.mk-target { align-self: flex-start; max-width: 100%; text-align: left; background: none; border: none; padding: 0; color: var(--ad-dim); font-size: 12px; cursor: pointer; overflow-wrap: anywhere; }
+.mk-target b { color: var(--ad-txt); font-weight: 600; }
+.mk-dim { color: var(--ad-dim); font-size: 11px; }
+.mk-refusal, .mk-refusal-inline { color: var(--accent-red, #ef4444); font-size: 12px; line-height: 1.45; }
+.mk-slots { display: flex; flex-wrap: wrap; gap: 6px; }
+.mk-slot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 88px; min-height: 58px; padding: 4px; box-sizing: border-box; border: 1px dashed var(--ad-line2); border-radius: 4px; background: var(--ad-deep); }
+.mk-slot.is-over { border-color: #7d97ff; border-style: solid; }
+.mk-slot--refs { flex: 1 1 160px; width: auto; align-items: flex-start; justify-content: flex-start; }
+.mk-slot__pic { width: 100%; height: 42px; object-fit: cover; border-radius: 3px; }
+.mk-slot__empty { color: var(--ad-dim2); font-size: 10.5px; text-align: center; }
+.mk-slot__name { color: var(--ad-dim); font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
+.mk-refs { display: flex; flex-wrap: wrap; gap: 4px; }
+.mk-ref { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 6px; border-radius: 3px; font-size: 11px; color: var(--ad-txt); background: color-mix(in srgb, var(--ad-txt) 8%, transparent); border: 1px solid var(--ad-line2); }
+.mk-ref--add { cursor: pointer; padding: 0 5px; }
+.mk-ref__x { display: inline-flex; background: none; border: none; padding: 0; color: var(--ad-dim); cursor: pointer; }
+.mk-ref__thumb { width: 14px; height: 14px; object-fit: cover; border-radius: 2px; }
+/* A reference with no picture (owner 2026-11-13): dashed + muted, never sent. */
+.mk-ref.is-nopic { border-style: dashed; color: var(--ad-dim); background: transparent; }
+/* "Make its picture" (owner 2026-11-13 follow-up): the link on a no-picture chip / picker row / hold line → the entry's
+   picture tool in the Story Bible (components/bible/MakeItsPicture). Same blue as the Make box focus ring. */
+.mk-ref__make, .mk-pick [data-make-picture], .mk-send [data-make-picture] { font-size: 11px; color: #7d97ff; }
+[data-theme="light"] .mk-ref__make, [data-theme="light"] .mk-pick [data-make-picture], [data-theme="light"] .mk-send [data-make-picture] { color: #3653c9; }
+.mk-pick.is-nopic { cursor: pointer; }
+.mk-pick.is-nopic .mk-pick__line { color: var(--ad-dim); }
+.mk-ref:focus-visible { outline: 1px solid #7d97ff; outline-offset: 1px; }
+.mk-ref-preview { width: 256px; padding: 8px; }
+.mk-ref-preview__pic { display: block; width: 240px; max-height: 240px; object-fit: contain; border-radius: 4px; }
+.mk-ref-preview__none { padding: 10px 4px; font-size: 12px; color: #d6a24a; }
+.mk-ref-preview__name { padding-top: 6px; font-size: 12px; font-weight: 600; }
+.mk-pick__line { display: flex; align-items: center; gap: 6px; }
+.mk-pick__thumb { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex: none; object-fit: cover; border-radius: 3px; background: rgba(127, 159, 196, 0.14); }
+[data-theme="light"] .mk-ref-preview__none { color: #9a6512; }
+.mk-prompt { width: 100%; box-sizing: border-box; resize: vertical; min-height: 56px; padding: 8px; border-radius: 4px; border: 1px solid var(--ad-line2); background: transparent; color: var(--ad-txt); font: inherit; font-size: 13px; line-height: 1.45; caret-color: #7d97ff; }
+.mk-prompt::placeholder { color: var(--ad-dim2); }
+.mk-prompt:focus { outline: none; border-color: color-mix(in srgb, #5b7cfa 70%, transparent); }
+.mk-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.mk-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 24px; padding: 0 8px; border-radius: 4px; border: 1px solid var(--ad-line2); background: var(--ad-deep); color: var(--ad-txt); font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-chip__k { color: var(--ad-dim); font-size: 10px; letter-spacing: .05em; }
+.mk-chip:hover { border-color: color-mix(in srgb, #5b7cfa 60%, transparent); }
+.mk-send { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mk-send__what { flex: 1 1 140px; min-width: 0; color: var(--ad-dim); font-size: 11.5px; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 2px; }
+.mk-note { color: #d6a24a; font-size: 11px; }
+.mk-generate { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 14px; border-radius: 4px; border: none; background: linear-gradient(#7d97ff, #5b7cfa); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
+.mk-generate:disabled { opacity: .55; cursor: default; }
+/* The chip lists: portaled to <body>, so they carry their own solid colours (dark + light). */
+.mk-pop { width: auto; min-width: 180px; max-width: min(340px, 90vw); max-height: 320px; overflow-y: auto; padding: 6px; border-radius: 6px; background: #1a2030; border: 1px solid rgba(127, 159, 196, 0.30); color: #c3cad6; z-index: 400; }
+.mk-pop__title { padding: 2px 6px 6px; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: rgba(195, 202, 214, 0.62); }
+.mk-pop__row { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 5px 6px; border: none; border-radius: 3px; background: none; color: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.mk-pop__row:hover:not(:disabled) { background: rgba(91, 124, 250, 0.16); }
+.mk-pop__row.is-on { background: rgba(91, 124, 250, 0.24); color: #e3e8f5; }
+.mk-pop__row:disabled { opacity: .5; cursor: not-allowed; }
+.mk-pop__unlock { font-size: 10.5px; color: rgba(195, 202, 214, 0.62); }
+[data-theme="light"] .mk-pop { background: #e9ebee; border-color: rgba(71, 98, 140, 0.28); color: #2a3140; }
+[data-theme="light"] .mk-pop__title, [data-theme="light"] .mk-pop__unlock { color: rgba(42, 49, 64, 0.62); }
+[data-theme="light"] .mk-pop__row.is-on { color: #1f2a44; }
+[data-theme="light"] .ad-panel .mk-mode { color: #2d44a8; background: rgba(91, 124, 250, 0.14); }
+/* The result card in the chat: green edge only when the SAVED file was measured; red when it failed. */
+.mk-result { display: flex; gap: 10px; flex-wrap: wrap; padding: 8px; border-radius: 6px; border: 1px solid var(--ad-line2); background: var(--ad-deep); }
+.mk-result.is-ok { border-color: color-mix(in srgb, #34d399 55%, transparent); }
+.mk-result.is-failed { border-color: color-mix(in srgb, var(--accent-red, #ef4444) 65%, transparent); }
+.mk-result.is-unchecked { border-color: color-mix(in srgb, #d6a24a 60%, transparent); }
+.mk-result__thumb { width: 120px; max-width: 100%; border-radius: 4px; background: #000; }
+.mk-result__body { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.mk-result__head { font-weight: 600; color: var(--ad-txt); }
+.mk-result__line { color: var(--ad-txt); overflow-wrap: anywhere; }
+.mk-result__measured { color: var(--ad-dim); font-family: var(--font-mono, monospace); font-size: 11px; }
+.mk-result__btns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.mk-result__btns button { height: 24px; padding: 0 8px; border-radius: 4px; border: 1px solid var(--ad-line2); background: var(--ad-bg); color: var(--ad-txt); font-size: 11px; font-weight: 600; cursor: pointer; }
+.mk-result__btns button:disabled { opacity: .55; cursor: default; }
+
+/* ── The AD drawer (owner DECIDED 2026-11-14; REDESIGNED 2026-11-15, job ad-drawer-4): the assets this chat made or used.
+   It lives ONLY at the bottom right, just above the typing box. Tucked = a narrow tab as tall as a result card
+   (--ad-card-h), clear of the chat's scrollbar (right: 8px > the 6px bar). Open = it grows LEFT into ONE card-sized area
+   in that same spot (never full height, never a list). Calm: one glow when something lands, a breathing dot while
+   making, red only for an unseen failed take. ── */
+.ad-mid { flex: 1; min-height: 0; display: flex; position: relative; }
+.ad-mid > .ad-transcript { min-width: 0; flex: 1; }
+.ad-dt { position: absolute; top: 0; right: 0; bottom: 0; width: 0; z-index: 5; --ad-card-h: 132px; }
+.ad-dt__tab { position: absolute; bottom: 6px; right: 8px; width: 16px; height: var(--ad-card-h); max-height: calc(100% - 12px); padding: 4px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border: 1px solid var(--ad-line2); border-radius: 5px; background: var(--ad-deep); color: var(--ad-dim);
+  font-size: 10px; line-height: 1; cursor: pointer; z-index: 2; transition: box-shadow .5s ease-out, border-color .5s ease-out, color .5s; }
+.ad-dt__tab:hover { color: var(--ad-txt); border-color: color-mix(in srgb, var(--st-gold) 55%, transparent); }
+.ad-dt__tab.is-faint { opacity: .4; }
+.ad-dt__tab.is-failed { color: #f2a3a3; border-color: color-mix(in srgb, var(--accent-red, #ef4444) 60%, transparent); }
+.ad-dt__tab.is-glow { color: #a7f3d0; border-color: color-mix(in srgb, #34d399 70%, transparent); box-shadow: -2px 0 10px color-mix(in srgb, #34d399 45%, transparent); animation: ad-dt-drop .7s ease-out 1; }
+.ad-dt__arrow { font-size: 9px; }
+.ad-dt__count { font-variant-numeric: tabular-nums; }
+.ad-dt__breath { width: 5px; height: 5px; border-radius: 50%; background: #5b7cfa; animation: ad-dt-breathe 2.4s ease-in-out infinite; }
+@keyframes ad-dt-breathe { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@keyframes ad-dt-drop { 0% { transform: translateX(0); } 40% { transform: translateX(-2px); } 100% { transform: translateX(0); } }
+/* Open: ONE result card's size, bottom-anchored beside the tab, growing left. drawer-6: the card sits in an invisible
+   12 px reach (.ad-dt__reach padding) that still counts as inside, so a slip of the mouse never tucks it. */
+.ad-dt__reach { position: absolute; bottom: -6px; right: 16px; padding: 12px; box-sizing: content-box; max-height: calc(100% - 12px); display: flex; flex-direction: column; }
+.ad-dt__panel { position: relative; flex: 0 1 auto; min-height: var(--ad-card-h); width: min(380px, calc(100vw - 60px)); overflow-y: auto;
+  display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 6px;
+  /* The AD panel's own SOLID surface (ad-drawer-3): nothing behind is readable through it. */
+  background-color: var(--ad-bg); border: 1px solid var(--ad-line2); box-shadow: -6px 0 18px rgba(0, 0, 0, .28); }
+.ad-dt__panel.is-sliding { animation: ad-dt-in .22s ease-out 1; transform-origin: right bottom; }
+@keyframes ad-dt-in { from { transform: translateX(24px) scaleX(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.ad-dt__card .mk-result { border-radius: 6px; }
+.ad-dt__frame { width: 120px; max-width: 100%; min-height: 68px; border-radius: 4px; background: #000; object-fit: contain; }
+.ad-dt__frame.is-empty { display: flex; align-items: center; justify-content: center; padding: 6px; font-size: 11px; color: var(--ad-dim); text-align: center; }
+.ad-dt__frame.is-sound { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--ad-bg); }
+.mk-result__missing { display: flex; align-items: center; justify-content: center; min-height: 68px; padding: 6px; font-size: 11px; color: var(--ad-dim); text-align: center; }
+.ad-dt__glyph { color: var(--ad-dim); font-size: 14px; }
+.ad-dt__name { min-width: 0; margin: 0 2px 4px; font-size: 11.5px; color: var(--ad-txt); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-dt__foot { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 11px; color: var(--ad-dim); }
+.ad-dt__foot button { border: none; background: none; color: var(--ad-dim); font-size: 12px; padding: 0 4px; cursor: pointer; }
+.ad-dt__foot button:disabled { opacity: .35; cursor: default; }
+.ad-dt__foot button:not(:disabled):hover { color: var(--ad-txt); }
+/* ad-drawer-5: ‹ › are real buttons — a 26 px hit area, clear at rest, our gold on hover. */
+.ad-dt__foot .ad-dt__step { width: 26px; height: 26px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--ad-line2); border-radius: 4px; background: var(--ad-deep); color: var(--ad-txt); font-size: 16px; line-height: 1; }
+.ad-dt__foot .ad-dt__step:not(:disabled):hover { color: var(--st-gold); border-color: var(--st-gold); }
+.ad-dt__pos { font-variant-numeric: tabular-nums; color: var(--ad-txt); font-size: 11.5px; }
+/* ad-drawer-5: the picture = a still frame + a small ▶; its click opens the Bin's viewer. */
+.ad-dt__open { position: relative; padding: 0; border: none; background: none; cursor: zoom-in; align-self: flex-start; display: block; }
+.ad-dt__open:disabled { cursor: default; }
+.ad-dt__open > .ad-dt__frame, .ad-dt__open > .mk-result__thumb { display: block; }
+.ad-dt__open:not(:disabled):hover > .ad-dt__frame, .ad-dt__open:not(:disabled):hover > .mk-result__thumb { outline: 1px solid var(--st-gold); }
+.ad-dt__play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding-left: 2px;
+  background: rgba(0, 0, 0, .6); color: #fff; font-size: 10px; pointer-events: none; }
+.ad-dt__open:not(:disabled):hover .ad-dt__play { color: var(--st-gold); }
+/* ad-drawer-5: facts in the app's own font, small, soft grey (never monospace). */
+.ad-dt__facts, .ad-dt__card .mk-result__measured { font-family: inherit; font-size: 11px; color: var(--ad-dim); }
+.ad-dt__foot .ad-dt__bin { margin-left: auto; color: var(--st-gold); font-size: 11px; }
+.ad-dt__bin:hover { text-decoration: underline; }
+.ad-dt__none { padding: 8px; font-size: 11px; color: var(--ad-dim); }
+/* A chat result leaving for the tab: slides slowly toward the tab's REAL spot (bottom right, by the typing box; --ad-to-x/y
+   = ToDrawer's aimAtTab) while shrinking + fading (ease-out); reduced motion = a quick fade only. */
+.ad-to-drawer-wrap { transition: transform var(--ad-slide-ms, 700ms) ease-out, opacity var(--ad-slide-ms, 700ms) ease-out; transform-origin: right bottom; }
+.ad-to-drawer-wrap.is-leaving { transform: translate(var(--ad-to-x, 70%), var(--ad-to-y, 0px)) scale(.35); opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .ad-to-drawer-wrap.is-leaving { transform: none; }
+  .ad-dt__tab, .ad-dt__tab.is-glow, .ad-dt__panel.is-sliding, .ad-dt__breath { animation: none; transition: none; }
+}
+.ad-to-drawer { align-self: flex-start; border: none; background: none; padding: 0 2px; font-size: 11.5px; color: var(--ad-dim); cursor: pointer; text-align: left; }
+.ad-to-drawer:hover { color: var(--ad-txt); text-decoration: underline; }

@@ -1,0 +1,31 @@
+{
+  "_": "Shared refusal cases: the app (src/__tests__/training-choices.test.ts → checkChoices) and the pod (test_make_config.py → check_choices) both run EVERY case here and must agree. Add a case here, never on one side only. A case with \"buckets\" also checks the clip sizes both sides resolve (the preset default when none is sent).",
+  "cases": [
+    {"name": "music preset accepted", "refused": false, "choices": {"preset": "music", "trigger": "KLOTHO_ORCH"}},
+    {"name": "music preview with its sound accepted", "refused": false, "choices": {"preset": "music", "trigger": "KLOTHO_ORCH", "previews": [{"prompt": "close on the horns", "audio": "clips/horns_01.mp4"}]}},
+    {"name": "music preview without sound refused", "refused": true, "choices": {"preset": "music", "trigger": "KLOTHO_ORCH", "previews": ["close on the horns"]}},
+    {"name": "music preview sound path escaping the job refused", "refused": true, "choices": {"preset": "music", "trigger": "KLOTHO_ORCH", "previews": [{"prompt": "x", "audio": "../../etc/passwd"}]}},
+    {"name": "music preview sound absolute path refused", "refused": true, "choices": {"preset": "music", "trigger": "KLOTHO_ORCH", "previews": [{"prompt": "x", "audio": "/root/a.wav"}]}},
+    {"name": "music preview extra key refused", "refused": true, "choices": {"preset": "music", "trigger": "KLOTHO_ORCH", "previews": [{"prompt": "x", "audio": "clips/a.mp4", "seed": 1}]}},
+    {"name": "music with voice on refused (the sound is given, not learned)", "refused": true, "choices": {"preset": "music", "trigger": "KLOTHO_ORCH", "voice": true}},
+    {"name": "music with start frame accepted (first frame + music is Lightricks' A2V render path)", "refused": false, "choices": {"preset": "music", "trigger": "KLOTHO_ORCH", "start_frame": true}},
+    {"name": "three clip lengths accepted", "refused": false, "choices": {"preset": "music", "trigger": "KLOTHO_ORCH", "buckets": [[1280, 704, 49], [1280, 704, 97], [1280, 704, 121]]}},
+    {"name": "one entry in buckets accepted", "refused": false, "choices": {"preset": "actor", "trigger": "ANA_OBJ", "buckets": [[960, 544, 97]]}},
+    {"name": "four clip lengths refused", "refused": true, "choices": {"preset": "look", "trigger": "L_K", "buckets": [[1280, 704, 49], [1280, 704, 97], [1280, 704, 121], [1280, 704, 161]]}},
+    {"name": "empty buckets refused", "refused": true, "choices": {"preset": "look", "trigger": "L_K", "buckets": []}},
+    {"name": "bucket and buckets together refused", "refused": true, "choices": {"preset": "look", "trigger": "L_K", "bucket": [1280, 704, 121], "buckets": [[1280, 704, 49], [1280, 704, 97]]}},
+    {"name": "the same length twice refused", "refused": true, "choices": {"preset": "look", "trigger": "L_K", "buckets": [[1280, 704, 97], [1280, 704, 97]]}},
+    {"name": "a bad length inside buckets refused (not 8n+1)", "refused": true, "choices": {"preset": "look", "trigger": "L_K", "buckets": [[1280, 704, 49], [1280, 704, 100]]}},
+    {"name": "a bad size inside buckets refused (not multiple of 32)", "refused": true, "choices": {"preset": "look", "trigger": "L_K", "buckets": [[1280, 704, 49], [1000, 704, 97]]}},
+    {"name": "a bucket that is not [w, h, f] refused", "refused": true, "choices": {"preset": "look", "trigger": "L_K", "buckets": [[1280, 704]]}},
+    {"name": "batch 2 with several lengths refused", "refused": true, "choices": {"preset": "look", "trigger": "L_K", "batch": 2, "buckets": [[1280, 704, 49], [1280, 704, 97]]}},
+    {"name": "batch 1 with several lengths accepted", "refused": false, "choices": {"preset": "look", "trigger": "L_K", "batch": 1, "accumulation": 4, "buckets": [[1280, 704, 49], [1280, 704, 97]]}},
+    {"name": "music with no size sent = 768×448 · 97 (owner 2026-11-19)", "refused": false, "buckets": [[768, 448, 97]], "choices": {"preset": "music", "trigger": "KLOTHO_ORCH"}},
+    {"name": "actor with no size sent = 1280×704 · 121", "refused": false, "buckets": [[1280, 704, 121]], "choices": {"preset": "actor", "trigger": "ANA_OBJ"}},
+    {"name": "look with no size sent = 1280×704 · 121", "refused": false, "buckets": [[1280, 704, 121]], "choices": {"preset": "look", "trigger": "L_K"}},
+    {"name": "performance with no size sent = 1280×704 · 121", "refused": false, "buckets": [[1280, 704, 121]], "choices": {"preset": "performance", "trigger": "P_K"}},
+    {"name": "music with a size picked by hand keeps it", "refused": false, "buckets": [[1280, 704, 121]], "choices": {"preset": "music", "trigger": "KLOTHO_ORCH", "bucket": [1280, 704, 121]}},
+    {"name": "768×448 accepted on any preset", "refused": false, "buckets": [[768, 448, 97]], "choices": {"preset": "actor", "trigger": "ANA_OBJ", "bucket": [768, 448, 97]}},
+    {"name": "batch 2 with one length still accepted", "refused": false, "choices": {"preset": "look", "trigger": "L_K", "batch": 2, "buckets": [[1280, 704, 97]]}}
+  ]
+}

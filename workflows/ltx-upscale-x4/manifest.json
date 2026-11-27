@@ -1,0 +1,162 @@
+{
+ "id": "ltx-upscale-x4",
+ "capability": "video-upscale-ltx-pixel",
+ "title": "LTX-2.3 Pixel Upscaler x4 (\"4K\")",
+ "workflowFile": "ltx-upscale-x4/workflow.json",
+ "source": {
+  "file": "vendor/ltx-official/2.3/LTX-2.3_ICLoRA_Pixel_Spatial_Upscaler_Distilled.json",
+  "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+  "doc": "https://docs.ltx.io/open-source-model/integration-tools/ic-lo-ra-adapters (Pixel Spatial Upscaler, 4x = LTX-2.3)",
+  "basis": "official"
+ },
+ "makerDifferences": [
+  {
+   "reason": "The app sends your prompt; LTX's file has its own example words.",
+   "places": 1
+  },
+  {
+   "reason": "The app sends your own clip; LTX's file names its example clip \"spatial_upscale_4x_input.mp4\".",
+   "places": 1
+  },
+  {
+   "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\".",
+   "places": 1
+  }
+ ],
+ "version": "1.0.0",
+ "description": "Low-res clip -> 4x (x4 IC-LoRA, reference downscale 4). 540p in -> 2160p out.",
+ "officialRecipe": "https://github.com/Lightricks/ComfyUI-LTXVideo/tree/master/example_workflows/2.3/LTX-2.3_ICLoRA_Pixel_Spatial_Upscaler_Distilled.json",
+ "inputs": [
+  {
+   "nodeId": "5022",
+   "fieldName": "file",
+   "type": "video",
+   "role": "source_video",
+   "required": true,
+   "description": "The clip."
+  },
+  {
+   "nodeId": "2483",
+   "fieldName": "text",
+   "type": "text",
+   "role": "prompt",
+   "required": false,
+   "description": "Describe the shot."
+  },
+  {
+   "nodeId": "5007",
+   "fieldName": "resize_type.shorter_size",
+   "type": "number",
+   "role": "short_side",
+   "required": false,
+   "description": "Output shorter side (official 1088; the app sends 4x the clip, /32)."
+  },
+  {
+   "nodeId": "4967",
+   "fieldName": "noise_seed",
+   "type": "number",
+   "role": "seed",
+   "required": false,
+   "description": "Seed."
+  }
+ ],
+ "outputs": [
+  {
+   "nodeId": "5014",
+   "type": "video",
+   "description": "MP4 at 4x with the clip sound."
+  }
+ ],
+ "notes": [],
+ "models": [
+  {
+   "file": "ltx-2.3-22b-dev.safetensors",
+   "folder": "checkpoints",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.3-22b-distilled-lora-384-1.1.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.3-22b-ic-lora-pixel-spatial-upscaler-x4-0.9.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  }
+ ],
+ "requiredNodes": [
+  {
+   "name": "ComfyUI-LTXVideo",
+   "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+  }
+ ],
+ "settings": [
+  {
+   "key": "loraStrength",
+   "label": "LoRA strength",
+   "makerDefault": 1,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "doc": "LTX-2.3_ICLoRA_Pixel_Spatial_Upscaler_Distilled.json node 5016 (strength 1); https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-Pixel-Spatial-Upscaler (\"Lower strength keeps the output closer to the reference\")",
+   "targets": [
+    {
+     "nodeId": "5016",
+     "fieldName": "strength_model"
+    }
+   ],
+   "note": "Lower keeps closer to your clip; higher invents more detail."
+  },
+  {
+   "key": "negativePrompt",
+   "label": "Negative prompt",
+   "makerDefault": "pc game, console game, video game, cartoon, childish, ugly",
+   "doc": "LTX-2.3_ICLoRA_Pixel_Spatial_Upscaler_Distilled.json node 2612",
+   "targets": [
+    {
+     "nodeId": "2612",
+     "fieldName": "text"
+    }
+   ]
+  },
+  {
+   "key": "workingShortSide",
+   "label": "Working short side",
+   "makerDefault": 1088,
+   "min": 256,
+   "max": 2176,
+   "step": 32,
+   "doc": "LTX-2.3_ICLoRA_Pixel_Spatial_Upscaler_Distilled.json node 5007 (shorter side 1088)",
+   "targets": [
+    {
+     "nodeId": "5007",
+     "fieldName": "resize_type.shorter_size"
+    }
+   ],
+   "note": "The made clip's short side (4\u00d7 your clip, /32). The app sends the clip's own value as this setting."
+  },
+  {
+   "key": "cfg",
+   "label": "CFG",
+   "makerDefault": 1,
+   "min": 1,
+   "max": 1.5,
+   "step": 0.05,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+   "targets": [
+    {
+     "nodeId": "4964",
+     "fieldName": "cfg"
+    }
+   ],
+   "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+  }
+ ]
+}

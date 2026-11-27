@@ -1,0 +1,81 @@
+{
+  "recipe": "audio-t2a-foley-23",
+  "official": "2.3/LTX-2.3_T2A_Single_Stage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "2612",
+      "input": "text",
+      "official": "pc game, console game, video game, cartoon, childish, ugly",
+      "ours": "music, melody, song, singing, vocals, score, soundtrack, beat, rhythm bed, instrumental backing, speech, dialogue, talking, narration, tinny, thin, harsh, clipped, distorted, low bitrate",
+      "kind": "doc",
+      "reason": "The negative prompt the Foley card gives (no music, no speech; a setting); the standard Text-to-Audio file has a general one.",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.3-22b-LoRA-Foley-V2A (negative prompt); https://docs.ltx.io/open-source-model/feature-guides/audio/video-to-audio-foley"
+    },
+    {
+      "nodeId": "9004",
+      "input": "frames_number",
+      "official": 161,
+      "ours": "(wired from D2)",
+      "kind": "app",
+      "reason": "The length comes from the seconds the app sends; LTX's file has 161 frames as an example."
+    },
+    {
+      "nodeId": "4988",
+      "input": "value",
+      "official": 161,
+      "ours": "(wired from D2)",
+      "kind": "app",
+      "reason": "The length comes from the seconds the app sends; LTX's file has 161 frames as an example."
+    },
+    {
+      "nodeId": "2483",
+      "input": "text",
+      "official": "An old man says in a raspy and husky, deep voice: \"Oh, what a lovely day we have today! Let's go outside!\"",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your prompt; LTX's file has its own example words."
+    },
+    {
+      "nodeId": "9012",
+      "input": "*",
+      "official": "PreviewAudio",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's output / preview node (PreviewAudio); the app saves the result with its own output node instead."
+    },
+    {
+      "nodeId": "24",
+      "input": "*",
+      "official": null,
+      "ours": "SaveAudioMP3",
+      "kind": "node",
+      "reason": "Our output node (SaveAudioMP3): it saves the result where the app picks it up."
+    },
+    {
+      "nodeId": "5006",
+      "input": "*",
+      "official": null,
+      "ours": "LoraLoaderModelOnly",
+      "kind": "doc",
+      "reason": "The Foley LoRA in the file's own (switched-off) LoRA slot: the docs say add the Foley LoRA to the standard Text-to-Audio workflow.",
+      "doc": "https://docs.ltx.io/open-source-model/feature-guides/audio/video-to-audio-foley (\"add the Foley LoRA to the standard Text-to-Audio workflow\")"
+    },
+    {
+      "nodeId": "D1",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveFloat",
+      "kind": "node",
+      "reason": "The app sends the length in seconds; these turn it into frames (1 + 8k), as the LTX-2.5 Text-to-Audio file does."
+    },
+    {
+      "nodeId": "D2",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "node",
+      "reason": "The app sends the length in seconds; these turn it into frames (1 + 8k), as the LTX-2.5 Text-to-Audio file does."
+    }
+  ]
+}

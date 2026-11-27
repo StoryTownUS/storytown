@@ -1,0 +1,1042 @@
+{
+ "9102": {
+  "inputs": {
+   "file": ""
+  },
+  "class_type": "LoadVideo",
+  "_meta": {
+   "title": "Load SDR video"
+  }
+ },
+ "9108": {
+  "inputs": {
+   "fps": [
+    "5548:9006",
+    2
+   ],
+   "bit_depth": "auto",
+   "color_space": "HDR",
+   "codec": "none",
+   "images": [
+    "5518:9111",
+    0
+   ],
+   "audio": [
+    "5548:9006",
+    1
+   ]
+  },
+  "class_type": "CreateVideo",
+  "_meta": {
+   "title": "CreateVideo (HLG)"
+  }
+ },
+ "9109": {
+  "inputs": {
+   "filename_prefix": "storytown/hdr_hlg",
+   "format": "auto",
+   "format.codec": "auto",
+   "codec": "auto",
+   "video": [
+    "9108",
+    0
+   ]
+  },
+  "class_type": "SaveVideo",
+  "_meta": {
+   "title": "Save video (HLG)"
+  }
+ },
+ "9117": {
+  "inputs": {
+   "transfer": "acescct",
+   "exposure": 0,
+   "save_exr": true,
+   "exr_color_space": "acescg",
+   "output_dir": "storytown_hdr_exr",
+   "filename_prefix": "frame",
+   "half_precision": true,
+   "image": [
+    "5518:9123",
+    0
+   ]
+  },
+  "class_type": "LTXVHDRDecodePostprocess",
+  "_meta": {
+   "title": "Save EXR (ACEScg)"
+  }
+ },
+ "5004:5600": {
+  "inputs": {
+   "vae_name": "ltx-2.5-audio-vae-bf16.safetensors"
+  },
+  "class_type": "VAELoader",
+  "_meta": {
+   "title": "Load VAE - Audio"
+  }
+ },
+ "5004:5601": {
+  "inputs": {
+   "vae_name": "ltx-2.5-video-vae-bf16.safetensors"
+  },
+  "class_type": "VAELoader",
+  "_meta": {
+   "title": "Load VAE - Video"
+  }
+ },
+ "5004:5602": {
+  "inputs": {
+   "unet_name": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+   "weight_dtype": "default"
+  },
+  "class_type": "UNETLoader",
+  "_meta": {
+   "title": "Load Diffusion Model"
+  }
+ },
+ "5004:5606": {
+  "inputs": {
+   "lora_name": "ltx-2.5-22b-ic-lora-sdr-to-hdr-1.0.safetensors",
+   "strength_model": 1,
+   "model": [
+    "5004:5602",
+    0
+   ]
+  },
+  "class_type": "LTXICLoRALoaderModelOnly",
+  "_meta": {
+   "title": "\ud83c\udd5b\ud83c\udd63\ud83c\udd67 IC-LoRA Loader Model Only"
+  }
+ },
+ "5004:9112": {
+  "inputs": {
+   "vae": [
+    "5004:5601",
+    0
+   ]
+  },
+  "class_type": "LTXVVAEForceFloat32",
+  "_meta": {
+   "title": "VAE float32 (HDR)"
+  }
+ },
+ "5004:9115": {
+  "inputs": {
+   "file_name": "ltx-2.5-22b-ic-lora-sdr-to-hdr-scene-emb.safetensors",
+   "device": "cpu"
+  },
+  "class_type": "LTXVLoadConditioning",
+  "_meta": {
+   "title": "Load scene embeddings"
+  }
+ },
+ "5548:9006": {
+  "inputs": {
+   "video": [
+    "9102",
+    0
+   ]
+  },
+  "class_type": "GetVideoComponents",
+  "_meta": {
+   "title": "Get Video Components"
+  }
+ },
+ "5548:5029": {
+  "inputs": {
+   "image": [
+    "5548:9010",
+    0
+   ]
+  },
+  "class_type": "GetImageSize",
+  "_meta": {
+   "title": "Get Image Size"
+  }
+ },
+ "5548:9010": {
+  "inputs": {
+   "source": "sRGB",
+   "destination": "HDR ACEScct",
+   "image": [
+    "5548:MP_ch",
+    0
+   ]
+  },
+  "class_type": "ImageColorSpace",
+  "_meta": {
+   "title": "SDR \u2192 ACEScct"
+  }
+ },
+ "9002:4528": {
+  "inputs": {
+   "video_latent": [
+    "9002:5012",
+    2
+   ],
+   "audio_latent": [
+    "9002:9009",
+    0
+   ]
+  },
+  "class_type": "LTXVConcatAVLatent",
+  "_meta": {
+   "title": "Concat AV Latent"
+  }
+ },
+ "9002:3059": {
+  "inputs": {
+   "width": [
+    "5548:5029",
+    0
+   ],
+   "height": [
+    "5548:5029",
+    1
+   ],
+   "length": [
+    "5548:9121",
+    1
+   ],
+   "batch_size": 1
+  },
+  "class_type": "EmptyLTXVLatentVideo",
+  "_meta": {
+   "title": "Empty LTXV Latent Video"
+  }
+ },
+ "9002:5012": {
+  "inputs": {
+   "frame_idx": 0,
+   "strength": 1,
+   "latent_downscale_factor": [
+    "5004:5606",
+    1
+   ],
+   "crop": "disabled",
+   "use_tiled_encode": false,
+   "tile_size": 256,
+   "tile_overlap": 64,
+   "use_streaming": false,
+   "tile_frames": 97,
+   "positive": [
+    "9002:9005",
+    0
+   ],
+   "negative": [
+    "9002:9005",
+    1
+   ],
+   "vae": [
+    "5004:9112",
+    0
+   ],
+   "latent": [
+    "9002:3159",
+    0
+   ],
+   "image": [
+    "5548:9122",
+    0
+   ]
+  },
+  "class_type": "LTXAddVideoICLoRAGuide",
+  "_meta": {
+   "title": "\ud83c\udd5b\ud83c\udd63\ud83c\udd67 Add Video IC-LoRA Guide"
+  }
+ },
+ "9002:9005": {
+  "inputs": {
+   "frame_rate": [
+    "9002:9114",
+    0
+   ],
+   "positive": [
+    "5004:9115",
+    0
+   ],
+   "negative": [
+    "5004:9115",
+    0
+   ]
+  },
+  "class_type": "LTXVConditioning",
+  "_meta": {
+   "title": "LTXVConditioning"
+  }
+ },
+ "9002:9100": {
+  "inputs": {
+   "width": 64,
+   "height": 9,
+   "batch_size": 57,
+   "color": 0
+  },
+  "class_type": "EmptyImage",
+  "_meta": {
+   "title": "I2V unused placeholder"
+  }
+ },
+ "9002:3159": {
+  "inputs": {
+   "strength": 0.7,
+   "bypass": true,
+   "vae": [
+    "5004:9112",
+    0
+   ],
+   "image": [
+    "9002:9100",
+    0
+   ],
+   "latent": [
+    "9002:3059",
+    0
+   ]
+  },
+  "class_type": "LTXVImgToVideoInplace",
+  "_meta": {
+   "title": "LTXVImgToVideoInplace"
+  }
+ },
+ "9002:9009": {
+  "inputs": {
+   "frames_number": [
+    "5548:9121",
+    1
+   ],
+   "frame_rate": [
+    "5548:9006",
+    2
+   ],
+   "batch_size": 1,
+   "audio_vae": [
+    "5004:5600",
+    0
+   ]
+  },
+  "class_type": "LTXVEmptyLatentAudio",
+  "_meta": {
+   "title": "empty audio latent (works with silent video)"
+  }
+ },
+ "9002:9114": {
+  "inputs": {
+   "expression": "a if a <= 30 else 30",
+   "values.a": [
+    "5548:9006",
+    2
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "Conditioning FPS (\u226430 keep, >30 \u2192 30)"
+  }
+ },
+ "5516:4832": {
+  "inputs": {
+   "noise_seed": 42
+  },
+  "class_type": "RandomNoise",
+  "_meta": {
+   "title": "RandomNoise"
+  }
+ },
+ "5516:4828": {
+  "inputs": {
+   "cfg": 1,
+   "model": [
+    "5004:5606",
+    0
+   ],
+   "positive": [
+    "9002:5012",
+    0
+   ],
+   "negative": [
+    "9002:5012",
+    1
+   ]
+  },
+  "class_type": "CFGGuider",
+  "_meta": {
+   "title": "CFG Guider"
+  }
+ },
+ "5516:4831": {
+  "inputs": {
+   "sampler_name": "euler"
+  },
+  "class_type": "KSamplerSelect",
+  "_meta": {
+   "title": "KSamplerSelect"
+  }
+ },
+ "5516:4984": {
+  "inputs": {
+   "sigmas": "1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0"
+  },
+  "class_type": "ManualSigmas",
+  "_meta": {
+   "title": "ManualSigmas"
+  }
+ },
+ "5516:4829": {
+  "inputs": {
+   "noise": [
+    "5516:4832",
+    0
+   ],
+   "guider": [
+    "5516:4828",
+    0
+   ],
+   "sampler": [
+    "5516:4831",
+    0
+   ],
+   "sigmas": [
+    "5516:4984",
+    0
+   ],
+   "latent_image": [
+    "9002:4528",
+    0
+   ]
+  },
+  "class_type": "SamplerCustomAdvanced",
+  "_meta": {
+   "title": "SamplerCustomAdvanced"
+  }
+ },
+ "5516:4845": {
+  "inputs": {
+   "av_latent": [
+    "5516:4829",
+    0
+   ]
+  },
+  "class_type": "LTXVSeparateAVLatent",
+  "_meta": {
+   "title": "Separate AV Latent"
+  }
+ },
+ "5516:5000": {
+  "inputs": {
+   "positive": [
+    "9002:5012",
+    0
+   ],
+   "negative": [
+    "9002:5012",
+    1
+   ],
+   "latent": [
+    "5516:4845",
+    0
+   ]
+  },
+  "class_type": "LTXVCropGuides",
+  "_meta": {
+   "title": "LTXVCropGuides"
+  }
+ },
+ "5518:5538": {
+  "inputs": {
+   "tile_size": 512,
+   "overlap": 64,
+   "temporal_size": 128,
+   "temporal_overlap": 32,
+   "samples": [
+    "5516:5000",
+    2
+   ],
+   "vae": [
+    "5004:9112",
+    0
+   ]
+  },
+  "class_type": "VAEDecodeTiled",
+  "_meta": {
+   "title": "VAE Decode (Tiled)"
+  }
+ },
+ "5518:9111": {
+  "inputs": {
+   "source": "HDR ACEScct",
+   "destination": "HDR",
+   "image": [
+    "5518:9123",
+    0
+   ]
+  },
+  "class_type": "ImageColorSpace",
+  "_meta": {
+   "title": "ACEScct \u2192 HDR (HLG)"
+  }
+ },
+ "5548:MP_size": {
+  "inputs": {
+   "image": [
+    "5548:9006",
+    0
+   ]
+  },
+  "class_type": "GetImageSize",
+  "_meta": {
+   "title": "Source size (pad)"
+  }
+ },
+ "5548:MP_totw": {
+  "inputs": {
+   "expression": "(32 - a % 32) % 32",
+   "values.a": [
+    "5548:MP_size",
+    0
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "Pad w total = to next /32"
+  }
+ },
+ "5548:MP_farw": {
+  "inputs": {
+   "expression": "a - 33",
+   "values.a": [
+    "5548:MP_size",
+    0
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "Far strip start = w - 33"
+  }
+ },
+ "5548:MP_offw": {
+  "inputs": {
+   "expression": "32 - a // 2",
+   "values.a": [
+    "5548:MP_totw",
+    1
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "Crop offset = 32 - pad before"
+  }
+ },
+ "5548:MP_lenw": {
+  "inputs": {
+   "expression": "a + b",
+   "values.a": [
+    "5548:MP_size",
+    0
+   ],
+   "values.b": [
+    "5548:MP_totw",
+    1
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "Padded w"
+  }
+ },
+ "5548:MP_stripwa": {
+  "inputs": {
+   "image": [
+    "5548:9006",
+    0
+   ],
+   "width": 32,
+   "height": [
+    "5548:MP_size",
+    1
+   ],
+   "x": 1,
+   "y": 0
+  },
+  "class_type": "ImageCrop",
+  "_meta": {
+   "title": "Mirror strip a (w)"
+  }
+ },
+ "5548:MP_flipwa": {
+  "inputs": {
+   "image": [
+    "5548:MP_stripwa",
+    0
+   ],
+   "flip_method": "y-axis: horizontally"
+  },
+  "class_type": "ImageFlip",
+  "_meta": {
+   "title": "Mirror strip a flipped (w)"
+  }
+ },
+ "5548:MP_stripwb": {
+  "inputs": {
+   "image": [
+    "5548:9006",
+    0
+   ],
+   "width": 32,
+   "height": [
+    "5548:MP_size",
+    1
+   ],
+   "x": [
+    "5548:MP_farw",
+    1
+   ],
+   "y": 0
+  },
+  "class_type": "ImageCrop",
+  "_meta": {
+   "title": "Mirror strip b (w)"
+  }
+ },
+ "5548:MP_flipwb": {
+  "inputs": {
+   "image": [
+    "5548:MP_stripwb",
+    0
+   ],
+   "flip_method": "y-axis: horizontally"
+  },
+  "class_type": "ImageFlip",
+  "_meta": {
+   "title": "Mirror strip b flipped (w)"
+  }
+ },
+ "5548:MP_stw1": {
+  "inputs": {
+   "image1": [
+    "5548:9006",
+    0
+   ],
+   "image2": [
+    "5548:MP_flipwa",
+    0
+   ],
+   "direction": "left",
+   "match_image_size": false,
+   "spacing_width": 0,
+   "spacing_color": "white"
+  },
+  "class_type": "ImageStitch",
+  "_meta": {
+   "title": "Mirror before (w)"
+  }
+ },
+ "5548:MP_stw2": {
+  "inputs": {
+   "image1": [
+    "5548:MP_stw1",
+    0
+   ],
+   "image2": [
+    "5548:MP_flipwb",
+    0
+   ],
+   "direction": "right",
+   "match_image_size": false,
+   "spacing_width": 0,
+   "spacing_color": "white"
+  },
+  "class_type": "ImageStitch",
+  "_meta": {
+   "title": "Mirror after (w)"
+  }
+ },
+ "5548:MP_cw": {
+  "inputs": {
+   "image": [
+    "5548:MP_stw2",
+    0
+   ],
+   "width": [
+    "5548:MP_lenw",
+    1
+   ],
+   "height": [
+    "5548:MP_size",
+    1
+   ],
+   "x": [
+    "5548:MP_offw",
+    1
+   ],
+   "y": 0
+  },
+  "class_type": "ImageCrop",
+  "_meta": {
+   "title": "Mirror-padded (w)"
+  }
+ },
+ "5548:MP_toth": {
+  "inputs": {
+   "expression": "(32 - a % 32) % 32",
+   "values.a": [
+    "5548:MP_size",
+    1
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "Pad h total = to next /32"
+  }
+ },
+ "5548:MP_farh": {
+  "inputs": {
+   "expression": "a - 33",
+   "values.a": [
+    "5548:MP_size",
+    1
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "Far strip start = h - 33"
+  }
+ },
+ "5548:MP_offh": {
+  "inputs": {
+   "expression": "32 - a // 2",
+   "values.a": [
+    "5548:MP_toth",
+    1
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "Crop offset = 32 - pad before"
+  }
+ },
+ "5548:MP_lenh": {
+  "inputs": {
+   "expression": "a + b",
+   "values.a": [
+    "5548:MP_size",
+    1
+   ],
+   "values.b": [
+    "5548:MP_toth",
+    1
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "Padded h"
+  }
+ },
+ "5548:MP_stripha": {
+  "inputs": {
+   "image": [
+    "5548:MP_cw",
+    0
+   ],
+   "width": [
+    "5548:MP_lenw",
+    1
+   ],
+   "height": 32,
+   "x": 0,
+   "y": 1
+  },
+  "class_type": "ImageCrop",
+  "_meta": {
+   "title": "Mirror strip a (h)"
+  }
+ },
+ "5548:MP_flipha": {
+  "inputs": {
+   "image": [
+    "5548:MP_stripha",
+    0
+   ],
+   "flip_method": "x-axis: vertically"
+  },
+  "class_type": "ImageFlip",
+  "_meta": {
+   "title": "Mirror strip a flipped (h)"
+  }
+ },
+ "5548:MP_striphb": {
+  "inputs": {
+   "image": [
+    "5548:MP_cw",
+    0
+   ],
+   "width": [
+    "5548:MP_lenw",
+    1
+   ],
+   "height": 32,
+   "x": 0,
+   "y": [
+    "5548:MP_farh",
+    1
+   ]
+  },
+  "class_type": "ImageCrop",
+  "_meta": {
+   "title": "Mirror strip b (h)"
+  }
+ },
+ "5548:MP_fliphb": {
+  "inputs": {
+   "image": [
+    "5548:MP_striphb",
+    0
+   ],
+   "flip_method": "x-axis: vertically"
+  },
+  "class_type": "ImageFlip",
+  "_meta": {
+   "title": "Mirror strip b flipped (h)"
+  }
+ },
+ "5548:MP_sth1": {
+  "inputs": {
+   "image1": [
+    "5548:MP_cw",
+    0
+   ],
+   "image2": [
+    "5548:MP_flipha",
+    0
+   ],
+   "direction": "up",
+   "match_image_size": false,
+   "spacing_width": 0,
+   "spacing_color": "white"
+  },
+  "class_type": "ImageStitch",
+  "_meta": {
+   "title": "Mirror before (h)"
+  }
+ },
+ "5548:MP_sth2": {
+  "inputs": {
+   "image1": [
+    "5548:MP_sth1",
+    0
+   ],
+   "image2": [
+    "5548:MP_fliphb",
+    0
+   ],
+   "direction": "down",
+   "match_image_size": false,
+   "spacing_width": 0,
+   "spacing_color": "white"
+  },
+  "class_type": "ImageStitch",
+  "_meta": {
+   "title": "Mirror after (h)"
+  }
+ },
+ "5548:MP_ch": {
+  "inputs": {
+   "image": [
+    "5548:MP_sth2",
+    0
+   ],
+   "width": [
+    "5548:MP_lenw",
+    1
+   ],
+   "height": [
+    "5548:MP_lenh",
+    1
+   ],
+   "x": 0,
+   "y": [
+    "5548:MP_offh",
+    1
+   ]
+  },
+  "class_type": "ImageCrop",
+  "_meta": {
+   "title": "Mirror-padded (h)"
+  }
+ },
+ "5548:9118": {
+  "inputs": {
+   "image": [
+    "5548:9010",
+    0
+   ],
+   "batch_index": -1,
+   "length": 1
+  },
+  "class_type": "ImageFromBatch",
+  "_meta": {
+   "title": "Last frame"
+  }
+ },
+ "5548:9119": {
+  "inputs": {
+   "image": [
+    "5548:9118",
+    0
+   ],
+   "amount": 7
+  },
+  "class_type": "RepeatImageBatch",
+  "_meta": {
+   "title": "Freeze last frame x7"
+  }
+ },
+ "5548:9120": {
+  "inputs": {
+   "images.image0": [
+    "5548:9010",
+    0
+   ],
+   "images.image1": [
+    "5548:9119",
+    0
+   ]
+  },
+  "class_type": "BatchImagesNode",
+  "_meta": {
+   "title": "Append frozen frames"
+  }
+ },
+ "5548:9121": {
+  "inputs": {
+   "expression": "((a + 6) // 8) * 8 + 1",
+   "values.a": [
+    "5548:5029",
+    2
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "Frame count -> next 8k+1"
+  }
+ },
+ "5548:9122": {
+  "inputs": {
+   "image": [
+    "5548:9120",
+    0
+   ],
+   "batch_index": 0,
+   "length": [
+    "5548:9121",
+    1
+   ]
+  },
+  "class_type": "ImageFromBatch",
+  "_meta": {
+   "title": "Trim to 8k+1 frames"
+  }
+ },
+ "5548:9125": {
+  "inputs": {
+   "image": [
+    "5548:9006",
+    0
+   ]
+  },
+  "class_type": "GetImageSize",
+  "_meta": {
+   "title": "Source size"
+  }
+ },
+ "5518:9127": {
+  "inputs": {
+   "image": [
+    "5518:5538",
+    0
+   ]
+  },
+  "class_type": "GetImageSize",
+  "_meta": {
+   "title": "Decoded (padded) size"
+  }
+ },
+ "5518:9128": {
+  "inputs": {
+   "expression": "(a - b) // 2",
+   "values.a": [
+    "5518:9127",
+    0
+   ],
+   "values.b": [
+    "5548:9125",
+    0
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "Crop x = (padded - source) // 2"
+  }
+ },
+ "5518:9129": {
+  "inputs": {
+   "expression": "(a - b) // 2",
+   "values.a": [
+    "5518:9127",
+    1
+   ],
+   "values.b": [
+    "5548:9125",
+    1
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "Crop y = (padded - source) // 2"
+  }
+ },
+ "5518:9107": {
+  "inputs": {
+   "image": [
+    "5518:5538",
+    0
+   ],
+   "width": [
+    "5548:9125",
+    0
+   ],
+   "height": [
+    "5548:9125",
+    1
+   ],
+   "x": [
+    "5518:9128",
+    1
+   ],
+   "y": [
+    "5518:9129",
+    1
+   ]
+  },
+  "class_type": "ImageCrop",
+  "_meta": {
+   "title": "Crop back to source size"
+  }
+ },
+ "5518:9123": {
+  "inputs": {
+   "image": [
+    "5518:9107",
+    0
+   ],
+   "batch_index": 0,
+   "length": [
+    "5548:9125",
+    2
+   ]
+  },
+  "class_type": "ImageFromBatch",
+  "_meta": {
+   "title": "Drop frozen frames"
+  }
+ }
+}

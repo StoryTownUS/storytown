@@ -1,0 +1,68 @@
+{
+  "recipe": "ltx-tiled-fusion-4k",
+  "official": "2.5/LTX-2.5_V2V_TiledFusion_Native_4K_8K.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/ltx-tiled-fusion",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    },
+    {
+      "nodeId": "5518:4849",
+      "input": "chroma_subsampling",
+      "official": "none",
+      "ours": null,
+      "kind": "doc",
+      "reason": "Our GPU runs ComfyUI 0.41, whose Create Video has no \"chroma subsampling\" choice yet; it keeps the node's own colour sampling.",
+      "doc": "https://github.com/Comfy-Org/ComfyUI/blob/v0.41.0/comfy_extras/nodes_video.py (CreateVideo, the version on our GPU)"
+    },
+    {
+      "nodeId": "5518:5538",
+      "input": "tile_size",
+      "official": 512,
+      "ours": 1024,
+      "kind": "doc",
+      "reason": "Decodes in bigger tiles (1024 / 256 / 128 / 48): a row of the \"Recommended settings\" table in LTX's own Decode note, for a GPU with room for it (ours has 80 GB). LTX's file ships 512 / 64 / 128 / 32.",
+      "doc": "vendor/ltx-official/2.5/LTX-2.5_V2V_TiledFusion_Upscale.json note 5531 (\"Make sure to adjust the number of tiles and overlap to fit your hardware\")"
+    },
+    {
+      "nodeId": "5518:5538",
+      "input": "overlap",
+      "official": 64,
+      "ours": 256,
+      "kind": "doc",
+      "reason": "Decodes in bigger tiles (1024 / 256 / 128 / 48): a row of the \"Recommended settings\" table in LTX's own Decode note, for a GPU with room for it (ours has 80 GB). LTX's file ships 512 / 64 / 128 / 32.",
+      "doc": "vendor/ltx-official/2.5/LTX-2.5_V2V_TiledFusion_Upscale.json note 5531 (\"Make sure to adjust the number of tiles and overlap to fit your hardware\")"
+    },
+    {
+      "nodeId": "5518:5538",
+      "input": "temporal_overlap",
+      "official": 32,
+      "ours": 48,
+      "kind": "doc",
+      "reason": "Decodes in bigger tiles (1024 / 256 / 128 / 48): a row of the \"Recommended settings\" table in LTX's own Decode note, for a GPU with room for it (ours has 80 GB). LTX's file ships 512 / 64 / 128 / 32.",
+      "doc": "vendor/ltx-official/2.5/LTX-2.5_V2V_TiledFusion_Upscale.json note 5531 (\"Make sure to adjust the number of tiles and overlap to fit your hardware\")"
+    },
+    {
+      "nodeId": "5004:5606",
+      "input": "lora_name",
+      "official": "ltx-2.5-22b-ic-lora-day-to-night-0.9.safetensors",
+      "ours": "ltx-2.5-22b-ic-lora-refine-details-1.0.safetensors",
+      "kind": "doc",
+      "reason": "Refine Details on both passes (the docs' \"make it 4K\" path); LTX's file ships the Day-to-Night adapter as its example.",
+      "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/native-resolution + https://docs.ltx.io/open-source-model/vfx-post-production/refine-and-restore"
+    },
+    {
+      "nodeId": "T1",
+      "input": "*",
+      "official": null,
+      "ours": "ImageScale",
+      "kind": "node",
+      "reason": "Scales the result to the exact size you asked for: LTX's /32 canvas stretches the picture slightly (1920×1080 -> 3840×2176), this undoes it."
+    }
+  ]
+}

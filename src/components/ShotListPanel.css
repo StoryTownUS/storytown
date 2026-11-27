@@ -1,0 +1,830 @@
+/* ═══════════════════════════════════════════════════════════════
+   Story Town — Shot List Panel Styles (V3.0 — Timeline Layout)
+   Vertical timeline with colored dots for beat types.
+   LEFT: shot type + movement
+   CENTER: colored dot rail
+   RIGHT: action description
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── CSS Custom Properties ─── */
+:root {
+    --sl-bg: #131620;
+    --sl-surface: rgba(var(--tint-rgb), 0.025);
+    --sl-border: rgba(var(--tint-rgb), 0.06);
+    --sl-text: #c8c8d8;
+    --sl-text-dim: #6a6a80;
+    --sl-text-bright: #e8e8f8;
+    --sl-rail: rgba(196, 161, 74, 0.10);
+    --sl-rail-ping: rgba(196, 161, 74, 0.30);
+    --sl-font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --sl-mono: 'Courier Prime', 'SF Mono', 'Courier New', monospace;
+
+    /* Beat type dot colors — intensity = importance
+       build is most common → dimmest, so structural beats (hook/turn/payoff) pop */
+    --beat-hook: #b0936a;        /* warm amber — scene opener, noticeable but not loud */
+    --beat-build: #5a5550;       /* muted warm gray — most frequent, fades into rail */
+    --beat-turn: #e8782a;        /* bright orange — the dramatic shift, must pop */
+    --beat-payoff: #f5c842;      /* hot gold — the peak moment, unmissable */
+    --beat-payoff-glow: rgba(245, 200, 66, 0.4);
+}
+
+/* Light theme (owner 2026-11-02): same names, light slate values. */
+:root[data-theme="light"] {
+    --sl-bg: #f2f4f6;
+    --sl-surface: rgba(15, 23, 42, 0.03);
+    --sl-border: rgba(15, 23, 42, 0.09);
+    --sl-text: #2e3442;
+    --sl-text-dim: #7b8190;
+    --sl-text-bright: #141a26;
+    --sl-rail: rgba(180, 130, 30, 0.18);
+    --sl-rail-ping: rgba(180, 130, 30, 0.38);
+    --beat-hook: #9a7642;
+    --beat-build: #a39d96;
+    --beat-turn: #e8701a;
+    --beat-payoff: #d9a514;
+    --beat-payoff-glow: rgba(217, 165, 20, 0.35);
+}
+
+/* t_acff128a — Coverage = ONE font (owner: "You're mixing fonts, it looks dirty"): inside the Coverage page the
+   shot list (and the Blocking diagram it holds) uses the app's body font, DM Sans — no Inter, no Courier.
+   Only the screenplay page keeps Courier Prime. Numbers stay lined up (tabular-nums). */
+[data-coverage-page] {
+    --sl-font: var(--font-sans);
+    --sl-mono: var(--font-sans);
+}
+[data-coverage-page] .shot-list-panel { font-variant-numeric: tabular-nums; }
+[data-coverage-page] .shot-list-hint code { font-family: inherit; }
+
+/* ─── Panel Shell ─── */
+
+.shot-list-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 280px;
+    height: 100%;
+    background: var(--sl-bg);
+    border-left: 1px solid var(--sl-border);
+    color: var(--sl-text);
+    font-family: var(--sl-font);
+    overflow: hidden;
+    transition: width 0.1s ease-out;
+}
+
+/* ─── Header ─── */
+
+.shot-list-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 18px;
+    height: 48px;
+    border-bottom: 1px solid var(--sl-border);
+    background: var(--sl-surface);
+}
+
+.shot-list-header--embedded {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 14px;
+    border-bottom: 1px solid var(--sl-border);
+    background: transparent;
+    justify-content: flex-end;
+    min-height: 0;
+}
+
+.shot-list-header h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    color: var(--sl-text-bright);
+}
+
+.shot-count {
+    font-size: 10px;
+    color: var(--sl-text-dim);
+    margin-left: auto;
+    font-weight: 500;
+}
+
+.shot-list-close {
+    background: none;
+    border: none;
+    color: var(--sl-text-dim);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    transition: color 0.15s, background 0.15s;
+}
+
+.shot-list-close:hover {
+    color: var(--tc-tx-ff6b6b);
+    background: rgba(255, 107, 107, 0.1);
+}
+
+/* ─── Body ─── */
+
+.shot-list-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 0;
+}
+
+.shot-list-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.shot-list-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.shot-list-body::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+}
+
+/* ─── Scene Group ─── */
+
+.shot-scene-group {
+    padding: 0 14px 6px;
+    margin-bottom: 0;
+}
+
+.shot-scene-group + .shot-scene-group {
+    padding-top: 4px;
+}
+
+.shot-scene-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+}
+
+.shot-scene-number {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--tc-tx-c4a14a);
+    background: rgba(196, 161, 74, 0.12);
+    padding: 2px 6px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.shot-scene-heading {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tc-tx-b0b0c8);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    line-height: 1.3;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shot-scene-chars {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+}
+
+.shot-char-badge {
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: rgba(255, 140, 50, 0.12);
+    color: var(--tc-tx-fb923c);
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+}
+
+/* ─── Scene Dramatic Question ─── */
+
+.shot-scene-dq {
+    font-size: 11px;
+    color: var(--tc-tx-8a8ab0);
+    font-style: italic;
+    padding: 0 0 8px 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    line-height: 1.4;
+}
+
+.dq-icon {
+    font-size: 11px;
+    flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TIMELINE LAYOUT — The new shot item design
+   Three columns: [SHOT TYPE] [DOT RAIL] [DESCRIPTION]
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Container for the entire timeline */
+.shot-timeline {
+    position: relative;
+    padding: 4px 0;
+}
+
+/* Each shot row in the timeline */
+.shot-timeline-item {
+    display: grid;
+    grid-template-columns: 90px 28px 1fr;
+    gap: 0;
+    align-items: start;
+    min-height: 48px;
+    position: relative;
+    cursor: pointer;
+    padding: 0 4px;
+    border-radius: 6px;
+    transition: background 0.15s ease;
+}
+
+.shot-timeline-item:hover {
+    background: rgba(var(--tint-rgb), 0.025);
+}
+
+.shot-timeline-item:hover .shot-tl-delete {
+    opacity: 0.5;
+}
+
+/* ─── LEFT COLUMN: Shot Type + Movement ─── */
+
+.shot-tl-left {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    padding: 12px 8px 12px 0;
+    gap: 2px;
+    min-width: 0;
+}
+
+.shot-tl-number {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--sl-text-dim);
+    font-family: var(--sl-mono);
+    line-height: 1;
+}
+
+.shot-tl-type {
+    font-size: 10px;
+    font-weight: 700;
+    font-family: var(--sl-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+/* Clickable shot type label */
+.shot-tl-type--clickable {
+    cursor: pointer;
+    border-bottom: 1px dashed transparent;
+    transition: border-color 0.15s, color 0.15s;
+    padding-bottom: 1px;
+}
+
+.shot-tl-type--clickable:hover {
+    border-bottom-color: var(--tc-ln-9a8e82-50);
+    color: var(--sl-text-bright) !important;
+}
+
+/* Type wrapper for positioning the picker */
+.shot-tl-type-wrapper {
+    position: relative;
+}
+
+/* C15 §6 — the camera card (components/coverage/CameraCard.tsx), right under the clicked shot, whole row
+   width. C16: each setting is one short word with a small pull-down (owner rejected every value at once). */
+.shot-tl-camera-slot { grid-column: 1 / -1; padding: 2px 4px 8px; cursor: default; min-width: 0; max-width: 100%; overflow: hidden; }
+/* STEP 2 item 11 (Coverage rows): the settings sit under the row's TEXT, same width — labels and pull-downs in
+   one tidy column, plain text; the open row is lit so it is obvious which shot they belong to. */
+.shot-timeline-item[data-shot-id] > .shot-tl-camera-slot { grid-column: 3 / -1; padding: 2px 22px 8px 0; }
+.shot-timeline-item[data-shot-id] > .shot-tl-camera-slot .camera-card { padding: 6px 8px; background: rgba(var(--tint-rgb), 0.03); border-left-width: 2px; }
+.shot-timeline-item[data-shot-id] > .shot-tl-camera-slot .camera-card-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; column-gap: 8px; padding: 1px 0; }
+.shot-timeline-item[data-shot-id] > .shot-tl-camera-slot .camera-card-key { font-size: 10px; text-transform: none; letter-spacing: 0; }
+.shot-timeline-item[data-shot-id] > .shot-tl-camera-slot .camera-card-pick { width: 100%; text-align: left; padding-left: 0; }
+.shot-timeline-item[data-shot-id] > .shot-tl-camera-slot .camera-card-sum { margin-top: 4px; }
+.shot-timeline-item.is-camera-open { background: rgba(var(--tint-rgb), 0.05); box-shadow: inset 2px 0 0 var(--sl-text-dim, #8a8aa0); border-radius: 4px; }
+/* STEP 2 item 9: a Coverage note ("no lines", "script changed") sits inside its own row, small and dim */
+.shot-tl-note { display: block; margin-top: 2px; font-size: 10px; color: var(--sl-text-dim, var(--tc-tx-8a8aa0)); opacity: 0.8; }
+/* C16c: the card stays INSIDE its row (never hangs out; nothing on top of anything) */
+.shot-tl-camera-slot .camera-card { box-sizing: border-box; max-width: 100%; }
+.shot-tl-camera-slot .camera-card-pick { min-width: 0; max-width: 100%; }
+.camera-card {
+    padding: 10px 14px 8px;
+    background: var(--tc-bg-161925);
+    border-left: 3px solid var(--shot-rail-color, #4cc38a);
+    border-radius: 0 4px 4px 0;
+    font-family: var(--sl-font);
+    font-size: 12px;
+}
+.camera-card-row { display: flex; align-items: baseline; padding: 4px 0; }
+.camera-card-key {
+    flex: 0 0 76px;
+    color: var(--sl-text-dim);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.camera-card-unit { color: var(--sl-text-dim); }
+.camera-card-adv {
+    color: var(--sl-text-dim); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+    margin: 6px 0 2px; padding-top: 6px; border-top: 1px solid var(--tc-ln-23263a);
+}
+.camera-card-sum { color: var(--tc-tx-8a8aa0); font-size: 11px; margin-top: 6px; }
+.camera-card-sum b { color: var(--sl-text); font-weight: 500; }
+.camera-card-error { color: var(--tc-tx-fca5a5); font-size: 11px; margin-top: 4px; }
+
+/* C16 — the camera card as short words with small pull-downs (shot list + the blocking diagram's right-click menu). */
+.camera-card--menu .camera-card-row { align-items: center; padding: 2px 0; }
+.camera-card-pick {
+    background: transparent; border: none; color: var(--sl-text-bright, var(--tc-tx-e2e8f0)); font: inherit; font-size: 12px;
+    padding: 1px 2px; cursor: pointer; border-radius: 3px;
+}
+.camera-card-pick:hover, .camera-card-pick:focus { background: rgba(var(--tint-rgb), 0.05); outline: none; }
+.camera-card-pick option { background: var(--tc-bg-161925); color: var(--tc-tx-e2e8f0); }
+/* t_d80c22d5: values = plain text + a small ▾ (no boxed fields, no native arrow) */
+.camera-card-val { display: inline-flex; align-items: baseline; min-width: 0; }
+select.camera-card-pick { appearance: none; -webkit-appearance: none; }
+.camera-card-caret { color: var(--sl-text-dim, var(--tc-tx-8b8f9a)); font-size: 10px; margin-left: 3px; pointer-events: none; }
+/* t_4dcfdfab: the card's read-only "Sees:" line (who the camera's cone sees) — no picker in the camera */
+.camera-card-sum[data-camera-sees] { margin-top: 2px; padding-left: 0; }
+
+/* Screenplay selection ↔ shot match: the highlighted screenplay text lights up its shots */
+.shot-timeline-item.is-selected-match {
+    background: rgba(210, 162, 60, 0.12);
+    box-shadow: inset 3px 0 0 rgba(210, 162, 60, 0.85);
+    border-radius: 4px;
+    transition: background 120ms ease, box-shadow 120ms ease;
+}
+
+/* v1.9: the shot whose words are lit in the script right now (hover). Same gold. */
+.shot-timeline-item.is-hover-linked {
+    background: rgba(210, 162, 60, 0.08);
+    box-shadow: inset 2px 0 0 rgba(210, 162, 60, 0.6);
+    border-radius: 4px;
+}
+
+/* v1.9: a shot whose words are no longer in the screenplay — visible, never silent. */
+.shot-timeline-item.is-out-of-step { position: relative; opacity: 0.75; }
+.shot-tl-oos {
+    position: absolute; top: 4px; right: 22px; z-index: 1;
+    font-size: 9px; font-weight: 600; letter-spacing: 0.3px;
+    padding: 1px 5px; border-radius: 3px;
+    color: var(--tc-tx-fdba74); background: var(--tc-bg-2a1a0e); border: 1px solid rgba(251, 146, 60, 0.45);
+}
+/* C16c (Coverage rows): the badge takes its own line above the row — never over the shot's words or its card */
+.shot-timeline-item[data-shot-id] > .shot-tl-oos,
+.shot-timeline-item[data-margin-line] > .shot-tl-oos {
+    position: static; grid-column: 1 / -1; justify-self: end; margin: 4px 22px 0 0;
+}
+
+.shot-tl-movement {
+    font-size: 9px;
+    color: var(--sl-text-dim);
+    font-family: var(--sl-mono);
+    line-height: 1;
+    opacity: 0.7;
+}
+
+/* ─── CENTER COLUMN: Dot Rail ─── */
+
+.shot-tl-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    min-height: 100%;
+}
+
+/* The vertical line BEHIND the dot */
+.shot-tl-rail::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 2px;
+    background: var(--sl-rail);
+    z-index: 0;
+}
+
+/* Ping-pong highlighted rail */
+.shot-tl-rail.is-pingpong::before {
+    background: var(--sl-rail-ping);
+    width: 2px;
+}
+
+/* Coverage (C13) rows: the rail takes the line's size colour; suggested = dashed, decided = solid.
+   Opt-in classes only — Write's rows never carry them. */
+.shot-tl-rail.is-sized::before { background: var(--shot-rail-color); width: 2px; opacity: 0.85; }
+.shot-tl-rail.is-sized.is-suggested::before {
+    background: repeating-linear-gradient(to bottom, var(--shot-rail-color) 0 4px, transparent 4px 8px);
+}
+
+/* The dot itself */
+.shot-tl-dot {
+    position: relative;
+    z-index: 1;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-top: 16px;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    border: 2px solid var(--sl-bg);
+}
+
+.shot-tl-dot:hover {
+    transform: scale(1.5);
+    box-shadow: 0 0 0 3px rgba(196, 148, 74, 0.15);
+}
+
+/* Payoff dots get a permanent subtle glow */
+.shot-tl-dot[data-beat="payoff"] {
+    box-shadow: 0 0 6px var(--beat-payoff-glow), 0 0 12px rgba(245, 200, 66, 0.15);
+}
+
+.shot-tl-dot[data-beat="payoff"]:hover {
+    box-shadow: 0 0 8px var(--beat-payoff-glow), 0 0 18px rgba(245, 200, 66, 0.25), 0 0 0 3px rgba(245, 200, 66, 0.12);
+}
+
+/* Turn dots get a warm orange glow — dramatic shift */
+.shot-tl-dot[data-beat="turn"] {
+    box-shadow: 0 0 5px rgba(232, 120, 42, 0.3), 0 0 10px rgba(232, 120, 42, 0.12);
+}
+
+.shot-tl-dot[data-beat="turn"]:hover {
+    box-shadow: 0 0 8px rgba(232, 120, 42, 0.4), 0 0 16px rgba(232, 120, 42, 0.2), 0 0 0 3px rgba(232, 120, 42, 0.12);
+}
+
+/* Build dots — slightly smaller, they're the baseline */
+.shot-tl-dot[data-beat="build"] {
+    width: 8px;
+    height: 8px;
+}
+
+/* Beat type dot colors */
+.shot-tl-dot[data-beat="hook"]   { background: var(--beat-hook); }
+.shot-tl-dot[data-beat="build"]  { background: var(--beat-build); }
+.shot-tl-dot[data-beat="turn"]   { background: var(--beat-turn); }
+.shot-tl-dot[data-beat="payoff"] { background: var(--beat-payoff); }
+.shot-tl-dot[data-beat=""]       { background: var(--sl-text-dim); }
+
+/* ─── DOT POPOVER (hover info) ─── */
+
+.shot-tl-popover {
+    position: absolute;
+    left: calc(100% + 8px);
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--tc-bg-1e1e38);
+    border: 1px solid rgba(var(--tint-rgb), 0.12);
+    border-radius: 8px;
+    padding: 8px 12px;
+    z-index: 200;
+    min-width: 180px;
+    max-width: 260px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.shot-tl-dot:hover + .shot-tl-popover,
+.shot-tl-popover.visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.shot-tl-popover-beat {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 4px;
+}
+
+.shot-tl-popover-beat[data-beat="hook"]   { color: var(--beat-hook); }
+.shot-tl-popover-beat[data-beat="build"]  { color: var(--beat-build); }
+.shot-tl-popover-beat[data-beat="turn"]   { color: var(--beat-turn); }
+.shot-tl-popover-beat[data-beat="payoff"] { color: var(--beat-payoff); }
+
+.shot-tl-popover-question {
+    font-size: 11px;
+    color: var(--tc-tx-a0a0c0);
+    font-style: italic;
+    line-height: 1.4;
+    margin-bottom: 4px;
+}
+
+.shot-tl-popover-emotion {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: rgba(var(--tint-rgb), 0.06);
+    color: var(--sl-text-dim);
+    text-transform: lowercase;
+}
+
+.shot-tl-popover-setup {
+    font-size: 9px;
+    color: var(--sl-text-dim);
+    margin-top: 4px;
+    font-family: var(--sl-mono);
+}
+
+/* ─── RIGHT COLUMN: Description ─── */
+
+.shot-tl-right {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 10px 4px 10px 8px;
+    min-width: 0;
+}
+
+.shot-tl-action {
+    flex: 1;
+    font-size: 12px;
+    color: var(--sl-text);
+    line-height: 1.5;
+    min-width: 0;
+    word-break: break-word;
+}
+
+/* Highlight @mentions in the text */
+.shot-tl-action .mention {
+    color: var(--tc-tx-fb923c);
+    font-weight: 600;
+}
+
+.shot-tl-delete {
+    background: none;
+    border: none;
+    color: var(--sl-text-dim);
+    font-size: 14px;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s, background 0.15s;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.shot-tl-delete:hover {
+    color: var(--tc-tx-ff6b6b) !important;
+    background: rgba(255, 107, 107, 0.1);
+    opacity: 1 !important;
+}
+
+/* ─── Merge Zone (between shots) ─── */
+
+.shot-tl-merge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 0px;
+    position: relative;
+    margin: 0 0 0 90px;
+    padding-left: 28px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s, height 0.1s;
+}
+
+.shot-timeline-item:hover + .shot-tl-merge,
+.shot-tl-merge:hover {
+    opacity: 1;
+    height: 18px;
+}
+
+.shot-tl-merge-btn {
+    background: none;
+    border: none;
+    color: var(--sl-text-dim);
+    font-size: 11px;
+    cursor: pointer;
+    padding: 2px 8px;
+    border-radius: 3px;
+    transition: color 0.15s, background 0.15s;
+}
+
+.shot-tl-merge-btn:hover {
+    color: var(--tc-tx-c4a14a);
+    background: rgba(196, 161, 74, 0.1);
+}
+
+/* ─── Add Shot Dot (minimal) ─── */
+
+.shot-add-dot {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 6px 0;
+    margin-top: 4px;
+    margin-left: 90px;           /* align with the rail column */
+    transition: gap 0.2s ease;
+}
+
+.shot-add-dot:hover {
+    gap: 6px;
+}
+
+.shot-add-dot-circle {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1.5px dashed rgba(var(--tint-rgb), 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 600;
+    color: rgba(var(--tint-rgb), 0.15);
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+    margin-left: 8px;            /* center on the 28px rail column */
+}
+
+.shot-add-dot:hover .shot-add-dot-circle {
+    border-color: rgba(196, 161, 74, 0.5);
+    color: var(--tc-tx-c4a14a);
+    border-style: solid;
+    background: rgba(196, 161, 74, 0.08);
+    transform: scale(1.15);
+}
+
+.shot-add-dot-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: transparent;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+    font-family: var(--sl-font);
+}
+
+.shot-add-dot:hover .shot-add-dot-label {
+    color: var(--tc-tx-c4a14a-60);
+}
+
+/* ─── @mention Dropdown ─── */
+
+.mention-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 32px;
+    right: 24px;
+    background: var(--tc-bg-1e1e38);
+    border: 1px solid rgba(var(--tint-rgb), 0.12);
+    border-radius: 8px;
+    padding: 4px;
+    z-index: 100;
+    max-height: 220px;
+    overflow-y: auto;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+.mention-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    background: none;
+    border: none;
+    color: var(--tc-tx-d0d0e0);
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 6px;
+    text-align: left;
+    transition: background 0.1s;
+}
+
+.mention-item:hover {
+    background: rgba(255, 140, 50, 0.12);
+}
+
+.mention-icon {
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+.mention-label {
+    flex: 1;
+    font-weight: 500;
+}
+
+.mention-type {
+    font-size: 10px;
+    color: var(--tc-tx-6a6a80);
+    text-transform: capitalize;
+}
+
+/* ─── Empty State ─── */
+
+.shot-list-empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--tc-tx-5a5a78);
+}
+
+.shot-list-empty-icon {
+    font-size: 32px;
+    margin-bottom: 12px;
+}
+
+.shot-list-empty p {
+    margin: 0 0 8px;
+    font-size: 14px;
+}
+
+.shot-list-hint {
+    font-size: 12px !important;
+    color: #4a4a60 !important;
+    line-height: 1.6;
+}
+
+.shot-list-hint code {
+    background: rgba(var(--tint-rgb), 0.06);
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-family: 'Courier Prime', monospace;
+    font-size: 12px;
+    color: var(--tc-tx-c4a14a);
+}
+
+/* ─── Screenplay Sync Status ─── */
+
+.shot-sync-badge {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+}
+
+.shot-sync-review {
+    background: rgba(251, 191, 36, 0.15);
+    color: var(--tc-tx-fbbf24);
+    border: 1px solid var(--tc-ln-fbbf24-30);
+}
+
+.shot-sync-detached {
+    background: rgba(148, 163, 184, 0.12);
+    color: var(--tc-tx-94a3b8);
+    border: 1px solid var(--tc-ln-94a3b8-20);
+}
+
+/* ─── Scene-level stale warning ─── */
+
+.shot-scene-stale-warning {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    margin: 4px 0 8px 0;
+    background: rgba(251, 191, 36, 0.08);
+    border: 1px solid var(--tc-ln-fbbf24-20);
+    border-radius: 6px;
+    font-size: 11px;
+    color: var(--tc-tx-fbbf24);
+    font-weight: 500;
+}
+
+/* ─── Legacy compat (hidden, kept for non-breaking) ─── */
+.shot-type-badge,
+.beat-type-badge,
+.shot-input-wrapper,
+.shot-input-content,
+.shot-input-top,
+.shot-number,
+.shot-textarea,
+.shot-dq,
+.shot-delete,
+.shot-emotion,
+.shot-merge-btn {
+    display: none;
+}

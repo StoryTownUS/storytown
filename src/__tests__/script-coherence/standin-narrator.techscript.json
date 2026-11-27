@@ -1,0 +1,156 @@
+{
+ "entities": [
+  {
+   "kind": "character",
+   "name": "CONDUCTOR"
+  },
+  {
+   "kind": "character",
+   "name": "VOICE OVER"
+  },
+  {
+   "kind": "character",
+   "name": "VESPERA"
+  },
+  {
+   "kind": "character",
+   "name": "LUMEN LABS"
+  },
+  {
+   "kind": "location",
+   "name": "SMALL CONCERT HALL"
+  }
+ ],
+ "scenes": [
+  {
+   "sceneHeadingLineId": "L1",
+   "lines": [
+    {
+     "kind": "action",
+     "text": "The conductor raises her baton.",
+     "sourceLineIds": [
+      "L2"
+     ],
+     "presence": {
+      "CONDUCTOR": "present"
+     }
+    },
+    {
+     "kind": "action",
+     "text": "The orchestra begins to play.",
+     "sourceLineIds": [
+      "L2"
+     ],
+     "presence": {
+      "CONDUCTOR": "present"
+     }
+    },
+    {
+     "kind": "dialogue",
+     "speaker": "VOICE OVER",
+     "text": "This is your body, a thousand voices in tune.",
+     "sourceLineIds": [
+      "L4"
+     ],
+     "presence": {
+      "CONDUCTOR": "present",
+      "VOICE OVER": "voice"
+     }
+    },
+    {
+     "kind": "action",
+     "text": "The horns rise.",
+     "sourceLineIds": [
+      "L5"
+     ],
+     "presence": {
+      "CONDUCTOR": "present",
+      "VOICE OVER": "voice"
+     }
+    },
+    {
+     "kind": "action",
+     "text": "The drums answer.",
+     "sourceLineIds": [
+      "L6"
+     ],
+     "presence": {
+      "CONDUCTOR": "present",
+      "VOICE OVER": "voice"
+     }
+    },
+    {
+     "kind": "dialogue",
+     "speaker": "VOICE OVER",
+     "text": "This is VESPERA.",
+     "sourceLineIds": [
+      "L8"
+     ],
+     "presence": {
+      "CONDUCTOR": "present",
+      "VOICE OVER": "voice",
+      "VESPERA": "mentioned"
+     }
+    },
+    {
+     "kind": "action",
+     "text": "The conductor lowers her baton.",
+     "sourceLineIds": [
+      "L9"
+     ],
+     "presence": {
+      "CONDUCTOR": "present",
+      "VOICE OVER": "voice"
+     }
+    },
+    {
+     "kind": "action",
+     "text": "The music stops.",
+     "sourceLineIds": [
+      "L9"
+     ],
+     "presence": {
+      "CONDUCTOR": "present",
+      "VOICE OVER": "voice"
+     }
+    },
+    {
+     "kind": "action",
+     "text": "ON SCREEN: and VOICE OVER.",
+     "sourceLineIds": [
+      "L10"
+     ],
+     "presence": {
+      "CONDUCTOR": "present",
+      "VOICE OVER": "voice"
+     }
+    },
+    {
+     "kind": "dialogue",
+     "speaker": "VOICE OVER",
+     "text": "First VESPERA... then the rest.",
+     "sourceLineIds": [
+      "L12"
+     ],
+     "presence": {
+      "CONDUCTOR": "present",
+      "VOICE OVER": "voice",
+      "VESPERA": "mentioned"
+     }
+    },
+    {
+     "kind": "dialogue",
+     "speaker": "LUMEN LABS",
+     "text": "ON SCREEN: LUMEN LABS Vespera First",
+     "sourceLineIds": [
+      "L14"
+     ],
+     "presence": {
+      "VOICE OVER": "voice",
+      "LUMEN LABS": "voice"
+     }
+    }
+   ]
+  }
+ ]
+}

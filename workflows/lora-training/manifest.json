@@ -1,0 +1,110 @@
+{
+    "id": "flux-lora-training-v1",
+    "capability": "lora-training",
+    "workflowFile": "lora-training/workflow.json",
+    "description": "Headless Flux LoRA trainer (ComfyUI-FluxTrainer / kohya sd-scripts engine). Trains a reusable .safetensors LoRA from a dataset folder on the render box. Directive #73 Tier 3. LONG-RUNNING (~15-60 min); the app submits via /prompt, polls /history until complete, then references the result by filename. On completion the LoRA is copied into models/loras/ as <output_name>.safetensors, immediately usable in the lora_name knob of any generation workflow.",
+    "uiBlurb": "Train a reusable custom look/character from a small set of your own images.",
+    "uiNote": "Heavy, better on a cloud GPU.",
+    "job_type": "long_running",
+    "inputs": [
+        {
+            "nodeId": "2",
+            "fieldName": "dataset_path",
+            "type": "text",
+            "role": "dataset",
+            "description": "Absolute path (on the render box) to the folder of training images. 15-50 images recommended; <15 warns. Optional per-image .txt captions in the same folder are auto-used. The app must stage the dataset onto the box before submitting (upload images via /upload/image or a shared/synced folder).",
+            "required": true
+        },
+        {
+            "nodeId": "2",
+            "fieldName": "class_tokens",
+            "type": "text",
+            "role": "trigger_word",
+            "description": "Trigger word baked into the LoRA (e.g. 'rexface'). Use this word in prompts later to invoke the look.",
+            "required": true
+        },
+        {
+            "nodeId": "5",
+            "fieldName": "output_name",
+            "type": "text",
+            "role": "output_name",
+            "description": "Name of the resulting LoRA. On completion the file is at models/loras/<output_name>.safetensors \u2014 the app references THIS filename in the lora_name knob. The app knows the result path from the value it passes here; no need to parse job output.",
+            "required": true
+        },
+        {
+            "nodeId": "6",
+            "fieldName": "steps",
+            "type": "number",
+            "role": "steps",
+            "description": "Total training steps (the real training length). ~1000 for a character on 15-30 images; more for complex looks. This is the primary time driver (~1-2 s/step on the 3090).",
+            "required": false
+        },
+        {
+            "nodeId": "5",
+            "fieldName": "network_dim",
+            "type": "number",
+            "role": "rank",
+            "description": "LoRA rank/dim. 16 default. Higher = more capacity + larger file; 8-32 typical.",
+            "required": false
+        },
+        {
+            "nodeId": "5",
+            "fieldName": "learning_rate",
+            "type": "number",
+            "role": "learning_rate",
+            "description": "Learning rate. 0.0004 default (sane for adamw8bit + Flux LoRA).",
+            "required": false
+        }
+    ],
+    "outputs": [
+        {
+            "nodeId": "8",
+            "type": "lora",
+            "description": "Trained LoRA. REAL filename (FluxTrainer convention, NOT plain <output_name>): models/loras/flux_trainer/<output_name>_rank<network_dim>_<save_dtype>-step<steps>.safetensors  e.g. flux_trainer/mychar_rank16_bf16-step01000.safetensors. In ComfyUI's lora_name dropdown it appears as 'flux_trainer\\<output_name>_rank..-step...safetensors' (backslash on Windows). App: after /history reports completion, glob models/loras/flux_trainer/<output_name>_* (or query the lora list and filter by prefix 'flux_trainer\\<output_name>') to get the exact name to put in a lora_name knob. save_dtype is bf16 and network_dim is whatever was injected, so only the step suffix is unpredictable."
+        }
+    ],
+    "version": "1.0.0",
+    "notes": [
+        "EXCLUSIVE GPU JOB: a training run blocks all renders for its duration. The serial queue must treat this as exclusive; surface 'GPU busy training \u2014 renders paused' in the app.",
+        "Base model files (transformer/vae/clip_l/t5) are set in node 3 to this box's defaults (flux1-dev / ae / clip_l / t5xxl_fp16). Confirmed against live FluxTrainModelSelect dropdowns post-restart.",
+        "max_train_steps (node 5) is a high sentinel (100000); the real length is node 6 'steps' so the app has ONE steps knob.",
+        "DRAFT until validated: FluxTrainer nodes load after a ComfyUI restart; graph structure + values taken from FluxTrainer's own working example. Post-restart: confirm model dropdown names + run a short (~20-step) train to prove end-to-end."
+    ],
+    "title": "Flux LoRA Trainer (FluxTrainer)",
+    "models": [
+        {
+            "file": "flux1-dev.safetensors",
+            "folder": "diffusion_models",
+            "url": "https://huggingface.co/Comfy-Org/flux1-dev/resolve/main/flux1-dev.safetensors",
+            "sizeGB": 23.8,
+            "license": "flux-1-dev-non-commercial-license (Black Forest Labs)"
+        },
+        {
+            "file": "clip_l.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/clip_l.safetensors",
+            "sizeGB": 0.25,
+            "license": "OpenAI CLIP (MIT-style)"
+        },
+        {
+            "file": "t5xxl_fp16.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/t5xxl_fp16.safetensors",
+            "sizeGB": 9.8,
+            "license": "Apache-2.0 (Google T5)"
+        },
+        {
+            "file": "ae.safetensors",
+            "folder": "vae",
+            "url": "https://huggingface.co/Comfy-Org/Lumina_Image_2.0_Repackaged/resolve/main/split_files/vae/ae.safetensors",
+            "sizeGB": 0.3,
+            "license": "flux-1-dev-non-commercial-license"
+        }
+    ],
+    "requiredNodes": [
+        {
+            "name": "ComfyUI-FluxTrainer",
+            "url": "https://github.com/kijai/ComfyUI-FluxTrainer"
+        }
+    ]
+}

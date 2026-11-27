@@ -1,0 +1,360 @@
+{
+ "id": "ltx-tiled-fusion-4k",
+ "capability": "video-upscale-tiled-fusion",
+ "title": "LTX-2.5 Tiled Fusion — Make it 4K / 8K",
+ "workflowFile": "ltx-tiled-fusion-4k/workflow.json",
+ "source": {
+  "file": "vendor/ltx-official/2.5/LTX-2.5_V2V_TiledFusion_Native_4K_8K.json",
+  "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+  "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/native-resolution",
+  "basis": "official"
+ },
+ "makerDifferences": [
+  {
+   "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\".",
+   "places": 1
+  },
+  {
+   "reason": "Our GPU runs ComfyUI 0.41, whose Create Video has no \"chroma subsampling\" choice yet; it keeps the node's own colour sampling.",
+   "doc": "https://github.com/Comfy-Org/ComfyUI/blob/v0.41.0/comfy_extras/nodes_video.py (CreateVideo, the version on our GPU)",
+   "places": 1
+  },
+  {
+   "reason": "Decodes in bigger tiles (1024 / 256 / 128 / 48): a row of the \"Recommended settings\" table in LTX's own Decode note, for a GPU with room for it (ours has 80 GB). LTX's file ships 512 / 64 / 128 / 32.",
+   "doc": "vendor/ltx-official/2.5/LTX-2.5_V2V_TiledFusion_Upscale.json note 5531 (\"Make sure to adjust the number of tiles and overlap to fit your hardware\")",
+   "places": 3
+  },
+  {
+   "reason": "Refine Details on both passes (the docs' \"make it 4K\" path); LTX's file ships the Day-to-Night adapter as its example.",
+   "doc": "https://docs.ltx.io/open-source-model/vfx-post-production/native-resolution + https://docs.ltx.io/open-source-model/vfx-post-production/refine-and-restore",
+   "places": 1
+  },
+  {
+   "reason": "Scales the result to the exact size you asked for: LTX's /32 canvas stretches the picture slightly (1920×1080 -> 3840×2176), this undoes it.",
+   "places": 1
+  }
+ ],
+ "version": "1.0.0",
+ "description": "Two-stage v2v: stage 1 at FullHD on the whole canvas, latent x2 (x4 for 8K), stage 2 = 3 fused steps with spatial tiles guided by the source resized to the output size (Refine-Details IC-LoRA). Real 3840x2160 (4K) or 7680x4320 (8K) out for a 16:9 clip: the /32 tiling canvas (3840x2176) is scaled back to the exact size by a lanczos tail (T1).",
+ "officialRecipe": "https://github.com/Lightricks/ComfyUI-LTXVideo/tree/master/example_workflows/2.5/LTX-2.5_V2V_TiledFusion_Native_4K_8K.json",
+ "inputs": [
+  {
+   "nodeId": "5001",
+   "fieldName": "file",
+   "type": "video",
+   "role": "source_video",
+   "required": true,
+   "description": "The clip (mp4). Its size, length, fps and sound drive the canvas."
+  },
+  {
+   "nodeId": "5508",
+   "fieldName": "value",
+   "type": "text",
+   "role": "prompt",
+   "required": false,
+   "description": "Stage-1 prompt: the CHANGE to make (empty = keep the shot)."
+  },
+  {
+   "nodeId": "9011",
+   "fieldName": "value",
+   "type": "text",
+   "role": "look_prompt",
+   "required": false,
+   "description": "Stage-2 prompt: look/style only (no objects/people — they stamp into every tile)."
+  },
+  {
+   "nodeId": "5509",
+   "fieldName": "value",
+   "type": "text",
+   "role": "negative_prompt",
+   "required": false,
+   "description": "Negative prompt."
+  },
+  {
+   "nodeId": "9002:9200",
+   "fieldName": "output_size",
+   "type": "text",
+   "role": "output_size",
+   "required": false,
+   "description": "Overwritten by the outputSize setting (settings run after inputs): send setting:outputSize."
+  },
+  {
+   "nodeId": "T1",
+   "fieldName": "width",
+   "type": "number",
+   "role": "out_width",
+   "required": false,
+   "description": "Exact delivered width (the app: tiledOutputSize, e.g. 3840). The /32 canvas is scaled back to it. Not sent = the /32 canvas of the plan."
+  },
+  {
+   "nodeId": "T1",
+   "fieldName": "height",
+   "type": "number",
+   "role": "out_height",
+   "required": false,
+   "description": "Exact delivered height (e.g. 2160, not the canvas 2176). Not sent = the /32 canvas of the plan."
+  },
+  {
+   "nodeId": "5004:5606",
+   "fieldName": "lora_name",
+   "type": "lora",
+   "role": "stage1_lora",
+   "required": false,
+   "description": "Stage-1 IC-LoRA (default Refine-Details; Day-To-Night etc. pluggable)."
+  },
+  {
+   "nodeId": "5004:5607",
+   "fieldName": "lora_name",
+   "type": "lora",
+   "role": "stage2_lora",
+   "required": false,
+   "description": "Stage-2 IC-LoRA (default Refine-Details)."
+  },
+  {
+   "nodeId": "5516:9100",
+   "fieldName": "seed",
+   "type": "number",
+   "role": "seed",
+   "required": false,
+   "description": "Stage-1 seed."
+  },
+  {
+   "nodeId": "9019:9312",
+   "fieldName": "seed",
+   "type": "number",
+   "role": "seed_stage2",
+   "required": false,
+   "description": "Stage-2 seed."
+  }
+ ],
+ "outputs": [
+  {
+   "nodeId": "4852",
+   "type": "video",
+   "description": "MP4 at the output size with the source sound."
+  }
+ ],
+ "notes": [
+  "Text enhancer (gemma4_e2b) is OFF (official switch false); stage-2 prompt = look/style only.",
+  "Decode tiles 1024/256/128/48 (the graph note's 80 GB recommendation)."
+ ],
+ "models": [
+  {
+   "file": "ltx-2.5-audio-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-video-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+   "folder": "diffusion_models",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "gemma4_e2b_it_bf16.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-22b-ic-lora-refine-details-1.0.safetensors",
+   "folder": "loras",
+   "url": "https://huggingface.co/Lightricks",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  },
+  {
+   "file": "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+   "folder": "latent_upscale_models",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0,
+   "license": "Lightricks LTX open-weights license"
+  }
+ ],
+ "requiredNodes": [
+  {
+   "name": "ComfyUI-LTXVideo",
+   "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+  }
+ ],
+ "settings": [
+  {
+   "key": "modelBuild",
+   "label": "Model build",
+   "makerDefault": "bf16",
+   "doc": "https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\" = the reference stack; \"Lower-VRAM ComfyUI configuration\" = the three INT8/conv files together)",
+   "options": [
+    {
+     "value": "bf16",
+     "label": "Full quality (BF16)",
+     "writes": [
+      {
+       "nodeId": "5004:5601",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5602",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5605",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors"
+      },
+      {
+       "nodeId": "5014:5504",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "5014:5505",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      }
+     ]
+    },
+    {
+     "value": "int8",
+     "label": "Low memory (INT8)",
+     "writes": [
+      {
+       "nodeId": "5004:5601",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-conv-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5602",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5004:5605",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5014:5504",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5014:5505",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      }
+     ]
+    }
+   ],
+   "note": "BF16 = the docs' reference stack. INT8 = their lower-VRAM build: the INT8 transformer and Gemma encoder plus the lighter conv video VAE, swapped together."
+  },
+  {
+   "key": "tileSize",
+   "label": "Tile size",
+   "makerDefault": "FullHD",
+   "targets": [
+    {
+     "nodeId": "9002:9200",
+     "fieldName": "tile_size"
+    }
+   ],
+   "doc": "LTX-2.5_V2V_TiledFusion_Native_4K_8K.json node 9002:9200 (tile FullHD, canvas FullHD, output 4K)",
+   "note": "Long side 960 / 1280 / 1920 at your clip's shape, never bigger than the Full HD stage-1 canvas.",
+   "options": [
+    {
+     "value": "qHD",
+     "label": "qHD (960)"
+    },
+    {
+     "value": "HD",
+     "label": "HD (1280)"
+    },
+    {
+     "value": "FullHD",
+     "label": "Full HD (1920)"
+    }
+   ]
+  },
+  {
+   "key": "outputSize",
+   "label": "Output size",
+   "makerDefault": "4K",
+   "targets": [
+    {
+     "nodeId": "9002:9200",
+     "fieldName": "output_size"
+    }
+   ],
+   "doc": "LTX-2.5_V2V_TiledFusion_Native_4K_8K.json node 9002:9200 (output 4K)",
+   "note": "Long side 1920 / 3840 / 7680 at your clip's shape; 8K adds a second latent x2 (needs the 80 GB card).",
+   "options": [
+    {
+     "value": "FullHD",
+     "label": "Full HD"
+    },
+    {
+     "value": "4K",
+     "label": "4K"
+    },
+    {
+     "value": "8K",
+     "label": "8K"
+    }
+   ]
+  },
+  {
+   "key": "enhancePrompt",
+   "label": "Prompt Enhance",
+   "makerDefault": false,
+   "doc": "LTX-2.5_V2V_TiledFusion_Native_4K_8K.json node 5014:5556 (switch false = off)",
+   "targets": [
+    {
+     "nodeId": "5014:5556",
+     "fieldName": "switch"
+    }
+   ],
+   "note": "On = a small Gemma rewrites your words first; the words that really reached the model are shown after the run."
+  },
+  {
+   "key": "cfg",
+   "label": "CFG",
+   "makerDefault": 1,
+   "min": 1,
+   "max": 1.5,
+   "step": 0.05,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+   "targets": [
+    {
+     "nodeId": "5516:9100",
+     "fieldName": "cfg"
+    },
+    {
+     "nodeId": "9019:9312",
+     "fieldName": "cfg"
+    }
+   ],
+   "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+  }
+ ],
+ "effectivePromptNode": "5544",
+ "enhancerSystemPrompt": "ltx2-t2v"
+}

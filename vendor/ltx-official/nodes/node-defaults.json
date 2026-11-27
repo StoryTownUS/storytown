@@ -1,0 +1,49 @@
+{
+ "generatedBy": "scripts/ltx-recipes/node-defaults.py",
+ "sources": {
+  "core": {
+   "repo": "https://github.com/Comfy-Org/ComfyUI",
+   "revision": "c844cb672186f187bf9455e2808821417a10d296"
+  },
+  "ltxv": {
+   "repo": "https://github.com/Lightricks/ComfyUI-LTXVideo",
+   "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5"
+  }
+ },
+ "classes": {
+  "LTXVExtendSampler": {
+   "source": "ltxv:easy_samplers.py",
+   "defaults": {
+    "num_new_frames": 80,
+    "frame_overlap": 16,
+    "strength": 0.5,
+    "cond_image_strength": 1.0
+   }
+  },
+  "LTXVLoopingSampler": {
+   "source": "ltxv:looping_sampler.py",
+   "defaults": {
+    "temporal_tile_size": 80,
+    "temporal_overlap": 24,
+    "guiding_strength": 1.0,
+    "temporal_overlap_cond_strength": 0.5,
+    "cond_image_strength": 1.0,
+    "horizontal_tiles": 1,
+    "vertical_tiles": 1,
+    "spatial_overlap": 1,
+    "adain_factor": 0.0,
+    "guiding_start_step": 0,
+    "guiding_end_step": 1000,
+    "optional_cond_image_indices": "0"
+   }
+  },
+  "LTXVDurationPredictor": {
+   "source": "core:comfy_extras/nodes_lt.py",
+   "defaults": {
+    "frame_rate": 24.0,
+    "min_seconds": 1.0,
+    "max_seconds": 20.0
+   }
+  }
+ }
+}

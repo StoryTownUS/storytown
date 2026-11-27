@@ -1,0 +1,309 @@
+{
+ "id": "ltx-2.5-upscale-2x",
+ "capability": "video-upscale-ltx",
+ "workflowFile": "ltx-upscale-2x/workflow.json",
+ "source": {
+  "file": "vendor/ltx-official/2.5/LTX-2.5_T2V_I2V_Two_Stage_Distilled.json",
+  "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+  "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (its Upscale + 3-step refine stage, run on a finished LTX take)",
+  "basis": "official"
+ },
+ "makerDifferences": [
+  {
+   "reason": "Stage 1 of LTX's two-stage file. This tool starts from your finished LTX take instead (encoded back to LTX's latent), so only the upscale + 3-step refine stage runs.",
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2: \"Upscale \u2026 refine\")",
+   "places": 11
+  },
+  {
+   "reason": "Runs the two-stage file's image-to-video mode: stage 2 re-injects the first frame of your take, so the shot stays exact. LTX's file ships text-to-video mode.",
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Image-to-Video: \"the image supplies the visual context\")",
+   "places": 3
+  },
+  {
+   "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node.",
+   "places": 4
+  },
+  {
+   "reason": "The app sends your prompt; LTX's file has an empty box.",
+   "places": 1
+  },
+  {
+   "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\".",
+   "places": 1
+  },
+  {
+   "reason": "An optional style LoRA, off (strength 0) unless you pick one; the docs say to add a LoraLoaderModelOnly after the model for a standard LoRA.",
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (\"For a compatible standard LoRA, manually insert ComfyUI's LoraLoaderModelOnly\")",
+   "places": 1
+  },
+  {
+   "reason": "Loads your finished LTX take and encodes its picture and sound back into LTX's latent, so stage 2 can refine it.",
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2 input = the stage-1 latent)",
+   "places": 5
+  }
+ ],
+ "version": "1.0.0",
+ "title": "LTX-2.5 Upscale 2x (LTX takes only)",
+ "description": "LTX's own second pass applied to a finished LTX take: the take is encoded back into LTX's latent space, upscaled 2x by Lightricks' latent spatial upscaler, then re-sampled 3 steps. Keeps the exact shot (framing, motion, timing, sound) and adds detail. 1280x704 -> 2560x1408; 1920x1088 -> 3840x2176. ONLY for clips made by LTX - it is NOT the general Finish > Upscale tool. Local, $0.",
+ "inputs": [
+  {
+   "nodeId": "U1",
+   "fieldName": "file",
+   "type": "video",
+   "role": "source_video",
+   "description": "The LTX take to upscale (mp4 with its audio). Uploaded via /upload/image.",
+   "required": true
+  },
+  {
+   "nodeId": "5508",
+   "fieldName": "value",
+   "type": "text",
+   "role": "motion_prompt",
+   "description": "The prompt the take was made with (sent as-is; the prompt writer is OFF so the upscale adds detail without reinterpreting the shot).",
+   "required": true
+  },
+  {
+   "nodeId": "5509",
+   "fieldName": "value",
+   "type": "text",
+   "role": "negative_prompt",
+   "description": "Negative prompt (optional).",
+   "required": false
+  },
+  {
+   "nodeId": "5511",
+   "fieldName": "value",
+   "type": "number",
+   "role": "fps",
+   "description": "Frames per second of the take (default 24).",
+   "required": false
+  },
+  {
+   "nodeId": "4967b",
+   "fieldName": "noise_seed",
+   "type": "number",
+   "role": "seed",
+   "description": "Seed for the 3-step detail pass. Same seed -> same result.",
+   "required": false
+  }
+ ],
+ "outputs": [
+  {
+   "nodeId": "4852",
+   "type": "video",
+   "description": "MP4, 2x the take's size, the take's own audio."
+  }
+ ],
+ "notes": [
+  "Proven 2026-10-18 on a rented A100 80GB: 1080p take -> 3840x2176 in ~10 min, same shot. See ~/StoryTown/render-tests/2026-10-18_seed-and-ltx-upscale/.",
+  "Needs ~80 GB for a 4K result; on a 24 GB card upscale 720p takes only (-> 1440p).",
+  "The take must have an audio track (every LTX take does)."
+ ],
+ "models": [
+  {
+   "file": "gemma4_e2b_it_bf16.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 10.3,
+   "license": "Gemma license (Google) + LTX-2.5 license"
+  },
+  {
+   "file": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+   "folder": "diffusion_models",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 12.0,
+   "license": "LTX-2.5 open-weights license (Lightricks)"
+  },
+  {
+   "file": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+   "folder": "text_encoders",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 8.0,
+   "license": "Gemma license (Google) + LTX-2.5 license"
+  },
+  {
+   "file": "ltx-2.5-video-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0.5,
+   "license": "LTX-2.5 open-weights license (Lightricks)"
+  },
+  {
+   "file": "ltx-2.5-audio-vae-bf16.safetensors",
+   "folder": "vae",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0.2,
+   "license": "LTX-2.5 open-weights license (Lightricks)"
+  },
+  {
+   "file": "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+   "folder": "latent_upscale_models",
+   "url": "https://huggingface.co/Lightricks/LTX-2.5",
+   "sizeGB": 0.5,
+   "license": "LTX-2.5 open-weights license (Lightricks)"
+  }
+ ],
+ "requiredNodes": [
+  {
+   "name": "ComfyUI-LTXVideo",
+   "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+  },
+  {
+   "name": "ComfyUI-KJNodes",
+   "url": "https://github.com/kijai/ComfyUI-KJNodes"
+  },
+  {
+   "name": "ComfyMath",
+   "url": "https://github.com/evanspearman/ComfyMath"
+  }
+ ],
+ "officialRecipe": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/LTX-2.5_T2V_I2V_Two_Stage_Distilled.json",
+ "effectivePromptNode": "5544",
+ "enhancerSystemPrompt": "ltx2-i2v",
+ "settings": [
+  {
+   "key": "modelBuild",
+   "label": "Model build",
+   "makerDefault": "bf16",
+   "doc": "https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\" = the reference stack; \"Lower-VRAM ComfyUI configuration\" = the three INT8/conv files together)",
+   "options": [
+    {
+     "value": "bf16",
+     "label": "Full quality (BF16)",
+     "writes": [
+      {
+       "nodeId": "5004:5571",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5569",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5572",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors"
+      },
+      {
+       "nodeId": "5014:5504",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      },
+      {
+       "nodeId": "5014:5505",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+      }
+     ]
+    },
+    {
+     "value": "int8",
+     "label": "Low memory (INT8)",
+     "writes": [
+      {
+       "nodeId": "5004:5571",
+       "fieldName": "vae_name",
+       "value": "ltx-2.5-video-vae-conv-bf16.safetensors"
+      },
+      {
+       "nodeId": "5004:5569",
+       "fieldName": "unet_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5004:5572",
+       "fieldName": "clip_name",
+       "value": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5014:5504",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      },
+      {
+       "nodeId": "5014:5505",
+       "fieldName": "ckpt_name",
+       "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+      }
+     ]
+    }
+   ],
+   "note": "BF16 = the docs' reference stack. INT8 = their lower-VRAM build: the INT8 transformer and Gemma encoder plus the lighter conv video VAE, swapped together."
+  },
+  {
+   "key": "enhancePrompt",
+   "label": "Prompt Enhance",
+   "makerDefault": true,
+   "doc": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/LTX-2.5_T2V_I2V_Two_Stage_Distilled.json (Input Parameters cond = true, temperature 0.01)",
+   "targets": [
+    {
+     "nodeId": "5014:5556",
+     "fieldName": "switch"
+    }
+   ],
+   "note": "Rewrites your words (with the take's first frame) into a fuller prompt for the refine pass; you see what it wrote."
+  },
+  {
+   "key": "imageStrength",
+   "label": "Picture strength",
+   "makerDefault": 1,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "doc": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/LTX-2.5_T2V_I2V_Two_Stage_Distilled.json node 5517 (stage-2 LTXVImgToVideoInplace strength 1)",
+   "targets": [
+    {
+     "nodeId": "4970",
+     "fieldName": "strength"
+    }
+   ],
+   "note": "How tightly the refine holds the take's first frame."
+  },
+  {
+   "key": "imageCompression",
+   "label": "Picture compression",
+   "makerDefault": 18,
+   "min": 0,
+   "max": 100,
+   "step": 1,
+   "doc": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/LTX-2.5_T2V_I2V_Two_Stage_Distilled.json node 5514 (img_compression 18)",
+   "targets": [
+    {
+     "nodeId": "5514:3336",
+     "fieldName": "img_compression"
+    }
+   ],
+   "note": "A little compression on the picture so it moves like video. 0 = none."
+  },
+  {
+   "key": "negativePrompt",
+   "label": "Negative prompt",
+   "makerDefault": "",
+   "doc": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/LTX-2.5_T2V_I2V_Two_Stage_Distilled.json node 5509 (empty)",
+   "targets": [
+    {
+     "nodeId": "5509",
+     "fieldName": "value"
+    }
+   ]
+  },
+  {
+   "key": "cfg",
+   "label": "CFG",
+   "makerDefault": 1,
+   "min": 1,
+   "max": 1.5,
+   "step": 0.05,
+   "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+   "targets": [
+    {
+     "nodeId": "4964",
+     "fieldName": "cfg"
+    }
+   ],
+   "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+  }
+ ]
+}

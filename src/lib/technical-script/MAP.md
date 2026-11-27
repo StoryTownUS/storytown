@@ -1,0 +1,70 @@
+# src/lib/technical-script — THE TECHNICAL SCRIPT (Step 2, owner 2026-11-16)
+
+ONE AI read on import → (a) Story Bible entries WITH descriptions, (b) numbered lines, ONE IDEA PER LINE, the writer's
+words, tied to screenplay line ids, (c) per line who is present / mentioned / memory / photo / voice. Shots from lines.
+
+## Files
+- `tech-script.ts` — PURE. `TECH_SCRIPT_SYSTEM` (the prompt, 2 worked examples), `buildTechScriptRequest(lines, entities,
+  problems?)` (lines labelled L1…), `readTechAnswer` (JSON → shape), `toLineIds` (L-labels → real ids),
+  `repairTechScript` (Step 2b: fixes what is SAFE in the writer's words — wrap → wider sources, near-miss → the writer's
+  whole sentence, dropped sentences put back in place, ONLY-description line removed, wrong heading id; > 30% rewritten
+  = untouched; ends with `settleTechAnswer`: page marks out, title → divider, 'voice' per line, no title/narration
+  names as people), `checkTechScript` (THE LOCK: writer's exact words inside the source lines, nothing dropped, no line ONLY a
+  description, real ids, dividers only on EPISODE/ACT lines, dialogue has a speaker; shares `coverage()` with the
+  repair), `scriptBatches` (one batch ≤ `LONG_SCRIPT_CHARS` 40k, else whole scenes), `mergeAnswers`.
+- `server.ts` — SERVER. `techModelPick` (the STRONGEST text model the keys reach: the task's flagship tier on each
+  reachable direct provider, priciest per llmPricing wins; fal only when it is the one cloud key; the AD brain only if
+  itself flagship), `readWithLock` (ask → repair → check → ONE retry only if problems remain → repair → check →
+  `TechReadRefused`; returns `repairs`), `techLLMRequest`, `withGuestTag`.
+- `tech-lines.ts` — PURE (Step 3). `linesOfShot` (techLineIds, else [techLineId]) / `coverFields` (writes both),
+  AD-FIX F4 (KR-14): `techCount` / `techCountWords` = THE count ("45 technical lines + 2 titles"; dividers named apart) — run.ts Bell line, apply report (`techLines` + `titles`), readTechScript, readScriptAgain read-back.
+  `techNumbers`, `techRange` / `wholeRun` (whole lines, no dividers), `techMargin`, `shotAtTechLine`, `scriptOrder`,
+  `castOfLines` / `wordsOfLines` / `sourcesOfLines`, `presenceStrip`, `splitAtSentence`, `sourceHash` /
+  `changedTechLines` (screenplay changed after the read), `keepIds` (re-read: words, then place in the changed area;
+  vanished → nearest kept line), `saysItsLines` / `sameCast`.
+- `apply.ts` — store. `applyTechScript(projectId, answer, lines, sent?)` (`sent` = a ONE-scene re-read's lines): Bible find-or-create (ONE NAME RULE), descriptions
+  fill ONLY EMPTY fields (character: looks+other → profile (source 'script'), wardrobe, innerLife → psychologicalProfile,
+  age; place/prop → description), `Scene.techLines` (ids by `keepIds`, each with `sourceHash`; a divider before the
+  heading survives a one-scene re-read), then `rebuildShotsFromTechLines` (PURE; Step 3: a shot on lines keeps them —
+  a vanished line's shots move to the nearest kept line, `needs_review`; `reattachRow`; `shotFieldsOfLines`) written once
+  with `restoreProjectFields`, read back (every line ≥ 1 shot). Step 3b: marks read cards `fromScriptRead`, keeps
+  `Scene.techNames`; `restoreReadCards()` = missing tech-line ids → cards back by name (Bell line).
+- `run.ts` — client. `readTechnicalScript()` = THE action (Bell "Reading the script…" → success line "… · the check
+  G3 KR3-11: `applyTechScript` runs inside ad-recorder `asSystemWork('script read', …)` — the AD record logs the fill as `system-edit`, never a director-edit.
+  repaired N lines · read by <MODEL_LABELS name>" + AD chat line (repairs in the console + outcome.repairs), or a
+  red Bell line + "Try again" toast; a newer read supersedes an older one). `startTechScriptRead()` = the import doors
+  (background). leo-script-read: `readIfScriptChanged()` = the typed / pasted / AD-written door (hooks/use-auto-script-read:
+  20 s idle or leaving Write) — only with a scene heading AND an action / dialogue line (`hasSeenWords`; L-2: a heading alone = nothing a camera sees → skipped silently) and words ≠ `Project.scriptReadHash` (`scriptWordsHash`, types
+  count); a failed auto read is not retried until the words change; a typed script's missing scenes are materialized first.
+  `readTechnicalScript({ sceneId })` (Step 3) = ONE scene's lines only ("Re-read this scene", AD
+  rereadScene). `postTechScript` → `/api/technical-script`. `techReadInFlight()` / `_setTechPostForTests` for tests.
+
+## How it connects
+`importScreenplayFile` (every import door) → `startTechScriptRead` → POST per batch → `src/app/api/technical-script/route.ts`
+(resolveLLMKeyBag + `route()` + recordTextUsage per try, task 'technical-script' = flagship) → `applyTechScript`.
+AD: `readScriptAgain` (ad-script-tools) awaits the same `readTechnicalScript`; read-back in ad-change-check.
+`materialize-scenes` skips any scene that has `techLines` (the rules never rebuild a read scene).
+Locks: `__tests__/script-coherence/` technical-script, tech-repair, klotho-import (KLOTHO-B), shelf R7–R16.
+
+## Traps
+- KR-14: never count `techLines.length` as "technical lines" — it holds dividers/titles too; use `techCount`.
+- The model answers in L-labels and NAMES; ids happen in `toLineIds` (server) and `apply.ts` (names → entry ids).
+- Shot cast = 'present' only; the dialogue speaker joins unless their presence is 'voice'. ONE reader: `shotCast`
+  (shot-bible-context) — card chips, faces sent and `buildShotPackage` all go through it (Step 4b: it used to pick
+  people by NAMES in the words, so a photo-only Josh showed as cast).
+- A read character gets the `auto-<key>` id; every card the read makes / names is `fromScriptRead` → never pruned (3b).
+- `nameOfIn(bible, scene.techNames)` never says "someone"; `restoreReadCards` runs on the Bible merge + Coverage open.
+- A rules shot with the user's work that spans many lines is re-pointed to its best-scoring line (first on a tie).
+- The repair never writes a word that is not a slice of a screenplay line; a sentence partly covered by a model line
+  that cut mid-sentence comes back WHOLE (some words then sit in two lines).
+- Inline "JOSH, 40s," inside an action sentence is NOT a description-in-line problem (owner); only a line that is
+  ALL description words is.
+- leo-script-read (2026-11-23): Writer's Room edits DO re-read the whole script on a pause / leaving Write (was: never).
+  Coverage still shows "The script changed here since it was read" (hash per tech line) between reads.
+- `applyTechScript` checks every answer scene lands BEFORE the Bible fill — a "failed" read writes nothing (it used to fill
+  cards, then throw). A screenplay with no scene heading can't be read (no auto read for it).
+- Step 3: never write `techLineId` alone on a new shot — `coverFields(ids)` writes `techLineIds` + `techLineId` together;
+  readers use `linesOfShot` (a shot may cover a run, and an insert shares its line with another shot).
+- KLOTHO-B: a name only MENTIONED in normal dialogue keeps its card (Step 3b "BILL"); only titles + narration are
+  words-not-people. An on-screen title = a `divider`. Pre-KLOTHO-B imports keep their fake cue: re-import to fix.
+- L-2: the director's read on a heading-only script fails BEFORE any paid call: "the screenplay has only scene headings so far …".

@@ -1,0 +1,235 @@
+{
+  "recipe": "ltx-upscale-2x",
+  "official": "2.5/LTX-2.5_T2V_I2V_Two_Stage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "5514:3059",
+      "input": "*",
+      "official": "EmptyLTXVLatentVideo",
+      "ours": null,
+      "kind": "node",
+      "reason": "Stage 1 of LTX's two-stage file. This tool starts from your finished LTX take instead (encoded back to LTX's latent), so only the upscale + 3-step refine stage runs.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2: \"Upscale … refine\")"
+    },
+    {
+      "nodeId": "5514:3980",
+      "input": "*",
+      "official": "LTXVEmptyLatentAudio",
+      "ours": null,
+      "kind": "node",
+      "reason": "Stage 1 of LTX's two-stage file. This tool starts from your finished LTX take instead (encoded back to LTX's latent), so only the upscale + 3-step refine stage runs.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2: \"Upscale … refine\")"
+    },
+    {
+      "nodeId": "5514:3159",
+      "input": "*",
+      "official": "LTXVImgToVideoInplace",
+      "ours": null,
+      "kind": "node",
+      "reason": "Stage 1 of LTX's two-stage file. This tool starts from your finished LTX take instead (encoded back to LTX's latent), so only the upscale + 3-step refine stage runs.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2: \"Upscale … refine\")"
+    },
+    {
+      "nodeId": "5514:4528",
+      "input": "*",
+      "official": "LTXVConcatAVLatent",
+      "ours": null,
+      "kind": "node",
+      "reason": "Stage 1 of LTX's two-stage file. This tool starts from your finished LTX take instead (encoded back to LTX's latent), so only the upscale + 3-step refine stage runs.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2: \"Upscale … refine\")"
+    },
+    {
+      "nodeId": "5516:4832",
+      "input": "*",
+      "official": "RandomNoise",
+      "ours": null,
+      "kind": "node",
+      "reason": "Stage 1 of LTX's two-stage file. This tool starts from your finished LTX take instead (encoded back to LTX's latent), so only the upscale + 3-step refine stage runs.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2: \"Upscale … refine\")"
+    },
+    {
+      "nodeId": "5516:4828",
+      "input": "*",
+      "official": "CFGGuider",
+      "ours": null,
+      "kind": "node",
+      "reason": "Stage 1 of LTX's two-stage file. This tool starts from your finished LTX take instead (encoded back to LTX's latent), so only the upscale + 3-step refine stage runs.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2: \"Upscale … refine\")"
+    },
+    {
+      "nodeId": "5516:4831",
+      "input": "*",
+      "official": "KSamplerSelect",
+      "ours": null,
+      "kind": "node",
+      "reason": "Stage 1 of LTX's two-stage file. This tool starts from your finished LTX take instead (encoded back to LTX's latent), so only the upscale + 3-step refine stage runs.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2: \"Upscale … refine\")"
+    },
+    {
+      "nodeId": "5516:4984",
+      "input": "*",
+      "official": "ManualSigmas",
+      "ours": null,
+      "kind": "node",
+      "reason": "Stage 1 of LTX's two-stage file. This tool starts from your finished LTX take instead (encoded back to LTX's latent), so only the upscale + 3-step refine stage runs.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2: \"Upscale … refine\")"
+    },
+    {
+      "nodeId": "5516:4829",
+      "input": "*",
+      "official": "SamplerCustomAdvanced",
+      "ours": null,
+      "kind": "node",
+      "reason": "Stage 1 of LTX's two-stage file. This tool starts from your finished LTX take instead (encoded back to LTX's latent), so only the upscale + 3-step refine stage runs.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2: \"Upscale … refine\")"
+    },
+    {
+      "nodeId": "5516:4845",
+      "input": "*",
+      "official": "LTXVSeparateAVLatent",
+      "ours": null,
+      "kind": "node",
+      "reason": "Stage 1 of LTX's two-stage file. This tool starts from your finished LTX take instead (encoded back to LTX's latent), so only the upscale + 3-step refine stage runs.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2: \"Upscale … refine\")"
+    },
+    {
+      "nodeId": "2004",
+      "input": "*",
+      "official": "LoadImage",
+      "ours": null,
+      "kind": "node",
+      "reason": "Stage 1 of LTX's two-stage file. This tool starts from your finished LTX take instead (encoded back to LTX's latent), so only the upscale + 3-step refine stage runs.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2: \"Upscale … refine\")"
+    },
+    {
+      "nodeId": "5014:5019",
+      "input": "value",
+      "official": false,
+      "ours": true,
+      "kind": "doc",
+      "reason": "Runs the two-stage file's image-to-video mode: stage 2 re-injects the first frame of your take, so the shot stays exact. LTX's file ships text-to-video mode.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Image-to-Video: \"the image supplies the visual context\")"
+    },
+    {
+      "nodeId": "5014:5506",
+      "input": "value",
+      "official": false,
+      "ours": true,
+      "kind": "doc",
+      "reason": "Runs the two-stage file's image-to-video mode: stage 2 re-injects the first frame of your take, so the shot stays exact. LTX's file ships text-to-video mode.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Image-to-Video: \"the image supplies the visual context\")"
+    },
+    {
+      "nodeId": "5014:5549",
+      "input": "prompt",
+      "official": "",
+      "ours": "she turns her head slowly toward camera, soft smile forming, palm fronds sway gently in the background, subtle breeze in her hair",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5014:5546",
+      "input": "prompt",
+      "official": "",
+      "ours": "she turns her head slowly toward camera, soft smile forming, palm fronds sway gently in the background, subtle breeze in her hair",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5014:5555",
+      "input": "switch",
+      "official": false,
+      "ours": true,
+      "kind": "doc",
+      "reason": "Runs the two-stage file's image-to-video mode: stage 2 re-injects the first frame of your take, so the shot stays exact. LTX's file ships text-to-video mode.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Image-to-Video: \"the image supplies the visual context\")"
+    },
+    {
+      "nodeId": "5014:5556",
+      "input": "on_false",
+      "official": "",
+      "ours": "she turns her head slowly toward camera, soft smile forming, palm fronds sway gently in the background, subtle breeze in her hair",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5014:5504",
+      "input": "prompt",
+      "official": "",
+      "ours": "she turns her head slowly toward camera, soft smile forming, palm fronds sway gently in the background, subtle breeze in her hair",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5508",
+      "input": "value",
+      "official": "",
+      "ours": "she turns her head slowly toward camera, soft smile forming, palm fronds sway gently in the background, subtle breeze in her hair",
+      "kind": "app",
+      "reason": "The app sends your prompt; LTX's file has an empty box."
+    },
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/ltx-upscale-2x",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    },
+    {
+      "nodeId": "9500",
+      "input": "*",
+      "official": null,
+      "ours": "LoraLoaderModelOnly",
+      "kind": "node",
+      "reason": "An optional style LoRA, off (strength 0) unless you pick one; the docs say to add a LoraLoaderModelOnly after the model for a standard LoRA.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (\"For a compatible standard LoRA, manually insert ComfyUI's LoraLoaderModelOnly\")"
+    },
+    {
+      "nodeId": "U1",
+      "input": "*",
+      "official": null,
+      "ours": "LoadVideo",
+      "kind": "node",
+      "reason": "Loads your finished LTX take and encodes its picture and sound back into LTX's latent, so stage 2 can refine it.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2 input = the stage-1 latent)"
+    },
+    {
+      "nodeId": "U2",
+      "input": "*",
+      "official": null,
+      "ours": "GetVideoComponents",
+      "kind": "node",
+      "reason": "Loads your finished LTX take and encodes its picture and sound back into LTX's latent, so stage 2 can refine it.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2 input = the stage-1 latent)"
+    },
+    {
+      "nodeId": "U3",
+      "input": "*",
+      "official": null,
+      "ours": "VAEEncodeTiled",
+      "kind": "node",
+      "reason": "Loads your finished LTX take and encodes its picture and sound back into LTX's latent, so stage 2 can refine it.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2 input = the stage-1 latent)"
+    },
+    {
+      "nodeId": "U4",
+      "input": "*",
+      "official": null,
+      "ours": "LTXVAudioVAEEncode",
+      "kind": "node",
+      "reason": "Loads your finished LTX take and encodes its picture and sound back into LTX's latent, so stage 2 can refine it.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2 input = the stage-1 latent)"
+    },
+    {
+      "nodeId": "U5",
+      "input": "*",
+      "official": null,
+      "ours": "ImageFromBatch",
+      "kind": "node",
+      "reason": "Loads your finished LTX take and encodes its picture and sound back into LTX's latent, so stage 2 can refine it.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (stage 2 input = the stage-1 latent)"
+    }
+  ]
+}

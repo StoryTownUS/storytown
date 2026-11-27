@@ -1,0 +1,119 @@
+{
+  "recipe": "ltx-dub-it",
+  "official": "2.3/LTX-2.3_ICLoRA_DubIt_Two_Stage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/ltx-dubit",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    },
+    {
+      "nodeId": "5003",
+      "input": "resize_type.width",
+      "official": 1920,
+      "ours": "(wired from D_W)",
+      "kind": "app",
+      "reason": "The size comes from your clip; LTX's file has a fixed example size."
+    },
+    {
+      "nodeId": "5003",
+      "input": "resize_type.height",
+      "official": 1088,
+      "ours": "(wired from D_H)",
+      "kind": "app",
+      "reason": "The size comes from your clip; LTX's file has a fixed example size."
+    },
+    {
+      "nodeId": "5009",
+      "input": "resize_type.width",
+      "official": 960,
+      "ours": "(wired from D_W1)",
+      "kind": "app",
+      "reason": "The size comes from your clip; LTX's file has a fixed example size."
+    },
+    {
+      "nodeId": "5009",
+      "input": "resize_type.height",
+      "official": 544,
+      "ours": "(wired from D_H1)",
+      "kind": "app",
+      "reason": "The size comes from your clip; LTX's file has a fixed example size."
+    },
+    {
+      "nodeId": "5002",
+      "input": "file",
+      "official": "dubit_input.mp4",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your own clip; LTX's file names its example clip \"dubit_input.mp4\"."
+    },
+    {
+      "nodeId": "3059",
+      "input": "width",
+      "official": 960,
+      "ours": "(wired from D_W1)",
+      "kind": "app",
+      "reason": "The size comes from your clip; LTX's file has a fixed example size."
+    },
+    {
+      "nodeId": "3059",
+      "input": "height",
+      "official": 544,
+      "ours": "(wired from D_H1)",
+      "kind": "app",
+      "reason": "The size comes from your clip; LTX's file has a fixed example size."
+    },
+    {
+      "nodeId": "D_src",
+      "input": "*",
+      "official": null,
+      "ours": "GetImageSize",
+      "kind": "node",
+      "reason": "Works out the size from your clip (its own shape, rounded to /64 for stage 2 and half that for stage 1); LTX's file fixes 1920×1088 / 960×544."
+    },
+    {
+      "nodeId": "D_W",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "node",
+      "reason": "Works out the size from your clip (its own shape, rounded to /64 for stage 2 and half that for stage 1); LTX's file fixes 1920×1088 / 960×544."
+    },
+    {
+      "nodeId": "D_H",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "node",
+      "reason": "Works out the size from your clip (its own shape, rounded to /64 for stage 2 and half that for stage 1); LTX's file fixes 1920×1088 / 960×544."
+    },
+    {
+      "nodeId": "D_s2",
+      "input": "*",
+      "official": null,
+      "ours": "GetImageSize",
+      "kind": "node",
+      "reason": "Works out the size from your clip (its own shape, rounded to /64 for stage 2 and half that for stage 1); LTX's file fixes 1920×1088 / 960×544."
+    },
+    {
+      "nodeId": "D_W1",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "node",
+      "reason": "Works out the size from your clip (its own shape, rounded to /64 for stage 2 and half that for stage 1); LTX's file fixes 1920×1088 / 960×544."
+    },
+    {
+      "nodeId": "D_H1",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "node",
+      "reason": "Works out the size from your clip (its own shape, rounded to /64 for stage 2 and half that for stage 1); LTX's file fixes 1920×1088 / 960×544."
+    }
+  ]
+}

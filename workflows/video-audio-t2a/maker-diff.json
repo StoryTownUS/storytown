@@ -1,0 +1,108 @@
+{
+  "recipe": "video-audio-t2a",
+  "official": "2.5/LTX-2.5_T2A_Single_Stage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "5574",
+      "input": "*",
+      "official": "SaveAudioAdvanced",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's output / preview node (SaveAudioAdvanced); the app saves the result with its own output node instead."
+    },
+    {
+      "nodeId": "5549",
+      "input": "prompt",
+      "official": "",
+      "ours": "An old man says in a raspy, husky, deep voice: \"the tide is coming in.\"",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "5556",
+      "input": "on_false",
+      "official": "",
+      "ours": "An old man says in a raspy, husky, deep voice: \"the tide is coming in.\"",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node."
+    },
+    {
+      "nodeId": "2:5560",
+      "input": "*",
+      "official": "ComfySwitchNode",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "2:5558",
+      "input": "*",
+      "official": "ComfySwitchNode",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "2:5504",
+      "input": "*",
+      "official": "GemmaAPITextEncode",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "2:5505",
+      "input": "*",
+      "official": "GemmaAPITextEncode",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "2:5557",
+      "input": "*",
+      "official": "StringContains",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "5566",
+      "input": "noise_seed",
+      "official": 50,
+      "ours": 42,
+      "kind": "app",
+      "reason": "The app sends the seed (so you can repeat a take); LTX's file has 50."
+    },
+    {
+      "nodeId": "12",
+      "input": "*",
+      "official": "PreviewAudio",
+      "ours": null,
+      "kind": "node",
+      "reason": "LTX's output / preview node (PreviewAudio); the app saves the result with its own output node instead."
+    },
+    {
+      "nodeId": "5508",
+      "input": "value",
+      "official": "",
+      "ours": "An old man says in a raspy, husky, deep voice: \"the tide is coming in.\"",
+      "kind": "app",
+      "reason": "The app sends your prompt; LTX's file has an empty box."
+    },
+    {
+      "nodeId": "9012",
+      "input": "*",
+      "official": null,
+      "ours": "SaveAudio",
+      "kind": "node",
+      "reason": "Our output node (SaveAudio): it saves the result where the app picks it up."
+    }
+  ]
+}

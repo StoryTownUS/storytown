@@ -1,0 +1,21 @@
+{
+    "id": "ltx-motion-track-v1",
+    "capability": "video-motion-track",
+    "workflowFile": "video-motion-track/workflow.json",
+    "description": "LTX-2.3 IC-LoRA Motion Track — image→video that locks motion to a reference. Provide a starting image + prompt; motion is tracked/controlled. Local, $0.",
+    "inputs": [
+        {"nodeId": "2004", "fieldName": "image", "type": "image", "role": "source_image",
+         "description": "Starting/motion-reference image. Upload via /upload/image.", "required": true},
+        {"nodeId": "2483", "fieldName": "text", "type": "text", "role": "prompt",
+         "description": "Positive prompt describing the motion/scene.", "required": true},
+        {"nodeId": "5044", "fieldName": "value", "type": "number", "role": "length",
+         "description": "Number of frames (app's length). Default 121 (~5s @24fps).", "required": false},
+        {"nodeId": "4832", "fieldName": "noise_seed", "type": "number", "role": "seed", "description": "Seed.", "required": false}
+    ],
+    "outputs": [
+        {"nodeId": "4852", "type": "video", "description": "Generated motion-tracked video (video+audio). Saved output/storytown/... .mp4. PRIMARY OUTPUT."},
+        {"nodeId": "5052", "type": "video", "description": "Motion-track visualization (the tracked motion overlay) — diagnostic, optional."}
+    ],
+    "version": "1.0.0",
+    "notes": ["Read node 4852 for the result clip; 5052 ('tracks') is a diagnostic overlay. Set filename_prefix to 'storytown/<thing>'."]
+}

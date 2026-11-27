@@ -1,0 +1,837 @@
+/* StoryTown shared design pieces (see docs/design/DESIGN-SYSTEM.md).
+   Kept OUT of globals.css on purpose: Tailwind v4 hoists/merges @property rules in globals.css and
+   dropped this whole block from the served CSS (2026-10-09). A plain stylesheet keeps it intact. */
+/* ═══════════════════════════════════════════════════════════════
+   GLOW CARD — the StoryTown card (same idea as the storytown.us pipeline cards).
+   At rest: a thin, steady outline in the card's color. Nothing moves.
+   On hover: the outline lights up, a light runs around the border, a soft glow blooms behind.
+   Set the color per card with --glow (default gold). See docs/design/DESIGN-SYSTEM.md.
+   ═══════════════════════════════════════════════════════════════ */
+/* ── THE entity palette — one source for cards, dock buttons and menus (DESIGN-SYSTEM §2). ── */
+:root {
+  --st-character: #fb923c; /* orange */
+  --st-location:  #34d399; /* green  */
+  --st-prop:      #3b82f6; /* blue   */
+  --st-gold:      #d4a853; /* StoryTown / notes / special */
+  /* Status meaning colours (DESIGN-SYSTEM §2): done · notice · heads-up · error. The Bell icon wears them. */
+  --st-ok:   #34d399;
+  --st-info: #5b7cfa;
+  --st-warn: #f59e0b;
+  --st-err:  #dc2626;
+}
+
+@property --st-glow-angle { syntax: "<angle>"; initial-value: 0turn; inherits: false; }
+@keyframes st-glow-spin { to { --st-glow-angle: 1turn; } }
+
+.st-card-glow {
+  --glow: #d4a853;
+  position: relative;
+  border-radius: var(--radius-lg);
+  transition: box-shadow 0.25s ease, transform 0.2s ease;
+}
+.st-card-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: color-mix(in srgb, var(--glow) 45%, transparent);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 7;
+}
+.st-card-glow:hover::after {
+  background: conic-gradient(
+    from var(--st-glow-angle),
+    color-mix(in srgb, var(--glow) 45%, transparent) 0%,
+    color-mix(in srgb, var(--glow) 45%, transparent) 60%,
+    color-mix(in srgb, var(--glow) 75%, transparent) 80%,
+    var(--glow) 95%,
+    color-mix(in srgb, var(--glow) 45%, transparent) 100%
+  );
+  animation: st-glow-spin 3s linear infinite;
+}
+.st-card-glow:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 10px 36px color-mix(in srgb, var(--glow) 20%, transparent),
+    0 0 16px color-mix(in srgb, var(--glow) 14%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-card-glow:hover::after { animation: none; background: var(--glow); }
+  .st-card-glow:hover { transform: none; }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   SMALL BAR BUTTON — the one look for small buttons in bars (status bar, logline bar, toolbars).
+   24px tall · 4px corners · 1px outline · solid #171e2e fill · 11px/600 text · no glass, no pills.
+   Use .st-btn on new buttons. Existing ones (brain picker, Film Check, logline Regenerate) carry the
+   same values in their own stylesheets. DESIGN-SYSTEM §6.
+   ═══════════════════════════════════════════════════════════════ */
+.st-btn {
+  box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px;
+  height: 24px; padding: 0 10px; border-radius: 4px;
+  border: 1px solid var(--tc-ln-7f9fc4-30); background: var(--tc-bg-171e2e); color: var(--tc-tx-dfe5f0);
+  font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.st-btn:hover { background: var(--tc-bg-1d2639); color: #fff; }
+
+/* ═══════════════════════════════════════════════════════════════
+   SCREENPLAY RECORD BANNER (v1.8) — "please check" / "pick a version".
+   Solid gold-outlined strip above the script page. 4px corners, no glass.
+   ═══════════════════════════════════════════════════════════════ */
+.sp-record-banner {
+  box-sizing: border-box; display: flex; align-items: center; gap: 12px;
+  width: 100%; max-width: 860px; margin: 12px auto 0; padding: 10px 12px;
+  border-radius: 4px; border: 1px solid var(--st-gold); background: var(--tc-bg-1a1810);
+  color: var(--tc-tx-ece6d6); font-size: 12.5px; line-height: 1.45;
+}
+.sp-record-banner--choice { border-color: var(--st-character); background: var(--tc-bg-1c140d); }
+.sp-record-banner__text { flex: 1; min-width: 0; }
+.sp-record-banner__text strong { color: #fff; }
+.sp-record-banner__text em { color: var(--tc-tx-cfc6b0); font-style: normal; }
+.sp-record-banner__actions { display: flex; gap: 6px; flex: 0 0 auto; }
+
+
+/* ── Script breakdown (v1.10) ──
+   Colours: the app's own (character orange, prop blue) and otherwise the
+   industry breakdown convention. Underlines, not fills, so a marked page
+   still reads like a screenplay. Wardrobe is boxed (industry: circled),
+   makeup gets an asterisk. */
+:root {
+  --st-bd-cast: var(--st-character);
+  --st-bd-featured: #facc15;    /* yellow — featured extras */
+  --st-bd-background: #a3e635;  /* lime — background (green stays = location) */
+  --st-bd-prop: var(--st-prop);
+  --st-bd-set: #94a3b8;         /* slate — set dressing */
+  --st-bd-wardrobe: #e879f9;    /* fuchsia, boxed */
+  --st-bd-makeup: #f472b6;      /* pink + asterisk */
+  --st-bd-vehicle: #fb7185;     /* rose — vehicles / animals */
+  --st-bd-sound: #c08457;       /* brown — sound / music */
+}
+.st-bd-swatch { width: 9px; height: 9px; border-radius: 2px; flex: 0 0 auto; }
+.st-bd-swatch--cast { background: var(--st-bd-cast); }
+.st-bd-swatch--featured-extra { background: var(--st-bd-featured); }
+.st-bd-swatch--background { background: var(--st-bd-background); }
+.st-bd-swatch--prop { background: var(--st-bd-prop); }
+.st-bd-swatch--set-dressing { background: var(--st-bd-set); }
+.st-bd-swatch--wardrobe { background: transparent; box-shadow: inset 0 0 0 2px var(--st-bd-wardrobe); }
+.st-bd-swatch--makeup { background: var(--st-bd-makeup); }
+.st-bd-swatch--vehicle-animal { background: var(--st-bd-vehicle); }
+.st-bd-swatch--sound { background: var(--st-bd-sound); }
+
+.spe-bd { text-decoration-line: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.spe-bd--cast { text-decoration-color: var(--st-bd-cast); }
+.spe-bd--featured-extra { text-decoration-color: var(--st-bd-featured); }
+.spe-bd--background { text-decoration-color: var(--st-bd-background); }
+.spe-bd--prop { text-decoration-color: var(--st-bd-prop); }
+.spe-bd--set-dressing { text-decoration-color: var(--st-bd-set); text-decoration-style: dashed; }
+.spe-bd--vehicle-animal { text-decoration-color: var(--st-bd-vehicle); }
+.spe-bd--sound { text-decoration-color: var(--st-bd-sound); text-decoration-style: wavy; }
+.spe-bd--wardrobe { text-decoration: none; box-shadow: inset 0 0 0 1.5px var(--st-bd-wardrobe); border-radius: 3px; }
+.spe-bd--makeup { text-decoration-color: var(--st-bd-makeup); }
+.spe-bd--makeup::after { content: '*'; color: var(--st-bd-makeup); font-weight: 700; margin-left: 1px; }
+
+/* Breakdown switch (status bar, same family as Film Check) */
+.spe-breakdown-toggle {
+  display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box;
+  height: 24px; padding: 0 10px; margin: 0 8px 0 0; align-self: center;
+  border: 1px solid rgba(var(--tint-rgb), 0.16); background: var(--tc-bg-171e2e); color: rgba(var(--tint-rgb), 0.6);
+  border-radius: var(--radius-md); font-size: 11px; line-height: 1; font-weight: 600;
+  cursor: pointer; white-space: nowrap; transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.spe-breakdown-toggle:hover { background: var(--tc-bg-1d2639); color: #fff; }
+.spe-breakdown-toggle.is-on { border-color: rgba(251, 146, 60, 0.6); color: var(--tc-tx-fdba74); }
+.spe-breakdown-count { padding: 1px 5px; border-radius: 3px; background: rgba(var(--tint-rgb), 0.1); font-size: 10px; }
+.spe-breakdown-lost { padding: 1px 5px; border-radius: 3px; background: rgba(239, 68, 68, 0.2); color: var(--tc-tx-fca5a5); font-size: 10px; }
+
+/* Story day chip on a scene heading */
+.spe-story-day {
+  display: inline-block; margin-left: 12px; padding: 1px 7px; vertical-align: 2px;
+  border: 1px solid rgba(212, 168, 83, 0.6); border-radius: 3px; color: var(--tc-tx-e9c77b);
+  font-family: var(--font-sans); font-size: 10px; font-weight: 600; letter-spacing: 0.04em;
+  cursor: pointer; user-select: none;
+}
+.spe-story-day:hover { background: rgba(212, 168, 83, 0.14); }
+.spe-story-day-form { display: flex; flex-direction: column; gap: 10px; }
+.spe-story-day-input {
+  height: 32px; padding: 0 10px; border-radius: var(--radius-md);
+  border: 1px solid rgba(var(--tint-rgb), 0.16); background: var(--tc-bg-1b1b1f); color: var(--tc-tx-f0f0f0); font-size: 13px;
+}
+.spe-story-day-input:focus { outline: none; border-color: rgba(212, 168, 83, 0.8); }
+.spe-story-day-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.spe-story-day-presets button, .spe-story-day-btn {
+  height: 26px; padding: 0 10px; border-radius: var(--radius-md); font-size: 12px; cursor: pointer;
+  border: 1px solid rgba(var(--tint-rgb), 0.14); background: var(--tc-bg-202024); color: var(--tc-tx-dddddd);
+}
+.spe-story-day-presets button:hover, .spe-story-day-btn:hover { border-color: rgba(212, 168, 83, 0.7); color: #fff; }
+.spe-story-day-btn.is-primary { background: #d4a853; border-color: #d4a853; color: #1a1408; font-weight: 600; }
+
+/* ── Header brand: shimmering "Story Town" + version (same animation as storytown.us) ── */
+.app-header-brand {
+  display: inline-flex; align-items: baseline; gap: 6px; margin-left: 6px; padding: 0 4px;
+  text-decoration: none; user-select: none; white-space: nowrap;
+}
+.app-header-brand__name {
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-size: 14px; font-weight: 700; letter-spacing: -0.02em;
+  background: linear-gradient(135deg, #ffedd5 0%, #fb923c 18%, #f97316 35%, #ffffff 50%, #fed7aa 58%, #fbbf24 72%, #f97316 85%, #ea580c 100%);
+  background-size: 400% 100%;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: st-brand-shimmer 5s ease-in-out infinite;
+}
+.app-header-brand__version {
+  font-family: var(--font-sans); font-size: 10px; font-weight: 600; letter-spacing: 0.04em;
+  color: var(--tc-tx-fbbf24-75);
+}
+@keyframes st-brand-shimmer {
+  0% { background-position: 100% 0; }
+  50% { background-position: 0% 0; }
+  100% { background-position: 100% 0; }
+}
+@media (prefers-reduced-motion: reduce) { .app-header-brand__name { animation: none; } }
+/* Light theme: the same shimmer without the white/pale stops (they vanish on a light bar). */
+[data-theme="light"] .app-header-brand__name {
+  background-image: linear-gradient(135deg, #c2410c 0%, #ea580c 18%, #f97316 35%, #fb923c 50%, #ea580c 58%, #d97706 72%, #f97316 85%, #c2410c 100%);
+}
+[data-theme="light"] .app-header-brand__version { color: #b45309; }
+
+/* ── Header icon row (v1.11): one quiet row, like the reference ──
+   The icon whose panel is open gets a soft square highlight (not a blue ring). */
+.app-header-icon-btn { border-radius: var(--radius-md) !important; position: relative; }
+.app-header-icon-btn--on {
+  color: rgba(var(--tint-rgb), 0.95) !important;
+  background: rgba(var(--tint-rgb), 0.1) !important;
+  border-color: rgba(var(--tint-rgb), 0.1) !important;
+}
+[data-theme="light"] .app-header-icon-btn--on { color: #1e1e1e !important; background: rgba(0, 0, 0, 0.08) !important; }
+/* Assistant Director icon: gold dot = something new; gentle pulse = working */
+.ad-header-dot {
+  position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%;
+  background: #f5b942; box-shadow: 0 0 0 2px var(--background, #141414);
+}
+.ad-header-btn.is-working svg { animation: ad-icon-pulse 1.4s ease-in-out infinite; }
+@keyframes ad-icon-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .ad-header-btn.is-working svg { animation: none; } }
+
+/* AD panel frame: grey at rest, the orange glow only on hover (design rule) */
+.ad-panel { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+.ad-panel:hover {
+  border-color: rgba(249, 115, 22, 0.55) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(249, 115, 22, 0.18), 0 0 24px rgba(249, 115, 22, 0.12) !important;
+}
+.ad-more-menu { border-radius: var(--radius-lg) !important; }
+
+/* Zoom in the bottom bar */
+.spe-statusbar-zoom { display: inline-flex; align-items: center; gap: 1px; margin-left: 6px; }
+.spe-statusbar-zoom button {
+  height: 18px; min-width: 18px; padding: 0 4px; border: 1px solid transparent; border-radius: 3px;
+  background: transparent; color: inherit; font: inherit; font-size: 11px; line-height: 1; cursor: pointer; opacity: 0.75;
+}
+.spe-statusbar-zoom button:hover { opacity: 1; background: rgba(var(--tint-rgb), 0.08); border-color: rgba(var(--tint-rgb), 0.1); }
+.spe-statusbar-zoom-label { min-width: 38px !important; }
+
+/* ── All dropdown menus share the right-click menu look (v1.11.2) ──
+   Top-bar room menus (Visualize ▾), Write mode menu (Script ▾), element menu (ACTION ▾).
+   Same as .st-ctx: solid #232326, thin grey border, 6px menu / 4px items,
+   gold highlight on hover, gold check — no blue-grey tint, no 10px corners. */
+html:not([data-theme="light"]) .app-header-stage-menu,
+html:not([data-theme="light"]) .spe-menu-panel,
+html:not([data-theme="light"]) .spe-element-dropdown {
+  background: #232326 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+  backdrop-filter: none !important;
+  padding: 4px !important;
+}
+html:not([data-theme="light"]) .app-header-stage-room,
+html:not([data-theme="light"]) .spe-menu-option,
+html:not([data-theme="light"]) .spe-element-option {
+  border-radius: var(--radius-md) !important;
+  color: #e6e6e8 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition: none; /* menus: NO fade — the --st-sel bottom line must not slide in from the top */
+}
+html:not([data-theme="light"]) .app-header-stage-room:hover,
+html:not([data-theme="light"]) .spe-menu-option:hover,
+html:not([data-theme="light"]) .spe-element-option:hover {
+  background: rgba(var(--gold-rgb, 210, 162, 60), 0.18) !important;
+  color: #fff !important;
+  box-shadow: inset 2px 0 0 rgba(var(--gold-rgb, 210, 162, 60), 0.9) !important;
+}
+/* the item you're on now: a quiet fill (hover still wins) */
+html:not([data-theme="light"]) .spe-menu-option--active:not(:hover),
+html:not([data-theme="light"]) .spe-element-option--active:not(:hover) {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #fff !important;
+}
+html:not([data-theme="light"]) .spe-menu-check { color: rgb(var(--gold-rgb, 210, 162, 60)) !important; }
+
+/* ── Film settings (one top-bar button → Resolution / Aspect / Look), 2026-10-17 ── */
+.film-settings-pop { width: 260px; padding: 8px !important; display: flex; flex-direction: column; gap: 6px; z-index: 60; }
+.film-settings-pop__title { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--mm-film-faint); padding: 2px 2px 4px; }
+.film-settings-pop .iel-engine-trigger, .film-settings-pop .vpb-format-selector { width: 100%; }
+.film-settings-pop .vpb-format-selector .iel-engine-trigger { width: 100%; }
+.film-safe-lines { display: flex; flex-direction: column; gap: 4px; }
+.film-safe-lines__also { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 2px 4px; font-size: 11px; color: var(--mm-film-faint); }
+.film-safe-lines__tick { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+
+/* ── Editor bottom bar (2026-10-17, v3) ──
+   [view switch over the rail + Properties + track headers] | tools start where the TRACKS start
+   (they slide with the panel: same 200ms as its width animation) | … | canvas zoom · timeline zoom.
+   Tools: square icon buttons, the app's bar-button look (.st-btn family), amber picture / teal sound. */
+.st-bottom-lead { flex: none; display: flex; align-items: center; padding-left: 8px; }
+.st-props-btn { display: inline-flex; align-items: center; gap: 5px; }
+/* Bottom bar (2026-10-17): Properties | [editing tools | AI picture tools | AI sound tools] centred | view + zoom.
+   Nothing lives beside the Properties panel any more, so opening it never reshuffles the tools. */
+.st-bottom-centre { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 2px; }
+.st-editrail button { padding: 5px !important; }
+.st-editrail svg { width: 15px; height: 15px; }
+.st-editrail { display: flex; align-items: center; gap: 2px; }
+.st-editrail > * { flex: none; }
+.st-bottom-centre .st-tools { margin-left: 0; }
+.st-viewswitch { flex: none; }
+.st-tools { display: flex; align-items: center; gap: 1px; flex: none; margin-left: -8px; }   /* bar gap 8px → first tool sits on the tracks' left edge */
+.st-tools__sep { width: 1px; height: 18px; margin: 0 6px; background: rgba(var(--tint-rgb), .12); }
+.st-tool {
+  /* same anatomy as the image tool rail (.iel-tool): line icon + a short word under it */
+  box-sizing: border-box; min-width: 46px; height: 38px; flex: none; padding: 4px 5px 3px;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 5px; border: 1px solid transparent; background: none;
+  color: var(--tc-tx-e8ecf4-55); cursor: grab; transition: .12s;
+}
+.st-tool svg { flex: none; }
+.st-tool__nm { font-size: 9.5px; line-height: 1; white-space: nowrap; }
+.st-tool:hover { background: rgba(var(--tint-rgb), .05); color: var(--tc-tx-e8ecf4); }
+.st-tool--picture:hover svg { color: #f5b83d; }
+.st-tool--sound:hover svg { color: var(--tc-tx-2dd4bf); }
+.st-tool:active { cursor: grabbing; background: rgba(91,124,250,.16); border-color: rgba(91,124,250,.5); color: var(--tc-tx-8fb0ff); }
+/* Canvas corner controls — copied from the Story Bible (.bible-canvas-controls / -ctrl-btn) */
+.st-canvas-ctrls {
+  position: relative; display: flex; gap: 2px; padding: 4px; border-radius: 5px;
+  background: var(--tc-bg-141418-82); backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  border: 1px solid rgba(var(--tint-rgb), .08); box-shadow: 0 4px 16px rgba(0,0,0,.3);
+}
+.st-canvas-ctrl {
+  width: 36px; height: 36px; border: none; border-radius: 4px; background: transparent;
+  color: rgba(var(--tint-rgb), .55); font-size: 16px; line-height: 1; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; transition: background .12s, color .12s;
+}
+.st-canvas-ctrl:hover { background: rgba(var(--tint-rgb), .1); color: rgba(var(--tint-rgb), .9); }
+.st-canvas-ctrl:active { background: rgba(var(--tint-rgb), .16); }
+.st-canvas-ctrl.is-on { background: rgba(255,140,50,.18); color: var(--tc-tx-fb923c); box-shadow: inset 0 0 0 1px rgba(255,140,50,.4); }
+/* Arrange DIRECTION (arrow glyph, inputs above / below) — a touch smaller than the zoom buttons
+   so it reads as part of the Arrange control, and tinted amber when it points above (the
+   default). t_4b69e2f7: the old ▲/▼ unicode is replaced by the Iconly `angle` glyph (Iconly has
+   no up/down arrow pick; `prev`/`next` read Left/Right and would lie about the direction).
+   `angle` points up-right, so it is rotated upright per data-dir: the up-right diagonal reads as
+   UP for `above`, and 45deg turns it into a plain `>` for `below`. */
+.st-canvas-dir { width: 30px; font-size: 12px; color: var(--tc-tx-fb923c); }
+.st-canvas-dir:hover { color: var(--tc-tx-fdba74); }
+.st-canvas-dir[data-dir='above'] .st-canvas-ctrl__icon { transform: rotate(-45deg); }
+.st-canvas-dir[data-dir='below'] .st-canvas-ctrl__icon { transform: rotate(45deg); }
+/* Toolbar icons are Iconly (owner 2026-10-26 — NEVER a unicode + − ⊡ ⊠ ▶). Every st-canvas-ctrl
+   icon is the SAME size; the iconly <img> carries inline width/height, so the size needs
+   !important (the same TRAP as .mb-zone__icon in muybridge-card-zones.css). The send icon
+   reuses this rule — its own class is kept so the button stays readable in the markup. */
+.st-canvas-ctrl__icon,
+.st-canvas-send-icon { width: 17px !important; height: 17px !important; }
+/* A disabled toolbar control reads as unavailable, never as a silent no-op — the title says why.
+   t_4b69e2f7: the scissors was the only control that used this; the rule stays for the next one. */
+.st-canvas-ctrl:disabled { opacity: .35; cursor: not-allowed; }
+.st-canvas-ctrl:disabled:hover { background: transparent; color: rgba(var(--tint-rgb), .55); }
+/* Canvas / Preview: plain words in the timeline zoom's own colours (zinc-500 → zinc-300), the shown one lit */
+.st-viewswitch { display: inline-flex; gap: 2px; flex: none; }
+.st-viewswitch__btn {
+  height: 22px; padding: 0 7px; border: 0; border-radius: 4px; background: none;
+  font-size: 11px; color: var(--tc-tx-71717a); cursor: pointer; transition: .12s;
+}
+.st-viewswitch__btn:hover { background: var(--tc-bg-27272a); color: var(--tc-tx-d4d4d8); }
+.st-viewswitch__btn.is-on { color: var(--tc-tx-e4e4e7); background: var(--tc-bg-27272a); }
+.st-viewswitch__sep { width: 1px; height: 14px; margin: 0 4px; align-self: center; background: rgba(var(--tint-rgb), .1); }
+
+/* ── Film menu in the top bar, next to Layout (2026-10-17) — same menu look as .st-ctx ── */
+.film-menu__title { padding: 6px 8px 4px; font-size: 12px; font-weight: 600; color: var(--mm-film-text); display: flex; justify-content: space-between; gap: 8px; }
+.film-menu__title span { font-weight: 400; font-size: 11px; color: var(--mm-film-faint); }
+.film-menu { position: absolute; top: 100%; right: 0; margin-top: 4px; width: 250px; max-height: 70vh; overflow-y: auto; padding: 4px; z-index: 70; }
+.film-menu__group { padding: 6px 8px 2px; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--mm-film-group); }
+.film-menu__sep { height: 1px; margin: 4px 6px; background: rgba(var(--tint-rgb), .08); }
+.film-menu__item { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 26px; padding: 0 8px; border-radius: var(--radius-md, 4px); text-align: left; font-size: 12px; color: var(--mm-film-text); background: transparent; }
+.film-menu__item:hover { background: rgba(var(--gold-rgb, 210, 162, 60), .18); color: var(--mm-film-on); box-shadow: inset 2px 0 0 rgba(var(--gold-rgb, 210, 162, 60), .9); }
+.film-menu__item.is-on .film-menu__label { color: var(--mm-film-on); font-weight: 600; }
+.film-menu__check { width: 14px; display: inline-flex; color: rgb(var(--gold-rgb, 210, 162, 60)); }
+.film-menu__label { flex: 1; min-width: 0; }
+.film-menu__hint { color: var(--mm-film-hint); font-size: 10.5px; white-space: nowrap; }
+.film-menu__note { padding: 4px 8px 6px 28px; font-size: 11px; color: var(--mm-film-hint); }
+
+/* Bottom-bar tool icons v2 (2026-10-17): subject + AI sparkle (Iconly AI-set pattern) */
+.st-ai-icon { position: relative; display: inline-flex; width: 20px; height: 20px; }
+.st-ai-icon > svg:first-child { width: 20px; height: 20px; }
+.st-ai-spark { position: absolute; top: -4px; right: -6px; color: var(--tc-tx-e8ecf4-75); }
+.st-tool--picture:hover .st-ai-spark, .st-tool--picture:hover .st-ai-icon { color: #f5b83d; }
+.st-tool--sound:hover .st-ai-spark, .st-tool--sound:hover .st-ai-icon { color: var(--tc-tx-2dd4bf); }
+.st-tool { position: relative; height: 32px; }
+.st-tool__nm { font-size: 10px; }
+
+
+/* ── ONE hover label for the whole app (2026-10-17) — HoverTips.tsx + the editor's Tooltip ──
+   Same look as the editor's original label: white, dark text, small, rounded, soft shadow. */
+.st-tip {
+  position: fixed; z-index: 99999; pointer-events: none; user-select: none;
+  max-width: 320px; padding: 6px 10px; border-radius: 6px;
+  background: #fff; color: #27272a; font-size: 12px; font-weight: 500; line-height: 1.3;
+  box-shadow: 0 4px 12px rgba(0,0,0,.35); white-space: normal; width: max-content;
+}
+
+/* Bottom-bar AI tools: icon only, square (2026-10-17 — "I don't want to see the words underneath";
+   the hover label carries the industry name). */
+.st-tool { min-width: 32px; width: 32px; height: 32px; padding: 0; }
+
+/* ── ONE right-click menu look in Muybridge (2026-10-17): timeline clip / track / ruler / take / asset
+   menus wear the same house look as the canvas menu and Format & Look (.st-ctx): solid #232326,
+   6px corners, gold hover with a 2px inset bar. !important beats the vendor's Tailwind utilities. ── */
+.st-menu {
+  background: var(--tc-bg-232326) !important; border: 1px solid rgba(var(--tint-rgb), .12) !important;
+  border-radius: 6px !important; padding: 4px !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.3) !important;
+  font-size: 12px !important; color: var(--tc-tx-e6e6e8);
+}
+.st-menu button { min-height: 26px; border-radius: 4px; padding-left: 8px !important; padding-right: 8px !important; transition: none; } /* menus: NO fade (house rule) — same instant highlight as the top bar */
+.st-menu button:not(.text-red-400) { color: var(--tc-tx-e6e6e8) !important; }
+.st-menu button:hover:not(:disabled) {
+  background: rgba(var(--gold-rgb, 210, 162, 60), .18) !important; color: #fff !important;
+  box-shadow: inset 2px 0 0 rgba(var(--gold-rgb, 210, 162, 60), .9);
+}
+.st-menu button.text-red-400:hover:not(:disabled) { color: var(--tc-tx-fca5a5) !important; }
+.st-menu .h-px { background: rgba(var(--tint-rgb), .08) !important; margin: 4px 6px !important; }
+.st-menu .uppercase { font-size: 10px !important; font-weight: 400 !important; letter-spacing: .05em !important; color: var(--tc-tx-e8ecf4-42) !important; padding-left: 8px !important; }
+
+/* Canvas | Preview = one framed two-way switch (2026-10-17). Lit half = what the top area shows. */
+.st-viewseg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 6px; border: 1px solid rgba(var(--tint-rgb), .12); background: var(--tc-bg-000000-25); }
+.st-viewseg__btn { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border: 0; border-radius: 4px; background: none; font-size: 11px; color: var(--tc-tx-71717a); cursor: pointer; transition: .12s; }
+.st-viewseg__btn:hover { color: var(--tc-tx-d4d4d8); }
+.st-viewseg__btn.is-on { color: var(--tc-tx-fafafa); background: var(--tc-bg-3f3f46); }
+
+/* Canvas | Preview fits the track-header column (V1 / A1 / timecode, 128px) — one area, edges line up
+   (the owner 2026-10-17: "slightly smaller so they fit in the same width"). */
+.st-bottom-lead { padding-left: 4px; }
+.st-viewseg { width: 120px; box-sizing: border-box; }
+.st-viewseg__btn { flex: 1 1 0; min-width: 0; justify-content: center; gap: 3px; padding: 0 3px; font-size: 10.5px; }
+.st-viewseg__btn svg { width: 12px; height: 12px; flex: none; }
+
+/* One line (2026-10-17, "they're not on the same line"): Canvas|Preview, Timeline and Properties share one
+   centre line, one text size, and Timeline wears the same framed box as Canvas|Preview (same top/bottom edge). */
+.st-bottom-lead, .st-bottom-lead .st-viewswitch { align-items: center; }
+.st-bottom-lead .st-viewswitch__btn, .st-bottom-lead .st-viewseg__btn { font-size: 10.5px; line-height: 1; }
+.st-bottom-lead .st-viewswitch > .st-viewswitch__btn {
+  box-sizing: border-box; height: 28px; padding: 0 9px; border: 1px solid rgba(var(--tint-rgb), .12); border-radius: 6px;
+  background: var(--tc-bg-000000-25);
+}
+.st-bottom-lead .st-viewswitch > .st-viewswitch__btn.is-on { background: var(--tc-bg-3f3f46); color: var(--tc-tx-fafafa); }
+.st-bottom-lead .st-viewseg { height: 28px; align-items: center; }
+.st-bottom-lead > .st-props-btn {
+  box-sizing: border-box; height: 28px; padding: 0 9px; border: 1px solid rgba(var(--tint-rgb), .12); border-radius: 6px;
+  background: var(--tc-bg-000000-25); font-size: 10.5px; line-height: 1;
+}
+.st-bottom-lead > .st-props-btn.is-on { background: var(--tc-bg-3f3f46); color: var(--tc-tx-fafafa); }
+
+/* v1.27 — bottom-left view controls wear the EXACT look of the edit tools (select / magnet): no border, no frame,
+   no extra shading. Off = zinc-400 text; hover = zinc-800; on = zinc-700 + white. All four the same 28px height,
+   same 11px text, one line (the owner 2026-10-17: "match the selection tool … cleaner"). Overrides v1.24–1.26. */
+.st-bottom-lead { gap: 2px; }
+.st-bottom-lead .st-viewseg,
+.st-bottom-lead .st-viewswitch > .st-viewswitch__btn,
+.st-bottom-lead > .st-props-btn {
+  border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; width: auto;
+}
+.st-bottom-lead .st-viewseg { display: inline-flex; gap: 2px; height: 28px; }
+.st-bottom-lead .st-viewseg__btn,
+.st-bottom-lead .st-viewswitch > .st-viewswitch__btn,
+.st-bottom-lead > .st-props-btn {
+  box-sizing: border-box; height: 28px !important; padding: 0 8px !important; border-radius: 4px; flex: none;
+  display: inline-flex; align-items: center; gap: 0; font-size: 11px; font-weight: 500; line-height: 1;
+  color: var(--tc-tx-a1a1aa); transition: background .12s, color .12s;
+}
+.st-bottom-lead .st-viewseg__btn:hover,
+.st-bottom-lead .st-viewswitch > .st-viewswitch__btn:hover,
+.st-bottom-lead > .st-props-btn:hover { background: var(--tc-bg-27272a) !important; color: #fff; }
+.st-bottom-lead .st-viewseg__btn.is-on,
+.st-bottom-lead .st-viewswitch > .st-viewswitch__btn.is-on,
+.st-bottom-lead > .st-props-btn.is-on { background: var(--tc-bg-232734) !important; color: #fff; }
+/* words only — the little icons made them read like different kinds of buttons */
+.st-bottom-lead .st-viewseg__btn svg { display: none !important; }
+.st-bottom-lead .st-viewswitch__sep { height: 14px; margin: 0 4px; }
+
+/* v1.29 — icons only. Square 28×28, the edit tools' look (no frame; grey when on). Name = hover label. */
+.st-bottom-lead .st-iconbtn { width: 28px !important; min-width: 28px; max-width: 28px; padding: 0 !important; justify-content: center; }
+.st-bottom-lead .st-iconbtn .iconly-hover-icon { display: inline-flex !important; }
+.st-bottom-lead .st-iconbtn:not(.is-on) .iconly-hover-icon img { opacity: .7; }
+
+/* ── v1.31 Settings → Run locally: two saved ComfyUI machines (render box / cloud GPU) ──
+   Same look as the edit tools: plain words, subtle grey when on, no border. */
+.st-comfy-machines { display: flex; gap: 4px; margin-top: 10px; }
+.st-comfy-machine {
+    height: 28px; padding: 0 12px; border: none; border-radius: 6px; background: transparent;
+    color: var(--text-secondary, var(--tc-tx-a1a1aa)); font-size: 12px; cursor: pointer;
+}
+.st-comfy-machine:hover { background: rgba(var(--tint-rgb), 0.06); color: var(--text-primary, var(--tc-tx-fafafa)); }
+.st-comfy-machine.is-on { background: rgba(var(--tint-rgb), 0.10); color: var(--text-primary, var(--tc-tx-fafafa)); }
+
+/* v1.32: small "where it runs" tag on change-this-clip rows (GPU = Cloud GPU, Key = your provider key) */
+.st-menu__badge { margin-left: auto; padding-left: 12px; font-size: 10px; color: var(--text-tertiary, var(--tc-tx-71717a)); letter-spacing: 0.02em; }
+
+/* v1.32: a group row in the change-this-clip menu — click to open its tools in place (one group open at a time).
+   Looks like the old section label (small caps, grey) + a count and a chevron. */
+.st-menu__group {
+    display: flex; align-items: center; width: 100%; gap: 6px; padding: 6px 12px 4px; border: none; background: transparent;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary, var(--tc-tx-71717a));
+    cursor: pointer; text-align: left;
+}
+.st-menu__group:hover { color: var(--text-primary, var(--tc-tx-fafafa)); }
+.st-menu__group::after { content: '›'; margin-left: 4px; font-size: 12px; transition: transform 0.15s; }
+.st-menu__group[aria-expanded="true"]::after { transform: rotate(90deg); }
+.st-menu__group-count { margin-left: auto; font-weight: 500; letter-spacing: 0; }
+
+/* v1.33: change-this-clip tools show on every shot; greyed until the shot has a video */
+.st-menu__note { padding: 6px 12px 2px; font-size: 11px; color: var(--text-tertiary, var(--tc-tx-71717a)); }
+.muybridge-context-menu__item:disabled { opacity: 0.4; cursor: default; }
+.muybridge-context-menu__item:disabled:hover { background: transparent; }
+
+/* ═══ ONE menu selection everywhere (v1.47, 2026-10-18 — the owner: the vendor blue is "too intense", the brown fill
+   "too weak"; wanted the Muybridge tab's vivid orange line + a soft grey, like the bottom view buttons).
+   = soft grey fill + a 2px #f97316 line under the item's text (inset 8px each side, like the tab underline).
+   Every menu's hover / keyboard-highlight / open-submenu state uses THIS — add new menus to this list, never a new colour. ═══ */
+:root {
+  --st-sel-line: #f97316;   /* = .app-header-nav-tab.active::after */
+  --st-sel-bg: rgba(var(--tint-rgb), 0.08);
+  --st-sel: linear-gradient(var(--st-sel-line), var(--st-sel-line)) no-repeat 8px calc(100% - 3px) / calc(100% - 16px) 2px, var(--st-sel-bg);
+}
+/* shared Radix menus & lists (dropdown, select, right-click, menubar) — app-wide */
+[role="menuitem"][data-highlighted], [role="menuitemcheckbox"][data-highlighted], [role="menuitemradio"][data-highlighted],
+[role="option"][data-highlighted], [role="menuitem"][data-state="open"],
+.st-ctx-item[data-highlighted], .st-ctx-item[data-state='open'],
+/* house menus */
+html:not([data-theme="light"]) .app-header-stage-room:hover,
+html:not([data-theme="light"]) .spe-menu-option:hover,
+html:not([data-theme="light"]) .spe-element-option:hover,
+.film-menu__item:hover,
+.st-menu button:hover:not(:disabled),
+.muybridge-context-menu__item:hover:not(:disabled),
+/* LTX-editor menus (were Tailwind blue) */
+.st-sel-item:hover:not(:disabled), .st-sel-on {
+  background: var(--st-sel) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+.st-sel-item:hover:not(:disabled) *, .st-sel-on * { color: inherit; }
+
+/* ═══ ONE MENU LOOK (owner GO 2026-11-14: "once we change one menu visually, all of the menus should change").
+   THE only place a menu's look is set: every drop-down (StSelect / Radix select), drop-down menu, right-click menu
+   and menubar list in src/components/ui wears .st-ctx (surface) + .st-ctx-item (row); StSelect's button = .st-select.
+   Call sites never set a menu's background / corners / font (one-menu-look-lock.test.ts). Dark #232326 surface;
+   the light theme swaps the tokens. Rows: hover / keyboard = the soft fill (drop-downs) or --st-sel (action menus,
+   block above); the CHOSEN row of a drop-down = --st-sel (orange underline); a disabled row = readable muted text
+   (≥ 4.5:1 on the surface, locked) + its reason as a second line. ═══ */
+:root { --st-menu-bg: #232326; --st-menu-tx: #e6e6e8; --st-menu-off: #a1a1aa; --st-menu-line: rgba(var(--tint-rgb), .12);
+  --st-field-bg: rgba(0, 0, 0, .28); --st-field-line: rgba(var(--tint-rgb), .16); }
+[data-theme="light"] { --st-menu-bg: #eceef0; --st-menu-tx: #1c2330; --st-menu-off: #565e6b; --st-menu-line: rgba(30, 41, 59, .16);
+  --st-field-bg: #f6f7f8; --st-field-line: rgba(30, 41, 59, .22); }
+.st-ctx {
+  --st-sel-bg: rgba(var(--tint-rgb), .08);
+  --st-sel: linear-gradient(var(--st-sel-line), var(--st-sel-line)) no-repeat 8px calc(100% - 3px) / calc(100% - 16px) 2px, var(--st-sel-bg);
+  background: var(--st-menu-bg) !important; color: var(--st-menu-tx) !important;
+  border: 1px solid var(--st-menu-line) !important; border-radius: var(--radius-lg, 6px) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .3) !important; backdrop-filter: none !important;
+  font-family: var(--font-sans), 'DM Sans', sans-serif !important; font-size: 12px !important; z-index: 2147483600; /* a menu is always on top: Settings (100000), the image editor, toasts */
+}
+[data-theme="light"] .st-ctx { --st-sel-bg: #dfe2e6; box-shadow: 0 10px 30px rgba(15, 23, 42, .16), 0 2px 8px rgba(15, 23, 42, .08) !important; }
+.st-ctx-item {
+  color: var(--st-menu-tx); font-size: 12px !important; font-family: inherit !important; line-height: 1.3; min-height: 26px;
+  border-radius: var(--radius-md, 4px); transition: none; /* menus: NO fade (house rule) */
+}
+[data-theme="light"] .st-ctx [data-highlighted], [data-theme="light"] .st-ctx [data-state='open'],
+[data-theme="light"] .st-ctx [data-state='checked'] { color: var(--st-menu-tx) !important; }
+.st-ctx-item[data-disabled], .st-ctx [data-disabled] { opacity: 1 !important; color: var(--st-menu-off) !important; cursor: default; }
+/* a destructive row (Stop / Delete): the error colour, readable on the menu (DESIGN-SYSTEM soft red on dark) */
+.st-ctx-item--danger { color: #f3a3a3 !important; }
+[data-theme="light"] .st-ctx-item--danger { color: #b91c1c !important; }
+.st-ctx-sep { height: 1px; margin: 4px 8px; background: rgba(var(--tint-rgb), 0.1); }
+/* drop-down rows: hover = soft fill; the chosen one = the orange underline */
+.st-ctx [role='option'][data-highlighted]:not([data-state='checked']) { background: var(--st-sel-bg) !important; }
+.st-ctx [role='option'][data-state='checked'] { background: var(--st-sel) !important; color: var(--st-menu-tx) !important; }
+.st-select-menu { min-width: var(--radix-select-trigger-width); max-width: 320px;
+  max-height: min(340px, var(--radix-select-content-available-height)); padding: 4px !important; }
+.st-select-menu [data-radix-select-viewport] { scrollbar-width: thin; scrollbar-color: rgba(var(--tint-rgb), .18) transparent; }
+.st-select-row { display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding: 4px 10px 6px !important;
+  cursor: pointer; outline: none; white-space: normal; overflow-wrap: anywhere; } /* rows wrap: a reason is never cut off */
+.st-select-why { font-size: 11px; line-height: 1.25; white-space: normal; color: var(--st-menu-off); }
+.st-select-group { padding: 7px 10px 2px; font-size: 10px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--st-menu-off); }
+.st-select {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: space-between; gap: 6px;
+  height: 24px; min-width: 0; max-width: 100%; padding: 0 6px 0 8px; cursor: pointer; text-align: left;
+  border: 1px solid var(--st-field-line); border-radius: var(--radius-md, 4px); background: var(--st-field-bg);
+  color: var(--st-menu-tx); font: 400 12px/1 var(--font-sans), 'DM Sans', sans-serif;
+}
+.st-select:hover:not(:disabled) { border-color: rgba(127, 159, 196, .55); }
+.st-select:focus-visible, .st-select[data-state='open'] { outline: none; border-color: var(--st-sel-line); }
+.st-select:disabled { opacity: .6; cursor: default; }
+.st-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-select-chev { flex: none; width: 14px; height: 14px; opacity: .7; }
+/* hand-rolled menus wearing .st-ctx (the shrink-only list in one-menu-look-lock.test.ts): same row states, by role */
+.st-ctx [role='menuitem']:hover:not(:disabled), .st-ctx [role='menuitemradio']:hover:not(:disabled) { background: var(--st-sel) !important; color: var(--st-menu-tx) !important; box-shadow: none !important; }
+.st-ctx button[role='option']:hover:not(:disabled):not([aria-selected='true']) { background: var(--st-sel-bg) !important; box-shadow: none !important; }
+.st-ctx button[role='option'][aria-selected='true'], .st-ctx [role='menuitemradio'][aria-checked='true'] { background: var(--st-sel) !important; color: var(--st-menu-tx) !important; }
+/* FIX P1 (KC11-2): an offered row is the menu's full text colour, so a greyed (off) row reads VISIBLY grey beside it
+   (the card list's old .62 white was nearly the same grey as an off row) */
+.st-ctx button[role='option']:not(:disabled):not([aria-selected='true']) { color: var(--st-menu-tx); }
+.st-ctx button[role='option']:disabled, .st-ctx [role='menuitem']:disabled,
+.st-ctx button[role='option']:disabled *, .st-ctx [role='menuitem']:disabled * { color: var(--st-menu-off) !important; opacity: 1 !important; }
+/* FIX N1 (KC9-4, 2026-11-18): a greyed row's REASON line (`data-row-why`, the model list's "Can't make this shot") is the
+   menu's normal readable text — 12px, the row colour — never 10px grey: it is the one thing the director must read. */
+.st-ctx button[role='option']:disabled [data-row-why] { color: var(--st-menu-tx) !important; font-size: 12px; opacity: 1 !important; }
+/* variant="text": a pick inside a card header / sentence — the words + ▾, no box; dotted underline = clickable */
+.st-select--text { height: auto; padding: 0 1px; gap: 2px; border: none; background: transparent; font: inherit; color: inherit;
+  text-decoration: underline dotted; text-underline-offset: 3px; }
+.st-select--text:hover:not(:disabled), .st-select--text:focus-visible, .st-select--text[data-state='open'] { text-decoration-style: solid; }
+.st-select--text .st-select-chev { width: 11px; height: 11px; }
+/* inside a Properties / settings panel every drop-down is the field (a card's text pick shown there too) */
+:is(.tool-panel, .seg-settings) .st-select--text { height: 24px; padding: 0 6px 0 8px; gap: 6px; border: 1px solid var(--st-field-line);
+  background: var(--st-field-bg); color: var(--st-menu-tx); font: 400 12px/1 var(--font-sans), 'DM Sans', sans-serif; text-decoration: none; }
+:is(.tool-panel, .seg-settings) .st-select--text .st-select-chev { width: 14px; height: 14px; }
+
+/* ═══ Model picker + FILM menu colour tokens (light theme, t_638578bb) ═══
+   Used by .iel-engine-* / .iel-model-menu-* (ImageEditLightbox.css: ImageEngineSelect, RenderSettings,
+   FilmSettingsButton) and .film-menu* / .film-settings-pop (FilmTopMenu, scene-header FILM button).
+   Dark values = the exact literals those rules had before — dark must not change by one pixel. */
+:root {
+  --mm-trigger-bg: rgba(9, 12, 20, 0.92);
+  --mm-trigger-bg-hover: rgba(12, 16, 26, 0.96);
+  --mm-trigger-line: rgba(127, 159, 196, 0.42);
+  --mm-trigger-line-hover: rgba(127, 159, 196, 0.7);
+  --mm-trigger-line-focus: rgba(127, 159, 196, 0.85);
+  --mm-trigger-icon: rgba(220, 232, 245, 0.6);
+  --mm-model: #eaf2fb;
+  --mm-route: rgba(220, 232, 245, 0.5);
+  --mm-pop-bg: #12161f;
+  --mm-pop-line: rgba(127, 159, 196, 0.42);
+  --mm-menu-bg: #18181b;
+  --mm-menu-line: #3f3f46;
+  --mm-menu-item: #e4e4e7;
+  --mm-menu-item-hl: #fff;
+  --mm-menu-route: #71717a;
+  --mm-menu-check: #e4e4e7;
+  --mm-menu-sep: #3f3f46;
+  --mm-film-text: #e6e6e8;
+  --mm-film-on: #fff;
+  --mm-film-faint: rgba(232,236,244,.45);
+  --mm-film-group: rgba(232,236,244,.42);
+  --mm-film-hint: rgba(232,236,244,.4);
+}
+:root[data-theme="light"] {
+  --mm-trigger-bg: #eceef0;
+  --mm-trigger-bg-hover: #dfe2e6;
+  --mm-trigger-line: rgba(30, 41, 59, 0.16);
+  --mm-trigger-line-hover: rgba(30, 41, 59, 0.26);
+  --mm-trigger-line-focus: rgba(30, 41, 59, 0.34);
+  --mm-trigger-icon: #4a5363;
+  --mm-model: #1c2330;
+  --mm-route: #7b8594;
+  --mm-pop-bg: #eceef0;
+  --mm-pop-line: rgba(30, 41, 59, 0.16);
+  --mm-menu-bg: #eceef0;
+  --mm-menu-line: rgba(30, 41, 59, 0.16);
+  --mm-menu-item: #1c2330;
+  --mm-menu-item-hl: #1c2330;
+  --mm-menu-route: #7b8594;
+  --mm-menu-check: #f97316;
+  --mm-menu-sep: rgba(30, 41, 59, 0.16);
+  --mm-film-text: #1c2330;
+  --mm-film-on: #1c2330;
+  --mm-film-faint: #7b8594;
+  --mm-film-group: #7b8594;
+  --mm-film-hint: #7b8594;
+}
+/* Light only: these menus also wear .st-ctx (solid #232326) and the shared --st-sel highlight (white text).
+   Scoped to the model / FILM menus so other house menus are untouched. --st-sel is re-declared here because
+   the :root copy already resolved --st-sel-bg against :root. */
+[data-theme="light"] .iel-engine-content,
+[data-theme="light"] .film-menu,
+[data-theme="light"] .film-settings-pop {
+  --st-sel-bg: #dfe2e6;
+  --st-sel: linear-gradient(var(--st-sel-line), var(--st-sel-line)) no-repeat 8px calc(100% - 3px) / calc(100% - 16px) 2px, var(--st-sel-bg);
+  background: #eceef0 !important;
+  color: #1c2330;
+  border-color: rgba(30, 41, 59, 0.16) !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+[data-theme="light"] .iel-engine-content .st-ctx-item { color: #1c2330; }
+[data-theme="light"] .iel-engine-content [data-highlighted],
+[data-theme="light"] .iel-engine-content [data-state='open'],
+[data-theme="light"] .film-menu .film-menu__item:hover {
+  background: var(--st-sel) !important;
+  color: #1c2330 !important;
+}
+[data-theme="light"] .film-menu__check { color: #f97316; }
+/* the Look list inside the FILM pop-up (.vpb-provider-dropdown, styled in globals.css + muybridge.css) */
+[data-theme="light"] .film-settings-pop .vpb-provider-dropdown {
+  background: #eceef0;
+  border-color: rgba(30, 41, 59, 0.16);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+  backdrop-filter: none;
+}
+[data-theme="light"] .film-settings-pop .vpb-provider-option { color: #1c2330; }
+[data-theme="light"] .film-settings-pop .vpb-provider-option:hover:not(:disabled) { background: #dfe2e6; }
+[data-theme="light"] .film-settings-pop .vpb-provider-option-name { color: #1c2330; }
+[data-theme="light"] .film-settings-pop .vpb-provider-option-desc { color: #7b8594; }
+[data-theme="light"] .film-settings-pop .vpb-provider-option.active .vpb-provider-option-name { color: #f97316; }
+
+/* Properties bar (2026-11-09, PropertiesBar.tsx): full-height, LEFT of the Muybridge work area (canvas + timeline).
+   In the flow — it pushes, never covers. Surface = the canvas card family's --mb-card-bg (set here too: the bar
+   sits outside .muybridge-rf-canvas). The inner shell is pinned to the bar width so the open/close slide
+   doesn't reflow the content. SegmentSettings keeps its head + tabs fixed and scrolls its own body. */
+/* Clipped-left fix (2026-11-09): `overflow: hidden` is still a SCROLL container — when a row came out wider than
+   the bar (a `1fr` grid column grows to its nowrap content), focusing a control on the right scrolled the bar
+   sideways and cut every row on the LEFT ("odel", "ngth"). The shell clips (never scrolls), every child of the
+   inner column is held to the bar width and clips its own overflow, and the settings rows' value column may
+   shrink — so the inner column has nothing to scroll sideways to. */
+.st-props-bar { --mb-card-bg: #141826; position: relative; flex: none; height: 100%; overflow: clip;
+  background: var(--mb-card-bg); transition: width .2s ease-out; }
+.st-props-bar[data-open] { border-right: 1px solid var(--border-default); }
+.st-props-bar__inner { height: 100%; overflow-y: auto; overflow-x: hidden; }
+.st-props-bar__inner > * { min-width: 0; max-width: 100%; overflow-x: clip; }
+.st-props-bar .dv-row { grid-template-columns: 96px minmax(0, 1fr) !important; }
+.st-props-bar__inner > .seg-settings { background: var(--mb-card-bg); }
+.st-props-bar__edge { position: absolute; top: 0; right: 0; width: 6px; height: 100%; cursor: col-resize; z-index: 2; touch-action: none; }
+.st-props-bar__edge:hover, .st-props-bar__edge:active { background: rgba(100, 160, 255, .4); }
+:root[data-theme="light"] .st-props-bar { --mb-card-bg: #eceef0; }
+:root[data-theme="light"] .st-props-bar[data-open] { border-right-color: rgba(30, 41, 59, .14); }
+:root[data-theme="light"] .st-props-bar__inner > .seg-settings { background: var(--mb-card-bg); }
+
+/* ═══════════════════════════════════════════════════════════════
+   TRAINING STUDIO (/training, Pro) — DESIGN-SYSTEM colors, 3/4/6 corners, solid surfaces.
+   Dark is the app default; light follows [data-theme="light"]. Components: src/components/training/.
+   ═══════════════════════════════════════════════════════════════ */
+.trs { --trs-panel: #0f131c; --trs-panel2: #12161f; --trs-rail: #0c0f16; --trs-line: rgba(255,255,255,.08);
+  --trs-line2: rgba(127,159,196,.30); --trs-tx: #e8ecf4; --trs-dim: rgba(232,236,244,.55); --trs-dim2: rgba(232,236,244,.45);
+  --trs-sec: rgba(9,12,20,.88); --trs-bar: #171e2e; --trs-char: #fb923c; --trs-chartx: #fb923c; --trs-gold: #d4a853;
+  --trs-ok: #34d399; --trs-warn: #f59e0b; --trs-red: #dc2626; --trs-blue: #5b7cfa; --trs-bluetx: #c9d4ff; --trs-bluebg: rgba(91,124,250,.12);
+  color: var(--trs-tx); font-size: 13px; max-width: 1280px; margin: 0 auto; padding: 24px 24px 48px; }
+[data-theme="light"] .trs { --trs-panel: #fff; --trs-panel2: #f6f2ee; --trs-rail: #ece6df; --trs-line: rgba(38,8,1,.10);
+  --trs-line2: rgba(38,8,1,.24); --trs-tx: #260801; --trs-dim: #6b554d; --trs-dim2: #7c665d; --trs-sec: #fff; --trs-bar: #f6f2ee;
+  --trs-chartx: #b4460f; --trs-gold: #9a6a2c; --trs-ok: #1f8a5b; --trs-warn: #a96506; --trs-blue: #4a68e8; --trs-bluetx: #2c47c4; --trs-bluebg: rgba(74,104,232,.10); }
+.trs a { color: var(--trs-blue); }
+.trs h1 { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-weight: 600; font-size: 19px; }
+.trs-h { margin: 0; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--trs-dim); }
+.trs-panel { background: var(--trs-panel); border: 1px solid var(--trs-line); border-radius: 6px; padding: 16px; }
+.trs-rail { background: var(--trs-rail); border: 1px solid var(--trs-line); border-radius: 4px; padding: 8px; }
+.trs-hint { font-size: 11px; color: var(--trs-dim2); }
+.trs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.trs-col { display: flex; flex-direction: column; gap: 8px; }
+.trs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.trs-split { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.trs-main { flex: 999 1 660px; min-width: 0; }
+.trs-side { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.trs-btn { height: 28px; padding: 0 12px; border-radius: 4px; border: 1px solid var(--trs-line2); background: var(--trs-sec);
+  color: var(--trs-tx); font-size: 12px; font-weight: 600; cursor: pointer; }
+.trs-btn--sm { height: 24px; padding: 0 8px; font-size: 11px; background: var(--trs-bar); }
+.trs-btn--hi { border-color: var(--trs-blue); background: var(--trs-bluebg); color: var(--trs-bluetx); }
+.trs-btn--on { border-color: var(--trs-blue); background: var(--trs-blue); color: #fff; }
+.trs-btn--danger { border-color: var(--trs-red); color: var(--trs-red); }
+.trs-btn--primary { height: 32px; border: none; background: linear-gradient(135deg, #5b7cfa, #7d97ff); color: #fff; font-size: 13px; }
+.trs-btn:disabled { opacity: .55; cursor: not-allowed; }
+.trs-input { height: 32px; padding: 0 8px; border-radius: 4px; border: 1px solid var(--trs-line2); background: var(--trs-sec); color: var(--trs-tx); }
+.trs-text { padding: 6px 8px; border-radius: 4px; border: 1px solid var(--trs-line2); background: var(--trs-sec); color: var(--trs-tx);
+  font-size: 12px; line-height: 1.45; resize: vertical; }
+.trs-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px 16px;
+  border: 1px dashed var(--trs-line2); border-radius: 6px; background: var(--trs-rail); text-align: center; }
+.trs-drop--over { border-color: var(--trs-blue); background: var(--trs-bluebg); }
+.trs-bar { height: 4px; border-radius: 3px; background: var(--trs-line); overflow: hidden; }
+.trs-bar > div { height: 100%; background: var(--trs-blue); }
+.trs-card { border-radius: 6px; background: var(--trs-panel2); overflow: hidden; border: 1px solid var(--trs-line); }
+.trs-card--warn { border-color: var(--trs-warn); }
+.trs-card--sel { box-shadow: 0 0 0 1px var(--trs-blue); }
+.trs-thumb { aspect-ratio: 16 / 9; background: var(--trs-rail); position: relative; display: flex; align-items: center; justify-content: center; color: var(--trs-dim2); font-size: 11px; }
+.trs-thumb video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+.trs-chip { position: absolute; font-family: 'JetBrains Mono', monospace; font-size: 10px; background: var(--trs-sec); color: var(--trs-tx); padding: 1px 4px; border-radius: 3px; }
+.trs-mono { font-family: 'JetBrains Mono', monospace; }
+.trs-ok { color: var(--trs-ok); } .trs-warn { color: var(--trs-warn); font-weight: 600; } .trs-err { color: var(--trs-red); }
+.trs-preset { text-align: left; padding: 12px; border-radius: 6px; cursor: pointer; color: var(--trs-tx); background: var(--trs-panel2); border: 1px solid var(--trs-line); }
+.trs-preset--on { border-color: var(--trs-char); box-shadow: 0 0 16px rgba(251,146,60,.14); }
+.trs-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.trs-gold { border-color: var(--trs-gold); }
+.trs-q { width: 16px; height: 16px; padding: 0; margin-left: 4px; border-radius: 50%; border: 1px solid var(--trs-line2);
+  background: var(--trs-sec); color: var(--trs-dim); font-size: 10px; font-weight: 700; line-height: 14px; cursor: help; }
+/* "?" help bubble (owner 2026-11-20: "reads the background, needs polish") — the Settings-window look copied from
+   .train-menu-window / .stw: solid, bordered, shadow; never see-through (ui/tooltip bg-popover is transparent app-wide). */
+.trs-tip { max-width: min(280px, 78vw); font-size: 12px; line-height: 1.5; padding: 9px 12px !important; z-index: 500 !important;
+  background: #1c1c1f !important; color: #e8e6e1 !important; border: 1px solid #34343a !important; border-radius: 8px !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.55) !important; }
+.trs-kbd { font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 1px 4px; border-radius: 3px; border: 1px solid var(--trs-line2); color: var(--trs-dim); }
+.trs-tabs { display: flex; gap: 4px; background: var(--trs-rail); border: 1px solid var(--trs-line); border-radius: 6px; padding: 4px; }
+.trs-stat { padding: 12px; border-radius: 4px; background: var(--trs-panel2); }
+.trs-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+@media (max-width: 720px) { .trs { padding: 16px 16px 32px; } }
+/* Setup = three columns on a laptop (owner 2026-11-20): upload · clips and captions · settings + Train. The page fills the
+   window under the header (the zoom wrapper is a flex column); each column scrolls on its own — no page-long scroll. */
+.trs--fill { flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1680px; display: flex; flex-direction: column; padding-bottom: 16px; }
+.trs-3col { flex: 1 1 auto; min-height: 0; display: grid; gap: 16px; grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr) minmax(280px, 1.1fr); }
+.trs-3col > * { min-height: 0; overflow-y: auto; }
+.trs-3col .trs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1000px) { .trs--fill { display: block; } .trs-3col { display: flex; flex-direction: column; } .trs-3col > * { overflow: visible; } }
+/* Training = two columns (owner 2026-11-21): the run's status on the left, always in view; the previews on the right,
+   one panel per test. Same fill + own-scroll as Setup. Narrow: one column + a thin pinned strip (step · time left · Stop). */
+.trs-2col { flex: 1 1 auto; min-height: 0; display: grid; gap: 16px; grid-template-columns: var(--trs-side); }
+.trs { --trs-side: minmax(320px, 400px) minmax(0, 1fr); }
+/* Header: same two columns as the page (tabs + title over the left column, previews heading over the right) */
+.trs-head { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; min-height: 40px; }
+.trs-head--2col { display: grid; grid-template-columns: var(--trs-side); }
+.trs-badge { font-size: 10px; font-weight: 700; letter-spacing: .05em; color: var(--trs-gold); border: 1px solid var(--trs-gold); padding: 2px 6px; border-radius: 3px; line-height: 1.3; }
+/* title hover card = the Settings window look (.train-menu-window), a small label/value list */
+.trs-hovercard { width: 300px; padding: 14px 16px !important; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 12px; z-index: 60; }
+.trs-hovercard-k { color: #75716b; text-transform: uppercase; letter-spacing: .06em; font-size: 10px; padding-top: 2px; }
+.trs-hovercard-v { color: #e8e6e1; }
+.trs-2col > * { min-height: 0; overflow-y: auto; }
+.trs-strip { display: none; }
+@media (min-width: 1001px) { .trs-head-inline { display: none; } }
+@media (max-width: 1000px) {
+  .trs-2col, .trs-head--2col { display: flex; flex-direction: column; align-items: stretch; }
+  .trs-head--2col > :last-child { display: none; }
+  .trs-2col > * { overflow: visible; }
+  .trs--fill:has(.trs-2col) { flex: none; } /* grow with its content, or the pinned strip has no room to stay pinned */
+  .trs-strip { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; margin: 0 -4px 12px;
+    padding: 8px 12px; font-size: 12px; background: var(--trs-panel); border: 1px solid var(--trs-line); border-radius: 6px; }
+}
+
+/* "What do you want to train?" window (owner 2026-11-20: "reads the background", cards didn't hover, didn't match the app).
+   COPIED from the Settings window (styles/settings-window.css .stw: same colours, line, radius, shadow) + the house
+   menu hover (.st-sel-item above) — no new look invented. */
+.train-menu-window {
+  --muted-foreground: #75716b; --foreground: #e8e6e1;
+  background: #1c1c1f !important; color: #e8e6e1 !important;
+  border: 1px solid #34343a !important; border-radius: 10px !important;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55) !important;
+  font: 13px/1.45 var(--font-sans, system-ui, sans-serif);
+}
+.train-menu-window .train-menu-title { font-size: 15px; font-weight: 600; color: #e8e6e1; }
+.train-menu-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+  padding: 12px 14px; background: #232327; border: 1px solid #34343a; border-radius: 6px;
+  color: #e8e6e1; cursor: pointer; font: inherit;
+}
+.train-menu-card .train-menu-card__name { font-size: 14px; font-weight: 600; }
+.train-menu-card .train-menu-card__ex { font-size: 12px; color: #a5a19a; }
+.train-menu-card .train-menu-card__next { font-size: 11px; color: #f97316; }
+.train-menu-card:hover, .train-menu-card:focus-visible { background: #2b2b30; border-color: #f97316; outline: none; }
+.train-menu-card:hover .train-menu-card__ex { color: #e8e6e1; }
+/* the page behind = the Settings backdrop (.stw-backdrop: black 55%), not the 10% default */
+body:has(.train-menu-window) [data-state="open"].backdrop-blur-sm { background: rgba(0, 0, 0, 0.55); }
+/* Caption boxes grow to fit their whole caption BY DEFAULT (owner 2026-11-20). The browser's own CSS `field-sizing: content`
+   (no resize script); still drag-resizable, never smaller than 3 lines. */
+.trs-text--fit { field-sizing: content; min-height: calc(3lh + 12px); resize: vertical; }

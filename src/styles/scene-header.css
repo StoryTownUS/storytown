@@ -1,0 +1,604 @@
+/* ─── Scene Header — Storyboard Scene Separator ─── */
+
+.scene-header {
+  grid-column: 1 / -1;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+  margin-bottom: 4px;
+  transition: all var(--transition-fast);
+  cursor: default;
+  user-select: none;
+}
+
+.scene-header:hover {
+  border-color: var(--gold-030);
+  background: var(--bg-card-hover);
+}
+
+.scene-header--collapsed {
+  margin-bottom: 0;
+  opacity: 0.75;
+}
+
+/* ── Top row ── */
+.scene-header__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scene-header__collapse-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  transition: color var(--transition-fast);
+}
+
+.scene-header__collapse-btn:hover {
+  color: var(--text-primary);
+}
+
+.scene-header__label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+
+/* Slug line — inline screenplay heading */
+.scene-header__slug {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.scene-header__slug-sep {
+  color: var(--text-muted);
+  font-weight: 300;
+  font-size: 12px;
+}
+
+.scene-header__slug-location {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Job 23 (t_aa49eba5): Model + Film inside the scene banner — compact so the banner stays ONE row
+   on a 15" screen. Scoped here: the shared triggers elsewhere (Muybridge, image editor) are untouched. */
+.scene-header__render { display: inline-flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; }
+.scene-header__render .iel-engine-trigger { height: 22px; min-width: 0; padding: 0 6px; gap: 4px; }
+.scene-header__render .iel-engine-k { font-size: 9px; letter-spacing: 0.04em; opacity: 0.7; }
+.scene-header__render .iel-engine-model { font-size: 10.5px; font-weight: 500; max-width: 120px; }
+.scene-header__render .film-settings-trigger .iel-engine-model { max-width: 140px; }
+.scene-header__warn { font-size: 10px; color: var(--warning, var(--tc-tx-e0a050)); white-space: nowrap; }
+
+.scene-header__shot-count {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.scene-header__edit-btn {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text-muted);
+  padding: 3px 5px;
+  display: flex;
+  align-items: center;
+  transition: all var(--transition-fast);
+}
+
+.scene-header__edit-btn:hover {
+  color: var(--gold);
+  border-color: var(--gold-020);
+  background: var(--gold-005);
+}
+
+.scene-header__edit-btn--active {
+  color: var(--gold);
+  border-color: var(--gold-030);
+  background: var(--gold-008);
+}
+
+.scene-header__edit-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Divider between note/edit controls and batch scene actions */
+.scene-header__divider {
+  width: 1px;
+  height: 14px;
+  background: var(--border-default);
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
+/* Tiny spinner for cinematographer loading */
+
+@keyframes scene-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Screenplay overlay — fixed bottom panel like debugger Live Feed ── */
+.screenplay-overlay {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 900;
+  background: var(--tc-bg-080a10-92);
+  border-top: 1px solid var(--tc-ln-94a3b8-10);
+  box-shadow: 0 -12px 60px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(20px);
+  display: flex;
+  flex-direction: column;
+  animation: screenplay-slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes screenplay-slide-up {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+/* Drag handle */
+.screenplay-overlay__handle {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 5px 0;
+  cursor: ns-resize;
+  flex-shrink: 0;
+}
+
+.screenplay-overlay__handle-bar {
+  width: 48px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(148, 163, 184, 0.25);
+  transition: background 0.15s;
+}
+
+.screenplay-overlay__handle:hover .screenplay-overlay__handle-bar {
+  background: rgba(148, 163, 184, 0.5);
+}
+
+/* Header bar */
+.screenplay-overlay__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 16px 6px;
+  border-bottom: 1px solid var(--tc-ln-94a3b8-08);
+  flex-shrink: 0;
+}
+
+.screenplay-overlay__title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+}
+
+.screenplay-overlay__close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: all 0.15s;
+}
+
+.screenplay-overlay__close:hover {
+  color: var(--text-primary);
+  background: rgba(148, 163, 184, 0.1);
+}
+
+/* ─── Scrollable body — centered "page" container ─── */
+.screenplay-overlay__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+/* ─── The "page" — reuses exact Writer Room page styling ─── */
+.screenplay-page {
+  width: 816px;
+  max-width: 100%;
+  margin: 0 auto 40px;
+  background: var(--tc-bg-1a1e2a);
+  border: 1px solid var(--tc-ln-94a3b8-08);
+  border-radius: 2px;
+  padding: 96px 96px 72px 144px;
+  box-shadow:
+    0 0 0 1px rgba(148, 163, 184, 0.05),
+    0 4px 24px rgba(0, 0, 0, 0.4),
+    0 12px 48px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(var(--tint-rgb), 0.02);
+  font-family: 'Courier Prime', 'Courier New', Courier, monospace;
+  font-size: 12pt;
+  line-height: 1.0;
+  color: var(--tc-tx-e0e0e0);
+  position: relative;
+  box-sizing: border-box;
+}
+
+/* ─── Page number (top-right corner) ─── */
+.screenplay-page__number {
+  position: absolute;
+  top: 20px;
+  right: 50px;
+  font-size: 12px;
+  color: var(--tc-tx-94a3b8-30);
+  font-family: 'Courier Prime', 'Courier New', Courier, monospace;
+}
+
+/* ── Editable details panel ── */
+.scene-header__details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  animation: scene-details-in 0.2s ease-out;
+}
+
+@keyframes scene-details-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.scene-header__field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.scene-header__field:nth-child(n+3) {
+  grid-column: 1 / -1;
+}
+
+.scene-header__field-label {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.scene-header__input {
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color var(--transition-fast);
+}
+
+.scene-header__input:focus {
+  border-color: var(--gold-040);
+  background: var(--bg-input-focus);
+}
+
+.scene-header__select {
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  outline: none;
+  cursor: pointer;
+}
+
+.scene-header__select:focus {
+  border-color: var(--gold-040);
+}
+
+/* Segment row (Time of day) */
+.scene-header__segment-row {
+  display: flex;
+  gap: 2px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+}
+
+.scene-header__segment {
+  flex: 1;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 4px 2px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  text-align: center;
+  transition: all var(--transition-fast);
+}
+
+.scene-header__segment:hover {
+  background: var(--gold-008);
+  color: var(--text-secondary);
+}
+
+.scene-header__segment--active {
+  background: var(--gold-012);
+  color: var(--gold);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.scene-header__summary {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+/* ── Collapsible summary row — sits below slug line ── */
+.scene-header__summary-row {
+  margin-top: 4px;
+  border-radius: 3px;
+}
+
+.scene-header__summary-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  padding: 1px 0;
+  transition: color 0.15s;
+}
+
+.scene-header__summary-toggle::-webkit-details-marker { display: none; }
+
+.scene-header__summary-toggle:hover {
+  color: var(--text-secondary);
+}
+
+.scene-header__summary-row[open] .scene-header__summary-toggle {
+  color: var(--text-secondary);
+}
+
+.scene-header__summary-text {
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  margin: 3px 0 2px 12px;
+  opacity: 0.8;
+}
+
+/* ── Stale prompt indicator ── */
+.scene-header__stale-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  color: var(--accent-amber);
+  padding: 2px 6px;
+  border-radius: 50px;
+  background: var(--accent-amber-dim);
+  animation: pulse-fade 2s ease-in-out infinite;
+}
+
+@keyframes pulse-fade {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* ── Note pills row ── */
+.scene-header__notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 2px 0;
+  min-height: 20px;
+  border-radius: 4px;
+  transition: background 0.15s, border-color 0.15s;
+  border: 1px dashed transparent;
+}
+
+.scene-header__notes--dragover {
+  background: rgba(212, 149, 74, 0.06);
+  border-color: var(--gold-030);
+}
+
+.scene-header__note-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px 2px 4px;
+  background: rgba(var(--tint-rgb), 0.05);
+  border: 1px solid var(--tc-ln-94a3b8-12);
+  border-radius: 50px;
+  font-size: 10px;
+  color: var(--text-secondary);
+  cursor: default;
+  transition: background 0.15s, border-color 0.15s;
+  max-width: 200px;
+  animation: scene-details-in 0.15s ease-out;
+}
+
+.scene-header__note-pill:hover {
+  background: rgba(var(--tint-rgb), 0.08);
+  border-color: var(--tc-ln-94a3b8-20);
+}
+
+.scene-header__note-pill--has-image {
+  padding-left: 2px;
+}
+
+.scene-header__note-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  object-fit: cover;
+  cursor: pointer;
+  flex-shrink: 0;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+}
+
+.scene-header__note-thumb:hover {
+  border-color: var(--gold-040);
+  box-shadow: 0 0 6px var(--gold-012);
+}
+
+.scene-header__note-text {
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+  transition: color 0.1s;
+}
+
+.scene-header__note-text:hover {
+  color: var(--text-primary);
+}
+
+.scene-header__note-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 10px;
+  color: var(--text-primary);
+  width: 100px;
+  padding: 0;
+  font-family: inherit;
+}
+
+.scene-header__note-delete {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--tc-tx-f87171-60);
+  font-size: 12px;
+  line-height: 1;
+  padding: 0 1px;
+  transition: color 0.1s;
+  flex-shrink: 0;
+}
+
+.scene-header__note-pill:hover .scene-header__note-delete {
+  display: inline;
+}
+
+.scene-header__note-delete:hover {
+  color: var(--tc-tx-f87171);
+}
+
+.scene-header__note-add {
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(var(--tint-rgb), 0.04);
+  border: 1px dashed var(--tc-ln-94a3b8-15);
+  border-radius: 50%;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+
+.scene-header__note-add:hover {
+  background: var(--gold-008);
+  border-color: var(--gold-030);
+  color: var(--gold);
+}
+
+/* ── Color tag picker ── */
+.scene-header__color-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.scene-header__color-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  flex-shrink: 0;
+}
+
+.scene-header__color-dot:hover {
+  transform: scale(1.3);
+}
+
+.scene-header__color-popup {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--tc-bg-161820-97);
+  border: 1px solid var(--tc-ln-94a3b8-15);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  z-index: 100;
+  animation: scene-details-in 0.12s ease-out;
+}
+
+.scene-header__color-option {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.15s;
+  flex-shrink: 0;
+}
+
+.scene-header__color-option:hover {
+  transform: scale(1.25);
+}
+
+.scene-header__color-option--active {
+  box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3.5px rgba(var(--tint-rgb), 0.7);
+  transform: scale(1.15);
+}

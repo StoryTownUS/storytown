@@ -1,0 +1,44 @@
+{
+    "id": "flux-realism-t2i",
+    "capability": "text-to-image",
+    "title": "Cinematic realism (Flux + Realism LoRA)",
+    "uiBlurb": "Cinematic realism: Flux dev with the Realism LoRA, ~2 MP then a 4K film refine. A moodier, graded film look next to Z-Image.",
+    "workflowFile": "text-to-image-flux-realism/workflow.json",
+    "version": "1.0.0",
+    "description": "Flux.1 dev (bf16) + XLabs Realism LoRA at 1.0 - text-to-image with a cinematic, graded film look. 1920x1088 base, 28 steps euler/simple, guidance 3.5, then a 4K pass: RealESRGAN x4 -> lanczos to 2880 -> 10-step Flux+LoRA re-diffusion at denoise 0.25 -> lanczos to 3840x2176. About 90 s base + 75 s 4K pass on an RTX 3090 (~165-190 s total), peak ~24 GB. Local, $0.",
+    "inputs": [
+        {"nodeId": "6", "fieldName": "text", "role": "prompt", "type": "text", "description": "Prompt. Write it like a shot description: subject, action, place, light, lens.", "required": true},
+        {"nodeId": "27", "fieldName": "width", "role": "width", "type": "number", "description": "Base width. Default 1920 (~2 MP with 1088). Flux falls apart above ~2.5 MP at base.", "required": false},
+        {"nodeId": "27", "fieldName": "height", "role": "height", "type": "number", "description": "Base height. Default 1088.", "required": false},
+        {"nodeId": "25", "fieldName": "noise_seed", "role": "seed", "type": "number", "description": "Random seed (base). Default 42.", "required": false},
+        {"nodeId": "65", "fieldName": "strength_model", "role": "lora_strength", "type": "number", "description": "Realism LoRA strength. Default 1.0 (the look the judge picked). 0.8 is a little lighter.", "required": false},
+        {"nodeId": "117", "fieldName": "denoise", "role": "refine_strength", "type": "number", "description": "4K refine strength. Default 0.25. 0.20 softer, 0.30 more texture.", "required": false}
+    ],
+    "outputs": [
+        {"nodeId": "92", "type": "image", "description": "Final 4K PNG (3840x2176): RealESRGAN + low-denoise Flux+LoRA refine. Use this one."},
+        {"nodeId": "9", "type": "image", "description": "Native 1920x1088 PNG."}
+    ],
+    "models": [
+        {"file": "flux1-dev.safetensors", "folder": "diffusion_models", "url": "https://huggingface.co/Comfy-Org/flux1-dev/resolve/main/flux1-dev.safetensors", "sizeGB": 23.8, "license": "FLUX.1 [dev] Non-Commercial License (Black Forest Labs)"},
+        {"file": "flux_realism_lora.safetensors", "folder": "loras", "url": "https://huggingface.co/comfyanonymous/flux_RealismLora_converted_comfyui/resolve/main/flux_realism_lora.safetensors", "sizeGB": 0.022, "license": "XLabs-AI flux-RealismLora (FLUX.1 [dev] Non-Commercial License); ComfyUI-converted copy by comfyanonymous"},
+        {"file": "clip_l.safetensors", "folder": "text_encoders", "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/clip_l.safetensors", "sizeGB": 0.25, "license": "OpenAI CLIP (MIT-style)"},
+        {"file": "t5xxl_fp16.safetensors", "folder": "text_encoders", "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/t5xxl_fp16.safetensors", "sizeGB": 9.8, "license": "Apache-2.0 (Google T5)"},
+        {"file": "ae.safetensors", "folder": "vae", "url": "https://huggingface.co/Comfy-Org/Lumina_Image_2.0_Repackaged/resolve/main/split_files/vae/ae.safetensors", "sizeGB": 0.3, "license": "FLUX.1 [dev] Non-Commercial License"},
+        {"file": "RealESRGAN_x4plus.pth", "folder": "upscale_models", "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth", "sizeGB": 0.067, "license": "BSD-3-Clause (xinntao/Real-ESRGAN)"}
+    ],
+    "requiredNodes": [],
+    "presets": {
+        "best": {
+            "label": "Best (2 MP + 4K film refine)",
+            "values": {"27.width": 1920, "27.height": 1088, "17.steps": 28, "65.strength_model": 1.0, "117.steps": 10, "117.denoise": 0.25}
+        },
+        "fast": {
+            "label": "Fast (20 steps base)",
+            "values": {"27.width": 1920, "27.height": 1088, "17.steps": 20, "65.strength_model": 1.0, "117.steps": 10, "117.denoise": 0.25}
+        }
+    },
+    "notes": [
+        "Quality pass 2026-10-13 (card t_b9d64001): the judge liked Flux dev + flux_realism_lora 1.0 at 1024x1024 ('looks really cool') but it was too small. This recipe is the Best version of that look. See NOTES.md for every variation tried.",
+        "The 4K refine runs at 2880 wide, not 3840: Flux dev re-diffused at 3840 drew a faint checkerboard in flat areas in our Flux test; at 2880 the sky measured clean. A 3840 refine on this recipe took 279 s vs 100 s with no visible gain."
+    ]
+}

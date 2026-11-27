@@ -1,0 +1,30 @@
+{
+    "id": "esrgan-image-upscale-v1",
+    "capability": "upscale",
+    "title": "4x-UltraSharp Image Upscale",
+    "workflowFile": "image-upscale/workflow.json",
+    "version": "1.0.0",
+    "description": "ESRGAN-family 4x image upscale. Built from ComfyUI's native UpscaleModelLoader + ImageUpscaleWithModel — no custom node pack needed. 4 ESRGAN .pth files already on disk; default is 4x-UltraSharp (general-purpose sharp upscale). Local, $0.",
+    "inputs": [
+        {"nodeId": "1", "fieldName": "image", "role": "source_image", "type": "image",
+         "description": "Image to upscale. Upload via /upload/image, inject the returned filename.", "required": true},
+        {"nodeId": "2", "fieldName": "model_name", "role": "upscale_model", "type": "text",
+         "description": "Upscale model filename. On disk: 4x-UltraSharp.pth (default, general-purpose), 4x_foolhardy_Remacri.pth, 4x_NMKD-Siax_200k.pth, 4x_NMKD-Superscale-SP_178000_G.pth, RealESRGAN_x4plus.pth.", "required": false}
+    ],
+    "outputs": [
+        {"nodeId": "4", "type": "image", "description": "4x upscaled PNG from SaveImage."}
+    ],
+    "models": [
+        {"file": "4x-UltraSharp.pth", "folder": "upscale_models",
+         "url": "https://huggingface.co/Kim2091/UltraSharp/resolve/main/4x-UltraSharp.pth",
+         "sizeGB": 0.067, "license": "CC-BY-4.0 (Kim2091)"},
+        {"file": "RealESRGAN_x4plus.pth", "folder": "upscale_models",
+         "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth",
+         "sizeGB": 0.067, "license": "BSD-3-Clause (xinntao/Real-ESRGAN)"}
+    ],
+    "requiredNodes": [],
+    "notes": [
+        "Tested live: 1024x1024 -> 4096x4096 in ~9s on the 3090.",
+        "Only the two most-used models are listed in 'models' above; 4x_foolhardy_Remacri and 4x_NMKD-* are optional alternates already on this box (not required for a fresh install, swap model_name if a user grabs them separately)."
+    ]
+}

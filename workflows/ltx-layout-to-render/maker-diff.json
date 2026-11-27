@@ -1,0 +1,90 @@
+{
+  "recipe": "ltx-layout-to-render",
+  "official": "hf/LTX-2.5-22b-IC-LoRA-Layout-To-Render/LTX-2.5_ICLoRA_Layout_To_Render_Two_Stage_Distilled.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "5508",
+      "input": "value",
+      "official": "Urban city street at golden hour, stylized mannequin figure, asphalt road, crosswalk, glass and concrete buildings, clear blue sky, photoreal cinematic render.",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your prompt; LTX's file has its own example words."
+    },
+    {
+      "nodeId": "5014:2483",
+      "input": "text",
+      "official": "Urban city street at golden hour, stylized mannequin figure, asphalt road, crosswalk, glass and concrete buildings, clear blue sky, photoreal cinematic render.",
+      "ours": "",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has its own example words typed into this node."
+    },
+    {
+      "nodeId": "5014:5504",
+      "input": "prompt",
+      "official": "Urban city street at golden hour, stylized mannequin figure, asphalt road, crosswalk, glass and concrete buildings, clear blue sky, photoreal cinematic render.",
+      "ours": "",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has its own example words typed into this node."
+    },
+    {
+      "nodeId": "5548:5026",
+      "input": "resize_type.shorter_size",
+      "official": 544,
+      "ours": "(wired from SS2)",
+      "kind": "app",
+      "reason": "The app sends your shot's size / length; LTX's file has 544 as an example."
+    },
+    {
+      "nodeId": "5518:4849",
+      "input": "chroma_subsampling",
+      "official": "none",
+      "ours": null,
+      "kind": "doc",
+      "reason": "Our GPU runs ComfyUI 0.41, whose Create Video has no \"chroma subsampling\" choice yet; it keeps the node's own colour sampling.",
+      "doc": "https://github.com/Comfy-Org/ComfyUI/blob/v0.41.0/comfy_extras/nodes_video.py (CreateVideo, the version on our GPU)"
+    },
+    {
+      "nodeId": "5001",
+      "input": "file",
+      "official": "reports_cg-cam-16-compare-15sep_media_baked_clay_28_metro__10_Movement.mp4",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your own clip; LTX's file names its example clip \"reports_cg-cam-16-compare-15sep_media_baked_clay_28_metro…\"."
+    },
+    {
+      "nodeId": "9009",
+      "input": "image",
+      "official": "reports_cg-cam-16-compare-15sep_media_look_28_metro__10_Movement.jpg",
+      "ours": "",
+      "kind": "app",
+      "reason": "The app sends your own picture; LTX's file names its example image \"reports_cg-cam-16-compare-15sep_media_look_28_metro__10_M…\"."
+    },
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "output",
+      "ours": "storytown/ltx-layout",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"output\"."
+    },
+    {
+      "nodeId": "SS",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveInt",
+      "kind": "node",
+      "reason": "The app sends the FINAL short side; these halve it for stage 1 (the card: 544 -> 1088).",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Layout-To-Render (960x544 -> 1920x1088)"
+    },
+    {
+      "nodeId": "SS2",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "node",
+      "reason": "The app sends the FINAL short side; these halve it for stage 1 (the card: 544 -> 1088).",
+      "doc": "https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Layout-To-Render (960x544 -> 1920x1088)"
+    }
+  ]
+}

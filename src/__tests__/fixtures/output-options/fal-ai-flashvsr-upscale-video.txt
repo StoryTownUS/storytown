@@ -1,0 +1,60 @@
+# Flashvsr
+> Upscale your videos using FlashVSR with the fastest speeds!
+
+## Overview
+- **Endpoint**: `https://fal.run/fal-ai/flashvsr/upscale/video`
+- **Model ID**: `fal-ai/flashvsr/upscale/video`
+- **Category**: video-to-video
+- **Kind**: inference
+  **Tags**: upscale, video-to-video
+
+## Pricing
+Your request will cost **$0.0005** per megapixel of video data (width × height × frames).
+For example, if your upscaled video is 1920×1080 with 121 frames, the total cost will be **$0.125**.
+For more details, see [fal.ai pricing](https://fal.ai/pricing).
+
+## API Information (checked 2026-11-08, https://fal.ai/models/fal-ai/flashvsr/upscale/video/api)
+
+### Input
+`upscale_factor` `float` — Upscaling factor to be used. Default value: `2`
+`seed` `integer` — The random seed used for the generation process.
+`sync_mode` `boolean` — If `True`, the media will be returned inline and not stored in history.
+`video_url` `string` *required* — The input video to be upscaled
+`acceleration` `AccelerationEnum` — Acceleration mode for VAE decoding. Options: regular (best quality), high (balanced), full (fastest). Default value: `"regular"`
+Possible enum values: `regular, high, full`
+`color_fix` `boolean` — Color correction enabled. Default value: `true`
+`quality` `integer` — Quality level for tile blending (0-100). Controls overlap between tiles to prevent grid artifacts. Default value: `70`
+`preserve_audio` `boolean` — Copy the original audio tracks into the upscaled video using FFmpeg when possible.
+`output_format` `OutputFormatEnum` — The format of the output video. Default value: `"X264 (.mp4)"`
+Possible enum values: `X264 (.mp4), VP9 (.webm), PRORES4444 (.mov), GIF (.gif)`
+`output_quality` `OutputQualityEnum` — The quality of the output video. Default value: `"high"`
+Possible enum values: `low, medium, high, maximum`
+`output_write_mode` `OutputWriteModeEnum` — The write mode of the output video. Default value: `"balanced"`
+Possible enum values: `fast, balanced, small`
+`enable_safety_checker` `boolean` — Authorized callers may set false to request relaxed screening. Default value: `true`
+
+```json
+{
+  "upscale_factor": 2,
+  "video_url": "https://v3b.fal.media/files/b/0a959993/ev11uf0rrsKkBafCw9QKe_video.mp4",
+  "acceleration": "regular",
+  "color_fix": true,
+  "quality": 70,
+  "output_format": "X264 (.mp4)",
+  "output_quality": "high",
+  "output_write_mode": "balanced",
+  "enable_safety_checker": true
+}
+```
+
+### Output
+`video` `File` *required* — Upscaled video file after processing
+`seed` `integer` *required* — The random seed used for the generation process.
+
+## Status note
+This endpoint page itself states: "This endpoint is deprecated — This model is no longer supported." (checked 2026-11-08). Door shipped per card t_55a5aac4 instruction; `wireVerified:false`, not dispatched via route() until Axon proves or retires it.
+
+## Additional Resources
+- [Model Playground](https://fal.ai/models/fal-ai/flashvsr/upscale/video)
+- [API Documentation](https://fal.ai/models/fal-ai/flashvsr/upscale/video/api)
+- [OpenAPI Schema](https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=fal-ai/flashvsr/upscale/video)

@@ -1,0 +1,226 @@
+{
+ "src/academy/LessonAudio.tsx": {
+  "hand-keys": 4
+ },
+ "src/app/api/analyze-location-image/route.ts": {
+  "hand-keys": 2
+ },
+ "src/app/api/analyze-mood-board/route.ts": {
+  "maker-call": 1
+ },
+ "src/app/api/analyze-photos/route.ts": {
+  "hand-keys": 2
+ },
+ "src/app/api/analyze-vision/route.ts": {
+  "hand-keys": 2
+ },
+ "src/app/api/authorship/witness/route.ts": {
+  "env-key": 1
+ },
+ "src/app/api/bridge-test/route.ts": {
+  "maker-call": 4
+ },
+ "src/app/api/classify-content/route.ts": {
+  "hand-keys": 11
+ },
+ "src/app/api/generate-image/route.ts": {
+  "hand-keys": 1
+ },
+ "src/app/api/generate-screenplay/route.ts": {
+  "hand-keys": 2
+ },
+ "src/app/api/generate-vo/route.ts": {
+  "hand-keys": 2
+ },
+ "src/app/api/generate/route.ts": {
+  "hand-keys": 2
+ },
+ "src/app/api/lab/chat/route.ts": {
+  "maker-call": 1,
+  "hand-keys": 2
+ },
+ "src/app/api/lab/google/route.ts": {
+  "maker-call": 1,
+  "hand-keys": 2
+ },
+ "src/app/api/lab/result/route.ts": {
+  "maker-call": 1,
+  "hand-keys": 2
+ },
+ "src/app/api/lab/route.ts": {
+  "maker-call": 2,
+  "hand-keys": 2
+ },
+ "src/app/api/lab/status/route.ts": {
+  "maker-call": 1,
+  "hand-keys": 2
+ },
+ "src/app/api/look/train/route.ts": {
+  "env-key": 2
+ },
+ "src/app/api/look/workflows/route.ts": {
+  "env-key": 1
+ },
+ "src/app/api/proxy-media/route.ts": {
+  "maker-call": 2
+ },
+ "src/app/api/redigest-scenes/route.ts": {
+  "hand-keys": 1
+ },
+ "src/app/api/transcribe/route.ts": {
+  "maker-call": 1,
+  "hand-keys": 1
+ },
+ "src/app/api/tts/route.ts": {
+  "maker-call": 1,
+  "hand-keys": 2
+ },
+ "src/app/api/worldlabs-generate/route.ts": {
+  "hand-keys": 3
+ },
+ "src/app/landing/api-keys/page.tsx": {
+  "maker-call": 3,
+  "unknown-host": 1
+ },
+ "src/components/KeyGate.tsx": {
+  "hand-keys": 1
+ },
+ "src/components/ScreenplayEditor.tsx": {
+  "hand-keys": 2
+ },
+ "src/components/VisionCheckModal.tsx": {
+  "hand-keys": 2
+ },
+ "src/components/VisualBiblePanel.tsx": {
+  "hand-keys": 41
+ },
+ "src/components/coverage/location-set-actions.ts": {
+  "hand-keys": 2
+ },
+ "src/components/lab/LabCanvas.tsx": {
+  "hand-keys": 8
+ },
+ "src/components/lab/LabChat.tsx": {
+  "hand-keys": 2
+ },
+ "src/components/lab/MoodBoard.tsx": {
+  "hand-keys": 2
+ },
+ "src/components/screenplay/LoglineBar.tsx": {
+  "hand-keys": 8
+ },
+ "src/components/settings/OrgCard.tsx": {
+  "maker-call": 2
+ },
+ "src/components/vpb/MuybridgePanel.tsx": {
+  "maker-call": 4
+ },
+ "src/components/vpb/StepInside.tsx": {
+  "hand-keys": 1
+ },
+ "src/components/vpb/VpbStitchSection.tsx": {
+  "hand-keys": 17
+ },
+ "src/components/vpb/run-modifier.ts": {
+  "hand-keys": 1
+ },
+ "src/hooks/screenplay/use-condense.ts": {
+  "hand-keys": 2
+ },
+ "src/hooks/use-ai-chat.ts": {
+  "hand-keys": 2
+ },
+ "src/hooks/use-concept-pipeline.ts": {
+  "hand-keys": 2
+ },
+ "src/hooks/vpb-video-generation.ts": {
+  "maker-call": 1
+ },
+ "src/lib/ai/audio-router.ts": {
+  "maker-call": 6
+ },
+ "src/lib/ai/comfyui-client.ts": {
+  "env-key": 1
+ },
+ "src/lib/ai/comfyui-loader.ts": {
+  "env-key": 1
+ },
+ "src/lib/ai/image-router.ts": {
+  "maker-call": 5,
+  "env-key": 1
+ },
+ "src/lib/ai/post-processing-router.ts": {
+  "maker-call": 8
+ },
+ "src/lib/ai/provider-utils.ts": {
+  "hand-keys": 2,
+  "unknown-host": 1
+ },
+ "src/lib/ai/video-router.ts": {
+  "maker-call": 18,
+  "hand-keys": 1
+ },
+ "src/lib/bible-extraction-v2.ts": {
+  "hand-keys": 8
+ },
+ "src/lib/capability-map.data.ts": {
+  "maker-call": 8
+ },
+ "src/lib/cloud-gpu/runpod-key-check.ts": {
+  "unknown-host": 1
+ },
+ "src/lib/credits.ts": {
+  "maker-call": 1
+ },
+ "src/lib/image-tools/picture-actions.ts": {
+  "hand-keys": 2
+ },
+ "src/lib/llm/llm-adapters.ts": {
+  "maker-call": 5
+ },
+ "src/lib/llm/llm-keys-client.ts": {
+  "hand-keys": 10
+ },
+ "src/lib/llm/llm-resolver.ts": {
+  "hand-keys": 2
+ },
+ "src/lib/llm/llmClient.ts": {
+  "hand-keys": 1
+ },
+ "src/lib/providers/google.ts": {
+  "maker-call": 1
+ },
+ "src/lib/providers/index.ts": {
+  "env-key": 2
+ },
+ "src/lib/providers/kling.ts": {
+  "maker-call": 2
+ },
+ "src/lib/providers/nano-banana.ts": {
+  "maker-call": 1
+ },
+ "src/lib/providers/openai.ts": {
+  "maker-call": 1
+ },
+ "src/lib/providers/replicate.ts": {
+  "maker-call": 1
+ },
+ "src/lib/providers/siliconflow.ts": {
+  "maker-call": 1
+ },
+ "src/lib/rate-limit.ts": {
+  "env-key": 1
+ },
+ "src/lib/studio-bridge/fal-key-check.ts": {
+  "unknown-host": 1
+ },
+ "src/lib/studio-bridge/fal-queue.ts": {
+  "maker-call": 1
+ },
+ "src/lib/studio-bridge/video-pricing.ts": {
+  "maker-call": 2
+ },
+ "src/services/api.ts": {
+  "hand-keys": 6
+ }
+}

@@ -1,0 +1,77 @@
+{
+    "id": "ltx-video-generation-v2",
+    "capability": "image-to-video",
+    "workflowFile": "video-generation/workflow.json",
+    "description": "LTX-2.3 Two-Stage I2V — Pixel-faithful image-to-video with audio. VAE-encodes the image as the first frame, then generates motion. Stage 1: full model with CFG+STG guidance. Stage 2: distilled LoRA refinement.",
+    "inputs": [
+        {
+            "nodeId": "2483",
+            "fieldName": "text",
+            "type": "text",
+            "description": "Video generation prompt (from prompt compiler ltx-video dialect)",
+            "required": true
+        },
+        {
+            "nodeId": "2004",
+            "fieldName": "image",
+            "type": "image",
+            "description": "Source image to animate — becomes the first frame (pixel-faithful)",
+            "required": true
+        },
+        {
+            "nodeId": "4814",
+            "fieldName": "noise_seed",
+            "type": "number",
+            "description": "Random seed for reproducible generation",
+            "required": false
+        },
+        {
+            "nodeId": "4966",
+            "fieldName": "steps",
+            "type": "number",
+            "description": "Number of inference steps (Stage 1). Higher = better quality, slower. Default: 15",
+            "required": false
+        },
+        {
+            "nodeId": "3159",
+            "fieldName": "strength",
+            "type": "number",
+            "description": "Image fidelity (0 = pixel-perfect first frame, 1 = full creative freedom). Default: 0 (1.0 strength = 0 noise on first frame)",
+            "required": false
+        },
+        {
+            "nodeId": "4922",
+            "fieldName": "strength_model",
+            "type": "number",
+            "description": "Distilled LoRA strength for Stage 2. Default: 0.5",
+            "required": false
+        },
+        {
+            "nodeId": "4979",
+            "fieldName": "value",
+            "type": "number",
+            "description": "Number of frames to generate. Default: 121 (~5 sec at 24fps)",
+            "required": false
+        },
+        {
+            "nodeId": "3940",
+            "fieldName": "ckpt_name",
+            "type": "text",
+            "description": "Checkpoint filename. Default: LTX-2\\ltx-2.3-22b-dev.safetensors. FP8 variant: LTX-2\\ltx-2.3-22b-dev-fp8_e4m3fn.safetensors",
+            "required": false
+        }
+    ],
+    "outputs": [
+        {
+            "nodeId": "4823",
+            "type": "video",
+            "description": "Generated video clip (final quality, two-stage)"
+        },
+        {
+            "nodeId": "4852",
+            "type": "video",
+            "description": "Generated video clip (distilled stage only)"
+        }
+    ],
+    "version": "2.0.0"
+}

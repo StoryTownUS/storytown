@@ -1,0 +1,223 @@
+{
+    "id": "ltx-2.5-t2a-v1",
+    "capability": "text-to-audio",
+    "workflowFile": "video-audio-t2a/workflow.json",
+    "source": {
+        "file": "vendor/ltx-official/2.5/LTX-2.5_T2A_Single_Stage_Distilled.json",
+        "revision": "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+        "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-audio",
+        "basis": "official"
+    },
+    "makerDifferences": [
+        {
+            "reason": "LTX's output / preview node (SaveAudioAdvanced); the app saves the result with its own output node instead.",
+            "places": 1
+        },
+        {
+            "reason": "Your prompt is wired in here; LTX's file has an empty box typed into this node.",
+            "places": 2
+        },
+        {
+            "reason": "LTX's optional LTX-API text path (used only with an \"ltxv_\" API key). The app never sends one, so it is left out; the text is encoded on your GPU, as LTX's file does without a key.",
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API \u2026 You'll need an API key\")",
+            "places": 5
+        },
+        {
+            "reason": "The app sends the seed (so you can repeat a take); LTX's file has 50.",
+            "places": 1
+        },
+        {
+            "reason": "LTX's output / preview node (PreviewAudio); the app saves the result with its own output node instead.",
+            "places": 1
+        },
+        {
+            "reason": "The app sends your prompt; LTX's file has an empty box.",
+            "places": 1
+        },
+        {
+            "reason": "Our output node (SaveAudio): it saves the result where the app picks it up.",
+            "places": 1
+        }
+    ],
+    "description": "LTX-2.5 Text-to-Audio \u2014 generates sound, speech or music from a text prompt. Audio only (LTXVAudioOnlyModel puts the joint AV transformer into audio-only mode). Rebuilt on 2.5 from Lightricks' official LTX-2.5_T2A_Single_Stage_Distilled.json. Local, $0.",
+    "inputs": [
+        {
+            "nodeId": "5508",
+            "fieldName": "value",
+            "type": "text",
+            "role": "prompt",
+            "description": "What to generate. For speech, describe the voice and quote the line, e.g. 'An old man says in a raspy, husky, deep voice: \"...\"'.",
+            "required": true
+        },
+        {
+            "nodeId": "5509",
+            "fieldName": "value",
+            "type": "text",
+            "role": "negative_prompt",
+            "description": "Negative prompt.",
+            "required": false
+        },
+        {
+            "nodeId": "5511",
+            "fieldName": "value",
+            "type": "number",
+            "role": "fps",
+            "description": "Frame rate used internally for audio-frame math (default 24).",
+            "required": false
+        },
+        {
+            "nodeId": "5512",
+            "fieldName": "value",
+            "type": "number",
+            "role": "duration",
+            "description": "Audio length in seconds (default 5).",
+            "required": false
+        },
+        {
+            "nodeId": "5566",
+            "fieldName": "noise_seed",
+            "type": "number",
+            "role": "seed",
+            "description": "Seed.",
+            "required": false
+        }
+    ],
+    "outputs": [
+        {
+            "nodeId": "9012",
+            "type": "audio",
+            "description": "Generated audio saved to output/storytown/..._NNNNN.flac via SaveAudio. Appears under the 'audio' key of /history node outputs, not 'images'."
+        }
+    ],
+    "version": "2.0.0",
+    "notes": [
+        "Migrated from the 2.3 archive to 2.5 models (ltx-2.5-22b-distilled-transformer, ltx-2.5-audio-vae, gemma4-12b text encoder). Same manifest contract/role names as the archived 2.3 recipe so the app needs zero changes.",
+        "LTXVAudioOnlyEmptyVideoLatent is a fixed dummy \u2014 the model splits its input as [video, audio] so a video latent must exist at index 0 even though it's never attended to. Do not remove it.",
+        "Tested live: 2s clip rendered in ~15s, real FLAC output confirmed via ffprobe (duration 2.01s)."
+    ],
+    "title": "LTX-2.5 Text-to-Audio",
+    "models": [
+        {
+            "file": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+            "folder": "diffusion_models",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5",
+            "sizeGB": 12.0,
+            "license": "LTX-2.5 open-weights license (Lightricks)"
+        },
+        {
+            "file": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5",
+            "sizeGB": 8.0,
+            "license": "Gemma license (Google) + LTX-2.5 license"
+        },
+        {
+            "file": "ltx-2.5-audio-vae-bf16.safetensors",
+            "folder": "vae",
+            "url": "https://huggingface.co/Lightricks/LTX-2.5",
+            "sizeGB": 0.2,
+            "license": "LTX-2.5 open-weights license (Lightricks)"
+        },
+        {
+            "file": "gemma4_e2b_it_bf16.safetensors",
+            "folder": "text_encoders",
+            "url": "https://huggingface.co/Comfy-Org/gemma-4",
+            "sizeGB": 10.3,
+            "license": "Gemma license (Google)"
+        }
+    ],
+    "requiredNodes": [
+        {
+            "name": "ComfyUI-LTXVideo",
+            "url": "https://github.com/Lightricks/ComfyUI-LTXVideo"
+        }
+    ],
+    "officialRecipe": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/LTX-2.5_T2A_Single_Stage_Distilled.json",
+    "effectivePromptNode": "13",
+    "enhancerSystemPrompt": "ltx2-t2v",
+    "settings": [
+        {
+            "key": "modelBuild",
+            "label": "Model build",
+            "makerDefault": "bf16",
+            "doc": "https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\" = the reference stack; \"Lower-VRAM ComfyUI configuration\" = the three INT8/conv files together)",
+            "options": [
+                {
+                    "value": "bf16",
+                    "label": "Full quality (BF16)",
+                    "writes": [
+                        {
+                            "nodeId": "28",
+                            "fieldName": "unet_name",
+                            "value": "ltx-2.5-22b-distilled-transformer-bf16.safetensors"
+                        },
+                        {
+                            "nodeId": "32",
+                            "fieldName": "clip_name",
+                            "value": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors"
+                        }
+                    ]
+                },
+                {
+                    "value": "int8",
+                    "label": "Low memory (INT8)",
+                    "writes": [
+                        {
+                            "nodeId": "28",
+                            "fieldName": "unet_name",
+                            "value": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+                        },
+                        {
+                            "nodeId": "32",
+                            "fieldName": "clip_name",
+                            "value": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+                        }
+                    ]
+                }
+            ],
+            "note": "BF16 = the docs' reference stack. INT8 = their lower-VRAM build: the INT8 transformer and Gemma encoder plus the lighter conv video VAE, swapped together. This recipe has no video VAE (none to swap)."
+        },
+        {
+            "key": "enhancePrompt",
+            "label": "Prompt Enhance",
+            "makerDefault": false,
+            "doc": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/LTX-2.5_T2A_Single_Stage_Distilled.json (Input Parameters 5556 = false) + https://docs.ltx.io/open-source-model/usage-guides/text-to-audio (\"enable the enhancer\")",
+            "targets": [
+                {
+                    "nodeId": "5556",
+                    "fieldName": "switch"
+                }
+            ],
+            "note": "Rewrites your words into a fuller sound description first; you see what it wrote. Off = your words as written."
+        },
+        {
+            "key": "negativePrompt",
+            "label": "Negative prompt",
+            "makerDefault": "",
+            "doc": "https://github.com/Lightricks/ComfyUI-LTXVideo/blob/master/example_workflows/2.5/LTX-2.5_T2A_Single_Stage_Distilled.json node 7 (empty)",
+            "targets": [
+                {
+                    "nodeId": "5509",
+                    "fieldName": "value"
+                }
+            ],
+            "note": "The negative prompt is never enhanced (docs)."
+        },
+        {
+            "key": "cfg",
+            "label": "CFG",
+            "makerDefault": 1,
+            "min": 1,
+            "max": 1.5,
+            "step": 0.05,
+            "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (distilled templates: \"CFG 1 for both video and audio\")",
+            "targets": [
+                {
+                    "nodeId": "5567",
+                    "fieldName": "cfg"
+                }
+            ],
+            "note": "The distilled model is made for CFG 1 (every stage). Up to 1.5 follows the words more, at the cost of a harsher look."
+        }
+    ]
+}

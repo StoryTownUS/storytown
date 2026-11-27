@@ -1,0 +1,32 @@
+/* Maker settings rows (MakerSettingsRows) — plain words + numbers, DaVinci-minimal. Inherits .dv-row / .dv-seg / .dv-slider. */
+.maker-row .dv-row__v { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.maker-row .dv-row__v > .dv-seg, .maker-row .dv-row__v > .dv-slider, .maker-row .dv-row__v > .dv-input { flex: 1; min-width: 0; }
+.maker-row__def { flex: none; font-size: 10px; color: #8d939e; white-space: nowrap; }
+.maker-row__reset { flex: none; width: 18px; height: 18px; border: 0; background: none; color: #8d939e; cursor: pointer; padding: 0; line-height: 18px; }
+.maker-row__reset:disabled { opacity: .3; cursor: default; }
+.maker-row__reset:not(:disabled):hover { color: #e6e9f0; }
+.maker-row.is-changed .dv-row__k { color: #e6e9f0; }
+.maker-row__mark { color: var(--st-sel-line, #f97316); }
+/* The GPU tool window borrows the panel's look without its full-height column. */
+.seg-settings.maker-window { height: auto; background: transparent; }
+.take-words { margin: 4px 0; font-size: 11px; line-height: 1.5; color: rgba(232, 236, 244, .82); }
+.take-words__k { color: rgba(232, 236, 244, .5); }
+.take-words__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.take-words details { margin-top: 2px; }
+.take-words summary { cursor: pointer; color: rgba(232, 236, 244, .6); }
+.take-words pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; font: inherit; margin: 4px 0; }
+/* The "Settings" fold (MakerSettingsFold) — Make box + canvas cards: collapsed by default, compact (15-inch laptop). */
+.maker-fold { margin: 4px 0; font-size: 11px; }
+.maker-fold > summary { cursor: pointer; color: rgba(232, 236, 244, .7); user-select: none; }
+.maker-fold__count { color: var(--st-sel-line, #f97316); }
+.maker-fold[open] > .maker-window { max-height: 320px; overflow: auto; margin-top: 4px; }
+.take-settings__title--used { margin-top: 4px; }
+/* Draft, then Finish (DraftFinish.tsx): ONE compact line — the label (blue = Draft, gold = Final) + the one button. */
+.draft-finish { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 2px 0; font-size: 11px; line-height: 18px; white-space: nowrap; }
+.draft-finish__label { flex: none; font-variant-numeric: tabular-nums; }
+.draft-finish__label.is-draft { color: var(--st-info, #5b7cfa); }
+.draft-finish__label.is-final { color: var(--st-gold, #d4a853); }
+.draft-finish__btn { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; height: 20px; padding: 0 8px; border-radius: 4px;
+  border: 1px solid var(--st-gold, #d4a853); background: transparent; color: var(--st-gold, #d4a853); font: inherit; cursor: pointer; }
+.draft-finish__btn:not(:disabled):hover { background: rgba(212, 168, 83, .16); }
+.draft-finish__btn:disabled { opacity: .55; cursor: default; }

@@ -1,0 +1,567 @@
+{
+  "recipe": "image-to-video",
+  "official": "comfy-templates/video_ltx2_5_i2v.json",
+  "generatedBy": "scripts/ltx-recipes/maker-diff.ts",
+  "differences": [
+    {
+      "nodeId": "2004",
+      "input": "image",
+      "official": "neon_cyborg_portrait.png",
+      "ours": "NO_DEFAULT__app_must_send_or_omit.png",
+      "kind": "app",
+      "reason": "The app sends your own picture; LTX's file names its example image \"neon_cyborg_portrait.png\"."
+    },
+    {
+      "nodeId": "4852",
+      "input": "filename_prefix",
+      "official": "video/LTX-2.5_i2v",
+      "ours": "storytown/image-to-video",
+      "kind": "app",
+      "reason": "The app names the saved file so it lands in your project; LTX's file saves it as \"video/LTX-2.5_i2v\"."
+    },
+    {
+      "nodeId": "5004:5545",
+      "input": "clip_name",
+      "official": "gemma4_e2b_it_int8_convrot.safetensors",
+      "ours": "gemma4_e2b_it_bf16.safetensors",
+      "kind": "doc",
+      "reason": "Full-quality BF16 model files by default (a setting: \"low VRAM\" picks LTX's INT8 files). The docs' file table for this template lists the BF16 files; the template JSON ships the INT8 build.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video (\"The template uses these files\": the BF16 table); https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\")"
+    },
+    {
+      "nodeId": "5014:5549",
+      "input": "prompt",
+      "official": "Use the provided start image as the first frame. The cybernetic figure slowly turns his head to the right, his glowing blue eyes scanning the horizon, mechanical joints in his neck whirring faintly. The camera follows his gaze, panning across the rooftop to reveal the city beyond: a river of light winding between dark towers, a flying vehicle gliding past between the buildings, its lights streaking. He watches it pass, then his eyes narrow slightly. The camera settles on his profile against the city glow, distant hover traffic humming, wind gusting across the rooftop. No text, no black frames.",
+      "ours": "   she turns her head slowly toward camera, soft smile forming, palm fronds sway gently in the background, subtle breeze in her hair",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has its own example words typed into this node."
+    },
+    {
+      "nodeId": "398:383",
+      "input": "*",
+      "official": "PrimitiveBoolean",
+      "ours": null,
+      "kind": "node",
+      "reason": "The template's \"Enable Prompt Enhance\" box; ours is the Prompt Enhance setting on the switch itself.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video"
+    },
+    {
+      "nodeId": "5508",
+      "input": "value",
+      "official": "Use the provided start image as the first frame. The cybernetic figure slowly turns his head to the right, his glowing blue eyes scanning the horizon, mechanical joints in his neck whirring faintly. The camera follows his gaze, panning across the rooftop to reveal the city beyond: a river of light winding between dark towers, a flying vehicle gliding past between the buildings, its lights streaking. He watches it pass, then his eyes narrow slightly. The camera settles on his profile against the city glow, distant hover traffic humming, wind gusting across the rooftop. No text, no black frames.",
+      "ours": "   she turns her head slowly toward camera, soft smile forming, palm fronds sway gently in the background, subtle breeze in her hair",
+      "kind": "app",
+      "reason": "The app sends your prompt; LTX's file has its own example words."
+    },
+    {
+      "nodeId": "5014:5556",
+      "input": "switch",
+      "official": false,
+      "ours": true,
+      "kind": "doc",
+      "reason": "Prompt Enhance starts ON (a setting; you see the exact words it wrote). The docs say \"The template turns on Prompt Enhance by default\"; the template JSON's outer widget ships it off (its inner switch says on).",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video (\"The template turns on Prompt Enhance by default\")"
+    },
+    {
+      "nodeId": "5014:5556",
+      "input": "on_false",
+      "official": "Use the provided start image as the first frame. The cybernetic figure slowly turns his head to the right, his glowing blue eyes scanning the horizon, mechanical joints in his neck whirring faintly. The camera follows his gaze, panning across the rooftop to reveal the city beyond: a river of light winding between dark towers, a flying vehicle gliding past between the buildings, its lights streaking. He watches it pass, then his eyes narrow slightly. The camera settles on his profile against the city glow, distant hover traffic humming, wind gusting across the rooftop. No text, no black frames.",
+      "ours": "   she turns her head slowly toward camera, soft smile forming, palm fronds sway gently in the background, subtle breeze in her hair",
+      "kind": "app",
+      "reason": "Your prompt is wired in here; LTX's file has its own example words typed into this node."
+    },
+    {
+      "nodeId": "5004:5569",
+      "input": "unet_name",
+      "official": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+      "ours": "ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+      "kind": "doc",
+      "reason": "Full-quality BF16 model files by default (a setting: \"low VRAM\" picks LTX's INT8 files). The docs' file table for this template lists the BF16 files; the template JSON ships the INT8 build.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video (\"The template uses these files\": the BF16 table); https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\")"
+    },
+    {
+      "nodeId": "398:362",
+      "input": "*",
+      "official": "PrimitiveInt",
+      "ours": null,
+      "kind": "node",
+      "reason": "Frame rate and length arrive as decimal numbers (the LTX-2.5 examples' Input Parameters): frames = 1 + 8 × floor(fps × seconds / 8), always a count the model accepts (8k+1). The template counts whole fps × seconds + 1.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Input Parameters: frame rate + duration)"
+    },
+    {
+      "nodeId": "398:363",
+      "input": "*",
+      "official": "PrimitiveBoolean",
+      "ours": null,
+      "kind": "node",
+      "reason": "The template's image on/off box; ours is the \"use picture\" switch (on in this recipe).",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video"
+    },
+    {
+      "nodeId": "372",
+      "input": "value",
+      "official": "(wired from 403)",
+      "ours": 1280,
+      "kind": "app",
+      "reason": "The app sends your shot's size; the template wires it from its aspect / megapixel box."
+    },
+    {
+      "nodeId": "5004:5572",
+      "input": "clip_name",
+      "official": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
+      "ours": "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+      "kind": "doc",
+      "reason": "Full-quality BF16 model files by default (a setting: \"low VRAM\" picks LTX's INT8 files). The docs' file table for this template lists the BF16 files; the template JSON ships the INT8 build.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video (\"The template uses these files\": the BF16 table); https://docs.ltx.io/open-source-model/reference/workflow-asset-compatibility (\"Standard ComfyUI model files (BF16)\")"
+    },
+    {
+      "nodeId": "360",
+      "input": "value",
+      "official": "(wired from 403)",
+      "ours": 704,
+      "kind": "app",
+      "reason": "The app sends your shot's size; the template wires it from its aspect / megapixel box."
+    },
+    {
+      "nodeId": "5516:4832",
+      "input": "noise_seed",
+      "official": 875362541677469,
+      "ours": 42,
+      "kind": "app",
+      "reason": "The app sends the seed (so you can repeat a take); LTX's file has 875362541677469."
+    },
+    {
+      "nodeId": "398:361",
+      "input": "*",
+      "official": "PrimitiveInt",
+      "ours": null,
+      "kind": "node",
+      "reason": "Frame rate and length arrive as decimal numbers (the LTX-2.5 examples' Input Parameters): frames = 1 + 8 × floor(fps × seconds / 8), always a count the model accepts (8k+1). The template counts whole fps × seconds + 1.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Input Parameters: frame rate + duration)"
+    },
+    {
+      "nodeId": "398:388",
+      "input": "*",
+      "official": "LTXVDualCFGGuider",
+      "ours": null,
+      "kind": "doc",
+      "reason": "A plain CFG guider at CFG 1 (a setting). The template's dual guider at 1 / 1 does the same pass: CFG 1 adds no push for video or sound.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (\"a dual-CFG guider (CFG 1 for both video and audio)\")"
+    },
+    {
+      "nodeId": "5514:3159",
+      "input": "bypass",
+      "official": false,
+      "ours": "(wired from 5014:5019)",
+      "kind": "doc",
+      "reason": "Wired from our \"use picture\" switch (on in this recipe) = the template's fixed \"not bypassed\".",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video (the template always uses your picture)"
+    },
+    {
+      "nodeId": "4970",
+      "input": "bypass",
+      "official": false,
+      "ours": "(wired from 5014:5019)",
+      "kind": "doc",
+      "reason": "Wired from our \"use picture\" switch (on in this recipe) = the template's fixed \"not bypassed\".",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video (the template always uses your picture)"
+    },
+    {
+      "nodeId": "398:359",
+      "input": "*",
+      "official": "ComfyMathExpression",
+      "ours": null,
+      "kind": "node",
+      "reason": "Frame rate and length arrive as decimal numbers (the LTX-2.5 examples' Input Parameters): frames = 1 + 8 × floor(fps × seconds / 8), always a count the model accepts (8k+1). The template counts whole fps × seconds + 1.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Input Parameters: frame rate + duration)"
+    },
+    {
+      "nodeId": "398:378",
+      "input": "*",
+      "official": "ComfyMathExpression",
+      "ours": null,
+      "kind": "node",
+      "reason": "Frame rate and length arrive as decimal numbers (the LTX-2.5 examples' Input Parameters): frames = 1 + 8 × floor(fps × seconds / 8), always a count the model accepts (8k+1). The template counts whole fps × seconds + 1.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Input Parameters: frame rate + duration)"
+    },
+    {
+      "nodeId": "398:391",
+      "input": "*",
+      "official": "LTXVDualCFGGuider",
+      "ours": null,
+      "kind": "doc",
+      "reason": "A plain CFG guider at CFG 1 (a setting). The template's dual guider at 1 / 1 does the same pass: CFG 1 adds no push for video or sound.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (\"a dual-CFG guider (CFG 1 for both video and audio)\")"
+    },
+    {
+      "nodeId": "403",
+      "input": "*",
+      "official": "ResolutionSelector",
+      "ours": null,
+      "kind": "node",
+      "reason": "The app sends your shot's size; the template picks it from an aspect / megapixel box."
+    },
+    {
+      "nodeId": "4964",
+      "input": "*",
+      "official": null,
+      "ours": "CFGGuider",
+      "kind": "doc",
+      "reason": "A plain CFG guider at CFG 1 (a setting). The template's dual guider at 1 / 1 does the same pass: CFG 1 adds no push for video or sound.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (\"a dual-CFG guider (CFG 1 for both video and audio)\")"
+    },
+    {
+      "nodeId": "5509",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveStringMultiline",
+      "kind": "node",
+      "reason": "Holds the \"Negative prompt\" setting, so the setting can never be cut out with an optional input."
+    },
+    {
+      "nodeId": "5511",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveFloat",
+      "kind": "node",
+      "reason": "Frame rate and length arrive as decimal numbers (the LTX-2.5 examples' Input Parameters): frames = 1 + 8 × floor(fps × seconds / 8), always a count the model accepts (8k+1). The template counts whole fps × seconds + 1.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Input Parameters: frame rate + duration)"
+    },
+    {
+      "nodeId": "5512",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveFloat",
+      "kind": "node",
+      "reason": "Frame rate and length arrive as decimal numbers (the LTX-2.5 examples' Input Parameters): frames = 1 + 8 × floor(fps × seconds / 8), always a count the model accepts (8k+1). The template counts whole fps × seconds + 1.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Input Parameters: frame rate + duration)"
+    },
+    {
+      "nodeId": "9500",
+      "input": "*",
+      "official": null,
+      "ours": "LoraLoaderModelOnly",
+      "kind": "node",
+      "reason": "An optional style LoRA, off (strength 0) unless you pick one; the docs say to add a LoraLoaderModelOnly after the model for a standard LoRA.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (\"For a compatible standard LoRA, manually insert ComfyUI's LoraLoaderModelOnly\")"
+    },
+    {
+      "nodeId": "5014:5019",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyNotNode",
+      "kind": "node",
+      "reason": "Our prompt enhancer picks its picture-aware version from a \"use picture\" switch (on here), from the LTX-2.5 examples' Input Parameters; the template has only that one enhancer.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video"
+    },
+    {
+      "nodeId": "5014:5506",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveBoolean",
+      "kind": "node",
+      "reason": "Our prompt enhancer picks its picture-aware version from a \"use picture\" switch (on here), from the LTX-2.5 examples' Input Parameters; the template has only that one enhancer.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video"
+    },
+    {
+      "nodeId": "5014:5546",
+      "input": "*",
+      "official": null,
+      "ours": "TextGenerateLTX2Prompt",
+      "kind": "node",
+      "reason": "Our prompt enhancer picks its picture-aware version from a \"use picture\" switch (on here), from the LTX-2.5 examples' Input Parameters; the template has only that one enhancer.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video"
+    },
+    {
+      "nodeId": "5014:5555",
+      "input": "*",
+      "official": null,
+      "ours": "ComfySwitchNode",
+      "kind": "node",
+      "reason": "Our prompt enhancer picks its picture-aware version from a \"use picture\" switch (on here), from the LTX-2.5 examples' Input Parameters; the template has only that one enhancer.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/image-to-video"
+    },
+    {
+      "nodeId": "5014:5557",
+      "input": "*",
+      "official": null,
+      "ours": "StringContains",
+      "kind": "node",
+      "reason": "Part of the LTX-API text path from LTX's example graphs (used only with an \"ltxv_\" API key, which the app never sends). It never runs; the text is encoded on your GPU.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "5014:5560",
+      "input": "*",
+      "official": null,
+      "ours": "ComfySwitchNode",
+      "kind": "node",
+      "reason": "Part of the LTX-API text path from LTX's example graphs (used only with an \"ltxv_\" API key, which the app never sends). It never runs; the text is encoded on your GPU.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "5014:5558",
+      "input": "*",
+      "official": null,
+      "ours": "ComfySwitchNode",
+      "kind": "node",
+      "reason": "Part of the LTX-API text path from LTX's example graphs (used only with an \"ltxv_\" API key, which the app never sends). It never runs; the text is encoded on your GPU.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "5014:5017",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveFloat",
+      "kind": "node",
+      "reason": "Frame rate and length arrive as decimal numbers (the LTX-2.5 examples' Input Parameters): frames = 1 + 8 × floor(fps × seconds / 8), always a count the model accepts (8k+1). The template counts whole fps × seconds + 1.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Input Parameters: frame rate + duration)"
+    },
+    {
+      "nodeId": "5014:5507",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveFloat",
+      "kind": "node",
+      "reason": "Frame rate and length arrive as decimal numbers (the LTX-2.5 examples' Input Parameters): frames = 1 + 8 × floor(fps × seconds / 8), always a count the model accepts (8k+1). The template counts whole fps × seconds + 1.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Input Parameters: frame rate + duration)"
+    },
+    {
+      "nodeId": "5014:5561",
+      "input": "*",
+      "official": null,
+      "ours": "ComfyMathExpression",
+      "kind": "node",
+      "reason": "Frame rate and length arrive as decimal numbers (the LTX-2.5 examples' Input Parameters): frames = 1 + 8 × floor(fps × seconds / 8), always a count the model accepts (8k+1). The template counts whole fps × seconds + 1.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Input Parameters: frame rate + duration)"
+    },
+    {
+      "nodeId": "5014:4988",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveInt",
+      "kind": "node",
+      "reason": "Frame rate and length arrive as decimal numbers (the LTX-2.5 examples' Input Parameters): frames = 1 + 8 × floor(fps × seconds / 8), always a count the model accepts (8k+1). The template counts whole fps × seconds + 1.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Input Parameters: frame rate + duration)"
+    },
+    {
+      "nodeId": "5014:5504",
+      "input": "*",
+      "official": null,
+      "ours": "GemmaAPITextEncode",
+      "kind": "node",
+      "reason": "Part of the LTX-API text path from LTX's example graphs (used only with an \"ltxv_\" API key, which the app never sends). It never runs; the text is encoded on your GPU.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "5014:5505",
+      "input": "*",
+      "official": null,
+      "ours": "GemmaAPITextEncode",
+      "kind": "node",
+      "reason": "Part of the LTX-API text path from LTX's example graphs (used only with an \"ltxv_\" API key, which the app never sends). It never runs; the text is encoded on your GPU.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (\"offload text encoding and enhancement to the LTX API … You'll need an API key\")"
+    },
+    {
+      "nodeId": "5514:5000",
+      "input": "*",
+      "official": null,
+      "ours": "LTXFloatToInt",
+      "kind": "node",
+      "reason": "Frame rate and length arrive as decimal numbers (the LTX-2.5 examples' Input Parameters): frames = 1 + 8 × floor(fps × seconds / 8), always a count the model accepts (8k+1). The template counts whole fps × seconds + 1.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/two-stage-generation (Input Parameters: frame rate + duration)"
+    },
+    {
+      "nodeId": "5516:4828",
+      "input": "*",
+      "official": null,
+      "ours": "CFGGuider",
+      "kind": "doc",
+      "reason": "A plain CFG guider at CFG 1 (a setting). The template's dual guider at 1 / 1 does the same pass: CFG 1 adds no push for video or sound.",
+      "doc": "https://docs.ltx.io/open-source-model/usage-guides/text-to-video (\"a dual-CFG guider (CFG 1 for both video and audio)\")"
+    },
+    {
+      "nodeId": "S_imageStrength",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveFloat",
+      "kind": "node",
+      "reason": "Holds the \"Picture strength\" setting, so the setting can never be cut out with an optional input."
+    },
+    {
+      "nodeId": "S_imageCompression",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveInt",
+      "kind": "node",
+      "reason": "Holds the \"Picture compression\" setting, so the setting can never be cut out with an optional input."
+    },
+    {
+      "nodeId": "S_lengthAuto",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveBoolean",
+      "kind": "node",
+      "reason": "Holds the Length setting (Set seconds / Auto). Off by default, so LTX's set length runs unchanged.",
+      "doc": "https://docs.ltx.io/open-source-model/getting-started/overview (\"Auto duration\") + https://github.com/Comfy-Org/ComfyUI/blob/c844cb672186f187bf9455e2808821417a10d296/comfy_extras/nodes_lt.py LTXVDurationPredictor"
+    },
+    {
+      "nodeId": "S_minSeconds",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveFloat",
+      "kind": "node",
+      "reason": "Holds the \"Auto: shortest\" setting, so the setting can never be cut out with an optional input."
+    },
+    {
+      "nodeId": "S_maxSeconds",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveFloat",
+      "kind": "node",
+      "reason": "Holds the \"Auto: longest\" setting, so the setting can never be cut out with an optional input."
+    },
+    {
+      "nodeId": "L_head",
+      "input": "*",
+      "official": null,
+      "ours": "ModelPatchLoader",
+      "kind": "node",
+      "reason": "Auto length (LTX's duration head, overview \"Auto duration\"): off by default, so LTX's set seconds run unchanged. Only when you pick Auto does LTX choose the length from your prompt.",
+      "doc": "https://docs.ltx.io/open-source-model/getting-started/overview (\"Auto duration\") + https://github.com/Comfy-Org/ComfyUI/blob/c844cb672186f187bf9455e2808821417a10d296/comfy_extras/nodes_lt.py LTXVDurationPredictor"
+    },
+    {
+      "nodeId": "L_pred",
+      "input": "*",
+      "official": null,
+      "ours": "LTXVDurationPredictor",
+      "kind": "node",
+      "reason": "Auto length (LTX's duration head, overview \"Auto duration\"): off by default, so LTX's set seconds run unchanged. Only when you pick Auto does LTX choose the length from your prompt.",
+      "doc": "https://docs.ltx.io/open-source-model/getting-started/overview (\"Auto duration\") + https://github.com/Comfy-Org/ComfyUI/blob/c844cb672186f187bf9455e2808821417a10d296/comfy_extras/nodes_lt.py LTXVDurationPredictor"
+    },
+    {
+      "nodeId": "L_frames",
+      "input": "*",
+      "official": null,
+      "ours": "ComfySwitchNode",
+      "kind": "node",
+      "reason": "Auto length (LTX's duration head, overview \"Auto duration\"): off by default, so LTX's set seconds run unchanged. Only when you pick Auto does LTX choose the length from your prompt.",
+      "doc": "https://docs.ltx.io/open-source-model/getting-started/overview (\"Auto duration\") + https://github.com/Comfy-Org/ComfyUI/blob/c844cb672186f187bf9455e2808821417a10d296/comfy_extras/nodes_lt.py LTXVDurationPredictor"
+    },
+    {
+      "nodeId": "L_secs",
+      "input": "*",
+      "official": null,
+      "ours": "ComfySwitchNode",
+      "kind": "node",
+      "reason": "Auto length (LTX's duration head, overview \"Auto duration\"): off by default, so LTX's set seconds run unchanged. Only when you pick Auto does LTX choose the length from your prompt.",
+      "doc": "https://docs.ltx.io/open-source-model/getting-started/overview (\"Auto duration\") + https://github.com/Comfy-Org/ComfyUI/blob/c844cb672186f187bf9455e2808821417a10d296/comfy_extras/nodes_lt.py LTXVDurationPredictor"
+    },
+    {
+      "nodeId": "L_secondsOut",
+      "input": "*",
+      "official": null,
+      "ours": "PreviewAny",
+      "kind": "node",
+      "reason": "Reads back the length that really ran (seconds and frames), so the app can show it. An output only: it changes nothing in the run."
+    },
+    {
+      "nodeId": "L_framesOut",
+      "input": "*",
+      "official": null,
+      "ours": "PreviewAny",
+      "kind": "node",
+      "reason": "Reads back the length that really ran (seconds and frames), so the app can show it. An output only: it changes nothing in the run."
+    },
+    {
+      "nodeId": "S_dev",
+      "input": "*",
+      "official": null,
+      "ours": "PrimitiveBoolean",
+      "kind": "node",
+      "reason": "Dev model option (docs sampling table): only runs when you pick Dev. The default build runs LTX's own distilled sampler.",
+      "doc": "https://docs.ltx.io/open-source-model/integration-tools/pytorch-api (\"Sampling\": Full Model 20-50 steps, CFG 2.0-5.0) + vendor/ltx-official/2.5/LTX-2.5_ICLoRA_AlphaGen_Chunked_Full.json (the dev sampler chain)"
+    },
+    {
+      "nodeId": "D_ms",
+      "input": "*",
+      "official": null,
+      "ours": "ModelSamplingLTXV",
+      "kind": "node",
+      "reason": "Dev model option (docs sampling table): only runs when you pick Dev. The default build runs LTX's own distilled sampler.",
+      "doc": "https://docs.ltx.io/open-source-model/integration-tools/pytorch-api (\"Sampling\": Full Model 20-50 steps, CFG 2.0-5.0) + vendor/ltx-official/2.5/LTX-2.5_ICLoRA_AlphaGen_Chunked_Full.json (the dev sampler chain)"
+    },
+    {
+      "nodeId": "D_pA",
+      "input": "*",
+      "official": null,
+      "ours": "GuiderParameters",
+      "kind": "node",
+      "reason": "Dev model option (docs sampling table): only runs when you pick Dev. The default build runs LTX's own distilled sampler.",
+      "doc": "https://docs.ltx.io/open-source-model/integration-tools/pytorch-api (\"Sampling\": Full Model 20-50 steps, CFG 2.0-5.0) + vendor/ltx-official/2.5/LTX-2.5_ICLoRA_AlphaGen_Chunked_Full.json (the dev sampler chain)"
+    },
+    {
+      "nodeId": "D_pV",
+      "input": "*",
+      "official": null,
+      "ours": "GuiderParameters",
+      "kind": "node",
+      "reason": "Dev model option (docs sampling table): only runs when you pick Dev. The default build runs LTX's own distilled sampler.",
+      "doc": "https://docs.ltx.io/open-source-model/integration-tools/pytorch-api (\"Sampling\": Full Model 20-50 steps, CFG 2.0-5.0) + vendor/ltx-official/2.5/LTX-2.5_ICLoRA_AlphaGen_Chunked_Full.json (the dev sampler chain)"
+    },
+    {
+      "nodeId": "D_guider",
+      "input": "*",
+      "official": null,
+      "ours": "MultimodalGuider",
+      "kind": "node",
+      "reason": "Dev model option (docs sampling table): only runs when you pick Dev. The default build runs LTX's own distilled sampler.",
+      "doc": "https://docs.ltx.io/open-source-model/integration-tools/pytorch-api (\"Sampling\": Full Model 20-50 steps, CFG 2.0-5.0) + vendor/ltx-official/2.5/LTX-2.5_ICLoRA_AlphaGen_Chunked_Full.json (the dev sampler chain)"
+    },
+    {
+      "nodeId": "D_sched",
+      "input": "*",
+      "official": null,
+      "ours": "LTXVScheduler",
+      "kind": "node",
+      "reason": "Dev model option (docs sampling table): only runs when you pick Dev. The default build runs LTX's own distilled sampler.",
+      "doc": "https://docs.ltx.io/open-source-model/integration-tools/pytorch-api (\"Sampling\": Full Model 20-50 steps, CFG 2.0-5.0) + vendor/ltx-official/2.5/LTX-2.5_ICLoRA_AlphaGen_Chunked_Full.json (the dev sampler chain)"
+    },
+    {
+      "nodeId": "D_lora",
+      "input": "*",
+      "official": null,
+      "ours": "LoraLoaderModelOnly",
+      "kind": "node",
+      "reason": "Dev model option (docs sampling table): only runs when you pick Dev. The default build runs LTX's own distilled sampler.",
+      "doc": "https://docs.ltx.io/open-source-model/integration-tools/pytorch-api (\"Sampling\": Full Model 20-50 steps, CFG 2.0-5.0) + vendor/ltx-official/2.5/LTX-2.5_ICLoRA_AlphaGen_Chunked_Full.json (the dev sampler chain)"
+    },
+    {
+      "nodeId": "D_swG",
+      "input": "*",
+      "official": null,
+      "ours": "ComfySwitchNode",
+      "kind": "node",
+      "reason": "Dev model option (docs sampling table): only runs when you pick Dev. The default build runs LTX's own distilled sampler.",
+      "doc": "https://docs.ltx.io/open-source-model/integration-tools/pytorch-api (\"Sampling\": Full Model 20-50 steps, CFG 2.0-5.0) + vendor/ltx-official/2.5/LTX-2.5_ICLoRA_AlphaGen_Chunked_Full.json (the dev sampler chain)"
+    },
+    {
+      "nodeId": "D_swS",
+      "input": "*",
+      "official": null,
+      "ours": "ComfySwitchNode",
+      "kind": "node",
+      "reason": "Dev model option (docs sampling table): only runs when you pick Dev. The default build runs LTX's own distilled sampler.",
+      "doc": "https://docs.ltx.io/open-source-model/integration-tools/pytorch-api (\"Sampling\": Full Model 20-50 steps, CFG 2.0-5.0) + vendor/ltx-official/2.5/LTX-2.5_ICLoRA_AlphaGen_Chunked_Full.json (the dev sampler chain)"
+    },
+    {
+      "nodeId": "D_swM",
+      "input": "*",
+      "official": null,
+      "ours": "ComfySwitchNode",
+      "kind": "node",
+      "reason": "Dev model option (docs sampling table): only runs when you pick Dev. The default build runs LTX's own distilled sampler.",
+      "doc": "https://docs.ltx.io/open-source-model/integration-tools/pytorch-api (\"Sampling\": Full Model 20-50 steps, CFG 2.0-5.0) + vendor/ltx-official/2.5/LTX-2.5_ICLoRA_AlphaGen_Chunked_Full.json (the dev sampler chain)"
+    }
+  ]
+}

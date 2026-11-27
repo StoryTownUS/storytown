@@ -1,0 +1,132 @@
+/* ═══════════════════════════════════════════════════════════════
+   muybridge-card-zones.css — the card's three zones, over the PICTURE only.
+
+   OWNER (the owner, 2026-10-25): "MOVE in the centre, CABLE on the sides —
+   inside the PICTURE only, one-word hover."
+
+   ⚠️ TRAP — ZONES NEVER COVER THE CARD FRAME. Take ▾ / engine / model / picture
+   tools / time (header) and the prompt / Make-it row / progress (foot) live on the
+   FRAME and keep their own buttons. `.mb-zones` is `position: absolute; inset: 0`
+   INSIDE a card's picture box only — never on the card root, or it would swallow
+   the header/foot controls.
+
+   The zone overlay is `pointer-events: none` as a WRAP: a plain mouse-down falls
+   through to the node and MOVES it (the same rule the whole-card `in` hub follows,
+   t_3eb9a950). Only the two CABLE strips turn pointer events back on — a drag there
+   STARTS a cable. The centre never takes the mouse.
+
+   ONE WORD per zone, centred, small, plain text (no box, no border, no pill) with a
+   soft tint, revealed on hover. Nothing is shown while not hovering.
+
+   ⚠️ TRAP — the CENTRE word can NEVER be revealed by `.mb-zone--move:hover`. The centre
+   is `pointer-events: none` (on purpose: a plain mouse-down must fall through to the
+   node and MOVE the card), so the browser never hits-tests it and `:hover` never fires
+   on it — the word would stay invisible forever. The CARD is what the mouse lands on,
+   so the reveal is keyed on `.react-flow__node:hover` and cancelled by the three states
+   where a "Move" word would be a lie: a cable strip is hovered, the card is dragging,
+   or a cable is in flight. Do NOT "fix" this by giving the centre pointer events.
+   ═══════════════════════════════════════════════════════════════ */
+
+.mb-zones {
+    position: absolute;
+    inset: 0;
+    z-index: 3;              /* above the media, below the card's own inner controls (z-9) */
+    pointer-events: none;    /* the centre is a MOVE zone: let the mouse reach the node */
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    overflow: hidden;
+    border-radius: inherit;
+}
+
+/* The CENTRE — MOVE the card. Biggest zone: it takes whatever the two strips don't. */
+.mb-zone--move {
+    flex: 1 1 auto;
+    min-width: 0;
+    pointer-events: none;    /* plain drag falls through → React Flow moves the node */
+}
+
+/* The side strips — START A CABLE. ~20% of the picture width each, min 24px.
+   ⚠️ TRAP — a CSS `url()` cursor file must be ≤32px in EITHER axis or browsers
+   SILENTLY ignore it and fall back. `public/icons/cursors/cable.png` is 32×32
+   (Iconly "plug"). Hotspot 16 16 = its centre. Never swap in the 512px source. */
+.mb-zone--cable {
+    flex: 0 0 20%;
+    min-width: 24px;
+    position: relative;
+    pointer-events: auto;    /* a drag here starts a cable */
+    cursor: url('/icons/cursors/cable.png') 16 16, crosshair;
+}
+
+/* The REAL React Flow source handles — sized to the strip, invisible. The strip's
+   own hover word is the affordance; a drawn dot here would re-create the "one dot"
+   the owner retired (cables connect to the WHOLE CARD). */
+.mb-zone .react-flow__handle.mb-zone__handle {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0;
+    min-height: 0;
+    transform: none;
+    border: 0 !important;
+    background: transparent !important;
+    border-radius: inherit;
+    opacity: 1 !important;
+    pointer-events: auto;
+}
+
+/* The ONE WORD, centred, small, plain — a soft tint behind it, never a box/border. */
+.mb-zone__word {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    color: #dce8f5;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+    opacity: 0;
+    transition: opacity .12s ease;
+    pointer-events: none;
+}
+/* The iconly() component sizes itself from Tailwind h-3/h-4 (12/16), defaulting to
+   14. Pin the zone word icon to the Hugeicons size it replaces (ICON = 13 in the TSX).
+   TRAP: the iconly <img> carries inline width/height, so this needs !important. */
+.mb-zone__icon { opacity: .9; width: 13px !important; height: 13px !important; }
+
+/* Hover reveals the word + a soft tint over the zone (never a frame/box). */
+.mb-zone--cable:hover {
+    background: rgba(79, 142, 247, 0.10);
+}
+.mb-zone:hover .mb-zone__word { opacity: 1; }
+
+/* ── THE CENTRE WORD READS FROM THE CARD'S HOVER (see the TRAP above) ─────────────
+   `.mb-zone--move:hover` can never fire (the centre is pointer-events: none), so the
+   "Move" word + tint hang off `.react-flow__node:hover` instead. Kept AFTER the cable
+   rules on purpose: React Flow puts `.react-flow__node` and `.react-flow__node.dragging`
+   as class selectors like ours, so on an equal-specificity tie the LAST rule wins —
+   ours must be the tie-breaker for the drag state. */
+.react-flow__node:hover .mb-zone--move .mb-zone__word { opacity: 1; }
+.react-flow__node:hover .mb-zone--move { background: rgba(216, 226, 240, 0.06); }
+
+/* …but a "Move" word is a LIE in three states — the cable strip owns that hover, the
+   card is already moving, or a cable is in flight (the whole card is the drop target).
+   All three SE-TIE with the rule above, so source order is what cancels them. */
+.mb-zones:has(.mb-zone--cable:hover) .mb-zone--move .mb-zone__word { opacity: 0; }
+.mb-zones:has(.mb-zone--cable:hover) .mb-zone--move { background: transparent; }
+.react-flow__node.dragging .mb-zone--move .mb-zone__word { opacity: 0; }
+.react-flow__node.dragging .mb-zone--move { background: transparent; }
+/* TRAP (Axon, integration): `html.mb-connecting .mb-zone--move …` is only (0,3,1) and LOSES to
+   `.react-flow__node:hover .mb-zone--move …` (0,4,0) — class count beats the `html` element — so
+   "Move" showed while a cable was dragged over a card. The extra `.react-flow__node` makes it (0,4,1). */
+html.mb-connecting .react-flow__node .mb-zone--move .mb-zone__word { opacity: 0; }
+html.mb-connecting .react-flow__node .mb-zone--move { background: transparent; }
+
+/* While a cable is in flight the whole card is the drop target (t_3eb9a950) — the
+   one-word zones would only be noise, so they step out of the way. */
+html.mb-connecting .mb-zones { opacity: 0; pointer-events: none; }
+html.mb-connecting .mb-zone--cable { pointer-events: none; }

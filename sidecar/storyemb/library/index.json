@@ -1,0 +1,4301 @@
+[
+  {
+    "id": "10_things_i_hate_about_you",
+    "title": "10 Things I Hate About You",
+    "year": 1999,
+    "imdb_score": 7.2,
+    "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+    ],
+    "keywords": [
+      "school",
+      "shrew",
+      "shakespeare",
+      "dating",
+      "love",
+      "high school",
+      "tutor",
+      "feminist",
+      "pool table",
+      "balisong",
+      "teenage boy",
+      "teenager",
+      "modern day adaptation",
+      "teen movie",
+      "cigarette smoking"
+    ],
+    "turning_points": [
+      9,
+      14,
+      21,
+      28,
+      33
+    ],
+    "turning_points_normalized": [
+      0.0989,
+      0.1538,
+      0.2308,
+      0.3077,
+      0.3626
+    ],
+    "total_scenes": 91,
+    "vector_index": 0
+  },
+  {
+    "id": "15_minutes",
+    "title": "15 Minutes",
+    "year": 2001,
+    "imdb_score": 6.1,
+    "genres": [
+      "Action",
+      "Crime",
+      "Drama",
+      "Thriller"
+    ],
+    "keywords": [
+      "media",
+      "fire",
+      "criminal",
+      "homicide",
+      "detective",
+      "partner",
+      "video camera",
+      "murder",
+      "camera",
+      "fire marshal",
+      "nypd",
+      "tabloid tv",
+      "eastern european",
+      "new york city",
+      "lawyer"
+    ],
+    "turning_points": [
+      0,
+      22,
+      29,
+      41,
+      50
+    ],
+    "turning_points_normalized": [
+      0.0,
+      0.2933,
+      0.3867,
+      0.5467,
+      0.6667
+    ],
+    "total_scenes": 75,
+    "vector_index": 1
+  },
+  {
+    "id": "17_again",
+    "title": "17 Again",
+    "year": 2009,
+    "imdb_score": 6.4,
+    "genres": [
+      "Comedy",
+      "Drama",
+      "Fantasy",
+      "Romance"
+    ],
+    "keywords": [
+      "school",
+      "high school",
+      "janitor",
+      "basketball",
+      "friend",
+      "bridge",
+      "best friend",
+      "big game",
+      "millionaire",
+      "sword fight",
+      "pregnancy",
+      "abstinence",
+      "anger",
+      "reference to vanilla ice",
+      "athlete"
+    ],
+    "turning_points": [
+      6,
+      8,
+      14,
+      16,
+      22
+    ],
+    "turning_points_normalized": [
+      0.0508,
+      0.0678,
+      0.1186,
+      0.1356,
+      0.1864
+    ],
+    "total_scenes": 118,
+    "vector_index": 2
+  },
+  {
+    "id": "25th_hour",
+    "title": "25th Hour",
+    "year": 2002,
+    "imdb_score": 7.8,
+    "genres": [
+      "Crime",
+      "Drama"
+    ],
+    "keywords": [
+      "drugs",
+      "drug dealing",
+      "bar",
+      "dream",
+      "teacher",
+      "different face in mirror",
+      "mirror",
+      "gay slur",
+      "bathroom mirror",
+      "paranoia",
+      "homosexuality",
+      "ambiguity",
+      "mirror does not reflect reality",
+      "teacher student relationship",
+      "ecstasy"
+    ],
+    "turning_points": [
+      3,
+      10,
+      22,
+      26,
+      28
+    ],
+    "turning_points_normalized": [
+      0.0375,
+      0.125,
+      0.275,
+      0.325,
+      0.35
+    ],
+    "total_scenes": 80,
+    "vector_index": 3
+  },
+  {
+    "id": "30_minutes_or_less",
+    "title": "30 Minutes or Less",
+    "year": 2011,
+    "imdb_score": 6.2,
+    "genres": [
+      "Action",
+      "Comedy",
+      "Crime"
+    ],
+    "keywords": [
+      "pizza delivery",
+      "heist",
+      "pizza delivery boy",
+      "scheme",
+      "masked man",
+      "exploding car",
+      "shot in the shoulder",
+      "bank robbery",
+      "clumsiness",
+      "bombmaker",
+      "murder",
+      "quitting job",
+      "humor",
+      "gun",
+      "loosely based on real events"
+    ],
+    "turning_points": [
+      4,
+      9,
+      30,
+      40,
+      51
+    ],
+    "turning_points_normalized": [
+      0.0333,
+      0.075,
+      0.25,
+      0.3333,
+      0.425
+    ],
+    "total_scenes": 120,
+    "vector_index": 4
+  },
+  {
+    "id": "8mm",
+    "title": "8mm",
+    "year": 1999,
+    "imdb_score": 6.4,
+    "genres": [
+      "Crime",
+      "Mystery",
+      "Thriller"
+    ],
+    "keywords": [
+      "obsession",
+      "private eye",
+      "snuff film",
+      "hollywood",
+      "investigation",
+      "surveillance",
+      "pistol",
+      "falling from height",
+      "decadence",
+      "photograph",
+      "watching a video",
+      "shooting",
+      "prostitute",
+      "criminal investigation",
+      "violence"
+    ],
+    "turning_points": [
+      0,
+      12,
+      14,
+      21,
+      30
+    ],
+    "turning_points_normalized": [
+      0.0,
+      0.0426,
+      0.0496,
+      0.0745,
+      0.1064
+    ],
+    "total_scenes": 282,
+    "vector_index": 5
+  },
+  {
+    "id": "alien",
+    "title": "Alien",
+    "year": 1979,
+    "imdb_score": 8.5,
+    "genres": [
+      "Horror",
+      "Sci-Fi"
+    ],
+    "keywords": [
+      "spaceship",
+      "egg",
+      "warning",
+      "parasite",
+      "alien",
+      "future",
+      "computer",
+      "colony",
+      "mission",
+      "creature",
+      "blood",
+      "escape",
+      "mutilation",
+      "robot",
+      "impregnation"
+    ],
+    "turning_points": [
+      1,
+      14,
+      19,
+      25,
+      31
+    ],
+    "turning_points_normalized": [
+      1.0,
+      14.0,
+      19.0,
+      25.0,
+      31.0
+    ],
+    "total_scenes": 1,
+    "vector_index": 6
+  },
+  {
+    "id": "alien_nation",
+    "title": "Alien Nation",
+    "year": 1988,
+    "imdb_score": 6.2,
+    "genres": [
+      "Action",
+      "Crime",
+      "Sci-Fi"
+    ],
+    "keywords": [
+      "alien",
+      "police officer",
+      "discrimination",
+      "police",
+      "strangle",
+      "detective",
+      "drug dealing",
+      "police officer shot",
+      "tow truck",
+      "car chase",
+      "hit in the crotch",
+      "dressing room",
+      "year 1991",
+      "coercion",
+      "condom"
+    ],
+    "turning_points": [
+      4,
+      6,
+      11,
+      20,
+      24
+    ],
+    "turning_points_normalized": [
+      0.0217,
+      0.0326,
+      0.0598,
+      0.1087,
+      0.1304
+    ],
+    "total_scenes": 184,
+    "vector_index": 7
+  },
+  {
+    "id": "angel_eyes",
+    "title": "Angel Eyes",
+    "year": 2001,
+    "imdb_score": 5.6,
+    "genres": [
+      "Drama",
+      "Romance",
+      "Thriller"
+    ],
+    "keywords": [
+      "mysterious man",
+      "love",
+      "alone",
+      "gun",
+      "twist of fate",
+      "apartment",
+      "mysterious stranger",
+      "fate",
+      "title based on song",
+      "child abuse",
+      "apartment building",
+      "dating",
+      "subjective camera",
+      "black eye",
+      "church"
+    ],
+    "turning_points": [
+      4,
+      7,
+      20,
+      30,
+      38
+    ],
+    "turning_points_normalized": [
+      0.0336,
+      0.0588,
+      0.1681,
+      0.2521,
+      0.3193
+    ],
+    "total_scenes": 119,
+    "vector_index": 8
+  },
+  {
+    "id": "arbitrage",
+    "title": "Arbitrage",
+    "year": 2012,
+    "imdb_score": 6.7,
+    "genres": [
+      "Drama",
+      "Thriller"
+    ],
+    "keywords": [
+      "dead woman with eyes open",
+      "adultery",
+      "involuntary manslaughter",
+      "fleeing the scene of an accident",
+      "dead woman",
+      "separation agreement",
+      "death of mistress",
+      "husband wife relationship",
+      "business deal",
+      "police investigation",
+      "car accident",
+      "car explosion",
+      "accidental death",
+      "father daughter relationship",
+      "new york city"
+    ],
+    "turning_points": [
+      35,
+      57,
+      67,
+      105,
+      109
+    ],
+    "turning_points_normalized": [
+      0.3125,
+      0.5089,
+      0.5982,
+      0.9375,
+      0.9732
+    ],
+    "total_scenes": 112,
+    "vector_index": 9
+  },
+  {
+    "id": "at_first_sight",
+    "title": "At First Sight",
+    "year": 1999,
+    "imdb_score": 5.9,
+    "genres": [
+      "Drama",
+      "Romance"
+    ],
+    "keywords": [
+      "regaining sight",
+      "based on article",
+      "box office flop",
+      "massage therapist",
+      "blindness",
+      "based on true story"
+    ],
+    "turning_points": [
+      4,
+      11,
+      26,
+      39,
+      48
+    ],
+    "turning_points_normalized": [
+      0.028,
+      0.0769,
+      0.1818,
+      0.2727,
+      0.3357
+    ],
+    "total_scenes": 143,
+    "vector_index": 10
+  },
+  {
+    "id": "bamboozled",
+    "title": "Bamboozled",
+    "year": 2000,
+    "imdb_score": 6.4,
+    "genres": [
+      "Comedy",
+      "Drama",
+      "Music"
+    ],
+    "keywords": [
+      "writer",
+      "minstrel show",
+      "actor",
+      "television",
+      "blackface",
+      "television industry",
+      "satire",
+      "african american",
+      "protest",
+      "destroying property",
+      "sexist",
+      "reference to al jolson",
+      "tap dancer",
+      "black american",
+      "drug use"
+    ],
+    "turning_points": [
+      6,
+      12,
+      22,
+      26,
+      32
+    ],
+    "turning_points_normalized": [
+      0.0286,
+      0.0571,
+      0.1048,
+      0.1238,
+      0.1524
+    ],
+    "total_scenes": 210,
+    "vector_index": 11
+  },
+  {
+    "id": "basic_instinct",
+    "title": "Basic Instinct",
+    "year": 1992,
+    "imdb_score": 6.9,
+    "genres": [
+      "Mystery",
+      "Thriller"
+    ],
+    "keywords": [
+      "detective",
+      "suspect",
+      "murder",
+      "police",
+      "rock star",
+      "psychologist",
+      "novelist",
+      "sex",
+      "lover",
+      "novel",
+      "ex girlfriend",
+      "psychiatrist",
+      "suspicion",
+      "guilt",
+      "sexual attraction"
+    ],
+    "turning_points": [
+      0,
+      5,
+      13,
+      18,
+      21
+    ],
+    "turning_points_normalized": [
+      0.0,
+      0.0362,
+      0.0942,
+      0.1304,
+      0.1522
+    ],
+    "total_scenes": 138,
+    "vector_index": 12
+  },
+  {
+    "id": "beloved",
+    "title": "Beloved",
+    "year": 1998,
+    "imdb_score": 5.8,
+    "genres": [
+      "Drama",
+      "Horror",
+      "Mystery"
+    ],
+    "keywords": [
+      "spirit",
+      "farm",
+      "ohio",
+      "freedom",
+      "slavery",
+      "carnival",
+      "family relationships",
+      "milk",
+      "burnt hand",
+      "diamond",
+      "canoe",
+      "death of daughter",
+      "secret",
+      "female nudity",
+      "horse riding"
+    ],
+    "turning_points": [
+      5,
+      22,
+      28,
+      33,
+      37
+    ],
+    "turning_points_normalized": [
+      0.0248,
+      0.1089,
+      0.1386,
+      0.1634,
+      0.1832
+    ],
+    "total_scenes": 202,
+    "vector_index": 13
+  },
+  {
+    "id": "blade",
+    "title": "Blade",
+    "year": 1998,
+    "imdb_score": 7.1,
+    "genres": [
+      "Action",
+      "Fantasy",
+      "Horror"
+    ],
+    "keywords": [
+      "vampire",
+      "blade",
+      "blood",
+      "vampire hunter",
+      "revenge",
+      "english subtitles in original",
+      "action hero",
+      "death by sunrise",
+      "hypodermic needle",
+      "throat ripping",
+      "prophecy",
+      "gore",
+      "hand to hand combat",
+      "shot to death",
+      "shot in the forehead"
+    ],
+    "turning_points": [
+      3,
+      8,
+      19,
+      24,
+      32
+    ],
+    "turning_points_normalized": [
+      0.0263,
+      0.0702,
+      0.1667,
+      0.2105,
+      0.2807
+    ],
+    "total_scenes": 114,
+    "vector_index": 14
+  },
+  {
+    "id": "bonnie_and_clyde",
+    "title": "Bonnie and Clyde",
+    "year": 1967,
+    "imdb_score": 8.0,
+    "genres": [
+      "Biography",
+      "Crime",
+      "Drama",
+      "Romance"
+    ],
+    "keywords": [
+      "bank",
+      "love",
+      "robbery",
+      "gang",
+      "violence",
+      "crime spree",
+      "small town",
+      "texas",
+      "oklahoma",
+      "prison",
+      "newspaper",
+      "bank robbery",
+      "fugitive",
+      "platte city iowa",
+      "lovers on the lam"
+    ],
+    "turning_points": [
+      5,
+      7,
+      9,
+      12,
+      14
+    ],
+    "turning_points_normalized": [
+      0.0299,
+      0.0419,
+      0.0539,
+      0.0719,
+      0.0838
+    ],
+    "total_scenes": 167,
+    "vector_index": 15
+  },
+  {
+    "id": "bridesmaids",
+    "title": "Bridesmaids",
+    "year": 2011,
+    "imdb_score": 6.9,
+    "genres": [
+      "Comedy",
+      "Romance"
+    ],
+    "keywords": [
+      "maid of honor",
+      "bridesmaid",
+      "best friend",
+      "sex",
+      "cake",
+      "friendship",
+      "store",
+      "party",
+      "love",
+      "cousin",
+      "bride",
+      "cop",
+      "jewelry",
+      "new friend",
+      "police officer"
+    ],
+    "turning_points": [
+      5,
+      7,
+      15,
+      31,
+      36
+    ],
+    "turning_points_normalized": [
+      0.0472,
+      0.066,
+      0.1415,
+      0.2925,
+      0.3396
+    ],
+    "total_scenes": 106,
+    "vector_index": 16
+  },
+  {
+    "id": "die_hard",
+    "title": "Die Hard",
+    "year": 1988,
+    "imdb_score": 8.3,
+    "genres": [
+      "Action",
+      "Thriller"
+    ],
+    "keywords": [
+      "terrorist",
+      "hostage",
+      "christmas",
+      "party",
+      "christmas party",
+      "robbery",
+      "vault",
+      "christmas eve",
+      "fbi",
+      "held at gunpoint",
+      "detective",
+      "hero",
+      "blood",
+      "maiden name",
+      "part of series"
+    ],
+    "turning_points": [
+      11,
+      26,
+      99,
+      114,
+      116
+    ],
+    "turning_points_normalized": [
+      0.0909,
+      0.2149,
+      0.8182,
+      0.9421,
+      0.9587
+    ],
+    "total_scenes": 121,
+    "vector_index": 17
+  },
+  {
+    "id": "drive",
+    "title": "Drive",
+    "year": 2011,
+    "imdb_score": 7.9,
+    "genres": [
+      "Crime",
+      "Drama"
+    ],
+    "keywords": [
+      "getaway",
+      "mechanic",
+      "neighbor",
+      "garage",
+      "stuntman",
+      "heist",
+      "love",
+      "getaway car",
+      "getaway driver",
+      "escape",
+      "mobster",
+      "city of angels",
+      "critically acclaimed",
+      "stabbed in the eye",
+      "killed in an elevator"
+    ],
+    "turning_points": [
+      9,
+      13,
+      16,
+      26,
+      28
+    ],
+    "turning_points_normalized": [
+      0.0526,
+      0.076,
+      0.0936,
+      0.152,
+      0.1637
+    ],
+    "total_scenes": 171,
+    "vector_index": 18
+  },
+  {
+    "id": "erin_brockovich",
+    "title": "Erin Brockovich",
+    "year": 2000,
+    "imdb_score": 7.2,
+    "genres": [
+      "Biography",
+      "Drama"
+    ],
+    "keywords": [
+      "lawsuit",
+      "single mother",
+      "toxic waste",
+      "class action lawsuit",
+      "water",
+      "car accident",
+      "hexavalent chromium",
+      "doctor",
+      "real estate",
+      "water supply",
+      "lawyer",
+      "chromium",
+      "chicken",
+      "newspaper",
+      "extortion"
+    ],
+    "turning_points": [
+      6,
+      9,
+      11,
+      15,
+      18
+    ],
+    "turning_points_normalized": [
+      0.0228,
+      0.0342,
+      0.0418,
+      0.057,
+      0.0684
+    ],
+    "total_scenes": 263,
+    "vector_index": 19
+  },
+  {
+    "id": "funny_people",
+    "title": "Funny People",
+    "year": 2009,
+    "imdb_score": 6.4,
+    "genres": [
+      "Comedy",
+      "Drama"
+    ],
+    "keywords": [
+      "comedian",
+      "stand up comedian",
+      "woman on top",
+      "husband wife relationship",
+      "see through panties",
+      "fight",
+      "womanizer",
+      "swimming in one's underwear",
+      "mother daughter relationship",
+      "singing in a car",
+      "cheating",
+      "sex",
+      "watching tv",
+      "cameo appearance",
+      "television star"
+    ],
+    "turning_points": [
+      3,
+      17,
+      23,
+      35,
+      40
+    ],
+    "turning_points_normalized": [
+      0.0166,
+      0.0939,
+      0.1271,
+      0.1934,
+      0.221
+    ],
+    "total_scenes": 181,
+    "vector_index": 20
+  },
+  {
+    "id": "gran_torino",
+    "title": "Gran Torino",
+    "year": 2008,
+    "imdb_score": 8.2,
+    "genres": [
+      "Drama"
+    ],
+    "keywords": [
+      "gang",
+      "hmong",
+      "gran torino",
+      "teenager",
+      "veteran",
+      "korean war veteran",
+      "old man",
+      "widower",
+      "birthday",
+      "gangster",
+      "priest",
+      "car",
+      "bigotry",
+      "workshop",
+      "racial diversity"
+    ],
+    "turning_points": [
+      7,
+      9,
+      13,
+      14,
+      22
+    ],
+    "turning_points_normalized": [
+      0.0603,
+      0.0776,
+      0.1121,
+      0.1207,
+      0.1897
+    ],
+    "total_scenes": 116,
+    "vector_index": 21
+  },
+  {
+    "id": "i_am_legend",
+    "title": "I Am Legend",
+    "year": 2007,
+    "imdb_score": 7.2,
+    "genres": [
+      "Drama",
+      "Sci-Fi",
+      "Thriller"
+    ],
+    "keywords": [
+      "survivor",
+      "cure",
+      "plague",
+      "virus",
+      "scientist",
+      "new york city",
+      "cancer",
+      "blood",
+      "mutant",
+      "sole survivor",
+      "dog",
+      "revelation",
+      "interracial marriage",
+      "faith",
+      "imaginary friend"
+    ],
+    "turning_points": [
+      14,
+      20,
+      27,
+      31,
+      42
+    ],
+    "turning_points_normalized": [
+      0.0461,
+      0.0658,
+      0.0888,
+      0.102,
+      0.1382
+    ],
+    "total_scenes": 304,
+    "vector_index": 22
+  },
+  {
+    "id": "i_am_sam",
+    "title": "I Am Sam",
+    "year": 2001,
+    "imdb_score": 7.6,
+    "genres": [
+      "Drama"
+    ],
+    "keywords": [
+      "the beatles",
+      "lawyer",
+      "love",
+      "pro bono",
+      "custody",
+      "school",
+      "hospital",
+      "answering machine",
+      "single father",
+      "dancing",
+      "century city los angeles",
+      "montage",
+      "halloween party",
+      "children",
+      "locked door"
+    ],
+    "turning_points": [
+      4,
+      6,
+      7,
+      8,
+      10
+    ],
+    "turning_points_normalized": [
+      0.0272,
+      0.0408,
+      0.0476,
+      0.0544,
+      0.068
+    ],
+    "total_scenes": 147,
+    "vector_index": 23
+  },
+  {
+    "id": "indiana_jones_and_the_kingdom_of_the_crystal_skull",
+    "title": "Indiana Jones and the Kingdom of the Crystal Skull",
+    "year": 2008,
+    "imdb_score": 6.3,
+    "genres": [
+      "Action",
+      "Adventure"
+    ],
+    "keywords": [
+      "soviet",
+      "skull",
+      "professor",
+      "artifact",
+      "power",
+      "peru",
+      "crystal",
+      "indiana jones",
+      "cold war",
+      "jungle",
+      "extraterrestrial",
+      "ant",
+      "car falling off a cliff",
+      "ark of the covenant",
+      "sword fight"
+    ],
+    "turning_points": [
+      1,
+      5,
+      8,
+      11,
+      20
+    ],
+    "turning_points_normalized": [
+      0.008,
+      0.04,
+      0.064,
+      0.088,
+      0.16
+    ],
+    "total_scenes": 125,
+    "vector_index": 24
+  },
+  {
+    "id": "invictus",
+    "title": "Invictus",
+    "year": 2009,
+    "imdb_score": 7.4,
+    "genres": [
+      "Biography",
+      "Drama",
+      "History",
+      "Sport"
+    ],
+    "keywords": [
+      "rugby",
+      "south africa",
+      "nelson mandela",
+      "president",
+      "apartheid",
+      "nation",
+      "rugby team",
+      "release from prison",
+      "1990s",
+      "one word title",
+      "watching tv",
+      "sports fan",
+      "voting",
+      "black president",
+      "pretoria south africa"
+    ],
+    "turning_points": [
+      4,
+      6,
+      11,
+      22,
+      24
+    ],
+    "turning_points_normalized": [
+      0.0157,
+      0.0236,
+      0.0433,
+      0.0866,
+      0.0945
+    ],
+    "total_scenes": 254,
+    "vector_index": 25
+  },
+  {
+    "id": "jaws",
+    "title": "Jaws",
+    "year": 1975,
+    "imdb_score": 8.1,
+    "genres": [
+      "Adventure",
+      "Horror",
+      "Thriller"
+    ],
+    "keywords": [
+      "shark",
+      "island",
+      "great white shark",
+      "mayor",
+      "beach",
+      "fisherman",
+      "boat",
+      "boy",
+      "shark attack",
+      "hospital",
+      "shock",
+      "police chief",
+      "high concept",
+      "fishing boat",
+      "billboard"
+    ],
+    "turning_points": [
+      1,
+      7,
+      20,
+      30,
+      38
+    ],
+    "turning_points_normalized": [
+      0.0217,
+      0.1522,
+      0.4348,
+      0.6522,
+      0.8261
+    ],
+    "total_scenes": 46,
+    "vector_index": 26
+  },
+  {
+    "id": "juno",
+    "title": "Juno",
+    "year": 2007,
+    "imdb_score": 7.6,
+    "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+    ],
+    "keywords": [
+      "baby",
+      "abortion",
+      "friend",
+      "pregnancy",
+      "adoption",
+      "best friend",
+      "school",
+      "abortion clinic",
+      "paper",
+      "four seasons",
+      "love",
+      "suburb",
+      "autumn",
+      "high school",
+      "16 year old"
+    ],
+    "turning_points": [
+      3,
+      31,
+      39,
+      86,
+      107
+    ],
+    "turning_points_normalized": [
+      0.0246,
+      0.2541,
+      0.3197,
+      0.7049,
+      0.877
+    ],
+    "total_scenes": 122,
+    "vector_index": 27
+  },
+  {
+    "id": "jurassic_park",
+    "title": "Jurassic Park",
+    "year": 1993,
+    "imdb_score": 8.0,
+    "genres": [
+      "Adventure",
+      "Sci-Fi"
+    ],
+    "keywords": [
+      "dinosaur",
+      "island",
+      "tour",
+      "theme park",
+      "computer",
+      "lawyer",
+      "paleontologist",
+      "children",
+      "tyrannosaurus",
+      "triceratops",
+      "entrepreneur",
+      "tyrannosaurus rex",
+      "mathematician",
+      "scientist",
+      "monster"
+    ],
+    "turning_points": [
+      10,
+      12,
+      18,
+      20,
+      26
+    ],
+    "turning_points_normalized": [
+      2.0,
+      2.4,
+      3.6,
+      4.0,
+      5.2
+    ],
+    "total_scenes": 5,
+    "vector_index": 28
+  },
+  {
+    "id": "kalifornia",
+    "title": "Kalifornia",
+    "year": 1993,
+    "imdb_score": 6.7,
+    "genres": [
+      "Crime",
+      "Thriller"
+    ],
+    "keywords": [
+      "killer",
+      "serial killer",
+      "journalist",
+      "cross country",
+      "murder",
+      "white trash",
+      "boyfriend girlfriend relationship",
+      "police officer shot in the leg",
+      "intentionally misspelled title",
+      "heavy petting",
+      "redneck",
+      "cult film",
+      "desert",
+      "waitress",
+      "exposed breast"
+    ],
+    "turning_points": [
+      2,
+      12,
+      20,
+      26,
+      32
+    ],
+    "turning_points_normalized": [
+      0.0094,
+      0.0566,
+      0.0943,
+      0.1226,
+      0.1509
+    ],
+    "total_scenes": 212,
+    "vector_index": 29
+  },
+  {
+    "id": "meet_joe_black",
+    "title": "Meet Joe Black",
+    "year": 1998,
+    "imdb_score": 7.1,
+    "genres": [
+      "Drama",
+      "Fantasy",
+      "Mystery",
+      "Romance"
+    ],
+    "keywords": [
+      "death",
+      "love",
+      "media mogul",
+      "birthday",
+      "toast",
+      "mansion",
+      "father daughter relationship",
+      "wealth",
+      "heart attack",
+      "indoor pool",
+      "husband wife relationship",
+      "coffee shop",
+      "doctor",
+      "firework",
+      "corporate mogul"
+    ],
+    "turning_points": [
+      1,
+      11,
+      17,
+      19,
+      24
+    ],
+    "turning_points_normalized": [
+      0.0128,
+      0.141,
+      0.2179,
+      0.2436,
+      0.3077
+    ],
+    "total_scenes": 78,
+    "vector_index": 30
+  },
+  {
+    "id": "men_in_black",
+    "title": "Men in Black",
+    "year": 1997,
+    "imdb_score": 7.2,
+    "genres": [
+      "Comedy",
+      "Sci-Fi"
+    ],
+    "keywords": [
+      "alien",
+      "galaxy",
+      "nypd",
+      "bug",
+      "new york city",
+      "flying saucer",
+      "technology",
+      "escape by car",
+      "taxi",
+      "world trade center manhattan new york city",
+      "suicide by jumping off a building",
+      "government",
+      "ginger cat",
+      "alien autopsy",
+      "male taxi driver"
+    ],
+    "turning_points": [
+      12,
+      21,
+      26,
+      30,
+      37
+    ],
+    "turning_points_normalized": [
+      0.0857,
+      0.15,
+      0.1857,
+      0.2143,
+      0.2643
+    ],
+    "total_scenes": 140,
+    "vector_index": 31
+  },
+  {
+    "id": "minority_report",
+    "title": "Minority Report",
+    "year": 2002,
+    "imdb_score": 7.7,
+    "genres": [
+      "Action",
+      "Mystery",
+      "Sci-Fi",
+      "Thriller"
+    ],
+    "keywords": [
+      "murder",
+      "future",
+      "washington d.c.",
+      "year 2054",
+      "arrest",
+      "computer",
+      "psychic",
+      "hologram",
+      "tragedy",
+      "evidence",
+      "eye scanning",
+      "on the run",
+      "halo",
+      "futuristic train",
+      "future shock"
+    ],
+    "turning_points": [
+      4,
+      5,
+      13,
+      30,
+      33
+    ],
+    "turning_points_normalized": [
+      0.0274,
+      0.0342,
+      0.089,
+      0.2055,
+      0.226
+    ],
+    "total_scenes": 146,
+    "vector_index": 32
+  },
+  {
+    "id": "moon",
+    "title": "Moon",
+    "year": 2009,
+    "imdb_score": 8.0,
+    "genres": [
+      "Drama",
+      "Sci-Fi"
+    ],
+    "keywords": [
+      "earth",
+      "contract",
+      "computer",
+      "accident",
+      "harvester",
+      "rescue team",
+      "time",
+      "helium 3",
+      "astronaut",
+      "infirmary",
+      "rescue",
+      "plant",
+      "moon",
+      "solar storm",
+      "miniature model"
+    ],
+    "turning_points": [
+      44,
+      68,
+      83,
+      94,
+      143
+    ],
+    "turning_points_normalized": [
+      0.2953,
+      0.4564,
+      0.557,
+      0.6309,
+      0.9597
+    ],
+    "total_scenes": 149,
+    "vector_index": 33
+  },
+  {
+    "id": "my_best_friends_wedding",
+    "title": "My Best Friends Wedding",
+    "year": 1997,
+    "imdb_score": 6.3,
+    "genres": [
+      "Comedy",
+      "Romance"
+    ],
+    "keywords": [
+      "love",
+      "wedding",
+      "promise",
+      "comiskey park",
+      "urban setting",
+      "sing along",
+      "m\u00e9nage \u00e0 trois",
+      "karaoke",
+      "birthday",
+      "screwball",
+      "intrigue",
+      "gay interest",
+      "heir",
+      "rival",
+      "mud mask"
+    ],
+    "turning_points": [
+      2,
+      4,
+      8,
+      11,
+      15
+    ],
+    "turning_points_normalized": [
+      0.0303,
+      0.0606,
+      0.1212,
+      0.1667,
+      0.2273
+    ],
+    "total_scenes": 66,
+    "vector_index": 34
+  },
+  {
+    "id": "my_girl",
+    "title": "My Girl",
+    "year": 1991,
+    "imdb_score": 6.7,
+    "genres": [
+      "Drama",
+      "Family",
+      "Romance"
+    ],
+    "keywords": [
+      "funeral",
+      "teacher",
+      "best friend",
+      "poetry",
+      "makeup",
+      "summer",
+      "death",
+      "phrenology",
+      "makeup artist",
+      "tomboy",
+      "fourth of july",
+      "garage",
+      "girl",
+      "beehive",
+      "lake"
+    ],
+    "turning_points": [
+      7,
+      11,
+      14,
+      17,
+      20
+    ],
+    "turning_points_normalized": [
+      7.0,
+      11.0,
+      14.0,
+      17.0,
+      20.0
+    ],
+    "total_scenes": 1,
+    "vector_index": 35
+  },
+  {
+    "id": "notting_hill",
+    "title": "Notting Hill",
+    "year": 1999,
+    "imdb_score": 7.0,
+    "genres": [
+      "Comedy",
+      "Romance"
+    ],
+    "keywords": [
+      "friend",
+      "bookstore",
+      "actress",
+      "love",
+      "kiss",
+      "press conference",
+      "paparazzi",
+      "nudity",
+      "london england",
+      "north london",
+      "dinner",
+      "cameo",
+      "nerd",
+      "coincidence",
+      "restaurateur"
+    ],
+    "turning_points": [
+      3,
+      10,
+      19,
+      27,
+      41
+    ],
+    "turning_points_normalized": [
+      0.0227,
+      0.0758,
+      0.1439,
+      0.2045,
+      0.3106
+    ],
+    "total_scenes": 132,
+    "vector_index": 36
+  },
+  {
+    "id": "one_eight_seven",
+    "title": "One Eight Seven",
+    "year": 1997,
+    "imdb_score": 6.7,
+    "genres": [
+      "Drama",
+      "Thriller"
+    ],
+    "keywords": [
+      "teacher",
+      "high school",
+      "substitute teacher",
+      "stabbing",
+      "attack",
+      "new york city",
+      "airport",
+      "chrysler building manhattan new york city",
+      "manhattan new york city",
+      "inner city",
+      "interracial relationship",
+      "lab rat",
+      "tag artist",
+      "necklace",
+      "mountain bike"
+    ],
+    "turning_points": [
+      30,
+      39,
+      86,
+      142,
+      142
+    ],
+    "turning_points_normalized": [
+      0.1863,
+      0.2422,
+      0.5342,
+      0.882,
+      0.882
+    ],
+    "total_scenes": 161,
+    "vector_index": 37
+  },
+  {
+    "id": "one_flew_over_the_cuckoos_nest",
+    "title": "One Flew Over the Cuckoos Nest",
+    "year": 1975,
+    "imdb_score": 8.8,
+    "genres": [
+      "Drama"
+    ],
+    "keywords": [
+      "nurse",
+      "patient",
+      "mental institution",
+      "basketball",
+      "insanity",
+      "playing card",
+      "escape",
+      "rebel",
+      "asylum",
+      "disability",
+      "pinochle game",
+      "brawl",
+      "sociopath",
+      "restraint",
+      "craziness"
+    ],
+    "turning_points": [
+      3,
+      8,
+      13,
+      34,
+      39
+    ],
+    "turning_points_normalized": [
+      0.028,
+      0.0748,
+      0.1215,
+      0.3178,
+      0.3645
+    ],
+    "total_scenes": 107,
+    "vector_index": 38
+  },
+  {
+    "id": "panic_room",
+    "title": "Panic Room",
+    "year": 2002,
+    "imdb_score": 6.8,
+    "genres": [
+      "Crime",
+      "Drama",
+      "Thriller"
+    ],
+    "keywords": [
+      "panic",
+      "panic room",
+      "brownstone",
+      "money",
+      "burglar",
+      "break in",
+      "diabetic",
+      "police",
+      "home",
+      "safe",
+      "elevator",
+      "secret room",
+      "home invasion",
+      "intruder",
+      "cat and mouse"
+    ],
+    "turning_points": [
+      17,
+      56,
+      135,
+      148,
+      159
+    ],
+    "turning_points_normalized": [
+      0.1,
+      0.3294,
+      0.7941,
+      0.8706,
+      0.9353
+    ],
+    "total_scenes": 170,
+    "vector_index": 39
+  },
+  {
+    "id": "pretty_woman",
+    "title": "Pretty Woman",
+    "year": 1990,
+    "imdb_score": 6.9,
+    "genres": [
+      "Comedy",
+      "Romance"
+    ],
+    "keywords": [
+      "prostitute",
+      "prince",
+      "businessman",
+      "polo",
+      "party",
+      "escort",
+      "love",
+      "money",
+      "cinderella",
+      "boutique",
+      "los angeles california",
+      "cell phone",
+      "red dress",
+      "fairy tale",
+      "1990s"
+    ],
+    "turning_points": [
+      1,
+      10,
+      24,
+      37,
+      42
+    ],
+    "turning_points_normalized": [
+      0.0061,
+      0.061,
+      0.1463,
+      0.2256,
+      0.2561
+    ],
+    "total_scenes": 164,
+    "vector_index": 40
+  },
+  {
+    "id": "pride_prejudice",
+    "title": "Pride & Prejudice",
+    "year": 2005,
+    "imdb_score": 7.8,
+    "genres": [
+      "Drama",
+      "Romance"
+    ],
+    "keywords": [
+      "love",
+      "georgian",
+      "england",
+      "pride",
+      "bachelor",
+      "prejudice",
+      "gentleman",
+      "mansion",
+      "suitor",
+      "marriage",
+      "rural setting",
+      "letter",
+      "melodrama",
+      "brother sister relationship",
+      "class conflict"
+    ],
+    "turning_points": [
+      3,
+      9,
+      19,
+      38,
+      41
+    ],
+    "turning_points_normalized": [
+      0.0224,
+      0.0672,
+      0.1418,
+      0.2836,
+      0.306
+    ],
+    "total_scenes": 134,
+    "vector_index": 41
+  },
+  {
+    "id": "reservoir_dogs",
+    "title": "Reservoir Dogs",
+    "year": 1992,
+    "imdb_score": 8.4,
+    "genres": [
+      "Crime",
+      "Thriller"
+    ],
+    "keywords": [
+      "police",
+      "robbery",
+      "diamond",
+      "flashback",
+      "undercover",
+      "heist",
+      "undercover cop",
+      "shootout",
+      "gore",
+      "blonde",
+      "blood",
+      "gang",
+      "cop killer",
+      "murder of a police officer",
+      "homage"
+    ],
+    "turning_points": [
+      4,
+      6,
+      17,
+      24,
+      29
+    ],
+    "turning_points_normalized": [
+      0.08,
+      0.12,
+      0.34,
+      0.48,
+      0.58
+    ],
+    "total_scenes": 50,
+    "vector_index": 42
+  },
+  {
+    "id": "ring",
+    "title": "Ring",
+    "year": 1998,
+    "imdb_score": 7.3,
+    "genres": [
+      "Horror",
+      "Mystery",
+      "Thriller"
+    ],
+    "keywords": [
+      "videotape",
+      "friend",
+      "volcanic island",
+      "son",
+      "night",
+      "investigation",
+      "psychic",
+      "journalist",
+      "reporter",
+      "disfigurement",
+      "panic",
+      "fear",
+      "father son estrangement",
+      "road accident",
+      "husband wife reunion"
+    ],
+    "turning_points": [
+      4,
+      10,
+      20,
+      27,
+      29
+    ],
+    "turning_points_normalized": [
+      0.044,
+      0.1099,
+      0.2198,
+      0.2967,
+      0.3187
+    ],
+    "total_scenes": 91,
+    "vector_index": 43
+  },
+  {
+    "id": "romeo_juliet",
+    "title": "Romeo + Juliet",
+    "year": 1996,
+    "imdb_score": 6.9,
+    "genres": [
+      "Drama",
+      "Romance"
+    ],
+    "keywords": [
+      "star crossed lovers",
+      "love",
+      "shakespeare",
+      "gangster",
+      "mother daughter relationship",
+      "pistol duel",
+      "wedding",
+      "organized crime",
+      "death of hero",
+      "pump action shotgun",
+      "mixed martial arts",
+      "duel",
+      "street gang",
+      "feud",
+      "beating"
+    ],
+    "turning_points": [
+      9,
+      12,
+      37,
+      46,
+      53
+    ],
+    "turning_points_normalized": [
+      0.0469,
+      0.0625,
+      0.1927,
+      0.2396,
+      0.276
+    ],
+    "total_scenes": 192,
+    "vector_index": 44
+  },
+  {
+    "id": "saw",
+    "title": "Saw",
+    "year": 2004,
+    "imdb_score": 7.7,
+    "genres": [
+      "Crime",
+      "Horror",
+      "Mystery"
+    ],
+    "keywords": [
+      "killer",
+      "flashback",
+      "serial killer",
+      "toilet",
+      "chained",
+      "bathroom",
+      "polaroid",
+      "gun",
+      "infidelity",
+      "pistol",
+      "home invasion",
+      "escape",
+      "corpse",
+      "locked in a room",
+      "evil doll"
+    ],
+    "turning_points": [
+      3,
+      5,
+      17,
+      25,
+      28
+    ],
+    "turning_points_normalized": [],
+    "total_scenes": 0,
+    "vector_index": 45
+  },
+  {
+    "id": "seven",
+    "title": "Seven",
+    "year": 1995,
+    "imdb_score": 8.7,
+    "genres": [
+      "Crime",
+      "Mystery",
+      "Thriller"
+    ],
+    "keywords": [
+      "detective",
+      "seven deadly sins",
+      "serial killer",
+      "gluttony",
+      "john doe",
+      "alley",
+      "breaking down a door",
+      "rape",
+      "news report",
+      "delivery service",
+      "husband wife relationship",
+      "cartoon on tv",
+      "scantily clad female",
+      "severed hand",
+      "scene of the crime"
+    ],
+    "turning_points": [
+      5,
+      10,
+      19,
+      27,
+      30
+    ],
+    "turning_points_normalized": [
+      0.0235,
+      0.0469,
+      0.0892,
+      0.1268,
+      0.1408
+    ],
+    "total_scenes": 213,
+    "vector_index": 46
+  },
+  {
+    "id": "shakespeare_in_love",
+    "title": "Shakespeare in Love",
+    "year": 1998,
+    "imdb_score": 7.2,
+    "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+    ],
+    "keywords": [
+      "shakespeare",
+      "love",
+      "audition",
+      "playwright",
+      "actor",
+      "writing",
+      "16th century",
+      "muse",
+      "disguise",
+      "actress",
+      "shakespeare play",
+      "inspiration",
+      "play rehearsal",
+      "blockbuster",
+      "love at first sight"
+    ],
+    "turning_points": [
+      3,
+      5,
+      13,
+      21,
+      23
+    ],
+    "turning_points_normalized": [
+      0.0153,
+      0.0255,
+      0.0663,
+      0.1071,
+      0.1173
+    ],
+    "total_scenes": 196,
+    "vector_index": 47
+  },
+  {
+    "id": "sherlock_holmes",
+    "title": "Sherlock Holmes",
+    "year": 2009,
+    "imdb_score": 7.6,
+    "genres": [
+      "Action",
+      "Adventure",
+      "Crime",
+      "Mystery",
+      "Thriller"
+    ],
+    "keywords": [
+      "partner",
+      "death",
+      "detective",
+      "scotland yard",
+      "black magic",
+      "grave",
+      "escape",
+      "arrest",
+      "clue",
+      "murder",
+      "coffin",
+      "poison gas",
+      "chambermaid",
+      "subtitled scene",
+      "fly the insect"
+    ],
+    "turning_points": [
+      3,
+      7,
+      11,
+      18,
+      22
+    ],
+    "turning_points_normalized": [
+      0.0201,
+      0.047,
+      0.0738,
+      0.1208,
+      0.1477
+    ],
+    "total_scenes": 149,
+    "vector_index": 48
+  },
+  {
+    "id": "sleepless_in_seattle",
+    "title": "Sleepless in Seattle",
+    "year": 1993,
+    "imdb_score": 6.8,
+    "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+    ],
+    "keywords": [
+      "radio",
+      "love",
+      "widower",
+      "grief",
+      "radio show",
+      "valentine's day",
+      "christmas eve",
+      "airport",
+      "father son relationship",
+      "wedding gown",
+      "city name in title",
+      "marina",
+      "empire state building manhattan new york city",
+      "fireworks",
+      "fiancee"
+    ],
+    "turning_points": [
+      3,
+      7,
+      16,
+      22,
+      25
+    ],
+    "turning_points_normalized": [
+      0.017,
+      0.0398,
+      0.0909,
+      0.125,
+      0.142
+    ],
+    "total_scenes": 176,
+    "vector_index": 49
+  },
+  {
+    "id": "slumdog_millionaire",
+    "title": "Slumdog Millionaire",
+    "year": 2008,
+    "imdb_score": 8.1,
+    "genres": [
+      "Drama",
+      "Romance",
+      "Thriller"
+    ],
+    "keywords": [
+      "question",
+      "slum",
+      "cheating",
+      "2000s",
+      "millionaire",
+      "police",
+      "indian",
+      "suspicion",
+      "rupee",
+      "orphan",
+      "childhood",
+      "india",
+      "love",
+      "call center",
+      "arrest"
+    ],
+    "turning_points": [
+      32,
+      108,
+      139,
+      150,
+      188
+    ],
+    "turning_points_normalized": [
+      0.16,
+      0.54,
+      0.695,
+      0.75,
+      0.94
+    ],
+    "total_scenes": 200,
+    "vector_index": 50
+  },
+  {
+    "id": "soldier",
+    "title": "Soldier",
+    "year": 1998,
+    "imdb_score": 5.9,
+    "genres": [
+      "Action",
+      "Drama",
+      "Sci-Fi"
+    ],
+    "keywords": [
+      "soldier",
+      "planet",
+      "crash survivor",
+      "survivor",
+      "sergeant",
+      "waste",
+      "colony",
+      "waste planet",
+      "fight",
+      "escape",
+      "one word title",
+      "crying",
+      "fistfight",
+      "hostage",
+      "stranded"
+    ],
+    "turning_points": [
+      35,
+      51,
+      109,
+      210,
+      223
+    ],
+    "turning_points_normalized": [
+      0.1458,
+      0.2125,
+      0.4542,
+      0.875,
+      0.9292
+    ],
+    "total_scenes": 240,
+    "vector_index": 51
+  },
+  {
+    "id": "spanglish",
+    "title": "Spanglish",
+    "year": 2004,
+    "imdb_score": 6.5,
+    "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+    ],
+    "keywords": [
+      "mexico",
+      "housekeeper",
+      "chef",
+      "summer home",
+      "love",
+      "letter",
+      "college",
+      "maid",
+      "princeton university",
+      "language barrier",
+      "marriage",
+      "hispanic",
+      "dry cleaners",
+      "mother daughter relationship",
+      "drinking"
+    ],
+    "turning_points": [
+      9,
+      11,
+      14,
+      23,
+      27
+    ],
+    "turning_points_normalized": [
+      0.0452,
+      0.0553,
+      0.0704,
+      0.1156,
+      0.1357
+    ],
+    "total_scenes": 199,
+    "vector_index": 52
+  },
+  {
+    "id": "sugar_spice",
+    "title": "Sugar & Spice",
+    "year": 2001,
+    "imdb_score": 5.5,
+    "genres": [
+      "Comedy",
+      "Crime"
+    ],
+    "keywords": [
+      "cheerleader",
+      "quarterback",
+      "cheerleading squad",
+      "high school",
+      "bank robbery",
+      "apartment",
+      "robbery",
+      "video store",
+      "marriage",
+      "pregnant teenager",
+      "mask",
+      "bitterness",
+      "sabotage",
+      "cult film",
+      "heist"
+    ],
+    "turning_points": [
+      4,
+      7,
+      20,
+      23,
+      24
+    ],
+    "turning_points_normalized": [
+      0.0278,
+      0.0486,
+      0.1389,
+      0.1597,
+      0.1667
+    ],
+    "total_scenes": 144,
+    "vector_index": 53
+  },
+  {
+    "id": "superman",
+    "title": "Superman",
+    "year": 1978,
+    "imdb_score": 7.4,
+    "genres": [
+      "Action",
+      "Fantasy",
+      "Sci-Fi"
+    ],
+    "keywords": [
+      "planet",
+      "reporter",
+      "newspaper",
+      "nuclear missile",
+      "california",
+      "galaxy",
+      "earthquake",
+      "criminal",
+      "mission",
+      "flying",
+      "orphan",
+      "helicopter",
+      "escape",
+      "midwest",
+      "superhero"
+    ],
+    "turning_points": [
+      11,
+      17,
+      21,
+      25,
+      27
+    ],
+    "turning_points_normalized": [
+      0.0487,
+      0.0752,
+      0.0929,
+      0.1106,
+      0.1195
+    ],
+    "total_scenes": 226,
+    "vector_index": 54
+  },
+  {
+    "id": "terminator_salvation",
+    "title": "Terminator Salvation",
+    "year": 2009,
+    "imdb_score": 6.7,
+    "genres": [
+      "Action",
+      "Drama",
+      "Sci-Fi",
+      "Thriller"
+    ],
+    "keywords": [
+      "skynet",
+      "machine",
+      "future",
+      "death row",
+      "army",
+      "rescue",
+      "scarface",
+      "exploding motorcycle",
+      "disarming someone",
+      "exploding building",
+      "female pilot",
+      "t800",
+      "black smoke",
+      "ambush",
+      "severed head"
+    ],
+    "turning_points": [
+      3,
+      8,
+      22,
+      26,
+      29
+    ],
+    "turning_points_normalized": [
+      0.024,
+      0.064,
+      0.176,
+      0.208,
+      0.232
+    ],
+    "total_scenes": 125,
+    "vector_index": 55
+  },
+  {
+    "id": "the_apartment",
+    "title": "The Apartment",
+    "year": 1960,
+    "imdb_score": 8.4,
+    "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+    ],
+    "keywords": [
+      "apartment",
+      "elevator",
+      "love",
+      "insurance company",
+      "office",
+      "moving",
+      "elevator operator",
+      "attempted suicide",
+      "extramarital affair",
+      "christmas",
+      "neighbor",
+      "secretary",
+      "key",
+      "christmas eve",
+      "divorce"
+    ],
+    "turning_points": [
+      3,
+      8,
+      14,
+      29,
+      33
+    ],
+    "turning_points_normalized": [
+      0.0286,
+      0.0762,
+      0.1333,
+      0.2762,
+      0.3143
+    ],
+    "total_scenes": 105,
+    "vector_index": 56
+  },
+  {
+    "id": "the_back_up_plan",
+    "title": "The Back-up Plan",
+    "year": 2010,
+    "imdb_score": 5.1,
+    "genres": [
+      "Comedy",
+      "Romance"
+    ],
+    "keywords": [
+      "baby",
+      "pregnant",
+      "artificial insemination",
+      "twin",
+      "cheese",
+      "single mother",
+      "pregnancy",
+      "pet shop",
+      "doctor",
+      "water birth",
+      "conga line",
+      "mcdonald's mcflurry",
+      "acura",
+      "ford motor company",
+      "sex"
+    ],
+    "turning_points": [
+      9,
+      40,
+      82,
+      106,
+      131
+    ],
+    "turning_points_normalized": [
+      0.0634,
+      0.2817,
+      0.5775,
+      0.7465,
+      0.9225
+    ],
+    "total_scenes": 142,
+    "vector_index": 57
+  },
+  {
+    "id": "the_breakfast_club",
+    "title": "The Breakfast Club",
+    "year": 1985,
+    "imdb_score": 8.0,
+    "genres": [
+      "Comedy",
+      "Drama"
+    ],
+    "keywords": [
+      "student",
+      "high school",
+      "detention",
+      "high school student",
+      "marijuana",
+      "principal",
+      "library",
+      "teacher",
+      "teen angst",
+      "imagination",
+      "rage",
+      "jealousy",
+      "escape",
+      "threat",
+      "geek"
+    ],
+    "turning_points": [
+      5,
+      20,
+      31,
+      31,
+      34
+    ],
+    "turning_points_normalized": [
+      0.1163,
+      0.4651,
+      0.7209,
+      0.7209,
+      0.7907
+    ],
+    "total_scenes": 43,
+    "vector_index": 58
+  },
+  {
+    "id": "the_crying_game",
+    "title": "The Crying Game",
+    "year": 1992,
+    "imdb_score": 7.3,
+    "genres": [
+      "Crime",
+      "Drama",
+      "Romance",
+      "Thriller"
+    ],
+    "keywords": [
+      "soldier",
+      "hairdresser",
+      "escape",
+      "friendship",
+      "irish republican army",
+      "vomiting after sex",
+      "unlikely friendship",
+      "love affair",
+      "male on male oral sex",
+      "interracial relationship",
+      "psychological drama",
+      "hostage",
+      "n word",
+      "twisted love",
+      "male frontal nudity"
+    ],
+    "turning_points": [
+      22,
+      34,
+      65,
+      103,
+      103
+    ],
+    "turning_points_normalized": [
+      0.2056,
+      0.3178,
+      0.6075,
+      0.9626,
+      0.9626
+    ],
+    "total_scenes": 107,
+    "vector_index": 59
+  },
+  {
+    "id": "the_dark_knight",
+    "title": "The Dark Knight",
+    "year": 2008,
+    "imdb_score": 9.0,
+    "genres": [
+      "Action",
+      "Crime",
+      "Drama",
+      "Thriller"
+    ],
+    "keywords": [
+      "gotham",
+      "criminal",
+      "vigilante",
+      "criminal mastermind",
+      "district attorney",
+      "hero",
+      "chaos",
+      "organized crime",
+      "love triangle",
+      "fire",
+      "robbery",
+      "hope",
+      "money",
+      "clown",
+      "scarecrow"
+    ],
+    "turning_points": [
+      2,
+      9,
+      18,
+      27,
+      33
+    ],
+    "turning_points_normalized": [
+      0.0051,
+      0.0227,
+      0.0455,
+      0.0682,
+      0.0833
+    ],
+    "total_scenes": 396,
+    "vector_index": 60
+  },
+  {
+    "id": "the_exorcist",
+    "title": "The Exorcist",
+    "year": 1973,
+    "imdb_score": 8.0,
+    "genres": [
+      "Horror"
+    ],
+    "keywords": [
+      "priest",
+      "girl",
+      "faith",
+      "washington d.c.",
+      "psychiatrist",
+      "actress",
+      "doctor",
+      "demon",
+      "iraq",
+      "exorcist",
+      "attic",
+      "georgetown university",
+      "teenage girl",
+      "exorcism",
+      "demonic possession"
+    ],
+    "turning_points": [
+      2,
+      7,
+      9,
+      13,
+      15
+    ],
+    "turning_points_normalized": [],
+    "total_scenes": 0,
+    "vector_index": 61
+  },
+  {
+    "id": "the_girl_with_the_dragon_tattoo",
+    "title": "The Girl with the Dragon Tattoo",
+    "year": 2011,
+    "imdb_score": 7.9,
+    "genres": [
+      "Crime",
+      "Drama",
+      "Mystery",
+      "Thriller"
+    ],
+    "keywords": [
+      "journalist",
+      "computer hacker",
+      "disappearance",
+      "background check",
+      "research",
+      "cottage",
+      "libel",
+      "investigation",
+      "murder",
+      "woman punching a man",
+      "video recording",
+      "teenage daughter",
+      "wiretap",
+      "gash in the face",
+      "nazi"
+    ],
+    "turning_points": [
+      2,
+      9,
+      14,
+      15,
+      24
+    ],
+    "turning_points_normalized": [
+      0.0056,
+      0.025,
+      0.0389,
+      0.0417,
+      0.0667
+    ],
+    "total_scenes": 360,
+    "vector_index": 62
+  },
+  {
+    "id": "the_hangover",
+    "title": "The Hangover",
+    "year": 2009,
+    "imdb_score": 7.8,
+    "genres": [
+      "Comedy"
+    ],
+    "keywords": [
+      "wedding",
+      "party",
+      "friend",
+      "hangover",
+      "convertible",
+      "baby",
+      "bachelor party",
+      "villa",
+      "teacher",
+      "tiger",
+      "dentist",
+      "missing tooth",
+      "toast",
+      "marriage",
+      "hotel"
+    ],
+    "turning_points": [
+      1,
+      4,
+      6,
+      15,
+      20
+    ],
+    "turning_points_normalized": [
+      0.0112,
+      0.0449,
+      0.0674,
+      0.1685,
+      0.2247
+    ],
+    "total_scenes": 89,
+    "vector_index": 63
+  },
+  {
+    "id": "the_kids_are_all_right",
+    "title": "The Kids Are All Right",
+    "year": 2010,
+    "imdb_score": 7.1,
+    "genres": [
+      "Comedy",
+      "Drama"
+    ],
+    "keywords": [
+      "sperm",
+      "sperm donor",
+      "biological father",
+      "college",
+      "motorcycle",
+      "secret",
+      "teenager",
+      "dinner",
+      "18 year old",
+      "restaurant",
+      "sex",
+      "argument",
+      "artificial insemination",
+      "garden",
+      "15 year old"
+    ],
+    "turning_points": [
+      5,
+      12,
+      17,
+      24,
+      29
+    ],
+    "turning_points_normalized": [
+      0.0439,
+      0.1053,
+      0.1491,
+      0.2105,
+      0.2544
+    ],
+    "total_scenes": 114,
+    "vector_index": 64
+  },
+  {
+    "id": "the_last_temptation_of_christ",
+    "title": "The Last Temptation of Christ",
+    "year": 1988,
+    "imdb_score": 7.6,
+    "genres": [
+      "Drama"
+    ],
+    "keywords": [
+      "temptation",
+      "cross",
+      "roman",
+      "blood spatter",
+      "hypocrisy",
+      "religion",
+      "revolt",
+      "dancing",
+      "prostitution",
+      "buttocks",
+      "nudity",
+      "christianity",
+      "based on the bible",
+      "prisoner",
+      "1st century"
+    ],
+    "turning_points": [
+      21,
+      49,
+      64,
+      74,
+      76
+    ],
+    "turning_points_normalized": [
+      0.2593,
+      0.6049,
+      0.7901,
+      0.9136,
+      0.9383
+    ],
+    "total_scenes": 81,
+    "vector_index": 65
+  },
+  {
+    "id": "the_limey",
+    "title": "The Limey",
+    "year": 1999,
+    "imdb_score": 7.1,
+    "genres": [
+      "Crime",
+      "Drama",
+      "Mystery",
+      "Thriller"
+    ],
+    "keywords": [
+      "actress",
+      "investigation",
+      "death",
+      "swimming pool",
+      "beach",
+      "nonlinear timeline",
+      "restaurant",
+      "teacher",
+      "grocery store",
+      "drinking",
+      "hitman",
+      "narc",
+      "gay slur",
+      "robbery",
+      "gunshot"
+    ],
+    "turning_points": [
+      4,
+      15,
+      18,
+      20,
+      24
+    ],
+    "turning_points_normalized": [
+      0.031,
+      0.1163,
+      0.1395,
+      0.155,
+      0.186
+    ],
+    "total_scenes": 129,
+    "vector_index": 66
+  },
+  {
+    "id": "the_mask",
+    "title": "The Mask",
+    "year": 1994,
+    "imdb_score": 6.8,
+    "genres": [
+      "Comedy",
+      "Crime",
+      "Fantasy",
+      "Romance"
+    ],
+    "keywords": [
+      "mask",
+      "bank",
+      "bank clerk",
+      "gangster",
+      "loki",
+      "crime boss",
+      "hero",
+      "deception",
+      "norse god",
+      "love interest",
+      "lieutenant",
+      "betrayal",
+      "lifting someone into the air",
+      "based on comic book",
+      "super villain"
+    ],
+    "turning_points": [
+      6,
+      10,
+      18,
+      26,
+      30
+    ],
+    "turning_points_normalized": [
+      0.0496,
+      0.0826,
+      0.1488,
+      0.2149,
+      0.2479
+    ],
+    "total_scenes": 121,
+    "vector_index": 67
+  },
+  {
+    "id": "the_mummy",
+    "title": "The Mummy",
+    "year": 1999,
+    "imdb_score": 7.0,
+    "genres": [
+      "Action",
+      "Adventure",
+      "Fantasy"
+    ],
+    "keywords": [
+      "priest",
+      "mistress",
+      "mummy",
+      "curse",
+      "american",
+      "treasure",
+      "tomb",
+      "suicide",
+      "egypt",
+      "gun",
+      "pharoah",
+      "ancient egypt",
+      "librarian",
+      "escape",
+      "book"
+    ],
+    "turning_points": [
+      13,
+      21,
+      23,
+      26,
+      31
+    ],
+    "turning_points_normalized": [
+      0.1215,
+      0.1963,
+      0.215,
+      0.243,
+      0.2897
+    ],
+    "total_scenes": 107,
+    "vector_index": 68
+  },
+  {
+    "id": "the_proposal",
+    "title": "The Proposal",
+    "year": 2009,
+    "imdb_score": 6.7,
+    "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+    ],
+    "keywords": [
+      "deportation",
+      "alaska",
+      "ex girlfriend",
+      "buoy",
+      "sham marriage",
+      "father son relationship",
+      "cross examination",
+      "boat accident",
+      "sexual innuendo",
+      "new york city",
+      "premarital sex",
+      "editorial office",
+      "book editor",
+      "covered female frontal nudity",
+      "star appears nude"
+    ],
+    "turning_points": [
+      1,
+      7,
+      21,
+      26,
+      34
+    ],
+    "turning_points_normalized": [
+      0.0095,
+      0.0667,
+      0.2,
+      0.2476,
+      0.3238
+    ],
+    "total_scenes": 105,
+    "vector_index": 69
+  },
+  {
+    "id": "the_salton_sea",
+    "title": "The Salton Sea",
+    "year": 2002,
+    "imdb_score": 7.2,
+    "genres": [
+      "Crime",
+      "Drama",
+      "Mystery",
+      "Thriller"
+    ],
+    "keywords": [
+      "neighbor",
+      "murder",
+      "undercover",
+      "singer",
+      "reference to judas iscariot",
+      "shower curtain",
+      "drug dealer",
+      "drug addiction",
+      "robbery",
+      "explosion",
+      "shot in the leg",
+      "shooting",
+      "energy shot",
+      "husband wife relationship",
+      "friend"
+    ],
+    "turning_points": [
+      3,
+      9,
+      13,
+      21,
+      24
+    ],
+    "turning_points_normalized": [
+      0.0204,
+      0.0612,
+      0.0884,
+      0.1429,
+      0.1633
+    ],
+    "total_scenes": 147,
+    "vector_index": 70
+  },
+  {
+    "id": "the_searchers",
+    "title": "The Searchers",
+    "year": 1956,
+    "imdb_score": 8.0,
+    "genres": [
+      "Western"
+    ],
+    "keywords": [
+      "rescue",
+      "indian war",
+      "raid",
+      "hatred",
+      "civil war veteran",
+      "texas",
+      "suspicion",
+      "character driven",
+      "colt .45",
+      "western frontier",
+      "boyfriend girlfriend relationship",
+      "cavalry",
+      "warrior",
+      "six shooter",
+      "spur"
+    ],
+    "turning_points": [
+      5,
+      7,
+      20,
+      25,
+      35
+    ],
+    "turning_points_normalized": [
+      0.0223,
+      0.0312,
+      0.0893,
+      0.1116,
+      0.1562
+    ],
+    "total_scenes": 224,
+    "vector_index": 71
+  },
+  {
+    "id": "the_shining",
+    "title": "The Shining",
+    "year": 1980,
+    "imdb_score": 8.5,
+    "genres": [
+      "Horror",
+      "Mystery"
+    ],
+    "keywords": [
+      "hotel",
+      "caretaker",
+      "winter",
+      "ghost",
+      "colorado",
+      "insanity",
+      "cabin fever",
+      "telepathy",
+      "cook",
+      "writing",
+      "writer's block",
+      "writer",
+      "job interview",
+      "haunting",
+      "snow"
+    ],
+    "turning_points": [
+      6,
+      38,
+      76,
+      177,
+      223
+    ],
+    "turning_points_normalized": [
+      0.0259,
+      0.1638,
+      0.3276,
+      0.7629,
+      0.9612
+    ],
+    "total_scenes": 232,
+    "vector_index": 72
+  },
+  {
+    "id": "the_shipping_news",
+    "title": "The Shipping News",
+    "year": 2001,
+    "imdb_score": 6.8,
+    "genres": [
+      "Drama",
+      "Romance"
+    ],
+    "keywords": [
+      "newspaper",
+      "tragedy",
+      "aunt",
+      "capsize",
+      "isolation",
+      "seaside",
+      "survival",
+      "compassion",
+      "sex",
+      "ibm",
+      "single father",
+      "single mother",
+      "widower",
+      "abusive wife",
+      "urn"
+    ],
+    "turning_points": [
+      5,
+      9,
+      13,
+      14,
+      15
+    ],
+    "turning_points_normalized": [
+      0.0515,
+      0.0928,
+      0.134,
+      0.1443,
+      0.1546
+    ],
+    "total_scenes": 97,
+    "vector_index": 73
+  },
+  {
+    "id": "the_silence_of_the_lambs",
+    "title": "The Silence of the Lambs",
+    "year": 1991,
+    "imdb_score": 8.6,
+    "genres": [
+      "Crime",
+      "Drama",
+      "Thriller"
+    ],
+    "keywords": [
+      "fbi",
+      "serial killer",
+      "psychiatrist",
+      "agent",
+      "psychopath",
+      "fbi agent",
+      "cannibal",
+      "kidnapping",
+      "fbi trainee",
+      "swat team",
+      "case file",
+      "training",
+      "masturbation",
+      "psychologist",
+      "making a public plea for information"
+    ],
+    "turning_points": [
+      3,
+      10,
+      14,
+      17,
+      26
+    ],
+    "turning_points_normalized": [
+      0.0217,
+      0.0725,
+      0.1014,
+      0.1232,
+      0.1884
+    ],
+    "total_scenes": 138,
+    "vector_index": 74
+  },
+  {
+    "id": "the_sixth_sense",
+    "title": "The Sixth Sense",
+    "year": 1999,
+    "imdb_score": 8.2,
+    "genres": [
+      "Drama",
+      "Mystery",
+      "Thriller"
+    ],
+    "keywords": [
+      "boy",
+      "child psychologist",
+      "patient",
+      "spirit",
+      "ghost",
+      "psychiatrist",
+      "seeing dead people",
+      "spirituality",
+      "blood",
+      "psycho thriller",
+      "mother son relationship",
+      "school play",
+      "teacher",
+      "written and directed by cast member",
+      "conspiracy"
+    ],
+    "turning_points": [
+      5,
+      9,
+      13,
+      21,
+      34
+    ],
+    "turning_points_normalized": [
+      0.05,
+      0.09,
+      0.13,
+      0.21,
+      0.34
+    ],
+    "total_scenes": 100,
+    "vector_index": 75
+  },
+  {
+    "id": "the_sting",
+    "title": "The Sting",
+    "year": 1973,
+    "imdb_score": 8.4,
+    "genres": [
+      "Comedy",
+      "Crime",
+      "Drama"
+    ],
+    "keywords": [
+      "con",
+      "con man",
+      "courier",
+      "con artist",
+      "revenge",
+      "1930s",
+      "counterfeit",
+      "murder",
+      "blockbuster",
+      "shot in the forehead",
+      "mafia",
+      "train station",
+      "gangster",
+      "gimp",
+      "premarital sex"
+    ],
+    "turning_points": [
+      7,
+      13,
+      18,
+      27,
+      32
+    ],
+    "turning_points_normalized": [
+      0.0515,
+      0.0956,
+      0.1324,
+      0.1985,
+      0.2353
+    ],
+    "total_scenes": 136,
+    "vector_index": 76
+  },
+  {
+    "id": "the_taking_of_pelham_one_two_three",
+    "title": "The Taking of Pelham One Two Three",
+    "year": 1974,
+    "imdb_score": 7.7,
+    "genres": [
+      "Crime",
+      "Thriller"
+    ],
+    "keywords": [
+      "train",
+      "hostage",
+      "passenger",
+      "hijacker",
+      "subway",
+      "demands",
+      "police",
+      "ransom",
+      "new york city",
+      "tunnel",
+      "escape",
+      "detective",
+      "caper",
+      "negotiation",
+      "mayor"
+    ],
+    "turning_points": [
+      1,
+      4,
+      21,
+      35,
+      40
+    ],
+    "turning_points_normalized": [
+      0.0052,
+      0.0208,
+      0.1094,
+      0.1823,
+      0.2083
+    ],
+    "total_scenes": 192,
+    "vector_index": 77
+  },
+  {
+    "id": "the_time_machine",
+    "title": "The Time Machine",
+    "year": 1960,
+    "imdb_score": 7.6,
+    "genres": [
+      "Adventure",
+      "Fantasy",
+      "Romance",
+      "Sci-Fi",
+      "Thriller"
+    ],
+    "keywords": [
+      "future",
+      "time machine",
+      "distant future",
+      "morlock",
+      "dinner party",
+      "living underground",
+      "1900s",
+      "subterranean",
+      "bikini",
+      "year 1966",
+      "skeleton",
+      "year 802,701",
+      "decomposing body",
+      "critique of capitalism",
+      "volcanic eruption"
+    ],
+    "turning_points": [
+      8,
+      19,
+      27,
+      36,
+      43
+    ],
+    "turning_points_normalized": [
+      0.125,
+      0.2969,
+      0.4219,
+      0.5625,
+      0.6719
+    ],
+    "total_scenes": 64,
+    "vector_index": 78
+  },
+  {
+    "id": "the_truman_show",
+    "title": "The Truman Show",
+    "year": 1998,
+    "imdb_score": 8.0,
+    "genres": [
+      "Comedy",
+      "Drama",
+      "Sci-Fi"
+    ],
+    "keywords": [
+      "island",
+      "hidden camera",
+      "morality",
+      "boat accident",
+      "simulated reality",
+      "voyeurism",
+      "lawn mower",
+      "supermarket",
+      "mother son relationship",
+      "blockbuster",
+      "filmmaking",
+      "moon",
+      "bar",
+      "adoption",
+      "bus"
+    ],
+    "turning_points": [
+      9,
+      14,
+      17,
+      21,
+      26
+    ],
+    "turning_points_normalized": [
+      0.0497,
+      0.0773,
+      0.0939,
+      0.116,
+      0.1436
+    ],
+    "total_scenes": 181,
+    "vector_index": 79
+  },
+  {
+    "id": "the_ugly_truth",
+    "title": "The Ugly Truth",
+    "year": 2009,
+    "imdb_score": 6.5,
+    "genres": [
+      "Comedy",
+      "Romance"
+    ],
+    "keywords": [
+      "love",
+      "show producer",
+      "call in",
+      "hot air balloon",
+      "date",
+      "orgasm",
+      "masturbation",
+      "bet",
+      "elevator",
+      "sex toy",
+      "changing panties",
+      "tv show",
+      "towel",
+      "career woman",
+      "passionate kiss"
+    ],
+    "turning_points": [
+      2,
+      6,
+      12,
+      13,
+      20
+    ],
+    "turning_points_normalized": [
+      0.0144,
+      0.0432,
+      0.0863,
+      0.0935,
+      0.1439
+    ],
+    "total_scenes": 139,
+    "vector_index": 80
+  },
+  {
+    "id": "titanic",
+    "title": "Titanic",
+    "year": 1997,
+    "imdb_score": 7.7,
+    "genres": [
+      "Drama",
+      "Romance"
+    ],
+    "keywords": [
+      "titanic",
+      "ship",
+      "love",
+      "artist",
+      "diamond",
+      "suicide",
+      "iceberg",
+      "drawing",
+      "passenger",
+      "north atlantic",
+      "epic",
+      "lifeboat",
+      "safe",
+      "steerage",
+      "poker"
+    ],
+    "turning_points": [
+      6,
+      12,
+      16,
+      24,
+      34
+    ],
+    "turning_points_normalized": [
+      0.0287,
+      0.0574,
+      0.0766,
+      0.1148,
+      0.1627
+    ],
+    "total_scenes": 209,
+    "vector_index": 81
+  },
+  {
+    "id": "top_gun",
+    "title": "Top Gun",
+    "year": 1986,
+    "imdb_score": 6.8,
+    "genres": [
+      "Action",
+      "Drama",
+      "Romance"
+    ],
+    "keywords": [
+      "pilot",
+      "flying",
+      "death",
+      "piano player",
+      "famous line",
+      "catch phrase",
+      "high five",
+      "sea",
+      "box office hit",
+      "parachute",
+      "loss of confidence",
+      "ejection seat",
+      "f 14 fighter jet",
+      "love confession",
+      "two man crew"
+    ],
+    "turning_points": [
+      6,
+      11,
+      22,
+      30,
+      32
+    ],
+    "turning_points_normalized": [
+      0.0612,
+      0.1122,
+      0.2245,
+      0.3061,
+      0.3265
+    ],
+    "total_scenes": 98,
+    "vector_index": 82
+  },
+  {
+    "id": "total_recall",
+    "title": "Total Recall",
+    "year": 1990,
+    "imdb_score": 7.5,
+    "genres": [
+      "Action",
+      "Adventure",
+      "Sci-Fi"
+    ],
+    "keywords": [
+      "memory",
+      "reality",
+      "colony",
+      "planet",
+      "dream",
+      "construction worker",
+      "false memory",
+      "mutant",
+      "vacation",
+      "rebel",
+      "mining",
+      "secret agent",
+      "intelligence",
+      "future",
+      "implanted memory"
+    ],
+    "turning_points": [
+      16,
+      51,
+      72,
+      112,
+      145
+    ],
+    "turning_points_normalized": [
+      0.0884,
+      0.2818,
+      0.3978,
+      0.6188,
+      0.8011
+    ],
+    "total_scenes": 181,
+    "vector_index": 83
+  },
+  {
+    "id": "twilight",
+    "title": "Twilight",
+    "year": 2008,
+    "imdb_score": 5.2,
+    "genres": [
+      "Drama",
+      "Fantasy",
+      "Romance"
+    ],
+    "keywords": [
+      "vampire",
+      "love",
+      "high school",
+      "school",
+      "blood",
+      "washington",
+      "forks washington",
+      "fight",
+      "fangs",
+      "forbidden love",
+      "teenager",
+      "soul mate",
+      "friend",
+      "immortal",
+      "falling in love"
+    ],
+    "turning_points": [
+      4,
+      6,
+      9,
+      11,
+      12
+    ],
+    "turning_points_normalized": [
+      0.0323,
+      0.0484,
+      0.0726,
+      0.0887,
+      0.0968
+    ],
+    "total_scenes": 124,
+    "vector_index": 84
+  },
+  {
+    "id": "twins",
+    "title": "Twins",
+    "year": 1988,
+    "imdb_score": 5.9,
+    "genres": [
+      "Comedy",
+      "Drama"
+    ],
+    "keywords": [
+      "brother",
+      "twins",
+      "artist colony",
+      "brother brother relationship",
+      "lost mother",
+      "mother superior",
+      "twins separated at birth",
+      "nun",
+      "biological experiment",
+      "silencer",
+      "stolen car",
+      "criminal",
+      "blockbuster",
+      "brotherhood",
+      "new mexico"
+    ],
+    "turning_points": [
+      7,
+      18,
+      21,
+      29,
+      31
+    ],
+    "turning_points_normalized": [
+      0.0435,
+      0.1118,
+      0.1304,
+      0.1801,
+      0.1925
+    ],
+    "total_scenes": 161,
+    "vector_index": 85
+  },
+  {
+    "id": "unforgiven",
+    "title": "Unforgiven",
+    "year": 1992,
+    "imdb_score": 8.3,
+    "genres": [
+      "Western"
+    ],
+    "keywords": [
+      "cowboy",
+      "bounty",
+      "gunslinger",
+      "sheriff",
+      "prostitute",
+      "one last job",
+      "leaving flowers on a grave",
+      "grave",
+      "1880s",
+      "reward money",
+      "nickname",
+      "gunfighter",
+      "produced by director",
+      "beaten to death",
+      "lynch mob"
+    ],
+    "turning_points": [
+      6,
+      53,
+      88,
+      95,
+      98
+    ],
+    "turning_points_normalized": [
+      0.0561,
+      0.4953,
+      0.8224,
+      0.8879,
+      0.9159
+    ],
+    "total_scenes": 107,
+    "vector_index": 86
+  },
+  {
+    "id": "v_for_vendetta",
+    "title": "V for Vendetta",
+    "year": 2005,
+    "imdb_score": 8.2,
+    "genres": [
+      "Action",
+      "Sci-Fi",
+      "Thriller"
+    ],
+    "keywords": [
+      "government",
+      "terrorist",
+      "freedom",
+      "fascist",
+      "police",
+      "justice",
+      "secret police",
+      "freedom fighter",
+      "future",
+      "fight",
+      "hatred",
+      "girl",
+      "masked vigilante",
+      "mask",
+      "vigilante"
+    ],
+    "turning_points": [
+      4,
+      8,
+      25,
+      28,
+      32
+    ],
+    "turning_points_normalized": [
+      0.0183,
+      0.0365,
+      0.1142,
+      0.1279,
+      0.1461
+    ],
+    "total_scenes": 219,
+    "vector_index": 87
+  },
+  {
+    "id": "vertigo",
+    "title": "Vertigo",
+    "year": 1958,
+    "imdb_score": 8.5,
+    "genres": [
+      "Mystery",
+      "Romance",
+      "Thriller"
+    ],
+    "keywords": [
+      "acrophobia",
+      "police",
+      "shipbuilder",
+      "san francisco bay",
+      "hair",
+      "death",
+      "college friend",
+      "rescue",
+      "police detective",
+      "church",
+      "vertigo",
+      "ex fiancee",
+      "bodily possession",
+      "museum",
+      "flower in water"
+    ],
+    "turning_points": [
+      2,
+      13,
+      15,
+      28,
+      33
+    ],
+    "turning_points_normalized": [
+      0.0077,
+      0.0502,
+      0.0579,
+      0.1081,
+      0.1274
+    ],
+    "total_scenes": 259,
+    "vector_index": 88
+  },
+  {
+    "id": "we_own_the_night",
+    "title": "We Own the Night",
+    "year": 2007,
+    "imdb_score": 6.9,
+    "genres": [
+      "Crime",
+      "Drama",
+      "Thriller"
+    ],
+    "keywords": [
+      "drugs",
+      "nightclub",
+      "russian mafia",
+      "loyalty",
+      "heroin",
+      "raid",
+      "violence",
+      "arrest",
+      "bustier",
+      "stakeout",
+      "postmodernism",
+      "search",
+      "mayor",
+      "shooting",
+      "exam"
+    ],
+    "turning_points": [
+      4,
+      10,
+      16,
+      25,
+      28
+    ],
+    "turning_points_normalized": [
+      0.0272,
+      0.068,
+      0.1088,
+      0.1701,
+      0.1905
+    ],
+    "total_scenes": 147,
+    "vector_index": 89
+  },
+  {
+    "id": "what_women_want",
+    "title": "What Women Want",
+    "year": 2000,
+    "imdb_score": 6.4,
+    "genres": [
+      "Comedy",
+      "Fantasy",
+      "Romance"
+    ],
+    "keywords": [
+      "advertising",
+      "playboy",
+      "psychiatrist",
+      "sabotage",
+      "electrocuted in bathtub",
+      "office politics",
+      "drunkenness",
+      "seduction",
+      "passionate kiss",
+      "chinatown chicago",
+      "dance",
+      "womanizer",
+      "hunk",
+      "electrocution",
+      "drinking"
+    ],
+    "turning_points": [
+      2,
+      6,
+      12,
+      16,
+      19
+    ],
+    "turning_points_normalized": [
+      0.0167,
+      0.05,
+      0.1,
+      0.1333,
+      0.1583
+    ],
+    "total_scenes": 120,
+    "vector_index": 90
+  },
+  {
+    "id": "while_she_was_out",
+    "title": "While She Was Out",
+    "year": 2008,
+    "imdb_score": 4.8,
+    "genres": [
+      "Crime",
+      "Drama",
+      "Thriller"
+    ],
+    "keywords": [
+      "mall",
+      "twin",
+      "christmas",
+      "forest",
+      "housewife",
+      "security guard",
+      "gang",
+      "christmas eve",
+      "woods",
+      "abusive husband",
+      "gas station",
+      "car accident",
+      "shot in the chest",
+      "christmas caroling",
+      "santa claus"
+    ],
+    "turning_points": [
+      2,
+      7,
+      10,
+      22,
+      29
+    ],
+    "turning_points_normalized": [
+      0.014,
+      0.049,
+      0.0699,
+      0.1538,
+      0.2028
+    ],
+    "total_scenes": 143,
+    "vector_index": 91
+  },
+  {
+    "id": "x_men",
+    "title": "X-Men",
+    "year": 2000,
+    "imdb_score": 7.4,
+    "genres": [
+      "Action",
+      "Adventure",
+      "Sci-Fi"
+    ],
+    "keywords": [
+      "mutant",
+      "x men",
+      "wolverine",
+      "professor",
+      "superhero team",
+      "storm",
+      "future",
+      "senator",
+      "train",
+      "school",
+      "villain",
+      "superhero",
+      "nazis",
+      "near future",
+      "cyclops"
+    ],
+    "turning_points": [
+      4,
+      9,
+      13,
+      16,
+      25
+    ],
+    "turning_points_normalized": [
+      0.0183,
+      0.0411,
+      0.0594,
+      0.0731,
+      0.1142
+    ],
+    "total_scenes": 219,
+    "vector_index": 92
+  },
+  {
+    "id": "young_frankenstein",
+    "title": "Young Frankenstein",
+    "year": 1974,
+    "imdb_score": 8.1,
+    "genres": [
+      "Comedy"
+    ],
+    "keywords": [
+      "castle",
+      "experiment",
+      "assistant",
+      "reanimation",
+      "monster",
+      "housekeeper",
+      "bride",
+      "surgeon",
+      "scientist",
+      "brain",
+      "hunchback",
+      "grave",
+      "howling",
+      "flower",
+      "village"
+    ],
+    "turning_points": [
+      7,
+      7,
+      13,
+      27,
+      32
+    ],
+    "turning_points_normalized": [
+      0.0769,
+      0.0769,
+      0.1429,
+      0.2967,
+      0.3516
+    ],
+    "total_scenes": 91,
+    "vector_index": 93
+  },
+  {
+    "id": "youve_got_mail",
+    "title": "Youve Got Mail",
+    "year": 1998,
+    "imdb_score": 6.5,
+    "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+    ],
+    "keywords": [
+      "internet",
+      "bookstore",
+      "book",
+      "love",
+      "remake",
+      "advice",
+      "assumed identity",
+      "chanting",
+      "reference to joni mitchell",
+      "newspaper",
+      "caviar",
+      "nickname",
+      "sick woman",
+      "singing girl",
+      "brooklyn bridge"
+    ],
+    "turning_points": [
+      2,
+      10,
+      13,
+      20,
+      32
+    ],
+    "turning_points_normalized": [
+      0.01,
+      0.05,
+      0.065,
+      0.1,
+      0.16
+    ],
+    "total_scenes": 200,
+    "vector_index": 94
+  },
+  {
+    "id": "48_hrs",
+    "title": "48 Hrs.",
+    "year": 1982,
+    "imdb_score": 6.9,
+    "genres": [
+      "Action",
+      "Comedy",
+      "Crime",
+      "Drama",
+      "Thriller"
+    ],
+    "keywords": [
+      "cop",
+      "partner",
+      "gun",
+      "hotel",
+      "alcoholic",
+      "tough guy",
+      "convict",
+      "revenge",
+      "suspense",
+      "redneck bar",
+      "bare chested male",
+      "alcoholism",
+      "shot in the forehead",
+      "bowie knife",
+      "bare breasts"
+    ],
+    "turning_points": [
+      3,
+      9,
+      26,
+      36,
+      42
+    ],
+    "turning_points_normalized": [
+      0.0938,
+      0.2812,
+      0.8125,
+      1.125,
+      1.3125
+    ],
+    "total_scenes": 32,
+    "vector_index": 95
+  },
+  {
+    "id": "pirates_of_the_caribbean_the_curse_of_the_black_pearl",
+    "title": "Pirates of the Caribbean: The Curse of the Black Pearl",
+    "year": 2003,
+    "imdb_score": 8.1,
+    "genres": [
+      "Action",
+      "Adventure",
+      "Fantasy"
+    ],
+    "keywords": [
+      "pirate",
+      "blacksmith",
+      "caribbean",
+      "love",
+      "treasure",
+      "gold",
+      "curse",
+      "governor",
+      "sword",
+      "kidnapping",
+      "undead",
+      "rescue",
+      "battle",
+      "blood sacrifice",
+      "blood"
+    ],
+    "turning_points": [
+      5,
+      10,
+      26,
+      34,
+      41
+    ],
+    "turning_points_normalized": [
+      0.0355,
+      0.0709,
+      0.1844,
+      0.2411,
+      0.2908
+    ],
+    "total_scenes": 141,
+    "vector_index": 96
+  },
+  {
+    "id": "star_wars_episode_i_the_phantom_menace",
+    "title": "Star Wars Episode I: The Phantom Menace",
+    "year": 1999,
+    "imdb_score": 6.5,
+    "genres": [
+      "Action",
+      "Adventure",
+      "Fantasy",
+      "Sci-Fi"
+    ],
+    "keywords": [
+      "planet",
+      "queen",
+      "apprentice",
+      "warrior",
+      "alien",
+      "desert",
+      "lightsaber",
+      "jedi knight",
+      "desert planet",
+      "future",
+      "space battle",
+      "android",
+      "part of trilogy",
+      "cult figure",
+      "spacecraft"
+    ],
+    "turning_points": [
+      5,
+      12,
+      20,
+      25,
+      29
+    ],
+    "turning_points_normalized": [
+      0.0269,
+      0.0645,
+      0.1075,
+      0.1344,
+      0.1559
+    ],
+    "total_scenes": 186,
+    "vector_index": 97
+  },
+  {
+    "id": "when_harry_met_sally",
+    "title": "When Harry Met Sally...",
+    "year": 1989,
+    "imdb_score": 7.6,
+    "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+    ],
+    "keywords": [
+      "sex",
+      "friendship",
+      "university of chicago",
+      "new york",
+      "love",
+      "airplane",
+      "improvised dialogue",
+      "diner",
+      "speed walking",
+      "lasting friendship",
+      "reference to ingrid bergman",
+      "sobbing female",
+      "new york giants football",
+      "reference to jane fonda",
+      "wedding"
+    ],
+    "turning_points": [
+      2,
+      12,
+      15,
+      19,
+      25
+    ],
+    "turning_points_normalized": [],
+    "total_scenes": 0,
+    "vector_index": 98
+  }
+]

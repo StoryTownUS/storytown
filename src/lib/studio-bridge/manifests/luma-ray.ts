@@ -1,0 +1,225 @@
+/* ═══════════════════════════════════════════════════════════════
+   Studio Bridge — Luma Ray Manifest
+   
+   Luma Ray 3.2 video_edit — performance reimagination engine.
+   BYOK only: the user's own Luma Agents API key.
+   
+   DIRECTIVE_PERFORMANCE_REIMAGINATION §5A.
+   ═══════════════════════════════════════════════════════════════ */
+
+import type {
+    ProviderManifest,
+    GenerationRequest,
+    GenerationResult,
+    VideoGenerationRequest,
+    CostEstimate,
+    MappedError,
+    ValidationResult,
+    AsyncLifecycle,
+} from '../types';
+import { videoCostUsd } from '../video-pricing';
+import { ProviderJobFailedError } from '../provider-job-failed';
+
+// ─── Auth ───
+
+const validate = async (key: string): Promise<ValidationResult> => {
+    // Quick validation: hit Luma generations list (read-only, no spend).
+    try {
+        const res = await fetch('https://api.lumalabs.ai/dream-machine/v1/generations?limit=1', {
+            headers: { Authorization: `Bearer ${key}` },
+        });
+        if (res.status === 401 || res.status === 403) {
+            return { ok: false, reason: 'Invalid Luma API key' };
+        }
+        return { ok: true };
+    } catch {
+        // Network error — key format looks right if it starts with expected prefix
+        return key.length > 20
+            ? { ok: true, reason: 'Could not reach Luma API — saved optimistically' }
+            : { ok: false, reason: 'Key too short' };
+    }
+};
+
+const injectAuth = (url: string, headers: Record<string, string>, key: string) => ({
+    url,
+    headers: { ...headers, Authorization: `Bearer ${key}` },
+});
+
+// ─── Wire (VIDEO-GRID 2026-11-11: moved here from perf-transfer-router.ts — the ONE copy) ───
+// Ray 3.2 video_edit: POST /generations {model, type:'video_edit', prompt, source, video:{resolution, edit}},
+// poll GET /generations/{id} until state completed|failed. The perf adapter (perf-transfer-router.ts) sends the
+// canvas node's conditioning in providerOptions; the route downloads the presigned (~1 h) MP4 for durability.
+
+const LUMA_BASE = 'https://api.lumalabs.ai/dream-machine/v1';
+
+interface PerfOpts {
+    preservationMode?: 'auto' | 'strength' | 'controls';
+    strength?: string;
+    controls?: Record<string, { enabled?: boolean; strength?: string; blur?: number; augmentation?: number; sparsity?: number } | undefined>;
+    keyframes?: Array<{ frameIndex: number; imageUrl?: string; imageData?: string; mediaType?: string }>;
+    hdr?: boolean;
+    exr?: boolean;
+    sourceData?: string;
+    sourceMediaType?: string;
+}
+
+const requestTransformer = (req: GenerationRequest) => {
+    const vid = req as VideoGenerationRequest;
+    const o = (req.providerOptions ?? {}) as PerfOpts;
+    if ((vid.duration ?? 0) > 30) throw new Error('Ray3.2 video editing: source clip must be ≤30 seconds.');
+    const prompt = (req.prompt || 'Reimagine the scene; preserve the original motion and timing.').slice(0, 6000);
+    const source = vid.sourceVideo
+        ? { url: vid.sourceVideo, media_type: o.sourceMediaType || 'video/mp4' }
+        : o.sourceData ? { data: o.sourceData, media_type: o.sourceMediaType || 'video/mp4' } : null;
+    if (!source) throw new Error('Luma video_edit: a source clip (url or data) is required.');
+
+    // Conditioning — MUTUALLY EXCLUSIVE: controls > strength > auto (the API 400s otherwise).
+    const edit: Record<string, unknown> = {};
+    if (o.preservationMode === 'controls' && o.controls) {
+        const c: Record<string, unknown> = {};
+        const ct = o.controls;
+        if (ct.pose?.enabled) c.pose = { enabled: true, ...(ct.pose.strength ? { strength: ct.pose.strength } : {}) };
+        if (ct.depth?.enabled) c.depth = { enabled: true, ...(ct.depth.blur != null ? { blur: ct.depth.blur } : {}) };
+        if (ct.normals?.enabled) c.normals = { enabled: true, ...(ct.normals.augmentation != null ? { augmentation: ct.normals.augmentation } : {}) };
+        if (ct.trajectory?.enabled) c.trajectory = { enabled: true, ...(ct.trajectory.sparsity != null ? { sparsity: ct.trajectory.sparsity } : {}) };
+        if (ct.face?.enabled) c.face = { enabled: true };
+        edit.controls = c;
+    } else if (o.preservationMode === 'strength' && o.strength) {
+        edit.strength = o.strength;
+    } else {
+        edit.auto_controls = true;
+    }
+    // Guide-frame keyframes at arbitrary source-frame positions (≤64).
+    if (o.keyframes?.length) {
+        edit.keyframes = o.keyframes.map(k => k.imageUrl ? { url: k.imageUrl } : { data: k.imageData, media_type: k.mediaType || 'image/jpeg' });
+        edit.keyframe_indexes = o.keyframes.map(k => k.frameIndex);
+    }
+    // 540p is rejected with HDR → 720p.
+    let resolution: '540p' | '720p' | '1080p' = vid.resolution === '1080p' ? '1080p' : (vid.resolution as string) === '540p' ? '540p' : '720p';
+    if (o.hdr && resolution === '540p') resolution = '720p';
+    const video: Record<string, unknown> = { resolution, edit };
+    if (o.hdr) video.hdr = true;
+    if (o.hdr && o.exr) video.exr_export = true;
+    return {
+        url: `${LUMA_BASE}/generations`,
+        method: 'POST' as const,
+        headers: { 'Content-Type': 'application/json' } as Record<string, string>,
+        body: { model: 'ray-3.2', type: 'video_edit', prompt, source, video } as Record<string, unknown>,
+    };
+};
+
+const asyncLifecycle: AsyncLifecycle = {
+    submit: async (body, key) => {
+        const res = await fetch(`${LUMA_BASE}/generations`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+        if (!res.ok) throw new Error(`Luma Ray 3.2 submit error (${res.status}): ${(await res.text().catch(() => '')).slice(0, 600)}`);
+        const { id } = await res.json() as { id?: string };
+        if (!id) throw new Error('Luma Ray 3.2: no generation ID returned.');
+        return { jobId: id, pollUrl: `${LUMA_BASE}/generations/${id}` };
+    },
+    poll: async (pollUrl, key) => {
+        const res = await fetch(pollUrl, { headers: { Authorization: `Bearer ${key}` } });
+        if (!res.ok) return { done: false };
+        const d = await res.json() as { state?: string; assets?: { video?: string }; failure_reason?: string };
+        if (d.state === 'failed') throw new ProviderJobFailedError(`Luma Ray 3.2 generation failed: ${d.failure_reason || 'unknown reason'}`);
+        return d.state === 'completed' ? { done: true, result: d } : { done: false };
+    },
+};
+
+const responseTransformer = (raw: unknown, req: GenerationRequest): GenerationResult => {
+    const vid = req as VideoGenerationRequest;
+    const url = (raw as { assets?: { video?: string } })?.assets?.video;
+    if (!url) throw new Error('Luma Ray 3.2 returned no video output.');
+    const durationSec = vid.duration || 10;
+    const resolution = vid.resolution === '1080p' ? '1080p' : '720p';
+    return {
+        provider: 'luma-ray',
+        capability: req.capability,
+        outputUrl: url,
+        cost: videoCostUsd('ray-3.2', durationSec, resolution),
+        metadata: { model: 'ray-3.2', durationSec, resolution, responseMode: 'async-poll' },
+    };
+};
+
+const costEstimator = (req: GenerationRequest): CostEstimate => {
+    // Duration rides the request the same way every other door reads it (ask()
+    // sends `duration`/`audioDurationSec` at the TOP level, not providerOptions —
+    // reading providerOptions.durationSec here always missed it and silently
+    // locked the quote to the 5s default, which also forced a padded {min,max}
+    // range (the AD treats a range as "no price yet"/"about $X for 5s" instead
+    // of a real $/s rate). Resolution IS on the request (perf-transfer
+    // `req.resolution`) — pass it through so a 1080p quote isn't silently
+    // priced at the 720p base rate (ray-3.2: $0.06/s @720p vs $0.24/s @1080p).
+    const vidReq = req as unknown as { duration?: number; audioDurationSec?: number; resolution?: string; providerOptions?: Record<string, unknown> };
+    const durationSec = vidReq.audioDurationSec ?? vidReq.duration ?? (vidReq.providerOptions?.durationSec as number | undefined) ?? 5;
+    const resolution = vidReq.resolution || '720p';
+    const cost = videoCostUsd('ray-3.2', durationSec, resolution);
+    return {
+        min: cost,
+        max: cost,
+        unit: `${durationSec}s @ ${resolution} (ray-3.2)`,
+    };
+};
+
+const errorMapper = (status: number): MappedError => {
+    if (status === 401 || status === 403) {
+        return { category: 'auth_failed', userMessage: 'Invalid Luma API key — check Settings.', retryable: false };
+    }
+    if (status === 429) {
+        return { category: 'rate_limited', userMessage: 'Luma rate limit — try again in a moment.', retryable: true };
+    }
+    if (status === 413) {
+        return { category: 'payload_too_large', userMessage: 'Source clip too large (max 200 MB / 30s).', retryable: false };
+    }
+    return { category: 'unknown', userMessage: `Luma API error (${status})`, retryable: false };
+};
+
+// ─── Manifest ───
+
+export const lumaRayManifest: ProviderManifest = {
+    id: 'luma-ray',
+    name: 'Luma Ray 3.2',
+    organization: 'Luma',
+    description: 'Performance reimagination — new world/wardrobe/look with preserved actor performance (timing, eyes, mouth). Video edit via Ray 3.2.',
+    brandColor: 'hsl(275, 60%, 55%)',
+    capabilities: ['performance-transfer'],
+    priority: 1,
+    resolutions: ['720p', '1080p'],
+    wireVerified: false,
+    comingSoon: false,
+    auth: {
+        type: 'apiKey',
+        envVar: 'LUMA_API_KEY',
+        clientField: 'lumaKey',
+        signupUrl: 'https://lumalabs.ai/api',
+        validate,
+        injectAuth,
+    },
+    models: [
+        {
+            id: 'ray-3.2',
+            name: 'Ray3.2 (video editing)',
+            sourceUrl: 'https://lumalabs.ai/ray3-2',
+            checkedAt: '2026-11-24',
+            // TOOLS-G2a (2026-11-07): explicit model-level ability (the manifest-wide
+            // `capabilities` above already says the same thing — this is the ONE model
+            // on this door, so there's nothing to narrow against, but every performance
+            // engine states its OWN ability the same way for the GRID to read).
+            capabilities: ['performance-transfer'],
+            costPerUnit: 0.06,   // $/s at 720p (1080p $0.24/s) — VIDEO_PRICING['ray-3.2']
+            unit: 'per-second',
+            ownProofOnly: true, // wire new 2026-11-11, never run — only an exact MODEL_PROOFS row proves it
+            // Wire: this manifest (VIDEO-GRID 2026-11-11 — was a stub sent by perf-transfer-router.ts).
+            // Price: VIDEO_PRICING['ray-3.2'] ($0.06/s 720p, $0.24/s 1080p — lumalabs.ai/api).
+        },
+    ],
+    requestTransformer,
+    responseTransformer,
+    asyncLifecycle,
+    costEstimator,
+    errorMapper,
+    billingUrl: 'https://lumalabs.ai/api/billing',
+};
