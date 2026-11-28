@@ -8,7 +8,7 @@
    preset 3×; node count unchanged, ids unique, positions identical after run 1. */
 import './helpers/rf-jsdom-shim';
 import React from 'react';
-import { describe, it, expect, afterEach, vi, beforeAll } from 'vitest';
+import { describe, it, expect, afterEach, afterAll, vi, beforeAll } from 'vitest';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 
@@ -68,6 +68,10 @@ afterEach(() => {
     document.body.innerHTML = '';
     useSegments.setState({ segments: [] } as never);
 });
+// React Flow's camera moves outlive unmount: onInit fits after 120 ms over 400 ms, Arrange fits over 300 ms, and
+// @xyflow/system's panzoom destroy() neither stops the d3 move nor clears its move-end timer, which then calls
+// onMoveEnd → setState. Let the last ones finish while jsdom still exists ("window is not defined" on GitHub's runner).
+afterAll(async () => { await new Promise(r => setTimeout(r, 1000)); });
 
 async function mount() {
     useSegments.setState({ segments: SEGS } as never);

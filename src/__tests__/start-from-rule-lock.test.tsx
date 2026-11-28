@@ -9,7 +9,7 @@
      3. the skill text says the rule (TS + the connector doc) */
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 vi.mock('@/lib/studio-bridge/key-access', async (orig) => ({ ...(await orig<object>()), runGate: () => ({ allowed: true, truth: null, reason: '' }) }));
@@ -142,11 +142,14 @@ describe('start-from-rule · 2b. rehearsal2 G1: the one line survives the Go-ahe
 });
 
 describe('start-from-rule · 3. the skills say the rule', () => {
-    it('the AD skill and the connector doc', () => {
+    it('the AD skill and the makeSegment tool', () => {
         const skills = readFileSync(join(__dirname, '../lib/assistant-director/ad-skills.ts'), 'utf8');
         expect(skills).toMatch(/a picture only \(made on the storyboard, or brought in\) → First frame; Story Bible pieces only \(people, place, props\) → Ingredients; BOTH → the director picks/);
-        const doc = readFileSync(join(__dirname, '../../docs/design/ad-mcp-dev-tools.md'), 'utf8');
-        expect(doc).toMatch(/When you have both, the user selects\./);
         expect(makeSegment.params?.find((p) => p.id === 'startFrom')?.description).toMatch(/THE APP decides from what the shot HAS/);
+    });
+    // The connector doc stays private (left out of the public copy): checked wherever it exists.
+    const doc = join(__dirname, '../../docs/design/ad-mcp-dev-tools.md');
+    it.skipIf(!existsSync(doc))('the connector doc', () => {
+        expect(readFileSync(doc, 'utf8')).toMatch(/When you have both, the user selects\./);
     });
 });

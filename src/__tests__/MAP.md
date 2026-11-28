@@ -215,6 +215,11 @@ npm test -- error-log    # Run specific test file
   absence of the five redundant panel rows (prompt, model, length, aspect ratio, resolution). It is the guard
   against a dropped row silently coming back — when the panel legitimately needs one of those, the test moves
   with it, deliberately.
+- The PUBLIC copy (`scripts/release/make-public-copy.sh`) leaves out `scripts/release/`, most `docs/` and paid assets. A test
+  that reads a left-out file guards ONLY that part: `it.skipIf(!existsSync(file))` (see `bible-page-lock`, `start-from-rule-lock`,
+  `free-icon-picks-lock`); the rest keeps running. Check: build the copy with `OUT=<scratch>`, run vitest there.
+- A mounted React Flow canvas keeps camera timers after unmount (`@xyflow/system` panzoom `destroy()` clears none) →
+  "window is not defined" after the file ends on CI. Unmount in `act()` AND let the moves finish in `afterAll` (`arrange-no-duplicate-nodes`).
 - Some suites fail on a CLEAN checkout (pre-existing, not yours): `capabilities-keyframed-veo.test.ts`,
   `error-log-bell.test.ts` ('keeps only last 100 entries' — gets 101), `picture-settings-rows.test.tsx`
   (missing `@testing-library/react` dep). Confirm with `git stash` before blaming your diff.

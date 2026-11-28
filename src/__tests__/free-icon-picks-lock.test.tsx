@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import path from 'path';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -59,8 +59,10 @@ describe('free icon twin', () => {
         err.mockRestore();
     });
 
-    it('the release step sets the flag in the public copy and fails on any /icons/iconly/ left', () => {
-        const sh = readFileSync(path.join(ROOT, 'scripts/release/make-public-copy.sh'), 'utf8');
+    // scripts/release/ stays private (left out of the public copy): checked wherever it exists.
+    const releaseSh = path.join(ROOT, 'scripts/release/make-public-copy.sh');
+    it.skipIf(!existsSync(releaseSh))('the release step sets the flag in the public copy and fails on any /icons/iconly/ left', () => {
+        const sh = readFileSync(releaseSh, 'utf8');
         expect(sh).toContain("NEXT_PUBLIC_STORYTOWN_ICONS: 'free'");
         expect(sh).toMatch(/icons\/iconly\/.*fail|fail.*icons\/iconly\//);
     });
