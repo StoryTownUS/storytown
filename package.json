@@ -24,7 +24,7 @@
   "dependencies": {
     "@ai-sdk/fal": "3.0.77",
     "@ai-sdk/openai": "^3.0.41",
-    "@ai-sdk/react": "^3.0.118",
+    "@ai-sdk/react": "^4.0.186",
     "@contentauth/c2pa-web": "^0.16.0",
     "@fal-ai/client": "^1.10.1",
     "@ffmpeg/core": "^0.12.10",
