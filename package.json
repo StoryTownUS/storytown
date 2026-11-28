@@ -53,7 +53,7 @@
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.38.0",
     "@xyflow/react": "^12.10.1",
-    "ai": "^6.0.116",
+    "ai": "^7.0.181",
     "ai7": "npm:ai@7.0.164",
     "camera-controls": "^3.1.2",
     "canonicalize": "^5.1.0",
