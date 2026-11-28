@@ -62,8 +62,9 @@ function PipelineLayoutInner({ children }: { children: React.ReactNode }) {
   const project = useProjectStore((s) => s.project);
   const { handleGenerate } = useGenerationActions();
   useAuthorshipCapture(); // the creator's authorship record (Write, Visualize, Bible); no UI
-  // leo-script-read: every screenplay (typed / pasted / AD-written) gets the ONE script read on a pause or leaving Write
-  useAutoScriptRead(pathname === '/develop' && !['story', 'concepts', 'console'].includes(searchParams.get('tab') ?? 'write'));
+  // script-read-on-need: the ONE script read runs on leaving Write / opening a page that uses it (never on a typing pause)
+  useAutoScriptRead(pathname === '/develop' && !['story', 'concepts', 'console'].includes(searchParams.get('tab') ?? 'write'),
+    pathname === '/storyboard' || pathname === '/bible' || pathname === '/coverage');
   useNavigation();
   const { setLocale } = useI18n();
 

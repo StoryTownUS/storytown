@@ -126,9 +126,9 @@ describe('ToolCardShell — Merge card (mockup MERGE)', () => {
         const heads = [...card.querySelectorAll('[data-tc-fold]')].map(x => x.textContent);
         expect(heads).toEqual(['Inputs▸', 'Composite▸', 'Output▸']); // TOOLS-B8: + Output // TOOLS-B6: links, all folded at start
         const labels = [...card.querySelectorAll('.tool-card__k')].map(x => x.textContent);
-        expect(labels).toEqual(['Foreground', 'Background', 'Matte', 'Mode', 'Opacity', 'Edge soften', 'Edge shrink / grow', 'Position', 'Scale', 'Format', 'Quality', 'Size']);
+        expect(labels).toEqual(['Foreground', 'Background', 'Matte', 'Mode', 'Opacity', 'Edge soften', 'Edge shrink / grow', 'Position', 'Scale', 'Remove green spill', 'Spill mix', 'Spill expand', 'Screen edge shrink', 'Format', 'Quality', 'Size']);
         const units = [...card.querySelectorAll('.tool-card__v > u')].map(x => x.textContent);
-        expect(units).toEqual(['%', 'px', 'px', 'x', 'y', '%']);
+        expect(units).toEqual(['%', 'px', 'px', 'x', 'y', '%', 'px']); // rehearsal 5: + Screen edge shrink
         // Opacity/Scale shown as % of the engine's 0..1 / ×1 values
         expect((card.querySelector('input[aria-label="Opacity"]') as HTMLInputElement).value).toBe('100');
         expect((card.querySelector('input[aria-label="Scale"]') as HTMLInputElement).value).toBe('100');
@@ -234,6 +234,8 @@ describe('ToolCardShell — Matte card (mockup ALPHA GEN)', () => {
             await Promise.resolve();
             await Promise.resolve();
         });
-        expect(el.querySelector('.tool-card.matte-node .tool-card__error')!.textContent).toMatch(/Matte: pick an engine first/);
+        // ltx-alpha-gen-api (owner 2026-11-27): a card with no pick takes the first usable engine, so with one
+        // usable here the next loud error is the missing clip; with none it is "pick an engine first".
+        expect(el.querySelector('.tool-card.matte-node .tool-card__error')!.textContent).toMatch(/Matte: (pick an engine|connect a clip) first/);
     });
 });

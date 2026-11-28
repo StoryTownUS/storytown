@@ -64,7 +64,7 @@ describe('1 · one action, two doors', () => {
     });
 
     it('honesty lock: appended last, area muybridge, ONE check list (CONFIRMS), a lookup row each, the cover asks', async () => {
-        expect(AD_TOOLS.slice(-5, -3).map((t) => t.key)).toEqual(KEYS); // coat-versions +1 2026-11-26 (setBiblePictureVersion); leftovers-ad +1 2026-11-26 (keepShotTake); muybridge-playhead +1 2026-11-26 (setPlayhead) after them
+        expect(AD_TOOLS.slice(-7, -5).map((t) => t.key)).toEqual(KEYS); // coat-versions +1 2026-11-26 (setBiblePictureVersion); leftovers-ad +1 2026-11-26 (keepShotTake); muybridge-playhead +1 2026-11-26 (setPlayhead) after them; rehearsal-5 +1 2026-11-28 (setClipOn)
         for (const k of KEYS) {
             expect(getADTool(k)!.area, k).toBe('muybridge');
             const lists = [MEDIA_CHECKED.has(k), k in CONFIRMS, READ_ONLY.has(k), k in SELF_CHECKED].filter(Boolean);

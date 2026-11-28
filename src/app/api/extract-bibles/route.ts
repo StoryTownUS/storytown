@@ -4,6 +4,7 @@ import { buildKeyBag } from '@/lib/ai/key-bag';
 /* Extracts character/location/object bibles from a GeneratedConcept using LLM analysis. */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { rateLimit, requestUserKey } from '@/lib/rate-limit';
 import { generateText } from '@/lib/llm/llmClient';
 import { pipelineStart, pipelineDone, pipelineError } from '@/lib/pipeline-bus';
 import type { GeneratedConcept } from '@/lib/types';
@@ -114,6 +115,10 @@ Return ONLY valid JSON in this exact format:
 
 /* ─── Route Handler ─── */
 export async function POST(request: NextRequest) {
+    // Per-user speed limit (security hardening 2026-11-27; generous — rate-limit.ts ROUTE_LIMITS)
+    if ((await rateLimit(request, 'extract', requestUserKey(request))).limited) {
+        return NextResponse.json({ error: 'Too many requests at once — wait a minute and try again.' }, { status: 429 });
+    }
     const startTime = Date.now();
 
     try {

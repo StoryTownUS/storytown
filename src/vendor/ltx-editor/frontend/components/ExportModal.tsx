@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { X, Download, FolderOpen, Film, Package, Loader2, Check, AlertCircle } from 'lucide-react'
 import { Button } from './ui/button'
-import { DEFAULT_SUBTITLE_STYLE } from '../types/project-model'
+import { DEFAULT_SUBTITLE_STYLE, clipIsOn } from '../types/project-model'
 import type { Track, TimelineClip } from '../types/project-model'
 import {
   selectActiveTimeline,
@@ -107,7 +107,7 @@ export function ExportModal({ projectName }: ExportModalProps) {
   const exportClips = useMemo(() => (
     clips
       .filter(clip => clip.type === 'video' || clip.type === 'image' || clip.type === 'audio')
-      .filter(clip => tracks[clip.trackIndex]?.enabled !== false)
+      .filter(clip => clipIsOn(clip, tracks))
       .map(clip => ({
         path: selectClipPathFromAssets(assets, clip),
         type: clip.type,
@@ -146,7 +146,7 @@ export function ExportModal({ projectName }: ExportModalProps) {
       clip =>
         clip.type === 'adjustment'
         && clip.letterbox?.enabled
-        && tracks[clip.trackIndex]?.enabled !== false,
+        && clipIsOn(clip, tracks),
     )
     if (adjustmentClips.length === 0) return null
     const best = adjustmentClips.reduce((currentBest, candidate) => (
@@ -189,7 +189,7 @@ export function ExportModal({ projectName }: ExportModalProps) {
   // ProRes file per shot when the owner picks "Each shot as its own file".
   const shotSections = useMemo<ProResSection[]>(() => (
     clips
-      .filter(c => c.type === 'video' && tracks[c.trackIndex]?.enabled !== false)
+      .filter(c => c.type === 'video' && clipIsOn(c, tracks))
       .slice()
       .sort((a, b) => a.startTime - b.startTime)
       .map(c => ({ id: c.id, startSec: c.startTime, endSec: c.startTime + c.duration, label: c.importedName || c.id }))

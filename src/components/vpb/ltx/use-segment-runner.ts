@@ -59,7 +59,7 @@ import { isDfrModel, runDfr, dfrResultProblems, DfrError } from '@/lib/dfr-engin
 import type { VideoProviderInfo } from './clip-ai';
 import { voiceProviderFor } from './voice-pick';
 import { runWorkflow, runWorkflowRead, fetchResult, ComfyUnreachableError, comfyUrl, comfyToken } from '@/lib/ai/comfyui-client';
-import { madeWithRows, appWordsOf, type AppWords, type MadeWith } from '@/lib/maker-readback';
+import { madeWithRows, appWordsOf, withBeatLine, type AppWords, type MadeWith } from '@/lib/maker-readback';
 import { takeGrade, finishCarry, finishRefusal } from '@/lib/draft-finish';
 import { choicesFor } from '@/lib/maker-choices';
 import { toSettingInputs, type MakerChoices } from '@/lib/maker-settings';
@@ -820,10 +820,8 @@ export function useSegmentRunner() {
             // LTX-7: a take on your GPU = a NEW random seed unless the shot pins one (the recipe's own seed repeated → identical takes).
             if (cell.local) shot.seed = takeSeed(shot.seed);
             const finalPrompt = seg.enhancePrompt ? await enhanceWords(prompt) : prompt;
-            // Beat-sync: append the beat-driven-motion line (prompt-only, works for every model)
-            const syncedPrompt = seg.beatSync !== false
-                ? finalPrompt + '\nThe music drives the motion — every action lands exactly on the beat, in time with the music.'
-                : finalPrompt;
+            // Beat-sync: the beat-driven-motion line, ONLY on a shot linked to its music by id (withBeatLine, G2).
+            const syncedPrompt = withBeatLine(seg, finalPrompt);
             // NEVER SILENT (owner 2026-11-14): every way the APP changed the words is named on the take + to the AD.
             const words = appWordsOf(seg, prompt, syncedPrompt);
             // Your GPU: the shot's maker-setting choices for the recipe it runs (maker-choices; absent = the maker's default).

@@ -8,6 +8,7 @@
    ════════════════════════════════════════════════════════════════ */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { rateLimit, requestUserKey } from '@/lib/rate-limit';
 import { resolveLLMKeyBag, guestErrorResponse, meterGuestCostLater } from '@/lib/studio-bridge/guest-pass';
 import { recordTextUsage } from '@/lib/usage-recorder';
 
@@ -15,6 +16,10 @@ import { recordTextUsage } from '@/lib/usage-recorder';
 const MAX_BYTES = 25 * 1024 * 1024;
 
 export async function POST(req: NextRequest) {
+    // Per-user speed limit (security hardening 2026-11-27; generous — rate-limit.ts ROUTE_LIMITS)
+    if ((await rateLimit(req, 'transcribe', requestUserKey(req))).limited) {
+        return NextResponse.json({ error: 'Too many requests at once — wait a minute and try again.' }, { status: 429 });
+    }
     try {
         const form = await req.formData();
         const audio = form.get('audio');

@@ -44,6 +44,6 @@ describe('storyboard row ids never reach the director', () => {
     it('the approved card reaches makeSegment\'s run (Go ahead on the Uses / Skips card = the skip acceptance)', () => {
         expect(readFileSync('src/lib/assistant-director/use-assistant-director.ts', 'utf8')).toMatch(/executeADTool\(p\.call, \{ approved: true, card: p\.prompt \}\)/);
         expect(readFileSync('src/lib/assistant-director/ad-executor.ts', 'utf8')).toMatch(/tool\.run\(args, \{ signal, \.\.\.\(opts\.card \? \{ card: opts\.card \} : \{\}\) \}\)/);
-        expect(readFileSync('src/lib/assistant-director/ad-muybridge-tools.ts', 'utf8')).toMatch(/run: async \(args, ctx\) => \{\s*const r = await placeAndMake\(args, undefined, ctx\?\.card\)/); // AD-FIX I1: + the sort's engine name on the result
+        expect(readFileSync('src/lib/assistant-director/ad-muybridge-tools.ts', 'utf8')).toMatch(/run: async \(args, ctx\) => \{\s*const (?:r|made) = await placeAndMake\(args, undefined, ctx\?\.card\)/); // AD-FIX I1: + the sort's engine name on the result
     });
 });

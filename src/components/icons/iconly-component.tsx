@@ -9,6 +9,7 @@
 'use client';
 import React from 'react';
 import { ICONLY_PICKS } from './iconly-picks-data';
+import { FREE_ICONS, FREE_ICON_PICKS } from './free-icon-picks';
 
 export type IconlyKey = keyof typeof ICONLY_PICKS;
 
@@ -24,6 +25,7 @@ export function iconly(key: IconlyKey): React.ComponentType<{ className?: string
         const size = /\bh-3\b/.test(className ?? '') ? 12 : /\bh-4\b/.test(className ?? '') ? 16 : 14;
         // Right-click menus use still icons (the owner, Oct 21): no animation in menus.
         // Animated hover icons stay on the page itself (header, bottom bar).
+        if (FREE_ICONS) { const Free = FREE_ICON_PICKS[key] ?? FREE_ICON_PICKS.sparkle; return <Free size={size} strokeWidth={1.75} style={{ display: 'inline-block', flexShrink: 0 }} />; }
         return <img src={pick.png} width={size} height={size} alt="" draggable={false} style={{ display: 'inline-block', flexShrink: 0, objectFit: 'contain', pointerEvents: 'none', filter: 'var(--iconly-filter, invert(1) brightness(1.5))' }} />;
     };
     C.displayName = `Iconly(${String(key)})`;

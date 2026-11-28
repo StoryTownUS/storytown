@@ -116,6 +116,9 @@ export interface Segment {
      *  clip id, but Delete no longer takes the sound piece with the shot. Absent = linked
      *  (see `isSoundLinked`). t_67a9f769. */
     soundUnlinked?: boolean;
+    /** stable-shot-names (owner 2026-11-27): the plain name this shot got ONCE ("C", sound "SB") — kept when shots are
+     *  added / moved, never handed to another shot. A storyboard code (1A) still wins over it. Absent = not given yet. */
+    shotLetter?: string;
     createdAt: number;
     updatedAt: number;
 
@@ -332,6 +335,14 @@ export function segmentVersionsNewestFirst(seg: Segment): SegmentVersion[] {
     return [...(seg.versions ?? [])].sort((a, b) => b.at - a.at);
 }
 
+/** rehearsal 5 G8: the version a shot's clip SHOWS, numbered exactly like listClipVersions (1 = the oldest, by `at`) — the
+ *  ONE number readTimeline, the export file name (S01_1J_V_v3) and the AD say. null = no versions. */
+export function shownVersionNumber(seg: Pick<Segment, 'versions' | 'currentVersionId'>): { n: number; of: number } | null {
+    const vs = [...(seg.versions ?? [])].sort((a, b) => a.at - b.at);
+    const n = vs.findIndex((v) => v.id === seg.currentVersionId) + 1;
+    return vs.length && n > 0 ? { n, of: vs.length } : null;
+}
+
 /** Video tracks only (no audio, no subtitles). */
 export function isVideoTrack(t: TrackLike): boolean {
     return t.kind !== 'audio' && t.type !== 'subtitle';
@@ -354,8 +365,10 @@ export function rangeIsFree(
  */
 export function pickVideoTrack(
     tracks: readonly TrackLike[], clips: readonly ClipLike[], segments: readonly Segment[], start: number, duration: number,
+    /** matte-to-timeline: only tracks ABOVE this track index (a layer over its source clip). */
+    above?: number,
 ): { trackIndex: number; trackId: string } | null {
-    for (let i = 0; i < tracks.length; i++) {
+    for (let i = above === undefined ? 0 : above + 1; i < tracks.length; i++) {
         const t = tracks[i];
         if (!isVideoTrack(t)) continue;
         if (rangeIsFree(i, start, duration, clips, segments, t.id)) return { trackIndex: i, trackId: t.id };
@@ -1460,21 +1473,42 @@ export function restoreSegmentSnapshots(segments: readonly Segment[], snaps: rea
    bringing from storyboard") ───
    • A shot made from a storyboard picture takes that shot's code (1A, 2C — lib/shot-label.ts).
      The same code used twice becomes 2C, then 2C-2, 2C-3 (a second shot off the same board).
-   • Any other shot gets a letter in TIMELINE order: A, B, C … Z, AA … (sound has its own run).
-   Names are unique per kind, never by array position of the store — by the order they play. */
+   • Any other shot keeps the letter it got ONCE (`shotLetter`, owner 2026-11-27: adding a shot renamed every other).
+     A shot with no letter yet takes the next letter AFTER the highest ever given (`top`, so a deleted shot's letter
+     is never reused), in timeline order — an old project with no letters yet gets exactly today's A, B, C.
+     Sound has its own run (SA, SB). Identity by id, never position. */
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const toLetters = (i: number): string => (i < 26 ? LETTERS[i] : toLetters(Math.floor(i / 26) - 1) + LETTERS[i % 26]);
+/** "A" → 0, "Z" → 25, "AA" → 26 (inverse of toLetters); -1 for anything that is not plain letters. */
+const letterIndex = (l: string): number => (/^[A-Z]+$/.test(l) ? [...l].reduce((n, c) => n * 26 + LETTERS.indexOf(c) + 1, 0) - 1 : -1);
+
+/** The highest letter index ever given, per run — the store keeps it so a deleted shot's letter is not given again. */
+export interface ShotLetterTop { pic: number; snd: number }
+export const NO_LETTER_TOP: ShotLetterTop = { pic: -1, snd: -1 };
+/** `top` raised to cover every stored letter in `segments`. */
+export function shotLetterTop(segments: readonly Pick<Segment, 'shotLetter'>[], top: ShotLetterTop = NO_LETTER_TOP): ShotLetterTop {
+    let { pic, snd } = top;
+    for (const s of segments) {
+        const l = s.shotLetter;
+        if (!l) continue;
+        if (/^S[A-Z]+$/.test(l)) snd = Math.max(snd, letterIndex(l.slice(1)));
+        pic = Math.max(pic, letterIndex(l));   // "SA" is also a picture name (never in practice) — counted, never reused
+    }
+    return { pic, snd };
+}
 
 export function nameShots(
-    segments: readonly Pick<Segment, 'id' | 'start' | 'timelineId' | 'job' | 'createdAt'>[],
+    segments: readonly Pick<Segment, 'id' | 'start' | 'timelineId' | 'job' | 'createdAt' | 'shotLetter'>[],
     storyboardCode: (segmentId: string) => string | undefined,
+    top: ShotLetterTop = NO_LETTER_TOP,
 ): Map<string, string> {
     const ordered = [...segments].sort((a, b) =>
         (isDraft(a) ? 1 : 0) - (isDraft(b) ? 1 : 0) || a.start - b.start || a.createdAt - b.createdAt || a.id.localeCompare(b.id));
     const out = new Map<string, string>();
     const used = new Set<string>();
     const codeCount = new Map<string, number>();
-    let pic = 0, snd = 0;
+    const t = shotLetterTop(segments, top);
+    let pic = t.pic + 1, snd = t.snd + 1;
     for (const s of ordered) {
         const sound = isSoundJob(s.job);
         const code = sound ? undefined : storyboardCode(s.id);
@@ -1483,6 +1517,8 @@ export function nameShots(
             const n = (codeCount.get(code) ?? 0) + 1;
             codeCount.set(code, n);
             name = n === 1 ? code : `${code}-${n}`;
+        } else if (s.shotLetter && !used.has(s.shotLetter)) {
+            name = s.shotLetter;
         } else {
             do { name = sound ? `S${toLetters(snd++)}` : toLetters(pic++); } while (used.has(name));
         }

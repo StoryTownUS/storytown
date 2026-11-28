@@ -26,6 +26,7 @@ import { runGate } from '@/lib/studio-bridge/key-access';
 import type { TruthContext } from '@/lib/studio-bridge/cell-truth';
 import { gridCellByMenuId, i2vShapeFromImage } from '@/lib/studio-bridge/grid';
 import { getProviderById } from '@/lib/studio-bridge/registry';
+import { sameModelCells, sameModelName } from '@/lib/studio-bridge/same-model-doors';
 import { pixelOffers } from '@/lib/studio-bridge/pixel-sizes';
 import { shotRunDoor, doorSeconds, allowedLengths, nearestLength, lengthRangeWords, snappedLengthWords } from '@/lib/studio-bridge/reference-images';
 import { userKeySet } from '@/lib/capability-keys';
@@ -251,6 +252,15 @@ setShotLengthRule(lockedLength);
 /** The shot jobs the Bridge's route() dispatches by manifest capability (video-router BRIDGE_CAPABILITIES). */
 const BRIDGE_ROUTED = new Set(['text-to-video', 'image-to-video', 'audio-to-video', 'keyframed-multi']);
 /** False when the row's run door (its manifest) doesn't list this job's capability — route() would refuse it. */
+/** G9 (rehearsal 2): the ONE words for a source clip smaller than an engine takes — the run's refusal (videoCell) and the
+ *  engine list (listVideoEngines) say the same, so a list never offers as ready what the run refuses. null = fits / unknown. */
+export function sourceTooSmall(manifestId: string, source?: { w: number; h: number }): string | null {
+    const id = getProviderById(manifestId) ? manifestId : BRIDGE_PROVIDER_ALIASES[manifestId] ?? manifestId;
+    const minPx = getProviderById(id)?.sourceMinPx;
+    return minPx && source && Math.min(source.w, source.h) < minPx
+        ? `needs a source clip at least ${minPx} px on its short side — this clip is ${source.w}×${source.h}. Upscale it first (Tools → Upscale)` : null;
+}
+
 export function doorTakesJob(r: RankedModel, job: string): boolean {
     const cap = clipCapabilityForJob(job);
     if (!BRIDGE_ROUTED.has(cap) || isGpuRow(r)) return true;
@@ -409,6 +419,18 @@ export async function videoCell(ask: VideoAsk, deps: VideoCellDeps = {}): Promis
         row = bestRow(ranked);
         if (!row) return { error: `${readyLine()}Nothing was spent.` };
     }
+    // same-model-doors-tools (owner 2026-11-27): an edit tool's engine whose door has no key here → the SAME model on
+    // a door that does (VIDEO_SAME_MODEL_DOORS), said on the card. Never another model.
+    let doorLine: string | undefined;
+    if (ask.ability && (!row.unlocked || !runGate(row.model.manifestId, row.model.modelId, ctx).allowed)) {
+        const from = row;
+        const other = sameModelCells(idOf(row)).slice(1).map((id) => ranked.find((r) => idOf(r) === id))
+            .find((r) => r && r.unlocked && r.model.wired !== false && runGate(r.model.manifestId, r.model.modelId, ctx).allowed);
+        if (other) {
+            row = other;
+            doorLine = `No ${doorOf(from)} key — runs ${sameModelName(idOf(row)) ?? plainModelName(row.model)} on ${doorOf(row)} instead.`;
+        }
+    }
     if (row.model.wired === false) return { error: `${rowWords(row)} is ${NOT_WIRED_NOTE} — nothing was made. ${readyLine(want)}` };
     if (!row.unlocked) return { error: `${rowWords(row)} can't make ${askWords} here: ${row.truth.reason} ${readyLine(want)}Nothing was spent.` };
     const gate = runGate(row.model.manifestId, row.model.modelId, ctx);
@@ -422,12 +444,10 @@ export async function videoCell(ask: VideoAsk, deps: VideoCellDeps = {}): Promis
     const door = local ? { manifestId: regId, modelId: row.model.modelId, name: row.model.name, viaRefDoor: false }
         : shotRunDoor(regId, row.model.modelId, capability, ask.names ?? []);
     const words = door.viaRefDoor ? `${door.name} · ${doorOf(row)}` : rowWords(row);
-    const notes: string[] = [];
+    const notes: string[] = doorLine ? [doorLine] : [];
     // S3-17: a source clip smaller than the maker takes is refused BEFORE the card — never a fal 422 after Go ahead.
-    const minPx = getProviderById(door.manifestId)?.sourceMinPx;
-    if (minPx && ask.source && Math.min(ask.source.w, ask.source.h) < minPx) {
-        return { error: `${words} needs a source clip at least ${minPx} px on its short side — this clip is ${ask.source.w}×${ask.source.h}. Upscale it first (Tools → Upscale) or pick another engine. Nothing was spent.` };
-    }
+    const small = sourceTooSmall(door.manifestId, ask.source);
+    if (small) return { error: `${words} ${small} or pick another engine. Nothing was spent.` };
 
     // Length: a clip/sound job follows its source; a shot gets the door's own nearest length — said before the run.
     const follows = capability === 'video-to-video' || capability === 'audio-to-video';

@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_STORYTOWN_ICONS: 'free' }, // public copy: Lucide icons (release step 3a)
   // Studio was deleted 2026-11-08 (owner OK): old bookmarks/links land in Muybridge, project kept.
   async redirects() {
     return [{ source: '/studio', destination: '/muybridge', permanent: false }];

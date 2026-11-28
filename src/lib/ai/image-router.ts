@@ -6,6 +6,7 @@
 
 import { KeyBag, resolveKey } from './key-bag';
 import { urlToBase64 } from './provider-utils';
+import { guardedFetch } from '@/lib/net-guard'; // SSRF: URL fetches never reach a private address on Vercel
 import { generateImage as legacyGenerateImage } from '../providers';
 import { resolveModel, migrateModel } from './model-registry';
 
@@ -277,7 +278,7 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderDef> = {
             const resultImageUrl = Array.isArray(result.images) ? result.images[0]?.url : null;
             if (!resultImageUrl) throw new Error('No image in fal.ai result');
 
-            const imgRes = await fetch(resultImageUrl);
+            const imgRes = await guardedFetch(resultImageUrl);
             const buffer = await imgRes.arrayBuffer();
             const base64Out = Buffer.from(buffer).toString('base64');
 
@@ -438,7 +439,7 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderDef> = {
                 let data: any;
                 for (let attempt = 0; attempt < 3; attempt++) {
                     try {
-                        const pollRes = await fetch(pollingUrl, { headers: { 'x-key': apiKey } });
+                        const pollRes = await guardedFetch(pollingUrl, { headers: { 'x-key': apiKey } });
                         data = await pollRes.json();
                         break;
                     } catch (pollErr: any) {
@@ -458,7 +459,7 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderDef> = {
                     let buffer: ArrayBuffer;
                     for (let dl = 0; dl < 3; dl++) {
                         try {
-                            const imgRes = await fetch(sampleUrl);
+                            const imgRes = await guardedFetch(sampleUrl);
                             buffer = await imgRes.arrayBuffer();
                             break;
                         } catch (dlErr: any) {
@@ -548,7 +549,7 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderDef> = {
                 let data: any;
                 for (let attempt = 0; attempt < 3; attempt++) {
                     try {
-                        const pollRes = await fetch(pollingUrl, { headers: { 'x-key': apiKey } });
+                        const pollRes = await guardedFetch(pollingUrl, { headers: { 'x-key': apiKey } });
                         data = await pollRes.json();
                         break;
                     } catch (pollErr: any) {
@@ -567,7 +568,7 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderDef> = {
                     let buffer: ArrayBuffer;
                     for (let dl = 0; dl < 3; dl++) {
                         try {
-                            const imgRes = await fetch(sampleUrl);
+                            const imgRes = await guardedFetch(sampleUrl);
                             buffer = await imgRes.arrayBuffer();
                             break;
                         } catch (dlErr: any) {
@@ -650,7 +651,7 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderDef> = {
             if (!imageUrl) throw new Error('fal.ai Nano Banana Pro returned no image URL');
 
             // Download and encode as base64 for the response
-            const imgRes = await fetch(imageUrl);
+            const imgRes = await guardedFetch(imageUrl);
             const buffer = await imgRes.arrayBuffer();
             const base64Out = Buffer.from(buffer).toString('base64');
 

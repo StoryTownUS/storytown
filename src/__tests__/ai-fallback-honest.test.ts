@@ -68,7 +68,7 @@ describe('A. one credit switch for every text call (enhance-shot-prompt)', () =>
         expect(h.calls.every((c) => c.prefer === 'openai-llm')).toBe(true);
         expect(res.status).toBe(402);
         const j = await res.json();
-        expect(j.error).toBe('OpenAI says your credits ran out — add credits at OpenAI or pick another brain in Settings');
+        expect(j.error).toMatch(/^OpenAI says your credits ran out(\. Use .+ \(.+\) instead\?|, and none of your other keys can .+ Add a key in Settings → AI keys\.)$/); // ai-out-of-credits (owner 2026-11-27)
         expect(j.category).toBe('insufficient_credits');
         expect(j.retryable).toBe(false);
         expect(j.detail).toMatch(/no credits remaining/);

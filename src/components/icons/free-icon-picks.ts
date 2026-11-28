@@ -1,0 +1,180 @@
+/* ═══════════════════════════════════════════════════════════════
+   Free twin of ICONLY_PICKS (owner job public-icons, 2026-11-27).
+
+   The paid Iconly files (public/icons/iconly/) may NOT be redistributed, so the public
+   copy leaves them out (scripts/release/stays-private.txt). In that copy the build flag
+   NEXT_PUBLIC_STORYTOWN_ICONS=free makes IconlyHoverIcon / iconly() draw these instead.
+   Icons: Lucide (https://github.com/lucide-icons/lucide, ISC), the `lucide-react`
+   package we already ship — used as-is, nothing drawn. Credited in src/lib/credits.ts.
+   Every ICONLY_PICKS key needs a line here (lock: free-icon-picks-lock.test.ts).
+   ═══════════════════════════════════════════════════════════════ */
+import type { LucideIcon } from 'lucide-react';
+import {
+  Activity, ArrowLeftRight, ArrowUpDown, AudioLines, Bell, Box, Cable, Camera, Captions, ChevronLeft, ChevronRight,
+  ChevronsRight, Clapperboard, ClipboardPaste, CloudRain, CloudSun, Combine, Copy, Crop, Drama, Eraser, Expand, Eye,
+  FastForward, FilePlus, Film, Focus, Folder, FolderOpen, FolderPlus, FolderSync, Gift, Grid2x2, Grid2x2X, Hand,
+  ImagePlus, ImageUp, Images, Key, Layers, LayoutGrid, Link, Link2Off, ListPlus, Lock, LockOpen, LogIn, LogOut,
+  MapPin, Maximize, Maximize2, MessageSquareText, Mic, MicVocal, Minimize2, Monitor, MonitorPlay, Moon, Music,
+  NotebookText, PaintRoller, Paintbrush, Palette, PanelRightClose, PanelRightOpen, Pencil, PinIcon, Radar, RefreshCw,
+  Repeat, Rotate3d, RotateCcw, ScanFace, Scissors, SearchX, Settings, Shrink, Shuffle, Smile, Sparkle, Sparkles,
+  SquareDashed, StickyNote, Sun, Timer, TimerOff, Trash2, Tv, Type, Upload, User, UserCog, Users, Video, VideoIcon,
+  Volume2, VolumeX, Wand, WandSparkles, ZoomIn, ZoomOut,
+} from 'lucide-react';
+import { ICONLY_PICKS } from './iconly-picks-data';
+
+/** THE switch. Build-time: Next inlines this exact NEXT_PUBLIC_* spelling. Unset (live site) = Iconly, as today. */
+export const FREE_ICONS = process.env.NEXT_PUBLIC_STORYTOWN_ICONS === 'free';
+
+export const FREE_ICON_PICKS: Record<keyof typeof ICONLY_PICKS, LucideIcon> = {
+  formatLook: Monitor,
+  bin: Folder,
+  notifications: Bell,
+  settings: Settings,
+  propertiesOpen: PanelRightOpen,
+  propertiesClose: PanelRightClose,
+  blade: Scissors,
+  words: Type,
+  animate: Clapperboard,
+  atob: ArrowLeftRight,
+  tosound: AudioLines,
+  restyle: Video,
+  voice: MicVocal,
+  music: Music,
+  sfx: Hand,
+  zoomOut: ZoomOut,
+  zoomIn: ZoomIn,
+  generate: ImagePlus,
+  recreate: RefreshCw,
+  inpaint: PaintRoller,
+  change: Wand,
+  expand: Expand,
+  angle: Rotate3d,
+  coverage: VideoIcon,
+  face: ScanFace,
+  relight: Sun,
+  upscale: Maximize2,
+  removeBg: Eraser,
+  extras: Users,
+  characters: User,
+  locations: MapPin,
+  props: Gift,
+  script: NotebookText,
+  moodBoard: Palette,
+  deepExtract: Radar,
+  condense: Timer,
+  menuShot: Camera,
+  menuPrompt: Pencil,
+  menuEmotion: Smile,
+  menuFx: WandSparkles,
+  menuReframe: Crop,
+  menuTransition: Shuffle,
+  menuGroup: Layers,
+  menuSticky: StickyNote,
+  menuAddTimeline: FilePlus,
+  menuDuplicate: Copy,
+  menuReset: RotateCcw,
+  menuDelete: Trash2,
+  menuUngroup: Grid2x2X,
+  newTake: MonitorPlay,
+  reimagine: Drama,
+  replaceChar: UserCog,
+  restyleVideo: Paintbrush,
+  extend: ChevronsRight,
+  retake: Repeat,
+  reframeVideo: Shrink,
+  hdr: Sparkle,
+  lipSync: MessageSquareText,
+  voiceChange: Mic,
+  imageEdit: ImageUp,
+  saveFrame: ImagePlus,
+  replaceFile: FolderSync,
+  cancelJob: TimerOff,
+  importMedia: Upload,
+  monitor: Monitor,
+  fullScreen: Maximize,
+  fitTimeline: Minimize2,
+  paste: ClipboardPaste,
+  addText: Type,
+  flipH: ArrowLeftRight,
+  flipV: ArrowUpDown,
+  link: Link,
+  unlink: Link2Off,
+  plug: Cable,
+  scissors: Scissors,
+  arrange: Grid2x2,
+  reveal: Eye,
+  folderOpen: FolderOpen,
+  folder: Folder,
+  folderAdd: FolderPlus,
+  addTrack: ListPlus,
+  rename: Pencil,
+  playhead: PinIcon,
+  markIn: LogIn,
+  markOut: LogOut,
+  clear: SearchX,
+  lock: Lock,
+  unlock: LockOpen,
+  volume: Volume2,
+  mute: VolumeX,
+  sparkle: Sparkles,
+  camera: Camera,
+  film: Film,
+  zoomPlus: ZoomIn,
+  refresh: RefreshCw,
+  prev: ChevronLeft,
+  next: ChevronRight,
+  stepInside: LogIn,
+  crop: Crop,
+  variation: Repeat,
+  colorGrade: Sun,
+  depthMap: Layers,
+  speedRamp: FastForward,
+  stabilize: Focus,
+  audioClean: AudioLines,
+  blocking: Box,
+  vfx: WandSparkles,
+  motion: Activity,
+  weather: CloudSun,
+  light: Sun,
+  key: Key,
+  copy: Copy,
+  cut: Scissors,
+  trash: Trash2,
+  reverse: RotateCcw,
+  selectAll: Layers,
+  merge: Combine,
+  viewCanvas: LayoutGrid,
+  viewPreview: Tv,
+  viewTimeline: Clapperboard,
+  relightVideo: CloudSun,
+  dayToNight: Moon,
+  cleanPlate: Eraser,
+  water: CloudRain,
+  refine: WandSparkles,
+  restore: Film,
+  colorize: Palette,
+  deblur: Focus,
+  decompress: Wand,
+  matte: SquareDashed,
+  layout: Box,
+  dubIt: Captions,
+  foley: AudioLines,
+  inpaintVideo: PaintRoller,
+  multiShot: Images,
+  ingredients: Images,
+};
+
+// Callers hand IconlyHoverIcon a file path, not a key — so look the key up by its path.
+const BY_PATH = new Map<string, LucideIcon>();
+for (const [k, p] of Object.entries(ICONLY_PICKS)) {
+  const icon = FREE_ICON_PICKS[k as keyof typeof ICONLY_PICKS];
+  if (!BY_PATH.has(p.png)) BY_PATH.set(p.png, icon);
+  if (!BY_PATH.has(p.gif)) BY_PATH.set(p.gif, icon);
+}
+
+/** The Lucide twin of an Iconly file path. Unknown path = loud console error + a fallback, never a broken image. */
+export function freeIconFor(path: string): LucideIcon {
+  const hit = BY_PATH.get(path);
+  if (!hit) console.error(`[free-icons] no free twin for "${path}"`);
+  return hit ?? Sparkles;
+}

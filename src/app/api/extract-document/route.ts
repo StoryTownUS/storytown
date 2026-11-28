@@ -13,6 +13,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { rateLimit, requestUserKey } from '@/lib/rate-limit';
 import { generateText } from '@/lib/llm';
 import { resolveLLMKeyBag, guestErrorResponse } from '@/lib/studio-bridge/guest-pass';
 import { llmKeysFromBody } from '@/lib/llm/llm-keys-server';
@@ -117,6 +118,10 @@ Rules:
 - Detect language from the document content.`;
 
 export async function POST(request: NextRequest) {
+    // Per-user speed limit (security hardening 2026-11-27; generous — rate-limit.ts ROUTE_LIMITS)
+    if ((await rateLimit(request, 'extract', requestUserKey(request))).limited) {
+        return NextResponse.json({ error: 'Too many requests at once — wait a minute and try again.' }, { status: 429 });
+    }
     try {
         const formData = await request.formData();
         const file = formData.get('file') as File | null;

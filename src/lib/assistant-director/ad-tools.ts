@@ -50,7 +50,7 @@ import { AD_STORYBOARD_DOOR_TOOLS } from './ad-storyboard-doors';
 import { AD_COVERAGE_DOOR_TOOLS } from './ad-coverage-doors';
 import { AD_BIBLE_DOOR_TOOLS, setBiblePictureVersion } from './ad-bible-doors';
 import { AD_WRITE_DOOR_TOOLS } from './ad-write-doors';
-import { AD_MUYBRIDGE_DOOR_TOOLS } from './ad-muybridge-doors';
+import { AD_MUYBRIDGE_DOOR_TOOLS, setClipOn } from './ad-muybridge-doors';
 import { AD_TIMELINE_EDIT_TOOLS, moveClips, switchTimeline } from './ad-timeline-edit-tools';
 import { AD_MEDIA_EXPORT_TOOLS, cropOnCanvas, exportShotAudio } from './ad-media-export-tools';
 import { readCanvas } from './ad-canvas-read';
@@ -72,7 +72,7 @@ import { fillMakeBox, readMakeBox } from './ad-make-box-tools';
 import { TECH_LINE_TOOLS } from './ad-tech-line-tools';
 import { VOICE_TOOLS } from './ad-voice-tools';
 import { setApproval } from './ad-approval-mode';
-import { lookAtPicture } from './ad-look-tool';
+import { lookAtPicture, lookAtTimelineFrame } from './ad-look-tool';
 import { rentCloudGpuTool, cloudGpuStatusTool, extendCloudGpuTool, stopCloudGpuTool, cancelGpuJobTool } from './ad-cloud-gpu-tools';
 import { readRecipeSettings, setRecipeSetting, readTakeWords } from './ad-maker-tools';
 import { finishFilm } from './ad-finish-film-tool';
@@ -605,7 +605,9 @@ const perfTransfer: ADTool = {
         const out = await adPerfTransfer({ drivingVideoRef, characterImageRef, prompt,
             ...(args.engine ? { engine: String(args.engine) } : {}), ...(args.cell ? { cell: String(args.cell) } : {}),
             ...(args.resolution ? { resolution: String(args.resolution) as '480p' | '720p' | '1080p' } : {}) });
-        return ok(`Made a performance-transfer clip with ${out.providerLabel}.${binLanding(out)}`, {
+        // rehearsal 3 #3: the result can go on its source shot as a new version (sendToolCardToTimeline({binAssetId})).
+        const sendLine = out.binAssetId ? ` To put it on the timeline as a new version of the shot it came from, use sendToolCardToTimeline with binAssetId ${out.binAssetId} (ask the director first).` : '';
+        return ok(`Made a performance-transfer clip with ${out.providerLabel}.${binLanding(out)}${out.ranLine ? ` ${out.ranLine}` : ''}${sendLine}`, {
             video: { url: out.displayUrl, mediaKey: out.mediaKey, prompt: out.prompt, binAssetId: out.binAssetId, label: out.binLabel },
             binAssetId: out.binAssetId,
         });
@@ -1190,6 +1192,8 @@ export const AD_TOOLS: readonly ADTool[] = [
     ...AD_MUYBRIDGE_DOOR_TOOLS, // muybridge-page (owner GO 2026-11-25) — appended LAST (cache order): canvas Make → Shot (a draft shot card) + a card's "Add to timeline" = the canvas menu's own functions
     keepShotTakeTool, // leftovers-ad 12 (2026-11-26) — appended LAST (cache order): the shot card's Keep selected (shot-picture-edit keepShotTake)
     setBiblePictureVersion, // coat-versions (owner 2026-11-26) — appended LAST (cache order): the Bible card's versions strip click (bible-media setBibleCardVersion)
+    lookAtTimelineFrame, // cutout-as-take (owner 2026-11-27) — appended LAST (cache order): the eye on the COMPOSITE program picture (web-export drawProgramFrame)
+    setClipOn, // rehearsal 5 G7 (2026-11-28) — appended LAST (cache order): the clip menu's Enable / Disable (timeline-edit-door setClipsEnabled)
 ];
 
 export function getADTool(key: string): ADTool | undefined {

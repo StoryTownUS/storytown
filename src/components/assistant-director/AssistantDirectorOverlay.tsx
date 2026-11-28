@@ -120,7 +120,7 @@ interface ADPanelBodyProps {
     handleFile: (f: File | undefined | null) => Promise<void> | void;
     capGroups: DrawerGroup[];
     onPickCapability: (it: DrawerEntry) => void;
-    approvePending: () => void;
+    approvePending: (choice?: string) => void;
     rejectPending: () => void;
     runToolApproved: (tool: string, args: Record<string, unknown>, label: string) => void;
     runCardAction: (cardId: string, mode: 'generate' | 'redo' | 'change' | 'surprise', note?: string) => Promise<void>;
@@ -434,11 +434,25 @@ function ADPanelBody({
                                 )}
                                 {busy && !pending && <ADStopButton />}
                                 {pending && (
-                                    pending.call.tool === 'generateImage' ? (
+                                    pending.choices?.length ? (
+                                        /* connector-director-cards: a choice only the director makes (Start from) — the click IS the answer. */
+                                        <div className="ad-ask" data-choice-card>
+                                            <div>{pending.prompt}</div>
+                                            <div className="ad-ask-btns">
+                                                {pending.choices.map((c) => (
+                                                    <button key={c.value} className="ad-btn-primary" onClick={() => void approvePending(c.value)} disabled={busy}>{c.label}</button>
+                                                ))}
+                                                <button className="ad-btn-secondary" onClick={rejectPending} disabled={busy}>Not now</button>
+                                            </div>
+                                        </div>
+                                    ) : pending.call.tool === 'generateImage' ? (
                                         /* Image spend: ONE control. The Generate sheet (model/aspect/
                                            quality + editable prompt) IS the approval — clicking it spends,
                                            its own Cancel/X dismisses. No separate Approve/Cancel. */
-                                        <div style={S.approve}>
+                                        <div style={S.approve} data-picture-card>
+                                            {/* connector-director-cards: the card's own words (engine · size · price — the same
+                                                line as the video Go-ahead) on the card itself, before any click. */}
+                                            <div>{pending.prompt}</div>
                                             <button
                                                 style={S.genBtn}
                                                 // The call's description only — never the card text (it names engine + price, H-RUN-73).

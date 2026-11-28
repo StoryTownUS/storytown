@@ -69,7 +69,7 @@ describe('1 · setPlayhead = the ruler\'s "Move playhead here"', () => {
         expect(src('src/components/vpb/ltx/timeline-edit-door.ts')).toMatch(/setPlayhead: \(t\) => actions\.setCurrentTime\(t\)/);
     });
     it('honesty lock: appended last, area muybridge, ONE check list (CONFIRMS), a lookup row, no ask card', () => {
-        expect(AD_TOOLS[AD_TOOLS.length - 3].key).toBe('setPlayhead'); // coat-versions +1 2026-11-26 (setBiblePictureVersion); leftovers-ad +1 2026-11-26 (keepShotTake) after it
+        expect(AD_TOOLS[AD_TOOLS.length - 5].key).toBe('setPlayhead'); // coat-versions +1 2026-11-26 (setBiblePictureVersion); leftovers-ad +1 2026-11-26 (keepShotTake) after it; rehearsal-5 +1 2026-11-28 (setClipOn)
         const t = getADTool('setPlayhead')!;
         expect(t.area).toBe('muybridge');
         expect(t.classification).toBe('reversible');

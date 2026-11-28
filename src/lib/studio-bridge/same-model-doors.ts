@@ -46,7 +46,39 @@ export const VIDEO_SAME_MODEL_DOORS: Record<string, VideoDoor[]> = {
     'fal-minimax-h3-max': [{ provider: 'fal-minimax-h3-max' }, { provider: 'openrouter-video', model: 'minimax/hailuo-3-max', caps: OR_FRAMES_CAPS }],
     // Grok Imagine Video 1.5 — never x-ai/grok-imagine-video-1.5-lite (a different model). First frame only.
     'fal-grok-video':     [{ provider: 'fal-grok-video', caps: GROK_CAPS }, { provider: 'openrouter-video', model: 'x-ai/grok-imagine-video-1.5', caps: GROK_CAPS }],
+    // same-model-doors-tools (owner 2026-11-27): the EDIT tools too. Wan 2.2 Animate Replace (Replace Character /
+    // Recast) is sold by fal and Replicate — the picked door first, the other when it has no key / no credits / is down.
+    // (Checked 2026-11-27: no other edit-tool model is wired on 2+ doors for the same job. Luma Ray 3.2 edit is on
+    // Luma direct as performance-transfer and on fal as video-to-video — two jobs, so no row until one door does both.)
+    'fal-wan-animate-replace': [
+        { provider: 'fal-wan-animate-replace', model: 'fal-ai/wan/v2.2-14b/animate/replace' },
+        { provider: 'wan-replicate', model: 'wan-2.2-animate-replace' },
+    ],
 };
+
+/** The door row a cell ("manifest|model") is on: its key + every door's cell id. A native door with no model named
+ *  means the asked model. Pure (client + server). */
+function doorRowOf(cell: string): { key: string; ids: string[] } | undefined {
+    const bar = cell.indexOf('|');
+    const manifestId = cell.slice(0, bar), modelId = cell.slice(bar + 1);
+    for (const [key, doors] of Object.entries(VIDEO_SAME_MODEL_DOORS)) {
+        if (key.includes(':')) continue;
+        const ids = doors.map((d) => `${d.provider}|${d.model ?? (d.provider === manifestId ? modelId : '')}`).filter((i) => !i.endsWith('|'));
+        if (ids.includes(cell)) return { key, ids };
+    }
+    return undefined;
+}
+/** The cells that sell the SAME model as this one — this cell first, then the table's order. [] = no door row. */
+export function sameModelCells(cell: string): string[] {
+    const row = doorRowOf(cell);
+    return row ? [cell, ...row.ids.filter((i) => i !== cell)] : [];
+}
+/** The model's one name across its doors ("Wan 2.2 Animate Replace"), or undefined (no door row). */
+export const sameModelName = (cell: string): string | undefined => {
+    const key = doorRowOf(cell)?.key;
+    return key ? VIDEO_ENGINE_NAMES[key] : undefined;
+};
+
 export const VIDEO_ENGINE_NAMES: Record<string, string> = {
     'fal-veo31': 'Veo 3.1', 'fal-kling-v3': 'Kling 3.0 Pro', 'fal-seedance': 'Seedance 2.0',
     'fal-seedance-2.5': 'Seedance 2.5', 'fal-wan3': 'Wan3.0', 'google-omni': 'Gemini Omni Flash',
@@ -55,4 +87,5 @@ export const VIDEO_ENGINE_NAMES: Record<string, string> = {
     'kling': 'Kling 2.6 (Kling AI direct)', 'runway-gen4': 'Runway Gen-4 Turbo',
     'fal-flux3': 'FLUX 3 Video', 'fal-minimax-h3': 'MiniMax H3', 'fal-minimax-h3-max': 'MiniMax H3 Max',
     'fal-grok-video': 'Grok Imagine Video 1.5',
+    'fal-wan-animate-replace': 'Wan 2.2 Animate Replace',
 };

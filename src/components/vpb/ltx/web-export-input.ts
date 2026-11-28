@@ -16,7 +16,8 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import type { Asset, TimelineClip, Track } from '@ltx-editor/types/project-model';
-import { selectClipPathFromAssets } from '@ltx-editor/views/editor/editor-selectors';
+import { clipIsOn } from '@ltx-editor/types/project-model';
+import { selectClipPathFromAssets, selectLiveAssetForClipFromAssets } from '@ltx-editor/views/editor/editor-selectors';
 import { liveMediaKeyFor } from './ltx-persist';
 import type { WebExportClip, WebExportInput, WebExportLetterbox, WebExportSettings, WebExportSubtitle } from './web-export';
 
@@ -45,15 +46,18 @@ export interface WebExportEditorModel {
 export function toWebExportInput(model: WebExportEditorModel, settings: WebExportSettings): WebExportInput {
     const { projectId, clips, tracks, assets, subtitles, letterbox } = model;
 
-    const liveClips = clips.filter(c => tracks[c.trackIndex]?.enabled !== false);
+    const liveClips = clips.filter(c => clipIsOn(c, tracks)); // rehearsal 4: a switched-off clip is not drawn either
 
     const webClips: WebExportClip[] = liveClips.map(clip => {
         const hasMedia = clip.type === 'video' || clip.type === 'image' || clip.type === 'audio';
+        // cutout-as-take: the SHOWN take's path (the clip's own `asset` copy is stale after a new take) decides the key.
+        const livePath = hasMedia ? (selectClipPathFromAssets(assets, clip) || null) : null;
+        const liveAsset = selectLiveAssetForClipFromAssets(assets, clip);
         return {
             id: clip.id,
             type: clip.type,
-            mediaKey: hasMedia ? liveMediaKeyFor(clip.asset?.path, clip.assetId ?? undefined, projectId, clip.id) : null,
-            path: hasMedia ? (selectClipPathFromAssets(assets, clip) || null) : null,
+            mediaKey: hasMedia ? liveMediaKeyFor(livePath ?? clip.asset?.path, clip.assetId ?? undefined, projectId, clip.id) : null,
+            path: livePath,
             startTime: clip.startTime,
             duration: clip.duration,
             trimStart: clip.trimStart,
@@ -66,7 +70,7 @@ export function toWebExportInput(model: WebExportEditorModel, settings: WebExpor
             trackIndex: clip.trackIndex,
             muted: clip.muted || false,
             volume: clip.volume ?? 1,
-            source: clip,
+            source: liveAsset && liveAsset !== clip.asset ? { ...clip, asset: liveAsset } : clip,
         };
     });
 

@@ -5,13 +5,16 @@
  */
 
 import { NextResponse } from 'next/server';
-import { listProjectsFromDisk, deleteProjectFromDisk } from '@/lib/projectDisk';
+import { listProjectsFromDisk, deleteProjectFromDisk, projectDirsFor, findProjectDir } from '@/lib/projectDisk';
 import { diskStoreOffResponse } from '@/lib/projectDisk';
 
-export async function GET() {
+export async function GET(request: Request) {
     if (process.env.VERCEL) return Response.json({ projects: [] });
     try {
-        const projects = listProjectsFromDisk();
+        const dirs = projectDirsFor(request);
+        if (dirs instanceof Response) return dirs;
+        const projects = dirs.flatMap(d => listProjectsFromDisk(d))
+            .sort((a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime());
         return NextResponse.json({ projects });
     } catch (error) {
         console.error('List projects error:', error);
@@ -40,7 +43,11 @@ export async function DELETE(request: Request) {
             );
         }
 
-        const success = deleteProjectFromDisk(name);
+        const dirs = projectDirsFor(request);
+        if (dirs instanceof Response) return dirs;
+        // Only a real project folder this account may see (never another account's projects/<sub>/ folder).
+        const base = findProjectDir(dirs, name);
+        const success = base !== null && deleteProjectFromDisk(name, base);
 
         if (!success) {
             return NextResponse.json(

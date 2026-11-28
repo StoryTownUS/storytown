@@ -101,9 +101,10 @@ export const googleLLMManifest: ProviderManifest = {
     id: 'google-llm',
     name: 'Google AI',
     organization: 'Google',
+    // useful-error-popups: the maker's own add-credits page — per aistudio.google.com/docs/billing (Buy credits)
+    billingUrl: 'https://aistudio.google.com/billing',
     description: 'Gemini 3.5 — Writing, screenplay, chat.',
 
-    billingUrl: 'https://console.cloud.google.com/billing',
     brandColor: 'hsl(210, 70%, 50%)',
 
     capabilities: ['llm-chat', 'llm-vision'],

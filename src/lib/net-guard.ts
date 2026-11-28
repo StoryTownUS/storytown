@@ -68,9 +68,14 @@ export async function assertFetchableUrl(raw: string, opts: { allowPrivate?: boo
     const addresses = net.isIP(host)
         ? [host]
         : (await lookup(host, { all: true }).catch(() => [])).map(r => r.address);
-    if (addresses.length === 0) throw new BlockedUrlError(`Could not resolve ${host}`);
+    // Plain words to the caller, never the address (security hardening 2026-11-27) — the host goes to the server log only.
+    if (addresses.length === 0) {
+        console.warn(`[net-guard] could not resolve ${host}`);
+        throw new BlockedUrlError('Could not find that web address');
+    }
     if (addresses.some(isPrivateAddress)) {
-        throw new BlockedUrlError(`Refusing to fetch a private network address (${host})`);
+        console.warn(`[net-guard] refused a private network address (${host})`);
+        throw new BlockedUrlError('Refusing to fetch a private network address');
     }
     return url;
 }

@@ -25,6 +25,14 @@ const FRAME_PREFIX = 'temp-frames';
 const VIDEO_PREFIX = 'temp-videos';
 const SIGNED_URL_TTL = 600; // 10 minutes — enough for generation + polling
 
+/** Upload cap (security hardening 2026-11-27): nothing bigger than this goes into our storage. */
+export const HOST_MAX_BYTES = 200 * 1024 * 1024;
+export const HOST_TOO_BIG_LINE = 'This file is over 200 MB — too big to send to the video engine. Nothing was uploaded or spent. Use a shorter or smaller file.';
+/** Checked on the base64 text BEFORE decoding (≈ 3/4 of its length), so a huge string is never turned into bytes. */
+function assertHostSize(bytes: number): void {
+    if (bytes > HOST_MAX_BYTES) throw new Error(HOST_TOO_BIG_LINE);
+}
+
 // Track hosted frames for cleanup
 const hostedFrames: Array<{ path: string; uploadedAt: number }> = [];
 
@@ -73,6 +81,7 @@ export async function hostFrame(frame: string): Promise<string> {
     const mimeMatch = frame.slice(0, commaIdx).match(/data:([^;]+)/);
     const mimeType = mimeMatch?.[1] || 'image/png';
     const b64 = frame.slice(commaIdx + 1);
+    assertHostSize(Math.floor(b64.length * 3 / 4));
     const buffer = Buffer.from(b64, 'base64');
     
     // Generate unguessable path
@@ -129,6 +138,7 @@ export async function hostFrame(frame: string): Promise<string> {
  * @returns         A publicly-fetchable signed URL (valid for ~10 minutes)
  */
 export async function hostVideo(buffer: Buffer, mimeType = 'video/mp4'): Promise<string> {
+    assertHostSize(buffer.length);
     const uuid = randomUUID();
     const ext = mimeType.includes('webm') ? 'webm' : 'mp4';
     const path = `${VIDEO_PREFIX}/${uuid}.${ext}`;
@@ -173,6 +183,7 @@ export async function hostMedia(dataUri: string): Promise<string> {
     const m = /^data:([^;,]+)(;base64)?,([\s\S]*)$/.exec(dataUri);
     if (!m || !m[2]) throw new Error('[hostMedia] expected a base64 data: URI');
     const mime = m[1];
+    assertHostSize(Math.floor(m[3].length * 3 / 4));
     const buf = Buffer.from(m[3], 'base64');
     const ext = mime.startsWith('video/') ? (mime.includes('webm') ? 'webm' : mime.includes('quicktime') ? 'mov' : 'mp4')
         : mime.includes('wav') ? 'wav' : mime.includes('mpeg') || mime.includes('mp3') ? 'mp3' : mime.includes('mp4') || mime.includes('m4a') || mime.includes('aac') ? 'm4a' : mime.includes('ogg') ? 'ogg' : mime.includes('webm') ? 'webm' : 'bin';

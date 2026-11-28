@@ -46,4 +46,7 @@ export function setSelectedBrain(brain: string | undefined): void {
             localStorage.removeItem('storytown-selected-brain');
         }
     } catch { /* quota */ }
+    // ai-out-of-credits: another door (the "Use Claude Opus" offer) sets the brain → Settings' BrainPicker in THIS tab
+    // re-reads it too (it listens to 'storage', which the browser only fires in OTHER tabs).
+    try { window.dispatchEvent(new StorageEvent('storage', { key: 'storytown-selected-brain' })); } catch { /* old browser */ }
 }

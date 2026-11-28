@@ -30,6 +30,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { rateLimit, requestUserKey } from '@/lib/rate-limit';
 import '@/lib/studio-bridge/manifests/comfyui-server-wiring'; // side-effect: wires ComfyUI's fs-backed recipe loader (server-only route, safe to import)
 import {
     route, MissingKeyError, AllProvidersFailedError, JobStillRunningError, toFriendlyError,
@@ -76,6 +77,10 @@ interface StudioBridgeRequestBody {
 // SHARED with app/api/generate-video/route.ts (t_2185e90a). Never redefine them here.
 
 export async function POST(req: NextRequest) {
+    // Per-user speed limit (security hardening 2026-11-27; generous — rate-limit.ts ROUTE_LIMITS)
+    if ((await rateLimit(req, 'studio-bridge', requestUserKey(req))).limited) {
+        return NextResponse.json({ error: 'Too many requests at once — wait a minute and try again.' }, { status: 429 });
+    }
     let body: StudioBridgeRequestBody | undefined;
     try {
         body = (await req.json()) as StudioBridgeRequestBody;

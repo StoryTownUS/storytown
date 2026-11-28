@@ -269,6 +269,7 @@ const DOOR_TABLE_ROW_NAME: Record<string, string> = {
     'fal-minimax-h3': 'MiniMax H3',
     'fal-minimax-h3-max': 'MiniMax H3 Max',
     'fal-grok-video': 'Grok Imagine Video 1.5',
+    'fal-wan-animate-replace': 'Wan 2.2 Animate Replace',
 };
 // Rows with NO native cell at all (Veo 3.1 Fast/Lite) — same names as VIDEO_ENGINE_NAMES.
 const NEW_ROW_NAME: Record<string, string> = {
@@ -308,8 +309,9 @@ function foldInSameModelDoors(rows: GridRow[], providers: readonly ProviderManif
                     ownRow.cells.push(...otherRow.cells);
                     ownRow.cells.sort((a, b) => a.door.doorName.localeCompare(b.door.doorName));
                     rows.splice(rows.indexOf(otherRow), 1);
-                    if (DOOR_TABLE_ROW_NAME[bridgeId]) ownRow.name = DOOR_TABLE_ROW_NAME[bridgeId];
                 }
+                // Also when both doors already share the row (same maker name — Wan 2.2 Animate Replace).
+                if (DOOR_TABLE_ROW_NAME[bridgeId]) ownRow.name = DOOR_TABLE_ROW_NAME[bridgeId];
                 continue;
             }
 

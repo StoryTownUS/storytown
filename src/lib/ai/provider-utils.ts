@@ -99,6 +99,17 @@ export async function pollUntilDone<T>(
 /**
  * Download a URL to a base64 data URI.
  */
+/* SSRF guard (security hardening 2026-11-27). This file is bundled for the browser too (manifests → registry),
+ * so it can't import net-guard.ts (node:dns). The server-only routing.ts installs guardedFetch here at load —
+ * same pattern as comfyui.ts installComfyUIServerHooks. On Vercel with no guard installed → refuse (fail closed). */
+let serverUrlFetch: ((url: string) => Promise<Response>) | null = null;
+export function installServerUrlFetch(fn: (url: string) => Promise<Response>): void { serverUrlFetch = fn; }
+function fetchUrlFromServer(url: string): Promise<Response> {
+    if (typeof window !== 'undefined' || !process.env.VERCEL) return (serverUrlFetch ?? fetch)(url);
+    if (!serverUrlFetch) throw new Error('The picture address check is not wired on this server (routing.ts) — refusing to fetch it.');
+    return serverUrlFetch(url);
+}
+
 export async function urlToBase64(url: string, mimeType = 'image/png'): Promise<string> {
     // Node.js fetch requires absolute URLs — relative paths like /api/... fail on the server.
     // Prepend localhost origin when given a relative URL.
@@ -107,7 +118,7 @@ export async function urlToBase64(url: string, mimeType = 'image/png'): Promise<
         const origin = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || `http://localhost:${process.env.PORT || 3000}`;
         absoluteUrl = `${origin.replace(/\/$/, '')}${url}`;
     }
-    const res = await fetch(absoluteUrl);
+    const res = await fetchUrlFromServer(absoluteUrl);
     const buf = await res.arrayBuffer();
     const b64 = Buffer.from(buf).toString('base64');
     const detectedMime = res.headers.get('content-type')?.split(';')[0] || mimeType;

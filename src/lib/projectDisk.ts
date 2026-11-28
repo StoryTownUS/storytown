@@ -10,7 +10,9 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+import { decodeJwt } from 'jose';
 import { guardedFetch } from '@/lib/net-guard';
+import { isPersonalMode, PROJECT_ACCOUNT_HEADER, PROJECT_OLD_HEADER, PROJECT_NO_ACCOUNT_LINE } from '@/lib/personal-mode';
 
 // ─── Configuration ───
 
@@ -49,6 +51,38 @@ export function safeJoin(baseDir: string, ...paths: string[]): string {
         throw new Error('Path traversal detected');
     }
     return resolvedPath;
+}
+
+/** Which project folders this request may use. [0] = where it saves; the rest are only read (list/load/export/
+ *  delete). Not personal → [the projects folder] (unchanged). Personal copy (one person, one account, 2026-11-27) →
+ *  [projects/<account sub>] (+ the old top-level folder for the account that claimed the old shared scope).
+ *  No account → a 401 Response (never the shared folder). Local scoping on the user's own computer, not security:
+ *  the token's `sub` is decoded, not verified. */
+export function projectDirsFor(req: Request): string[] | Response {
+    const root = getProjectsDir();
+    if (!isPersonalMode()) return [root];
+    let sub: unknown = null;
+    try { sub = decodeJwt(req.headers.get(PROJECT_ACCOUNT_HEADER) ?? '').sub; } catch { sub = null; }
+    if (typeof sub !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(sub)) {
+        return Response.json({ error: PROJECT_NO_ACCOUNT_LINE, projects: [] }, { status: 401 });
+    }
+    const own = safeJoin(root, sub);
+    fs.mkdirSync(own, { recursive: true });
+    return req.headers.get(PROJECT_OLD_HEADER) === '1' ? [own, root] : [own];
+}
+
+/** The /api/project/media/ URL of a file inside a project folder (folders may sit under projects/<sub>/). */
+function mediaUrl(projectDir: string, file: string): string {
+    return `/api/project/media/${path.relative(getProjectsDir(), projectDir).split(path.sep).join('/')}/${file}`;
+}
+
+/** The first of `dirs` holding project `folderName` (a project.storytown inside), else null. */
+export function findProjectDir(dirs: string[], folderName: string): string | null {
+    for (const d of dirs) {
+        const dir = safeJoin(d, folderName);
+        if (dir !== path.resolve(d) && fs.existsSync(path.join(dir, 'project.storytown'))) return d;
+    }
+    return null;
 }
 
 /** "Save to a folder" writes to the server's own disk. On the live site that disk is shared by every
@@ -317,8 +351,7 @@ export interface SaveProjectInput {
     };
 }
 
-export async function saveProjectToDisk(input: SaveProjectInput): Promise<{ success: boolean; path: string }> {
-    const projectsDir = getProjectsDir();
+export async function saveProjectToDisk(input: SaveProjectInput, projectsDir: string = getProjectsDir()): Promise<{ success: boolean; path: string }> {
     const folderName = sanitizeName(input.name);
     const projectDir = safeJoin(projectsDir, folderName);
 
@@ -441,8 +474,7 @@ export interface LoadedProject {
     };
 }
 
-export function loadProjectFromDisk(folderName: string): LoadedProject | null {
-    const projectsDir = getProjectsDir();
+export function loadProjectFromDisk(folderName: string, projectsDir: string = getProjectsDir()): LoadedProject | null {
     const projectDir = safeJoin(projectsDir, folderName);
     const manifestPath = safeJoin(projectDir, 'project.storytown');
 
@@ -460,7 +492,7 @@ export function loadProjectFromDisk(folderName: string): LoadedProject | null {
             if (!fs.existsSync(fullPath)) return { shotIndex: shot.shotIndex, url: null };
             return {
                 shotIndex: shot.shotIndex,
-                url: `/api/project/media/${folderName}/${shot.imageFile}`,
+                url: mediaUrl(projectDir, shot.imageFile),
             };
         });
 
@@ -471,7 +503,7 @@ export function loadProjectFromDisk(folderName: string): LoadedProject | null {
             if (!fs.existsSync(fullPath)) return { shotIndex: vid.shotIndex, url: null };
             return {
                 shotIndex: vid.shotIndex,
-                url: `/api/project/media/${folderName}/${vid.videoFile}`,
+                url: mediaUrl(projectDir, vid.videoFile),
             };
         });
 
@@ -482,7 +514,7 @@ export function loadProjectFromDisk(folderName: string): LoadedProject | null {
                 if (!imageFile) return undefined;
                 const fullPath = safeJoin(projectDir, imageFile);
                 if (!fs.existsSync(fullPath)) return undefined;
-                return `/api/project/media/${folderName}/${imageFile}`;
+                return mediaUrl(projectDir, imageFile);
             };
             productionBibles = {
                 characters: (manifest.productionBibles.characters || []).map(c => {
@@ -518,8 +550,7 @@ export function loadProjectFromDisk(folderName: string): LoadedProject | null {
 
 // ─── List ───
 
-export function listProjectsFromDisk(): ProjectSummary[] {
-    const projectsDir = getProjectsDir();
+export function listProjectsFromDisk(projectsDir: string = getProjectsDir()): ProjectSummary[] {
     if (!fs.existsSync(projectsDir)) return [];
 
     const entries = fs.readdirSync(projectsDir, { withFileTypes: true });
@@ -580,8 +611,7 @@ const ASSET_SUBDIRS: Record<AssetType, string> = {
  * Ensure a project folder exists with all standard subdirectories.
  * Returns the absolute path to the project directory.
  */
-export function ensureProjectDir(projectName: string): string {
-    const projectsDir = getProjectsDir();
+export function ensureProjectDir(projectName: string, projectsDir: string = getProjectsDir()): string {
     const folderName = sanitizeName(projectName);
     const projectDir = safeJoin(projectsDir, folderName);
 
@@ -615,9 +645,9 @@ export interface SaveAssetResult {
  * Save a single asset (image, video, script, audio) to the project folder.
  * Much lighter than a full project save — designed for auto-save on generation events.
  */
-export async function saveAssetToDisk(input: SaveAssetInput): Promise<SaveAssetResult> {
+export async function saveAssetToDisk(input: SaveAssetInput, projectsDir: string = getProjectsDir()): Promise<SaveAssetResult> {
     try {
-        const projectDir = ensureProjectDir(input.projectName);
+        const projectDir = ensureProjectDir(input.projectName, projectsDir);
         const subDir = ASSET_SUBDIRS[input.assetType];
 
         // For scripts/text content, write directly as text
@@ -657,8 +687,7 @@ export async function saveAssetToDisk(input: SaveAssetInput): Promise<SaveAssetR
 
 // ─── Delete ───
 
-export function deleteProjectFromDisk(folderName: string): boolean {
-    const projectsDir = getProjectsDir();
+export function deleteProjectFromDisk(folderName: string, projectsDir: string = getProjectsDir()): boolean {
     const projectDir = safeJoin(projectsDir, folderName);
     // Never the projects folder itself (`?name=.` used to wipe every project).
     if (!folderName || path.resolve(projectDir) === path.resolve(projectsDir)) {

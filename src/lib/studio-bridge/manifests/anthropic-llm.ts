@@ -91,9 +91,10 @@ export const anthropicLLMManifest: ProviderManifest = {
     id: 'anthropic-llm',
     name: 'Anthropic',
     organization: 'Anthropic',
+    // useful-error-popups: the maker's own add-credits page — per support.claude.com/en/articles/8977456 (Buy credits)
+    billingUrl: 'https://platform.claude.com/settings/billing',
     description: 'Claude Sonnet, Haiku — Writing, screenplay, chat.',
 
-    billingUrl: 'https://console.anthropic.com/settings/billing',
     brandColor: 'hsl(25, 75%, 50%)',
 
     capabilities: ['llm-chat', 'llm-vision'],

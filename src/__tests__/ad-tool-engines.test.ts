@@ -103,8 +103,8 @@ describe('TOOLS-G3 — the pickers: the AD asks toolEngines exactly what each pi
         if (!res.ok) return;
         const pills = toolEngines('video-to-video', c, { ability: 'performance-transfer' });
         expect(res.lists[0].rows.map((r) => r.id)).toEqual(pills.map((e) => e.cell.menuId));
-        expect(pills.length).toBe(9); // VIDEO-GRID 2026-11-11: + Wan 2.2 Animate Replace, LivePortrait, Akool Character Swap (no engine dropped)
-        expect(res.text).toMatch(/^RECAST — the Recast picker's engines, in its order \(9\)/);
+        expect(pills.length).toBe(10); // VIDEO-GRID 2026-11-11: + Wan 2.2 Animate Replace, LivePortrait, Akool Character Swap (no engine dropped); same-model-doors-tools 2026-11-27: + Wan Replace's fal door
+        expect(res.text).toMatch(/^RECAST — the Recast picker's engines, in its order \(10\)/);
         expect(res.text).toContain('Auto — ');
         // Runway Aleph (plain restyle) is not a Recast engine — the picker doesn't show it, nor does the AD.
         expect(res.text).not.toMatch(/Aleph/);
@@ -154,7 +154,7 @@ describe('TOOLS-G3 — priced for a shot: the same door\'s Bridge price at the s
         const c = ctx(['falKey']);
         const shot = { name: 'Shot 3', durationSec: 5, resolution: '720p' };
         const rows = engineRows({ label: 'recast', job: 'video-to-video', ability: 'performance-transfer' }, c, shot);
-        expect(rows.length).toBe(9);
+        expect(rows.length).toBe(10); // + Wan 2.2 Animate Replace's fal door (same-model-doors-tools)
         for (const r of rows) {
             const cell = GRID.flatMap((x) => x.cells).find((x) => x.menuId === r.id)!;
             const at = priceThroughBridge(getProviderById(cell.door.manifestId), cell.doorModelId, 'video-to-video', '720p');
@@ -179,7 +179,7 @@ describe('TOOLS-G3 — the tools', () => {
 
     it('readToolEngines is registered once, last, reads only, look-only', () => {
         expect(AD_TOOLS.filter((t) => t.key === 'readToolEngines').length).toBe(1);
-        expect(AD_TOOLS.at(-125)?.key).toBe('readToolEngines'); // coat-versions +1 2026-11-26 (setBiblePictureVersion); leftovers-ad +1 2026-11-26 (keepShotTake); muybridge-playhead +1 2026-11-26 (setPlayhead); bible-page +4 2026-11-26 (renameBibleCard, setPersonOnScreen, setLocationDetails, setLookRows); coverage-page +4 2026-11-25 (askCinematographer, useCinematographerPicks, removeGroupArea, removeGroupWalk); storyboard-doors-3 +5 2026-11-25; F-9 +switchTimeline 2026-11-24; Finish the film +finishFilm 2026-11-23; AD-FIX F2 +2 (listLineReads, setApproval); S24 +5 voice / line-read tools; Step 3 +11 technical-script tools; Step 2 readScriptAgain +1; gpu-smoke-fixes-2 saveProjectToCloud +1; gpu-activity cancelGpuJob +1; gpu-test-holes lookAtPicture +1; ad-takes-drawer showTakesDrawer +1; muybridge-holes deleteBinItem +1 (openSettings removed by owner); TOOLS-AD6 readToolCards +1; TOOLS-AD5 setToolCard +1; // TOOLS-D2 appended addToolCard + makeToolCard after it; TOOLS-H4 +4; REPORTS-C +1 ; AD-DOOR-1 +9 canvas card tools ; AD-DOOR-2 +17 ; AD-DOOR-3 +10 ; Job 1 Bible-on-canvas +2 ; Job 2 pickLocationRoom +1 ; Job 3 Coverage & Blocking +2 ; clip-move moveClips +1 ; clip-relink relinkShotClip +1 // canvas doors appended readCanvas + cropOnCanvas + exportShotAudio (+3) ; LTX citizens +2 listGpuTools / checkClipTakes ; Training Studio +4 ; Make box p2 +2 (fillMakeBox, readMakeBox) ; Training captionTrainingClips +1; Long trainings +continueTraining 2026-11-19
+        expect(AD_TOOLS.at(-127)?.key).toBe('readToolEngines'); // coat-versions +1 2026-11-26 (setBiblePictureVersion); leftovers-ad +1 2026-11-26 (keepShotTake); muybridge-playhead +1 2026-11-26 (setPlayhead); bible-page +4 2026-11-26 (renameBibleCard, setPersonOnScreen, setLocationDetails, setLookRows); coverage-page +4 2026-11-25 (askCinematographer, useCinematographerPicks, removeGroupArea, removeGroupWalk); storyboard-doors-3 +5 2026-11-25; F-9 +switchTimeline 2026-11-24; Finish the film +finishFilm 2026-11-23; AD-FIX F2 +2 (listLineReads, setApproval); S24 +5 voice / line-read tools; Step 3 +11 technical-script tools; Step 2 readScriptAgain +1; gpu-smoke-fixes-2 saveProjectToCloud +1; gpu-activity cancelGpuJob +1; gpu-test-holes lookAtPicture +1; ad-takes-drawer showTakesDrawer +1; muybridge-holes deleteBinItem +1 (openSettings removed by owner); TOOLS-AD6 readToolCards +1; TOOLS-AD5 setToolCard +1; // TOOLS-D2 appended addToolCard + makeToolCard after it; TOOLS-H4 +4; REPORTS-C +1 ; AD-DOOR-1 +9 canvas card tools ; AD-DOOR-2 +17 ; AD-DOOR-3 +10 ; Job 1 Bible-on-canvas +2 ; Job 2 pickLocationRoom +1 ; Job 3 Coverage & Blocking +2 ; clip-move moveClips +1 ; clip-relink relinkShotClip +1 // canvas doors appended readCanvas + cropOnCanvas + exportShotAudio (+3) ; LTX citizens +2 listGpuTools / checkClipTakes ; Training Studio +4 ; Make box p2 +2 (fillMakeBox, readMakeBox) ; Training captionTrainingClips +1; Long trainings +continueTraining 2026-11-19; rehearsal-5 +1 2026-11-28 (setClipOn)
         expect(read.reads).toBe(true);
         expect(LOOK_ONLY_TOOLS.has('readToolEngines')).toBe(true);
     });

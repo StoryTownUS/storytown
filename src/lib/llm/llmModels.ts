@@ -86,6 +86,7 @@ export const TASK_CHANNELS: Record<AITask, Extract<AIChannel, 'text' | 'image' |
     'continuity-eye':     'text',
     'ad-chat-summary':    'text',
     'technical-script':   'text',
+    'technical-script-auto': 'text',
     'room-reader':        'text',
     'develop-chat':       'text',
     'training-caption':   'text',
@@ -123,6 +124,7 @@ export const TASK_TIERS: Record<AITask, ModelTier> = {
     'open-thought':       'flagship',
     'continuity-eye':     'flagship',
     'technical-script':   'flagship',  // Step 2 (2026-11-16): ONE read on import → Bible descriptions + technical script + presence (judgement work)
+    'technical-script-auto': 'standard', // script-read-on-need (owner 2026-11-27): the app's own automatic read of changed scenes = middle tier
     'ad-chat-summary':    'economy',   // AD-M1: the app's ≤500-word summary of the older AD chat (cheapest model)
     'room-reader':        'flagship',  // "Read the room": LOOKS at the set's panorama + height map, places landmarks in metres (t_6e5c9cf8)
     'develop-chat':       'flagship',

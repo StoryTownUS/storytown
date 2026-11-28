@@ -113,10 +113,16 @@ describe('LOCK: AuthProvider — personal = one local Pro user; SaaS = Supabase 
         return text;
     }
 
-    it('personal: user "personal", Pro, never asks Supabase', async () => {
+    it('personal: user = the signed-in account\'s scope (owner 2026-11-27; the first account here claims the old "personal" one), Pro, never asks Supabase', async () => {
         PERSONAL_NO_SUPABASE();
         fakeAuth.getSession.mockClear(); fakeAuth.onAuthStateChange.mockClear();
+        const tok = (sub: string) => `x.${btoa(JSON.stringify({ sub })).replace(/=+$/, '')}.y`;
+        localStorage.clear();
+        localStorage.setItem('storytown-account', JSON.stringify({ access_token: tok('acct-1') }));
         expect(await mount()).toBe('personal|pro');
+        localStorage.setItem('storytown-account', JSON.stringify({ access_token: tok('acct-2') }));
+        expect(await mount()).toBe('personal-acct-2|pro');
+        localStorage.clear();
         expect(fakeAuth.getSession).not.toHaveBeenCalled();
         expect(fakeAuth.onAuthStateChange).not.toHaveBeenCalled();
     });

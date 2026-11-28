@@ -7,6 +7,7 @@ import { clipFileSecondsFromAsset, isLengthLockedClip } from './clip-length'
 import {
   DEFAULT_SUBTITLE_STYLE,
   DEFAULT_TRACKS,
+  clipIsOn,
 } from '../../types/project-model'
 import type {
   Asset,
@@ -472,6 +473,17 @@ export function selectLiveAssetForClip(state: EditorState, clip: TimelineClip | 
   return selectLiveAssetForClipFromAssets(selectAssets(state), clip)
 }
 
+/** StoryTown cutout-as-take: is the picture the clip SHOWS see-through? The shown take's own `hasAlpha`
+ *  (same take rule as selectClipPathFromAssets), else the asset's whole-asset flag (a cut-out on its own track). */
+export function clipShowsAlpha(assets: Asset[], clip: TimelineClip | null | undefined): boolean {
+  const asset = selectLiveAssetForClipFromAssets(assets, clip)
+  if (!clip || !asset) return false
+  const takes = asset.takes ?? []
+  const i = clip.takeIndex ?? asset.activeTakeIndex
+  const take = takes.length && i !== undefined ? takes[Math.max(0, Math.min(i, takes.length - 1))] : undefined
+  return !!(take?.hasAlpha ?? asset.hasAlpha)
+}
+
 export function selectClipPathFromAssets(assets: Asset[], clip: TimelineClip | null | undefined): string {
   if (!clip) return ''
   const liveAsset = selectLiveAssetForClipFromAssets(assets, clip)
@@ -760,7 +772,7 @@ export function selectExportLetterbox(state: EditorState): ExportLetterbox | nul
     clip =>
       clip.type === 'adjustment'
       && clip.letterbox?.enabled
-      && tracks[clip.trackIndex]?.enabled !== false,
+      && clipIsOn(clip, tracks),
   )
   if (adjustmentClips.length === 0) return null
 
@@ -781,7 +793,7 @@ export function selectExportClipData(state: EditorState): ExportClipData[] {
   const tracks = selectTracks(state)
   return selectClips(state)
     .filter(clip => clip.type === 'video' || clip.type === 'image' || clip.type === 'audio')
-    .filter(clip => tracks[clip.trackIndex]?.enabled !== false)
+    .filter(clip => clipIsOn(clip, tracks))
     .map(clip => ({
       path: selectClipPath(state, clip),
       type: clip.type,

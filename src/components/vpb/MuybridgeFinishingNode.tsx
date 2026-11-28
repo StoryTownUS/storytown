@@ -7,7 +7,7 @@ import { FINISH_HANDLES } from './muybridge-connect';
 import { ToolCardShell, type ToolCardGroup, type ToolCardRow, type ToolCardEngineOption, toolCardLightBox } from './ToolCardShell';
 import { withLightBox } from './card/light-box';
 import {
-    FINISHING_CARDS, FINISHING_STRENGTH_DEFAULT, finishingSpecForNodeType, finishingSizes, sizeId,
+    FINISHING_CARDS, FINISHING_STRENGTH_DEFAULT, finishingSpecForNodeType, finishingSizes, sizeId, UPSCALE_SHORT_EDGES, cardDefaultSize,
     type FinishingCardSpec,
 } from './finishing-cards';
 import {
@@ -114,16 +114,6 @@ function MuybridgeFinishingNodeInner({ id, type, data }: NodeProps) {
         updateNodeData(id, { settings: next });
     }, [id, d.settings, updateNodeData]);
 
-    // Size — real pixels for the project's shape, biggest first (owner: "3840 × 2160 ▾").
-    const sizes = useMemo(() => finishingSizes(aspect), [aspect]);
-    const pickedSize = typeof settings.width === 'number' && typeof settings.height === 'number'
-        ? { w: settings.width as number, h: settings.height as number } : null;
-    const shownSize = pickedSize ?? sizes[0];
-    // An untouched Size row still SENDS the size it shows — the card never says one thing and sends another.
-    const runDefaults = useMemo<Record<string, unknown>>(
-        () => (spec.size ? { width: shownSize.w, height: shownSize.h } : {}),
-        [spec.size, shownSize.w, shownSize.h],
-    );
 
     const deps = useCallback(() => ({
         getNodes: () => getNodes() as unknown as FinishingRunNode[],
@@ -160,6 +150,19 @@ function MuybridgeFinishingNodeInner({ id, type, data }: NodeProps) {
             .catch(() => { if (!cancelled) setClipFacts({}); });
         return () => { cancelled = true; };
     }, [wiredClipKey]);
+
+    // Size — real pixels for the project's shape, biggest first (owner: "3840 × 2160 ▾").
+    // G9: the Upscale card reaches down to 720 and defaults to the smallest size bigger than the wired clip.
+    const isUpscale = spec.kind === 'upscale';
+    const sizes = useMemo(() => finishingSizes(aspect, isUpscale ? UPSCALE_SHORT_EDGES : undefined), [aspect, isUpscale]);
+    const pickedSize = typeof settings.width === 'number' && typeof settings.height === 'number'
+        ? { w: settings.width as number, h: settings.height as number } : null;
+    const shownSize = pickedSize ?? cardDefaultSize(spec.kind, aspect, { w: clipFacts.sourceWidth, h: clipFacts.sourceHeight }) ?? sizes[0];
+    // An untouched Size row still SENDS the size it shows — the card never says one thing and sends another.
+    const runDefaults = useMemo<Record<string, unknown>>(
+        () => (spec.size ? { width: shownSize.w, height: shownSize.h } : {}),
+        [spec.size, shownSize.w, shownSize.h],
+    );
 
     const onMakeIt = useCallback(async () => {
         setBusy(true);

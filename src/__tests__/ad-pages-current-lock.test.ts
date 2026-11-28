@@ -31,8 +31,8 @@ describe('every AD tool is named on a skill page, or listed in KNOWN_UNPAGED', (
         expect(listed.filter((l) => getADTool(l.key)?.area !== l.area).map((l) => `${l.area}: ${l.key}`)).toEqual([]);
         expect(new Set(listed.map((l) => l.key)).size).toBe(listed.length);
     });
-    it('today: 320 tools, 35 on no page (coat-versions 2026-11-26 +1 new, named (setBiblePictureVersion); leftovers-ad 2026-11-26 +1 new, named (keepShotTake); muybridge-playhead 2026-11-26 +1 new, named (setPlayhead); muybridge-page 2026-11-26 named moveClips / relinkShotClip / sendSoundToCanvas / bringSoundToTimeline: 4 off the list, +2 new (addDraftShot, addCardToTimeline); write-page 2026-11-26 named all 30 write + story tools + readProject / renameProject / exportScreenplay: 33 off the list, +4 new; bible-page 2026-11-26 named all 30 bible tools: 18 off the list, +4 new; audit 2026-11-24; storyboard-page 2026-11-25 named all 20 storyboard tools + lookAtPicture; coverage-page 2026-11-25 named all 74 coverage tools: 65 off the list, +4 new)', () => {
-        expect(AD_TOOLS).toHaveLength(320);
+    it('today: 322 tools, (rehearsal-5 2026-11-28 +1 new, named (setClipOn)); (cutout-as-take 2026-11-27 +1 new, named (lookAtTimelineFrame)); 35 on no page (coat-versions 2026-11-26 +1 new, named (setBiblePictureVersion); leftovers-ad 2026-11-26 +1 new, named (keepShotTake); muybridge-playhead 2026-11-26 +1 new, named (setPlayhead); muybridge-page 2026-11-26 named moveClips / relinkShotClip / sendSoundToCanvas / bringSoundToTimeline: 4 off the list, +2 new (addDraftShot, addCardToTimeline); write-page 2026-11-26 named all 30 write + story tools + readProject / renameProject / exportScreenplay: 33 off the list, +4 new; bible-page 2026-11-26 named all 30 bible tools: 18 off the list, +4 new; audit 2026-11-24; storyboard-page 2026-11-25 named all 20 storyboard tools + lookAtPicture; coverage-page 2026-11-25 named all 74 coverage tools: 65 off the list, +4 new)', () => {
+        expect(AD_TOOLS).toHaveLength(322);
         expect(listed.length).toBeLessThanOrEqual(35);
     });
 });

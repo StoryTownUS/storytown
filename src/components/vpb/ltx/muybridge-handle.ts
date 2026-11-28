@@ -38,7 +38,7 @@ export interface EditorStateLike {
       clips: Array<{
         id: string; assetId: string | null; type: string; trackIndex: number;
         startTime: number; duration: number; trimStart: number; trimEnd: number; speed?: number;
-        importedName?: string; takeIndex?: number; muted?: boolean;
+        importedName?: string; takeIndex?: number; muted?: boolean; enabled?: boolean;
         asset: { prompt?: string; path?: string; duration?: number; type?: string } | null;
       }>;
     }>;
@@ -86,6 +86,8 @@ export interface TimelineSnapshot {
     start: number; end: number; duration: number;
     name: string; assetId: string | null; assetName?: string;
     sourceIn: number; sourceOut: number | null; speed: number; take?: number; muted: boolean;
+    /** rehearsal 5 G5: false = the clip is turned off (clip menu Enable / Disable) — it plays and exports nothing. */
+    on: boolean;
   }>;
   segments: Array<{
       id: string; job: string; trackId: string; start: number; end: number; status: string;
@@ -156,7 +158,10 @@ export function shotLines(segments: readonly Segment[], takes?: ReadonlyMap<stri
       const made = s.pendingJob ? 'still being made' : s.status === 'done' ? 'made' : s.status === 'generating' ? 'making' : s.status === 'failed' ? 'failed' : 'not made';
       // H-RUN-42: the card's own name ("Shot 1A" / "Shot B"), never a list number the AD could reuse for another thing.
       const t = takeFactsWords(takes?.get(s.id));
-      return `${shotName(s.id, segments)} · ${s.id}  ${r3(s.start)}–${r3(s.start + s.duration)} s · ${label} · ${t ? 'shot now set to ' : ''}${shotModelName(s)} · linked to music: ${linked} · ${made}${t ? ` · ${t}` : ''}`;
+      // rehearsal 5 G8: the clip's versions — the SAME count + number listClipVersions says (shownVersionNumber).
+      const vn = shownVersionNumber(s);
+      const v = vn ? ` · versions: ${vn.of}, showing version ${vn.n}` : '';
+      return `${shotName(s.id, segments)} · ${s.id}  ${r3(s.start)}–${r3(s.start + s.duration)} s · ${label} · ${t ? 'shot now set to ' : ''}${shotModelName(s)} · linked to music: ${linked} · ${made}${t ? ` · ${t}` : ''}${v}`;
     });
 }
 
@@ -193,6 +198,7 @@ export function buildTimelineSnapshot(
       speed,
       take: shown.take,
       muted: !!c.muted,
+      on: c.enabled !== false,
     };
   }).sort((a, b) => a.start - b.start || (a.trackName ?? '').localeCompare(b.trackName ?? ''));
   const segs = segments.filter((s) => s.timelineId === activeId);
@@ -276,7 +282,15 @@ export function getMuybridgeReader(): Reader | null {
 }
 
 /** Restyle / Reimagine a clip (the clip menu's own function, registered by use-clip-ai while the editor is open). */
-export type ClipChangeResult = { ok: true; clipId: string; take: number; engine: string; seconds: number; cell?: string } | { ok: false; error: string };
+/** rehearsal 4: `made` = the new take's REAL pixels (probed from the file), `source` = the clip's — an engine may pick its own
+ *  size (Kling O3 Edit: fal documents none; 1648×720 in → 1452×632 out), so the reply says `made`, never the source size. */
+export type ClipChangeResult = { ok: true; clipId: string; take: number; engine: string; seconds: number; cell?: string; made?: { w: number; h: number }; source?: { w: number; h: number } } | { ok: false; error: string };
+/** rehearsal 4: the one size line for a changed clip — the real output size, and plainly when it is not the source's. */
+export function madeSizeWords(r: { made?: { w: number; h: number }; source?: { w: number; h: number } }): string {
+  if (!r.made) return 'its size could not be read';
+  const m = `${r.made.w}×${r.made.h}`;
+  return r.source && (r.source.w !== r.made.w || r.source.h !== r.made.h) ? `made at ${m} — the engine picked that size, not your clip's ${r.source.w}×${r.source.h}` : `made at ${m}`;
+}
 /** `engine` = the engine the director named; `cell` = the grid cell the pay card priced (the run must be it). */
 type ClipChanger = (job: { kind: 'restyle' | 'reimagine'; clipId: string; prompt: string; engine?: string; cell?: string }) => Promise<ClipChangeResult>;
 export function registerClipChanger(fn: ClipChanger | null): void { (g.__stMuybridgeHandle as Record<string, unknown>).changeClip = fn; }
@@ -303,7 +317,9 @@ export function getTakeSwitcher(): TakeSwitcher | null { return ((g.__stMuybridg
 export type SegmentVersionApplier = (clipId: string, mediaKey: string, settings?: Record<string, string>,
   /** Finish the film (2026-11-23): `ownAsset` = the result becomes the clip's OWN new asset (same in/out, same length),
    *  so another timeline that shares the old asset (the original cut the Finished timeline was copied from) is untouched. */
-  opts?: { ownAsset?: boolean }) => Promise<{ ok: true; takeIndex: number } | { ok: false; error: string }>;
+  opts?: { ownAsset?: boolean;
+    /** cutout-as-take: the new take is see-through (a Matte cut-out) — the take carries `hasAlpha`. */
+    alpha?: boolean }) => Promise<{ ok: true; takeIndex: number } | { ok: false; error: string }>;
 export function registerSegmentVersionApplier(fn: SegmentVersionApplier | null): void { (g.__stMuybridgeHandle as Record<string, unknown>).applySegmentVersion = fn; }
 export function getSegmentVersionApplier(): SegmentVersionApplier | null { return ((g.__stMuybridgeHandle as Record<string, unknown>).applySegmentVersion as SegmentVersionApplier) ?? null; }
 
@@ -319,7 +335,9 @@ export function getSegmentVersionSwitcher(): SegmentVersionSwitcher | null { ret
 /** "Put this version on a track above": copies a version's media onto a NEW clip, same time + length,
  *  on an empty video track (adding one if none is free) — the segment's OWN clip is untouched.
  *  Registered by MuybridgeCanvasBridge while Muybridge is open (it owns tracks/addTrack). */
-export type VersionTrackAboveCopier = (args: { clipId: string; mediaKey: string; name: string }) => Promise<{ ok: true; trackId: string } | { ok: false; error: string }>;
+export type VersionTrackAboveCopier = (args: { clipId: string; mediaKey: string; name: string;
+  /** matte-to-timeline: the file is see-through — `masterKey` = its ProRes 4444 + alpha master (the package's file). */
+  alpha?: { masterKey: string } }) => Promise<{ ok: true; trackId: string; clipId?: string; trackName?: string } | { ok: false; error: string }>;
 export function registerVersionTrackAboveCopier(fn: VersionTrackAboveCopier | null): void { (g.__stMuybridgeHandle as Record<string, unknown>).versionTrackAbove = fn; }
 export function getVersionTrackAboveCopier(): VersionTrackAboveCopier | null { return ((g.__stMuybridgeHandle as Record<string, unknown>).versionTrackAbove as VersionTrackAboveCopier) ?? null; }
 
@@ -332,6 +350,11 @@ export function getVersionTrackAboveCopier(): VersionTrackAboveCopier | null { r
 export type ToolCardAdder = (kind: 'matte' | 'merge' | 'grade' | import('@/components/vpb/finishing-cards').FinishingKind, clipId: string) => { ok: true; cardId: string } | { ok: false; error: string };
 export function registerToolCardAdder(fn: ToolCardAdder | null): void { (g.__stMuybridgeHandle as Record<string, unknown>).addToolCard = fn; }
 export function getToolCardAdder(): ToolCardAdder | null { return ((g.__stMuybridgeHandle as Record<string, unknown>).addToolCard as ToolCardAdder) ?? null; }
+/** merge-over (owner 2026-11-27): the canvas adds + wires a Merge card for a Matte card over a background shot
+ *  (`planMergeOver`, tool-card-door.ts; one undo step). Called only by matte-card-run `mergeOverFromMatte`. */
+export type MergeOverAdder = (matteCardId: string, backgroundSegmentId: string) => { ok: true; cardId: string } | { ok: false; error: string };
+export function registerMergeOverAdder(fn: MergeOverAdder | null): void { (g.__stMuybridgeHandle as Record<string, unknown>).mergeOver = fn; }
+export function getMergeOverAdder(): MergeOverAdder | null { return ((g.__stMuybridgeHandle as Record<string, unknown>).mergeOver as MergeOverAdder) ?? null; }
 /** A4 (2026-11-08): the same tool card, wired to a loose VIDEO card on the canvas (by its card id). */
 export type CardToolCardAdder = (kind: Parameters<ToolCardAdder>[0], cardNodeId: string) => ReturnType<ToolCardAdder>;
 export function registerCardToolCardAdder(fn: CardToolCardAdder | null): void { (g.__stMuybridgeHandle as Record<string, unknown>).addToolCardToCard = fn; }
@@ -414,7 +437,9 @@ export type AddSegmentVersionResult = { ok: true; version: SegmentVersion } | { 
 export async function addSegmentVersion(segmentId: string, opts: { mediaKey: string; name: string; madeBy: string; /** take settings (e.g. an HDR take's EXR_KEY) */ settings?: Record<string, string>;
   /** Finish the film (2026-11-23): land the result on THIS clip of the open timeline (the shot's copy in a Finished
    *  timeline) as its own media — the shot's own clip and its versions list are not touched (the card keeps the version). */
-  targetClipId?: string }): Promise<AddSegmentVersionResult> {
+  targetClipId?: string;
+  /** cutout-as-take (owner 2026-11-27): the result is see-through — its take shows the tracks below. */
+  alpha?: boolean }): Promise<AddSegmentVersionResult> {
   const st = useSegments.getState();
   const seg = st.segments.find((s) => s.id === segmentId);
   if (!seg) return { ok: false, error: `There is no shot "${segmentId}".` };
@@ -441,10 +466,17 @@ export async function addSegmentVersion(segmentId: string, opts: { mediaKey: str
     if (!read?.mediaKey) return { ok: false, error: "This clip isn't saved yet — save the project, then try again." };
     original = { mediaKey: read.mediaKey, takeIndex: -1 };
   }
-  const res = await applier(seg.clipId, opts.mediaKey, opts.settings);
+  const res = await applier(seg.clipId, opts.mediaKey, opts.settings, opts.alpha ? { alpha: true } : undefined);
   if (!res.ok) return { ok: false, error: res.error };
   const { segment, version } = addSegmentVersionEntry(seg, { mediaKey: opts.mediaKey, name: opts.name, madeBy: opts.madeBy, takeIndex: res.takeIndex }, original);
   st.update(segmentId, segment);
+  // rehearsal 5 G7: a version sent onto a switched-OFF clip plays nothing — said plainly, with its one action (every door:
+  // card buttons, Bin "Send to shot…", the AD — which also says it in its reply). Never a silent send.
+  const clip = getTimelineEditDoor()?.read().clips.find((c) => c.id === seg.clipId);
+  if (clip && !clip.on) {
+    const words = `${shotName(segmentId, useSegments.getState().segments)}'s clip is turned off — turn it on to see it?`;
+    void import('sonner').then(({ toast }) => toast.warning(words, { duration: 15000, action: { label: 'Turn it on', onClick: () => getTimelineEditDoor()?.setClipsEnabled([clip.id], true) } }));
+  }
   return { ok: true, version };
 }
 
@@ -468,7 +500,7 @@ export function setSegmentVersion(segmentId: string, versionId: string): SetSegm
   return { ok: true, version };
 }
 
-export type PutVersionAboveResult = { ok: true; trackId: string } | { ok: false; error: string };
+export type PutVersionAboveResult = { ok: true; trackId: string; clipId?: string; trackName?: string } | { ok: false; error: string };
 /** "Put this version on a track above" (menu, plan phase A item 2) — copies the version, the
  *  segment's own clip/current version is unchanged. */
 export async function putSegmentVersionOnTrackAbove(segmentId: string, versionId: string): Promise<PutVersionAboveResult> {
@@ -564,7 +596,7 @@ export function registerUpscaleMaker(fn: Upscaler | null): void { (g.__stMuybrid
 export function getUpscaleMaker(): Upscaler | null { return ((g.__stMuybridgeHandle as Record<string, unknown>).upscaleSegment as Upscaler) ?? null; }
 
 /* ─── "New shot here" — ONE function for the bottom bar, the timeline and the AD (handoff step 3) ─── */
-import { segmentFromRange, soundClipFor, resolveShotDeletion, unlinkPictureFromSegment, inheritedModelPick, DERIVED_VIDEO_JOBS, type Segment as Seg } from '@/lib/segments';
+import { segmentFromRange, soundClipFor, resolveShotDeletion, unlinkPictureFromSegment, inheritedModelPick, DERIVED_VIDEO_JOBS, shownVersionNumber, type Segment as Seg } from '@/lib/segments';
 
 export interface NewSegmentArgs {
   timelineId: string;

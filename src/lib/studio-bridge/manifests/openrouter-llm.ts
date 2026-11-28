@@ -64,9 +64,10 @@ export const openrouterLLMManifest: ProviderManifest = {
     id: 'openrouter-llm',
     name: 'OpenRouter',
     organization: 'OpenRouter',
+    // useful-error-popups: the maker's own add-credits page — per openrouter.ai/docs/faq (Credits page)
+    billingUrl: 'https://openrouter.ai/settings/credits',
     description: 'OpenAI-compatible gateway — access Llama, Mistral, DeepSeek, Qwen, and more with one key.',
 
-    billingUrl: 'https://openrouter.ai/credits',
     brandColor: 'hsl(250, 65%, 55%)',
 
     capabilities: ['llm-chat', 'llm-vision'],

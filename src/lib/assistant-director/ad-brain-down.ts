@@ -22,12 +22,24 @@ export function outOfCreditsLine(maker: string): string {
     return `${maker} says your credits ran out — add credits at ${maker} or pick another brain in Settings`;
 }
 
-/** "OpenAI is out of credits — using Claude Opus via Anthropic now" */
-export function switchedBrainLine(maker: string, model: string, via: string): string {
-    return `${maker} is out of credits — using ${brainName(model, via)} now`;
+/** ai-out-of-credits (owner 2026-11-27): the KNOWN reasons a brain can't answer that won't fix themselves this run. */
+export type DeadReason = 'credits' | 'key' | 'access';
+
+/** The plain reason, named for a director: "OpenAI says your credits ran out" / "OpenAI says this key isn't valid" /
+ *  "Your OpenAI account can't use GPT-5.5". */
+export function deadLine(reason: DeadReason, maker: string, model?: string): string {
+    if (reason === 'key') return `${maker} says this key isn't valid`;
+    if (reason === 'access') return `Your ${maker} account can't use ${model || 'that model'}`;
+    return `${maker} says your credits ran out`;
 }
 
-const SWITCHED = / is out of credits — using .+ now$/;
+/** "OpenAI is out of credits — using Claude Opus via Anthropic now" (bad key / no access say their own reason). */
+export function switchedBrainLine(maker: string, model: string, via: string, reason: DeadReason = 'credits', firstModel?: string): string {
+    const why = reason === 'credits' ? `${maker} is out of credits` : deadLine(reason, maker, firstModel);
+    return `${why} — using ${brainName(model, via)} now`;
+}
+
+const SWITCHED = / — using .+ now$/;
 
 /**
  * ai-fallback-honest C (live: the switch line on EVERY AD step, 7+ in one chat): say it once per chat — again only

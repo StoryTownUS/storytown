@@ -224,6 +224,8 @@ describe('D — the session recorder starts after the app is interactive', () =>
         expect(s).toMatch(/startRecorderWhenIdle\(\(\) => \{ try \{ ph\.startSessionRecording\(\)/);
         expect(RECORDER_BLOCK).toContain('.react-flow');
         expect(RECORDER_BLOCK).toContain('[data-st-timeline-tracks]');
+        // BYOK: a shown key (type=text) must never reach a session recording.
+        expect(RECORDER_BLOCK).toContain('.provider-card__key-input');
         expect(src(PANEL)).toMatch(/data-st-timeline-tracks=""/);
         expect(s).not.toMatch(/capture_exceptions:\s*false|disable_exception|autocapture:\s*false/);
     });

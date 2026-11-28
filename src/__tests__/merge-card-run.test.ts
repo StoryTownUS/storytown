@@ -49,7 +49,7 @@ describe('runMergeCard', () => {
         expect(call.background).toBe('shot-img:bg');
         expect(call.matte).toBeUndefined();
         expect(call.mode).toBe('screen');
-        expect(d.updates.at(-1)).toEqual({ cardId: 'merge-1', patch: { resultMediaKey: 'merge-video:abc', resultKind: 'video', error: undefined } });
+        expect(d.updates.at(-1)).toEqual({ cardId: 'merge-1', patch: { resultMediaKey: 'merge-video:abc', resultKind: 'video', resultRecipe: expect.objectContaining({ foreground: expect.any(String), background: expect.any(String) }), error: undefined } });
     });
 
     it('identity by id: swapping the order of nodes/edges gives the SAME inputs', async () => {

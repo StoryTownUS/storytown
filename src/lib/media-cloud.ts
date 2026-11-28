@@ -180,6 +180,9 @@ async function bellOverQuota(q: MediaQuota): Promise<void> {
     } catch { /* console.error in uploadToCloud still records it */ }
 }
 
+/** A Matte (Alpha Gen) ProRes pro file — its "stays on this computer" line lives on the Matte card. */
+export const isMatteProFile = (key: string, type: string) => /^finishing:video-matte:/.test(key) && (type === 'video/quicktime' || /:prores4444$/.test(key));
+
 /** Keys already told about this session — the bell says it ONCE per file, never a loop. */
 const _toldTooBig = new Set<string>();
 /** A file over the per-file limit: out of the queue (never retried), one warn + one bell line. The local copy
@@ -189,6 +192,8 @@ async function keepLocalTooBig(err: TooBigForCloudError, type: string): Promise<
     if (_toldTooBig.has(err.key)) return;
     _toldTooBig.add(err.key);
     console.warn(err.message);
+    // G7 (rehearsal 2): a Matte cut-out's ProRes pro file is said ONCE on its card (matte-alpha proFileNote), never a Bell.
+    if (isMatteProFile(err.key, type)) return;
     try {
         const { bell } = await import('@/stores/error-log-store');
         bell(tooBigWords(cloudFileName(err.key, type), err.size, err.limit), 'warning', `Media key: ${err.key}`, 'Cloud storage');

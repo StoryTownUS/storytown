@@ -71,3 +71,47 @@ export function makeToolCardRunDeps<N extends PatchableNode, E extends ToolCardR
         clipKeyOfNode,
     };
 }
+
+/** rehearsal3 G1 (2026-11-28): the ONE canvas write for adding a planned tool card + its wires (Merge over…, a
+ *  clip's/card's Tools menu). Same rule as `updateCardData` above: write `nodesRef`/`edgesRef` FIRST, then hand
+ *  React the same arrays. Live bug: `handleMergeOver` queued `setNodes(prev => [...prev, card])`; the very next
+ *  `updateCardData(matte, {error: undefined})` built its list from the stale ref (no Merge card) and its plain
+ *  `setNodes(next)` overwrote the add — the card appeared and vanished. */
+export function addCardNow<N, E>(
+    nodesRef: { current: N[] },
+    edgesRef: { current: E[] },
+    setNodes: (next: N[]) => void,
+    setEdges: (next: E[]) => void,
+    node: N,
+    edges: E[],
+    addEdgeTo: (edge: E, list: E[]) => E[] = (e, l) => [...l, e],
+): void {
+    const nextNodes = [...nodesRef.current, node];
+    const nextEdges = edges.reduce((acc, e) => addEdgeTo(e, acc), edgesRef.current);
+    nodesRef.current = nextNodes;
+    edgesRef.current = nextEdges;
+    setNodes(nextNodes);
+    setEdges(nextEdges);
+}
+
+/** The canvas's "Merge over…" door (`registerMergeOverAdder`) — MuybridgeNodeGraph builds it with its own refs and
+ *  setters, the lock test builds it the same way: `planMergeOver` (the drag's connect rules) → one undo step →
+ *  `addCardNow` (refs first). */
+export function makeMergeOverAdder<N extends { id: string }, E>(
+    nodesRef: { current: N[] },
+    edgesRef: { current: E[] },
+    setNodes: (next: N[]) => void,
+    setEdges: (next: E[]) => void,
+    takeSnapshot: () => void,
+    plan: (matteCardId: string, backgroundSegmentId: string, nodes: N[], edges: E[]) => { ok: true; node: N; edges: E[] } | { ok: false; error: string },
+    dress: (e: E) => E,
+    addEdgeTo: (edge: E, list: E[]) => E[],
+) {
+    return (matteCardId: string, backgroundSegmentId: string): { ok: true; cardId: string } | { ok: false; error: string } => {
+        const p = plan(matteCardId, backgroundSegmentId, nodesRef.current, edgesRef.current);
+        if (!p.ok) return { ok: false, error: p.error };
+        takeSnapshot();
+        addCardNow(nodesRef, edgesRef, setNodes, setEdges, p.node, p.edges.map(dress), addEdgeTo);
+        return { ok: true, cardId: p.node.id };
+    };
+}

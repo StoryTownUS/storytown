@@ -4,7 +4,7 @@ Made automatically at each release from `sbom.cdx.json` (the CycloneDX software 
 from `src/lib/credits.ts` (shown in the app at `/credits`). Each package keeps its own licence; the full licence
 text ships inside each package and at its repository. Story Town itself is under the Story Town Community License (`LICENSE`).
 
-## Production npm packages (502)
+## Production npm packages (503)
 
 ### @ai-sdk/fal 3.0.77
 - Licence: Apache-2.0
@@ -145,6 +145,10 @@ text ships inside each package and at its repository. Story Town itself is under
 ### @juggle/resize-observer 3.4.0
 - Licence: Apache-2.0
 - Repository: ssh://git@github.com/juggle/resize-observer
+
+### @marsidev/react-turnstile 1.6.3
+- Licence: MIT
+- Repository: https://github.com/marsidev/react-turnstile
 
 ### @mediabunny/aac-encoder 1.35.1
 - Licence: MPL-2.0
@@ -2191,6 +2195,10 @@ Some of these are also npm packages listed above; models are downloaded from the
 ### culori
 - Licence: MIT
 - Link: https://github.com/Evercoder/culori
+
+### react-turnstile (Marcos Sidev) + Cloudflare Turnstile
+- Licence: MIT
+- Link: https://github.com/marsidev/react-turnstile
 
 ### modern-screenshot (qq15725)
 - Licence: MIT

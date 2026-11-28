@@ -5,7 +5,7 @@
  */
 
 import { NextResponse } from 'next/server';
-import { saveProjectToDisk, SaveProjectInput } from '@/lib/projectDisk';
+import { saveProjectToDisk, SaveProjectInput, projectDirsFor } from '@/lib/projectDisk';
 import { diskStoreOffResponse } from '@/lib/projectDisk';
 
 export async function POST(request: Request) {
@@ -20,7 +20,9 @@ export async function POST(request: Request) {
             );
         }
 
-        const result = await saveProjectToDisk(body);
+        const dirs = projectDirsFor(request);
+        if (dirs instanceof Response) return dirs;
+        const result = await saveProjectToDisk(body, dirs[0]);
 
         return NextResponse.json({
             success: result.success,

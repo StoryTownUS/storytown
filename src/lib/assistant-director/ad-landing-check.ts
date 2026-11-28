@@ -285,7 +285,8 @@ async function deepLook(key: string, kind: MediaKind, what: string, probe: NonNu
     v: LandingVerdict, expect?: Pick<LandingClaim, 'expectAspect' | 'expectSeconds' | 'expectSize' | 'askedSeconds' | 'askedSize'>): Promise<void> {
     let p: MediaProbe | null;
     try { p = await probe(key, kind); } catch { p = null; }
-    if (!p) { v.checked.push(`${what}: not opened to look inside (timed out)`); return; }
+    // matte-to-timeline (owner 2026-11-27): a file that could not be opened is NEVER under "Checked" — said plainly instead.
+    if (!p) { v.warnings.push(`${what}: I could not open it in this browser to look inside, so its picture, size and length are NOT confirmed`); return; }
     if (!p.opens) { v.problems.push(`${what}: the saved file will not open${p.why ? ` (${p.why})` : ''} — it is broken`); return; }
     const bits: string[] = [];
     if (p.width && p.height) {

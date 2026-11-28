@@ -292,6 +292,7 @@ const PRICED_TOOLS = [
     'generateImage', 'expandPicture', 'upscalePicture', 'editPicture', 'anglePicture', 'enhanceFace', 'recreatePicture',
     'makeBiblePicture', 'makeBackgroundSeatPicture', 'editShotPictureArea', 'makeShotPicture',
     'generateVideo', 'makeSegment', 'changeClip', 'perfTransfer', 'runPictureToolCard',
+    'makeToolCard', // rehearsal 4: a clip tool card's run (Upscale / Matte / Grade / Refine / Decompress) — priced on its real clip
     'generateVoice', 'generateMusic', 'generateSfx', 'lipsync',
     'previewVoice', 'makeLineRead', 'makeSceneReads', // S24: a character's voice sample / line reads
 ] as const;
@@ -336,6 +337,10 @@ function jobKey(raw: string): string | undefined {
     const audio = audioJobFor(raw);
     if (audio) return audio;
     if (/expand|outpaint|extend/.test(j)) return 'outpaint';
+    // rehearsal 4: the clip tool-card jobs — priced on the REAL clip (makeToolCard / changeClip / perfTransfer call)
+    if (/upscal|matte|cut ?out|background remov|alpha|grade|refine|decompress/.test(j)) return 'tool-card';
+    if (/replace|perf|animate/.test(j)) return 'replace';
+    if (/^edit|restyle|change clip|clip edit/.test(j)) return 'edit';
     if (/image to video|picture to video|i2v/.test(j)) return 'image-to-video';
     if (/video|clip|shot|t2v/.test(j)) return 'text-to-video';
     if (/image|picture|still|photo|t2i/.test(j)) return 'text-to-image';
@@ -417,13 +422,13 @@ export const lookUpPrice: ADTool = {
             required: false,
             description:
                 'The kind of job: text-to-image, text-to-video, image-to-video, text-to-speech, text-to-music, text-to-sfx, ' +
-                'expand. REQUIRED for "best available".',
+                'expand; clip tool jobs, priced on the real clip: upscale / matte / grade / refine (with args.cardId), edit, replace. REQUIRED for "best available".',
         },
         { id: 'quantity', type: 'number', required: false, description: 'Seconds of video/music/SFX, or characters of speech.' },
         { id: 'resolution', type: 'string', required: false, description: 'Size asked ("720p", "HD", "4K").' },
         { id: 'aspect', type: 'string', required: false, description: 'Frame shape ("16:9").' },
         { id: 'tool', type: 'enum', required: false, options: [...PRICED_TOOLS], description: 'The paid tool you would call (with `args`).' },
-        { id: 'args', type: 'object', required: false, description: 'The exact args you would call `tool` with.' },
+        { id: 'args', type: 'object', required: false, description: 'The exact args you would call `tool` with. With job "upscale" / "matte" / "grade" / "refine": {cardId, settings?} prices that tool card\'s run.' },
     ],
     run: async (args): Promise<ADToolResult> => {
         const model = String(args.model ?? '').trim();
@@ -435,13 +440,22 @@ export const lookUpPrice: ADTool = {
         const aspect = args.aspect ? String(args.aspect) : undefined;
 
         let calls: PriceCall[];
+        const givenArgs = args.args && typeof args.args === 'object' ? args.args as Record<string, unknown> : {};
+        const cardJob = !args.tool && jobRaw ? jobKey(jobRaw) : undefined;
         if (args.tool) {
-            const callArgs = args.args && typeof args.args === 'object' ? args.args as Record<string, unknown> : {};
-            calls = [{ tool: String(args.tool), args: callArgs, real: true }];
+            calls = [{ tool: String(args.tool), args: givenArgs, real: true }];
+        } else if (cardJob === 'tool-card' && typeof givenArgs.cardId === 'string') {
+            // rehearsal 4: "upscale" + the card → the card's own run price (makeToolCard), the SAME as its Go-ahead card
+            calls = [{ tool: 'makeToolCard', args: givenArgs }];
         } else {
             if (!model && !jobRaw) return { ok: false, message: 'Tell me the engine to price (its name), or "best available" with the kind of job — or the paid `tool` + `args` you would call.' };
             const job = jobKey(jobRaw);
             if (jobRaw && !job) return { ok: false, message: `"${jobRaw}" is not a kind of job I can price. Use text-to-image, text-to-video, image-to-video, text-to-speech, text-to-music, text-to-sfx or expand.` };
+            if (job === 'tool-card' || job === 'replace' || job === 'edit') {
+                const how = job === 'tool-card' ? '`tool: "makeToolCard"` and `args: {cardId}` (the card from addToolCard; add `settings` like {"height": 720} for a Size)'
+                    : job === 'replace' ? '`tool: "perfTransfer"` and the `args` you would run it with' : '`tool: "changeClip"` and the `args` you would run it with';
+                return { ok: false, message: `${jobRaw} is priced on the real clip (its size and length), so I price the real call: give ${how}. The pay card shows the same price.` };
+            }
             if (job === 'lipsync') {
                 return { ok: false, message: 'Lip-sync is billed on the voice\'s real length, so I price the real call: give `tool: "lipsync"` and the `args` you would make it with (audioRef + imageRef or videoRef, and engine if named).' };
             }

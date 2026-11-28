@@ -118,6 +118,7 @@ export const READ_LINES: Readonly<Record<string, ReadLine>> = {
     readRecipeSettings: () => 'Read the GPU recipe settings',
     readTakeWords: () => 'Read the words a take sent',
     lookAtPicture: () => 'Looked at the picture',
+    lookAtTimelineFrame: () => 'Looked at the timeline\'s picture',
 };
 
 /** The director's row for a finished read (null = no line for this tool — the lock test keeps that from shipping). */

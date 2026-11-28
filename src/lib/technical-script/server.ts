@@ -1,8 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════
    THE TECHNICAL SCRIPT — the server half (/api/technical-script). SERVER ONLY.
-   The model (owner 2026-11-16, "pro-grade bar: best model") = the STRONGEST text model the user's keys reach: the
-   'technical-script' task's tier (flagship) on every reachable provider, the priciest wins (llmPricing = the strength
-   yardstick); the director's AD brain only when it is itself that tier. Never the AD's light brain. The call goes
+   The model = the 'technical-script' task's tier (TASK_TIERS: flagship) on the app's ONE Auto maker order
+   (PROVIDER_PRIORITY = the bridge manifests' priority, what the AD walks on Auto) — never the priciest maker
+   (owner 2026-11-27: "make sure we're not just calling the most expensive just because"). The director's AD brain's
+   maker wins first when its key is there. Never the AD's light brain. The call goes
    THROUGH the Studio Bridge route(); BYOK (the body's keys), never env, never logged. repairTechScript fixes what is
    safe, then the lock (checkTechScript): one retry with the problems sent back only if problems remain, repair again,
    then a loud error with the real problems.
@@ -16,10 +17,14 @@ import type { LLMProvider } from '@/lib/llm/llmTypes';
 import { extractJSON } from '@/lib/llm/llmNormalize';
 import { getKeyForProvider, getModelTier, resolveTierModel, PROVIDER_PRIORITY } from '@/lib/llm/model-tiers';
 import { TASK_TIERS } from '@/lib/llm/llmModels';
-import { getLLMPricing } from '@/lib/llm/llmPricing';
 import { buildTechScriptRequest, checkTechScript, repairTechScript, readTechAnswer, toLineIds, LONG_SCRIPT_CHARS, type TechAnswer } from './tech-script';
 
 export const TECH_TASK = 'technical-script' as const;
+/** script-read-on-need (owner 2026-11-27): the app's own automatic read = its own task (middle tier, its own Usage line). */
+export const TECH_AUTO_TASK = 'technical-script-auto' as const;
+export type TechTask = typeof TECH_TASK | typeof TECH_AUTO_TASK;
+/** The body's task: `auto: true` (the app read on its own) = the middle tier; anything else = the director's read (top tier). */
+export const techTaskOf = (body: Pick<TechBody, 'auto'>): TechTask => (body.auto === true ? TECH_AUTO_TASK : TECH_TASK);
 /** Room for the JSON of a ~40k-character batch (a cut-off answer is a loud error, never half a script). */
 export const TECH_MAX_TOKENS = 32_000;
 
@@ -28,15 +33,16 @@ export interface TechBody {
     entities?: Array<{ kind: string; name: string }>;
     brain?: string;
     projectId?: string;
+    auto?: boolean;
 }
 
 /**
- * The text model this read runs on: the strongest the keys reach (see the header). The brain ("provider:model") wins
+ * The text model this read runs on: the task's tier on the first maker in PROVIDER_PRIORITY the keys reach (see the header). The brain ("provider:model") wins
  * only when its key is there AND its model is the task's tier. A direct maker key beats fal (fal = only when it is the
  * one cloud key); local Ollama last. null = no text key.
  */
-export function techModelPick(llmKeys: LLMKeyBag, brain: string | undefined): { providerId: string; model: string } | null {
-    const tier = TASK_TIERS[TECH_TASK];
+export function techModelPick(llmKeys: LLMKeyBag, brain: string | undefined, task: TechTask = TECH_TASK): { providerId: string; model: string } | null {
+    const tier = TASK_TIERS[task];
     const sep = brain ? brain.indexOf(':') : -1;
     if (brain && sep > 0) {
         const p = brain.slice(0, sep) as LLMProvider;
@@ -50,10 +56,9 @@ export function techModelPick(llmKeys: LLMKeyBag, brain: string | undefined): { 
     const reach = (ps: readonly LLMProvider[]) => ps.filter((p) => getKeyForProvider(llmKeys, p));
     const direct = reach(PROVIDER_PRIORITY.filter((p) => p !== 'fal'));
     const pool = direct.length ? direct : reach(['fal']).length ? (['fal'] as LLMProvider[]) : reach(['ollama']);
-    const price = (m: string) => getLLMPricing(m)?.output ?? 0;
-    // ponytail: price = the strength yardstick (the maker's own flagship tier on each reachable provider; ties keep key priority)
-    const best = pool.map((p) => ({ p, m: resolveTierModel(p, tier) })).sort((a, b) => price(b.m) - price(a.m))[0];
-    return best ? { providerId: `${best.p}-llm`, model: best.m } : null;
+    // Order, never price (owner 2026-11-27). A maker out of credits → routeWithCreditSwitch moves to the next one.
+    const p = pool[0];
+    return p ? { providerId: `${p}-llm`, model: resolveTierModel(p, tier) } : null;
 }
 
 /** The lines a request may carry (shape-checked; a batch is ≤ LONG_SCRIPT_CHARS, a little slack for one long scene). */

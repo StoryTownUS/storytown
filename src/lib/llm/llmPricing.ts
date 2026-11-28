@@ -159,6 +159,7 @@ export const TASK_DISPLAY_NAMES: Record<AITask, string> = {
     'continuity-eye': 'Continuity check',
     'ad-chat-summary': 'AD chat summary',
     'technical-script': 'Script read (technical script)',
+    'technical-script-auto': 'Script read (automatic)',
     'training-caption': 'Training clip captions',
     'room-reader': 'Read the room',
     'develop-chat': 'Develop Chat',

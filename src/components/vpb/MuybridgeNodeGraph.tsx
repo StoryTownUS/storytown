@@ -354,13 +354,13 @@ import { modeFollowsInputs, effectivePick } from './ltx/segment-provider-pick';
 import { JOB_LABEL } from '@/lib/capability-map';
 import { pickAllowsJob } from './ltx/StoryTownMenuItems';
 import { planWall, sizesByKind, fitViewportFor, ARRANGE_STAYS, assembleArrangedNodes, dropBelowFrames, boundsOfCards, fitZoomFor, isSpreadBoard, wrapBudgetFor, paneAspectOf, openViewDecision, MIN_CANVAS_ZOOM, ARRANGE_GAP, CARD_WIDTH, CARD_H_FALLBACK, seedShotX, type Viewport } from './muybridge-row-layout';
-import { removeShot, takePendingFocus, registerStoryboardPictures, linkPictureToShot, getStoryboardPictures, registerCanvasPictureWirer, registerCanvasPictureReader, registerCanvasFrameExporter, registerCanvasArranger, readArrangeInputsAbove, writeArrangeInputsAbove, registerCanvasConnector, registerCanvasEdgeReader, registerCanvasPositionsReader, registerCanvasDisconnector, registerSoundCardPlacer, registerSoundCardReader, registerSoundCardMenuHandler, getSoundCardPlacer, getSoundTimelinePlacer, registerToolCardAdder, registerCardToolCardAdder, registerToolCardRunDeps, registerCanvasCardDoors, getCanvasCardDoors, registerPictureToolDoor, type CanvasCardSpot, getClipKeyReader, type CanvasShotPictures, type SoundCardPayload } from '@/components/vpb/ltx/muybridge-handle';
+import { removeShot, takePendingFocus, registerStoryboardPictures, linkPictureToShot, getStoryboardPictures, registerCanvasPictureWirer, registerCanvasPictureReader, registerCanvasFrameExporter, registerCanvasArranger, readArrangeInputsAbove, writeArrangeInputsAbove, registerCanvasConnector, registerCanvasEdgeReader, registerCanvasPositionsReader, registerCanvasDisconnector, registerSoundCardPlacer, registerSoundCardReader, registerSoundCardMenuHandler, getSoundCardPlacer, getSoundTimelinePlacer, registerToolCardAdder, registerCardToolCardAdder, registerMergeOverAdder, registerToolCardRunDeps, registerCanvasCardDoors, getCanvasCardDoors, registerPictureToolDoor, type CanvasCardSpot, getClipKeyReader, type CanvasShotPictures, type SoundCardPayload } from '@/components/vpb/ltx/muybridge-handle';
 import { newMatteNode, newMergeNode, newFinishingNode, newGradeNode } from './muybridge-node-factory';
 import type { FinishingKind } from './finishing-cards';
-import { planToolCardForClip, planToolCardForCard } from './ltx/tool-card-door';
+import { planToolCardForClip, planToolCardForCard, planMergeOver } from './ltx/tool-card-door';
 import { canvasCardKindOf, CARD_WORD } from './ltx/canvas-card-door';
 import { clipKeyOfToolInput, type ClipKeyNode } from './ltx/tool-card-clip-key';
-import { makeToolCardRunDeps } from './ltx/tool-card-run-deps';
+import { makeToolCardRunDeps, addCardNow, makeMergeOverAdder } from './ltx/tool-card-run-deps';
 import { nodeTypes } from './canvas-node-types';
 import { speedNodeTypes, useCanvasHover, CanvasHandlesContext, handlesByNode, lastFullSize, LOD_ZOOM, knownShapedSize } from './canvas-speed';
 import { backfillMediaShapes } from '@/lib/media-shape';
@@ -1755,7 +1755,13 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
                 return (src?.data as { shotCode?: string } | undefined)?.shotCode
                     || storyboardCodeOf(segmentList.find(s => s.id === segId)?.shotRowId, useProjectStore.getState().project) || undefined;
             };
-            const names = nameShots(segmentList, codeOf);
+            const names = nameShots(segmentList, codeOf, useSegments.getState().letterTop);
+            // stable-shot-names (owner 2026-11-27): a plain shot's letter is given ONCE and stored, so adding or moving a
+            // shot never renames the others. An old project's shots get today's letters here, the first time it opens.
+            for (const seg of segmentList) {
+                const name = names.get(seg.id);
+                if (name && !seg.shotLetter && (isSoundJob(seg.job) || !codeOf(seg.id))) useSegments.getState().update(seg.id, { shotLetter: name });
+            }
             /* ── Card KF-1: the shot's TYPE follows what is plugged in ───────────────────────────
                This pass is the ONE place that sees every wire at once, so it is also where a
                shot's job is re-derived after the wiring changes (a picture wired in, a wire cut,
@@ -5490,8 +5496,7 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
         const plan = planToolCardForClip(kind, clipId, nodesRef.current, useSegments.getState().segments);
         if (!plan.ok) return { ok: false, error: plan.error };
         takeSnapshot();
-        setNodes(prev => [...prev, plan.node]);
-        setEdges(prev => addEdge(dressEdge(plan.edge), prev));
+        addCardNow(nodesRef, edgesRef, setNodes, setEdges, plan.node, [dressEdge(plan.edge)], addEdge);   // G1: refs first
         return { ok: true, cardId: plan.node.id };
     }, [setNodes, setEdges, takeSnapshot]);
 
@@ -5500,14 +5505,26 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
         return () => registerToolCardAdder(null);
     }, [handleAddToolCardForClip]);
 
+    /* merge-over (owner 2026-11-27): the Matte card's "Merge over…" — a Merge card wired Foreground = the Matte card's
+       own clip, Matte = the Matte card, Background = the named shot (planMergeOver, the SAME connect rule a drag uses). */
+    // G1 (rehearsal 3): built by the shared makeMergeOverAdder — refs first, so mergeOverFromMatte's
+    // updateCardData right after can't write back a list without the new Merge card.
+    const handleMergeOver = useMemo(() => makeMergeOverAdder(nodesRef, edgesRef, setNodes, setEdges, takeSnapshot,
+        planMergeOver,
+        dressEdge, addEdge), [setNodes, setEdges, takeSnapshot]);
+
+    useEffect(() => {
+        registerMergeOverAdder(handleMergeOver);
+        return () => registerMergeOverAdder(null);
+    }, [handleMergeOver]);
+
     /* A4 (2026-11-08): a loose VIDEO card's own "+" menu → the SAME tool card (Upscale, Matte, Grade…),
        wired to that card through the same connect rule a drag uses. */
     const handleAddToolCardForCard = useCallback((kind: 'matte' | 'merge' | 'grade' | FinishingKind, cardNodeId: string): { ok: true; cardId: string } | { ok: false; error: string } => {
         const plan = planToolCardForCard(kind, cardNodeId, nodesRef.current);
         if (!plan.ok) return { ok: false, error: plan.error };
         takeSnapshot();
-        setNodes(prev => [...prev, plan.node]);
-        setEdges(prev => addEdge(dressEdge(plan.edge), prev));
+        addCardNow(nodesRef, edgesRef, setNodes, setEdges, plan.node, [dressEdge(plan.edge)], addEdge);   // G1: refs first
         return { ok: true, cardId: plan.node.id };
     }, [setNodes, setEdges, takeSnapshot]);
 

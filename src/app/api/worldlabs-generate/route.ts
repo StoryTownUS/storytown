@@ -37,6 +37,7 @@
 ──────────────────────────────────────────────────────────────────── */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { rateLimit, requestUserKey } from '@/lib/rate-limit';
 import {
     WORLDLABS_BASE, WORLDLABS_MODEL, WORLDLABS_USD_PER_WORLD,
     buildWorldLabsPrompt, parseWorldLabsWorld, pickWorldLabsSpzUrl, worldLabsPageUrl,
@@ -151,6 +152,10 @@ function readyPayload(
 }
 
 export async function POST(req: NextRequest) {
+    // Per-user speed limit (security hardening 2026-11-27; generous — rate-limit.ts ROUTE_LIMITS)
+    if ((await rateLimit(req, 'worldlabs', requestUserKey(req))).limited) {
+        return NextResponse.json({ error: 'Too many requests at once — wait a minute and try again.' }, { status: 429 });
+    }
     let body: GenerateRequest;
     try {
         body = await req.json();

@@ -22,6 +22,18 @@ import type { BinAsset, BinFolder } from '@/lib/schema';
 import { mediaRole } from '@/lib/bin-grouping';
 import { useTimelineSinkStore } from './ltx/timeline-sink';
 import { announceMenuOpen, onOtherMenuOpen } from '@/lib/menu-bus';
+import { useSegments } from '@/stores/segment-store';
+import { shotName } from '@/lib/assistant-director/ad-plain-names';
+import { appToast } from '@/hooks/use-app-toast';
+
+/** rehearsal 4: the Bin's "Send to shot…" — the SAME function as the AD's sendToolCardToTimeline({binAssetId, shotId}). */
+async function sendToShot(asset: BinAsset, shotId: string): Promise<void> {
+    const { sendBinResultToShot, liveSendBinResultDeps } = await import('./ltx/send-result-to-shot');
+    const r = await sendBinResultToShot(asset.id, await liveSendBinResultDeps(), shotId);
+    const shot = shotName(r.ok ? r.segmentId : shotId, useSegments.getState().segments);
+    if (r.ok === false) appToast.error("Couldn't send it to the shot", r.error, 'Bin');
+    else appToast.success(`Sent to ${shot} as a new version (checked: the shot has it).`);
+}
 
 /* ─── Icons (inline SVGs matching the Gallery aesthetic) ─── */
 
@@ -123,6 +135,7 @@ export default function BinContextMenu({
         return typeof document !== 'undefined' ? createPortal(empty, document.body) : null;
     }
 
+    const sendShots = useSegments.getState().segments.filter((sg) => !!sg.clipId).map((sg) => ({ id: sg.id, name: shotName(sg.id, useSegments.getState().segments) }));
     const hasMedia = !!(resolvedUrl || asset.mediaKey);
     const isImage = asset.type !== 'audio' && asset.type !== 'transition';
     // Only playable media, and only while an LTX timeline is actually mounted.
@@ -180,6 +193,18 @@ export default function BinContextMenu({
             <button className="bin-ctx-menu__item" onClick={() => { onGetInfo(asset); onClose(); }}>
                 <InfoIcon /> Get Info
             </button>
+
+            {/* rehearsal 4: Send to shot… — a clip as a NEW version of the shot the director picks (the AD's
+                sendToolCardToTimeline({binAssetId, shotId}) = the SAME sendBinResultToShot). Video only. */}
+            {mediaRole(asset.mediaKey) === 'video' && sendShots.length > 0 && (<>
+                <div className="bin-ctx-menu__sep" />
+                <div className="bin-ctx-menu__section-label">Send to shot…</div>
+                {sendShots.map((sh) => (
+                    <button key={sh.id} className="bin-ctx-menu__item bin-ctx-menu__item--indent" onClick={() => { void sendToShot(asset, sh.id); onClose(); }}>
+                        <TimelineIcon /> {sh.name}
+                    </button>
+                ))}
+            </>)}
 
             <div className="bin-ctx-menu__sep" />
 

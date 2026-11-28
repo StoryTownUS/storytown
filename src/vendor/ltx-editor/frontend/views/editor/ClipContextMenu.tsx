@@ -370,6 +370,11 @@ function SingleClipMenu({
         badge={contextClip.muted ? 'MUTED' : undefined} badgeClass="text-red-400"
         onClick={() => { updateClip(contextClip.id, { muted: !contextClip.muted }); close() }} />
       </>)}
+      {/* StoryTown rehearsal 4: Premiere's Clip → Enable — a switched-off clip stays put but plays / exports nothing. */}
+      <MenuItem icon={Eye}
+        label={contextClip.enabled === false ? 'Enable' : 'Disable'}
+        badge={contextClip.enabled === false ? 'OFF' : undefined} badgeClass="text-zinc-400"
+        onClick={() => { updateClip(contextClip.id, { enabled: contextClip.enabled === false ? undefined : false }); close() }} />
 
       {contextClip.type !== 'audio' && (<>
       <Divider />

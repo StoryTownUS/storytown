@@ -15,9 +15,10 @@
 import type { ScreenplayLine } from '@/lib/screenplay-model';
 import { bell, sayInADChat } from '@/stores/error-log-store';
 import { MODEL_LABELS } from '@/lib/llm/model-tiers';
-import { scriptChangedSinceRead, scriptWordsHash, techCountWords } from './tech-lines';
+import { sceneHashes, scenesToRead, scriptChangedSinceRead, scriptWordsHash, techCountWords } from './tech-lines';
 import { mergeAnswers, scriptBatches, type TechAnswer } from './tech-script';
 import type { TechApplyReport } from './apply';
+import { offersOf, fixOf, type AiFix } from '@/lib/llm/brain-offer';
 
 export interface TechReadOutcome { ok: boolean; message: string; report?: TechApplyReport; model?: string; repairs?: string[] }
 
@@ -25,7 +26,19 @@ const SOURCE = 'Script read';
 export const READING_LINE = 'Reading the script… (Story Bible descriptions + the technical script, in the background)';
 
 /** One batch → the checked answer (real line ids). Throws with the server's own words. */
-export type TechPost = (body: { lines: ScreenplayLine[]; entities: Array<{ kind: string; name: string }>; projectId: string }) => Promise<{ answer: TechAnswer; repairs?: string[]; model: string; provider: string }>;
+export type TechPost = (body: { lines: ScreenplayLine[]; entities: Array<{ kind: string; name: string }>; projectId: string; auto?: true }) => Promise<{ answer: TechAnswer; repairs?: string[]; model: string; provider: string; switched?: string }>;
+
+type TechOffer = import('@/lib/llm/brain-offer').BrainOffer;
+/** The server's plain reason, with the brains it offers (empty = none / not a dead-brain failure). */
+export class TechPostError extends Error {
+    constructor(message: string, readonly offers: TechOffer[] = [], readonly fix?: AiFix) { super(message); this.name = 'TechPostError'; }
+}
+/** The failure's words: the server's plain line, else its error; never a bare status number (owner 2026-11-27). */
+export function techFailureWords(data: Record<string, unknown>): string {
+    if (typeof data.said === 'string' && data.said) return data.said;
+    if (typeof data.error === 'string' && data.error) return data.error;
+    return 'Story Town\'s server sent no reason (the connection may have dropped on the way back) — try again';
+}
 
 /** The real POST (browser): the user's own keys + their chosen brain ride in the body, never logged. */
 export const postTechScript: TechPost = async (body) => {
@@ -36,7 +49,7 @@ export const postTechScript: TechPost = async (body) => {
     });
     let data: Record<string, unknown> = {};
     try { data = await res.json(); } catch { /* reported below */ }
-    if (!res.ok) throw new Error(typeof data.error === 'string' ? data.error : `the script-reading service answered ${res.status}`);
+    if (!res.ok) throw new TechPostError(techFailureWords(data), offersOf(data), fixOf(data));
     return data as unknown as Awaited<ReturnType<TechPost>>;
 };
 
@@ -56,15 +69,25 @@ export function startTechScriptRead(): Promise<TechReadOutcome> {
     return p;
 }
 
-/* ─── leo-script-read (owner 2026-11-23): EVERY screenplay gets the read — typed, pasted, AD-written ───
-   The app shell (hooks/use-auto-script-read) calls `readIfScriptChanged()` when the writer pauses (AUTO_READ_IDLE_MS)
-   or leaves the Write tab. It reads ONLY when the words differ from the last whole read (`Project.scriptReadHash`).
-   One read at a time: a running read is waited for, then checked again. An auto read that FAILED (no key…) is said once
-   (red Bell + Try again); auto reads then wait until the words change again — the Bell never repeats every pause. */
-export const AUTO_READ_IDLE_MS = 20_000;
+/* ─── leo-script-read (owner 2026-11-23) + script-read-on-need (owner 2026-11-27): EVERY screenplay gets the read,
+   but only when its result is needed — never on a typing pause ("If I write three words and stop, then what?").
+   hooks/use-auto-script-read `readScriptNow(trigger)` calls `readIfScriptChanged()` on: the screenplay's save (Ctrl+S),
+   leaving the Write tab, opening a page that uses the read (Storyboard / Story Bible / Coverage), the end of an AD job
+   that changed screenplay lines. It reads ONLY when the words differ from the last read (`Project.scriptReadHash`), and
+   ONLY the scenes whose words changed (`Project.scriptReadScenes`, one call per scene through the `{ sceneId }` path,
+   in order, one at a time); the first read / a new, deleted or renumbered scene = the whole read. On the MIDDLE tier
+   (task 'technical-script-auto'); the director's own reads keep the top tier. One read at a time. An auto read that
+   FAILED (no key…) is said once (red Bell + Try again); auto reads then wait until the words change again. */
 let autoTriedHash = '';
+let autoBusy = false;
 
 export async function readIfScriptChanged(): Promise<TechReadOutcome | null> {
+    if (autoBusy) return null; // ponytail: a trigger during a multi-scene read is dropped; the next trigger diffs again
+    autoBusy = true;
+    try { return await readChangedScenes(); } finally { autoBusy = false; }
+}
+
+async function readChangedScenes(): Promise<TechReadOutcome | null> {
     if (inFlight) await inFlight.catch(() => undefined);
     const [{ useProjectStore }, { useScreenplayStore }] = await Promise.all([import('@/stores/project-store'), import('@/stores/screenplay-store')]);
     const p = useProjectStore.getState().project;
@@ -73,10 +96,23 @@ export async function readIfScriptChanged(): Promise<TechReadOutcome | null> {
     // the director's own read (Coverage / AD) still runs and says why. Upgrade: read heading-less scripts as one scene.
     // L-2 (Film Rule −1): only a heading, no action / dialogue yet = nothing a camera can see → skip, silently.
     if (!p || !lines.some((l) => l.type === 'scene-heading' && l.text.trim()) || !hasSeenWords(lines) || !scriptChangedSinceRead(p, lines)) return null;
-    const hash = `${p.id}:${scriptWordsHash(lines)}`;
+    const whole = scriptWordsHash(lines);
+    const hash = `${p.id}:${whole}`;
     if (hash === autoTriedHash || running) return null;
     autoTriedHash = hash;
-    return readTechnicalScript({ auto: true });
+    const plan = scenesToRead(p.scriptReadScenes, sceneHashes(p.scenes, lines));
+    if (plan === 'all') return readTechnicalScript({ auto: true });
+    const { sceneScripts } = await import('@/lib/coverage/lining');
+    const scripts = sceneScripts([...p.scenes].sort((a, b) => a.order - b.order), lines);
+    let last: TechReadOutcome | null = null;
+    for (const sceneId of plan) {
+        if (!hasSeenWords(scripts.find((x) => x.sceneId === sceneId)?.lines ?? [])) continue; // heading only: nothing to read
+        last = await readTechnicalScript({ sceneId, auto: true });
+        if (!last.ok) return last;
+    }
+    // every changed scene is read (or had nothing a camera sees): these words count as read
+    if (useProjectStore.getState().project?.id === p.id) useProjectStore.getState().restoreProjectFields({ scriptReadHash: whole });
+    return last;
 }
 let running = false;
 /** An action or dialogue line with words — something a camera can see or hear. */
@@ -109,10 +145,11 @@ async function run(mine: number, sceneId?: string, auto = false): Promise<TechRe
         }
         sent = one.lines.slice();
     }
-    const fail = (why: string): TechReadOutcome => {
-        const message = `The script read failed: ${why}. The shots from the script rules stay for now (character descriptions may still be in them).`;
+    const fail = (why: string, offers: TechOffer[] = [], fix?: AiFix): TechReadOutcome => {
+        const message = `The script read failed: ${why.replace(/[.?]$/, '')}${/\?$/.test(why) ? '?' : '.'} The shots from the script rules stay for now (character descriptions may still be in them).`;
         bell(message, 'error', undefined, SOURCE);
-        void import('@/hooks/use-app-toast').then(({ toast }) => toast(message, { duration: 60_000, action: { label: 'Try again', onClick: () => { void readTechnicalScript(); } } }))
+        // useful-error-popups: the pop-up = WHAT · WHY · HOW + its fix buttons ([Use X] / [Add credits ↗] / [Fix key] / [Try again]).
+        void import('@/lib/llm/brain-offer').then((m) => m.offerBrains({ what: 'The script read failed', message, offers, fix, retry: () => { void readTechnicalScript(); } }))
             .catch((e) => console.error('[technical-script] the Try again button could not be shown:', e));
         return { ok: false, message };
     };
@@ -126,12 +163,14 @@ async function run(mine: number, sceneId?: string, auto = false): Promise<TechRe
             .map((e) => ({ kind: e.type === 'object' ? 'prop' : e.type, name: e.name }));
         const parts: TechAnswer[] = [];
         let model = '';
+        let switched = '';
         const repairs: string[] = [];
         for (const batch of scriptBatches(sent)) {
-            const r = await post({ lines: batch, entities, projectId });
+            const r = await post({ lines: batch, entities, projectId, ...(auto ? { auto: true as const } : {}) }); // auto = middle tier
             parts.push(r.answer);
             repairs.push(...(r.repairs ?? []));
             model = r.model;
+            if (r.switched) switched = r.switched;
         }
         if (mine !== generation) {
             const message = 'An older read of the script was set aside: a newer one is running.';
@@ -142,7 +181,7 @@ async function run(mine: number, sceneId?: string, auto = false): Promise<TechRe
         if (now.map((l) => `${l.id}\u0000${l.text}`).join('\n') !== lines.map((l) => `${l.id}\u0000${l.text}`).join('\n')) {
             if (auto) { // the writer kept typing: their next pause reads the new words (never a red line for that)
                 autoTriedHash = '';
-                const message = 'The screenplay changed while it was being read — it is read again when you pause.';
+                const message = 'The screenplay changed while it was being read — it is read again on your next save or page change.';
                 bell(message, 'info', undefined, SOURCE);
                 return { ok: false, message };
             }
@@ -159,13 +198,21 @@ async function run(mine: number, sceneId?: string, auto = false): Promise<TechRe
         }
         const report = asSystemWork('script read', () => {
             const r = applyTechScript(projectId, mergeAnswers(parts), lines, sent);
-            if (!sceneId) useProjectStore.getState().restoreProjectFields({ scriptReadHash: scriptWordsHash(lines) });
+            // script-read-on-need: each scene's words hash = what the next automatic read compares against
+            const scenesNow = useProjectStore.getState().project?.scenes ?? [];
+            if (!sceneId) useProjectStore.getState().restoreProjectFields({ scriptReadHash: scriptWordsHash(lines), scriptReadScenes: sceneHashes(scenesNow, lines) ?? undefined });
+            else {
+                const was = useProjectStore.getState().project?.scriptReadScenes;
+                if (was) useProjectStore.getState().restoreProjectFields({ scriptReadScenes: was.map((x) => (x.id === sceneId ? { id: sceneId, hash: scriptWordsHash(sent) } : x)) });
+            }
             return r;
         });
         const filled = report.filled.length ? ` Story Bible filled: ${report.filled.join('; ')}.` : '';
         const made = report.entriesCreated.length ? ` New entries: ${report.entriesCreated.join(', ')}.` : '';
         const kept = report.keptUserShots ? ` ${report.keptUserShots} shot${report.keptUserShots === 1 ? '' : 's'} with your work kept.` : '';
         const fixed = repairs.length ? ` · the check repaired ${repairs.length} line${repairs.length === 1 ? '' : 's'}` : '';
+        // ai-out-of-credits: Brain: Auto moved on — said once, plainly, before the result ("OpenAI is out of credits — using …").
+        if (switched) bell(`${switched} for this script read.`, 'warning', undefined, SOURCE);
         const message = `${sceneId ? 'Scene re-read' : 'Script read'}: ${techCountWords({ lines: report.techLines, titles: report.titles })} in ${report.scenes} scene${report.scenes === 1 ? '' : 's'} → ${report.shots} shots${fixed} · read by ${MODEL_LABELS[model] ?? model}.${filled}${made}${kept}`;
         bell(message, 'success', undefined, SOURCE);
         sayInADChat(message);
@@ -173,6 +220,6 @@ async function run(mine: number, sceneId?: string, auto = false): Promise<TechRe
         return { ok: true, message, report, model, repairs };
     } catch (e) {
         if (mine !== generation) return { ok: false, message: 'An older read of the script was set aside: a newer one is running.' };
-        return fail(e instanceof Error ? e.message : String(e));
+        return fail(e instanceof Error ? e.message : String(e), e instanceof TechPostError ? e.offers : [], e instanceof TechPostError ? e.fix : undefined);
     }
 }

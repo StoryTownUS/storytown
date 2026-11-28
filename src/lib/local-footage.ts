@@ -22,6 +22,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { putMedia } from '@/lib/media-store';
+import { personalIdbName } from '@/lib/user-storage';
 
 export const LOCAL_PREFIX = 'local:';
 const DB_NAME = 'storytown-local-footage';
@@ -51,7 +52,7 @@ export const localIdOf = (p: string) => p.slice(LOCAL_PREFIX.length);
 
 function openDb(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 1);
+        const req = indexedDB.open(personalIdbName(DB_NAME), 1);
         req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE, { keyPath: 'id' }); };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);

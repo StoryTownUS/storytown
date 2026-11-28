@@ -3,7 +3,7 @@ import '@/styles/landing.css';
 import '@/styles/public-pages.css';
 import PublicNav from '../_shared/PublicNav';
 import PublicFooter from '../_shared/PublicFooter';
-import { CREDITS, CREDITS_INTRO, OPEN_SOURCE, AI_MAKERS, LEARNED_FROM, BUILT_WITH, type Thanks } from '@/lib/credits';
+import { CREDITS, CREDITS_INTRO, MUST_STAY_LINE, OPEN_SOURCE, AI_MAKERS, LEARNED_FROM, BUILT_WITH, type Thanks } from '@/lib/credits';
 
 export const metadata: Metadata = {
     title: 'Credits — Story Town',
@@ -25,6 +25,7 @@ export default function CreditsPage() {
                     <article className="letter-wrap">
                         <h1 className="letter-title">Credits</h1>
                         <p className="letter-dek">{CREDITS_INTRO}</p>
+                        <p className="letter-dek" data-testid="credits-must-stay">{MUST_STAY_LINE}</p>
 
                         <div className="letter-body">
                             <ThanksList title="Built with open source" items={OPEN_SOURCE} />

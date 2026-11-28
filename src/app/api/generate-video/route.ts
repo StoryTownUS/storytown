@@ -17,6 +17,7 @@ import type { GenerationRequest } from '@/lib/studio-bridge/types';
 import { capabilityOfBody } from '@/lib/ai/video-capability';
 import '@/lib/studio-bridge/manifests/comfyui-server-wiring'; // side effect: the GPU recipes (GPU-APP-FIXES #4 — without it a GPU run throws "needs server hooks")
 import { makerChoicesOf } from '@/lib/maker-readback';
+import { guardedFetch } from '@/lib/net-guard';
 
 interface GenerateVideoRequest {
     imageBase64: string;       // raw base64 (no data: prefix)
@@ -123,10 +124,10 @@ async function downscaleFrameToDataUri(frame: string | undefined, maxPx: number)
         const b64 = frame.split(',')[1] || '';
         rawBuf = Buffer.from(b64, 'base64');
     } else if (/^https?:\/\//i.test(frame)) {
-        const res = await fetch(frame);
+        const res = await guardedFetch(frame); // SSRF: live site never fetches a private address (net-guard.ts)
         if (!res.ok) {
-            // Loud failure — never silently drop a keyframe (house law).
-            throw new Error(`[generate-video] Failed to fetch keyframe (HTTP ${res.status}) from ${frame.slice(0, 80)}`);
+            // Loud failure — never silently drop a keyframe (house law). Never the URL in the text (it reaches the client).
+            throw new Error(`[generate-video] Failed to fetch keyframe (HTTP ${res.status})`);
         }
         rawBuf = Buffer.from(await res.arrayBuffer());
     } else {

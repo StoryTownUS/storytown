@@ -40,7 +40,26 @@ export interface ToolCardRead {
     state: 'result' | 'making' | 'error' | 'nothing';
     stateWords: string;
     versions: number;
+    /** rehearsal 4: each wired input by port — the shot (segmentId) or card (cardId) feeding it. */
+    inputs: Array<{ port: string; from: string; segmentId?: string; cardId?: string }>;
     line: string;
+}
+
+/** rehearsal 4: a card's input port in the card's words (Merge: foreground / background / matte; others: clip). */
+const PORT_WORDS: Record<string, string> = { 'merge-fg-in': 'foreground', 'merge-bg-in': 'background', 'merge-matte-in': 'matte' };
+
+/** rehearsal 4: every edge INTO the card, by port, named by shot (segment-<id> node) or card id — never position. */
+async function wiredInputs(node: CardNode, nodes: CardNode[], deps: ToolCardRunDeps): Promise<ToolCardRead['inputs']> {
+    const [{ toolSourceName }, { findSourceSegmentId }] = await Promise.all([import('@/components/vpb/tool-card-source-name'), import('@/components/vpb/ltx/finishing-card-run')]);
+    const edges = deps.getEdges();
+    return edges.filter((e) => e.target === node.id).map((e) => {
+        const port = PORT_WORDS[e.targetHandle ?? ''] ?? 'clip';
+        const segmentId = e.source.startsWith('segment-') ? e.source.slice('segment-'.length) : undefined;
+        if (segmentId) return { port, from: shotOfCard(segmentId) ?? 'a shot', segmentId };
+        const src = nodes.find((n) => n.id === e.source);
+        const isCard = !!src && !!toolCardKindOf(src);
+        return { port, from: isCard ? toolCardPlainName(src!, shotOfCard(findSourceSegmentId(nodes, edges, src!.id))) : String(toolSourceName(e.source, nodes)), ...(isCard ? { cardId: e.source } : {}) };
+    });
 }
 
 /** The name the card's header shows (Matte's header says "Alpha Gen"). */
@@ -134,6 +153,21 @@ async function fromWords(node: CardNode, nodes: CardNode[], deps: ToolCardRunDep
     return `from ${toolSourceName(into[0].source, nodes)} (no shot upstream)`;
 }
 
+/** rehearsal 5 G8: where the card's result was SENT — the shot whose versions hold it (the SAME list listClipVersions reads),
+ *  "sent to Shot 1J as version 2 of 3 (not showing)". A Merge keeps one result, so this is its only version line. */
+async function sentWords(key: string): Promise<string> {
+    const [{ useSegments }, { shownVersionNumber, segmentVersionsNewestFirst }] = await Promise.all([import('@/stores/segment-store'), import('@/lib/segments')]);
+    const bits: string[] = [];
+    for (const seg of useSegments.getState().segments) {
+        const oldest = segmentVersionsNewestFirst(seg).reverse();
+        const i = oldest.findIndex((v) => v.mediaKey === key);
+        if (i < 0) continue;
+        const showing = shownVersionNumber(seg)?.n === i + 1;
+        bits.push(`sent to ${shotOfCard(seg.id)} as version ${i + 1} of ${oldest.length}${showing ? ' (showing)' : ' (not showing)'}`);
+    }
+    return bits.length ? ` · ${bits.join('; ')}` : '';
+}
+
 /** Read ONE card. Pure apart from the result-size probe (the card's own result clip). */
 export async function readOneToolCard(node: CardNode, nodes: CardNode[], deps: ToolCardRunDeps): Promise<ToolCardRead | null> {
     const kind = toolCardKindOf(node);
@@ -149,7 +183,10 @@ export async function readOneToolCard(node: CardNode, nodes: CardNode[], deps: T
     const showing = versions.findIndex((v) => v.mediaKey === d.resultMediaKey);
     const pending = d.pending as { message?: unknown } | undefined;
     const err = redLine(kind, node, eng);
-    const result = isMediaKey(d.resultMediaKey) ? await resultWords(d.resultMediaKey, deps) : undefined;
+    // rehearsal 5 G1: a Matte card's picture is its playable preview (rebuilt by "Make the preview again") — measure THAT
+    // file, read fresh each time; its ProRes cut-out can't be opened in the browser, so it never measured.
+    const measureKey = isMediaKey(d.previewMediaKey) ? d.previewMediaKey : d.resultMediaKey;
+    const result = isMediaKey(d.resultMediaKey) ? await resultWords(measureKey as string, deps) : undefined;
 
     const parts: string[] = [];
     let state: ToolCardRead['state'];
@@ -163,11 +200,28 @@ export async function readOneToolCard(node: CardNode, nodes: CardNode[], deps: T
     state ??= 'nothing';
     if (state === 'nothing') parts.push('nothing made yet');
     const stateWords = parts.join('; ');
-    const versionWords = versions.length
+    const versionWords = (versions.length
         ? `${versions.length} version${versions.length === 1 ? '' : 's'}${versions.length > 1 && showing >= 0 ? `, showing v${showing + 1}` : ''}`
-        : 'no versions';
-    const line = `- ${plainName} [card ${node.id}] · ${from} · ${shown} · State: ${stateWords} · ${versionWords}`;
-    return { id: node.id, kind, name, plainName, from, engine: eng.name, state, stateWords, versions: versions.length, line };
+        : 'no versions') + (isMediaKey(d.resultMediaKey) ? await sentWords(d.resultMediaKey) : '');
+    const inputs = await wiredInputs(node, nodes, deps);
+    const inWords = inputs.length ? ` · Inputs: ${inputs.map((i) => `${i.port} = ${i.from}${i.segmentId ? ` [shot ${i.segmentId}]` : i.cardId ? ` [card ${i.cardId}]` : ''}`).join('; ')}` : '';
+    const line = `- ${plainName} [card ${node.id}] · ${from}${inWords} · ${shown} · State: ${stateWords} · ${versionWords}`;
+    return { id: node.id, kind, name, plainName, from, engine: eng.name, state, stateWords, versions: versions.length, inputs, line };
+}
+
+/** matte-to-timeline (live 2026-11-27: "Alpha Gen (no engine picked)" in the lines AFTER makeToolCard picked VEED):
+ *  the name a card was remembered by goes stale once its engine / version changes — every write to a card's picks
+ *  or result re-remembers it from the LIVE node, so later lines name the engine the card really uses. */
+export async function refreshCardName(cardId: string, deps: ToolCardRunDeps): Promise<void> {
+    try { // a label only: a failed refresh never fails the tool's real work — said in the console, the old name stays
+        const nodes = deps.getNodes();
+        const node = nodes.find((n) => n.id === cardId);
+        if (!node || !toolCardKindOf(node)) return;
+        const { findSourceSegmentId } = await import('@/components/vpb/ltx/finishing-card-run');
+        rememberCardNames([[cardId, toolCardPlainName(node, shotOfCard(findSourceSegmentId(nodes, deps.getEdges(), cardId)))]]);
+    } catch (e) {
+        console.warn(`[AD] could not refresh the name of card ${cardId}:`, e);
+    }
 }
 
 const FILLER = new Set(['the', 'a', 'an', 'card', 'cards', 'tool', 'on', 'with', 'that', 'has', 'which', 'one', 'earlier', 'this', 'canvas', 'of', 'and', 'is']);

@@ -43,6 +43,8 @@ import { falFlashvsrManifest } from './manifests/fal-flashvsr';
 import { falBriaRmbgManifest } from './manifests/fal-bria-rmbg';
 import { falBriaVideoMatteManifest } from './manifests/fal-bria-video-matte';
 import { falVeedVideoMatteManifest } from './manifests/fal-veed-video-matte';
+import { falLtxAlphaGenManifest } from './manifests/fal-ltx-alpha-gen';
+import { ltxDirectAlphaGenManifest } from './manifests/ltx-direct-alpha-gen';
 import { falBriaCleanPlateManifest } from './manifests/fal-bria-clean-plate';
 import { falBriaErasePromptManifest } from './manifests/fal-bria-erase-prompt';
 import { falBriaEraseKeypointsManifest } from './manifests/fal-bria-erase-keypoints';
@@ -105,6 +107,7 @@ import {
 } from './manifests/fal-minimax-h3-max-extras';
 import { FAL_MINIMAX_H3_MAX_RECAST_MANIFEST } from './manifests/fal-minimax-h3-max-recast';
 import { FAL_LIVE_PORTRAIT_MANIFEST } from './manifests/fal-live-portrait';
+import { FAL_WAN_ANIMATE_REPLACE_MANIFEST } from './manifests/fal-wan-animate-replace';
 import { akoolManifest } from './manifests/akool';
 import { FAL_GROK_VIDEO_MANIFEST } from './manifests/fal-grok-video';
 import { FAL_HAPPYHORSE_MANIFEST } from './manifests/fal-happyhorse';
@@ -169,6 +172,8 @@ export const PROVIDERS: ProviderManifest[] = [
     falLumaModifyManifest,     // Video to Video (Restyle / Reimagine): fal.ai · Luma Ray 2 (Flash) Modify (FAL_KEY, live-verified 2026-10-18)
     falSeedvrManifest,         // Video to Video (Upscale): fal.ai · SeedVR2 clip upscaler to 4K (FAL_KEY, live-verified 2026-10-26, t_1c7d465c — replaces the gated HF 4K-video-upscale recipe)
     falFlashvsrManifest,       // Video to Video (Upscale): fal.ai · FlashVSR clip upscaler, 1-4x (FAL_KEY, wireVerified:false — fal marks the endpoint deprecated, t_55a5aac4)
+    falLtxAlphaGenManifest, // ltx-alpha-gen-api (owner 2026-11-27): LTX Alpha Gen on fal — the Matte card's first choice ('video-matte', FAL_KEY)
+    ltxDirectAlphaGenManifest, // ltx-alpha-gen-api: LTX Alpha Gen on the LTX key ('video-matte', ltxDirectKey) — second
     falBriaVideoMatteManifest, // TOOLS-C1: fal.ai · Bria Video Background Removal ('video-matte' capability, priority 1, FAL_KEY, wireVerified:false)
     falVeedVideoMatteManifest, // TOOLS-C1: fal.ai · VEED Video Background Removal ('video-matte' capability, priority 2, FAL_KEY, wireVerified:false)
     falBriaCleanPlateManifest, // TOOLS-C2: fal.ai · Bria Video Eraser (mask) ('clean-plate' capability, FAL_KEY, wireVerified:false)
@@ -220,6 +225,7 @@ export const PROVIDERS: ProviderManifest[] = [
     FAL_MINIMAX_H3_MAX_CAMERA_MANIFEST,  // H3 Max Camera Controls → character-angle (the 'angles' / Coverage tool)
     FAL_MINIMAX_H3_MAX_3D_MANIFEST,      // H3 Max 3D to Video → video-to-video (AXON: joins the EXISTING tool; no new screen)
     FAL_MINIMAX_H3_MAX_RECAST_MANIFEST,  // H3 Max Recast → performance-transfer (t_7cfc255d: GRID price gap, no door at all before this)
+    FAL_WAN_ANIMATE_REPLACE_MANIFEST, // same-model-doors-tools 2026-11-27: Wan 2.2 Animate Replace's fal door (same model as wan-replicate's)
     FAL_LIVE_PORTRAIT_MANIFEST,  // VIDEO-GRID 2026-11-11: LivePortrait expression transfer → performance-transfer (was the perf router's own fal call; price not published)
     akoolManifest,               // VIDEO-GRID 2026-11-11: Akool Character Swap V5 → performance-transfer (was the perf router's own call; price not published)
     FAL_GROK_VIDEO_MANIFEST,   // Grok Imagine 1.5 (fal): xAI, 6–15s @24fps 720p, native single-pass audio, still→video (wireVerified:false)

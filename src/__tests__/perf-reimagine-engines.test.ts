@@ -7,6 +7,7 @@
  *   (c) an unknown saved id stays selected and flagged "not available with your keys" —
  *       never silently switched to Auto;
  *   (d) PerfReimagineBody.tsx itself carries no literal engine-id list any more. */
+import { sameModelCells } from '@/lib/studio-bridge/same-model-doors';
 import { readFileSync } from 'fs';
 import { describe, it, expect } from 'vitest';
 import { toolEngines } from '@/lib/studio-bridge/tool-engines';
@@ -22,6 +23,10 @@ for (const r of GRID) for (const c of r.cells) { const f = cellBaseFacts(c).keyF
 const CTX_ALL_KEYS: TruthContext = { keyBag: ALL_FIELDS, gpuReachable: true, today: TODAY };
 const CTX_NO_KEYS: TruthContext = { keyBag: new Set(), gpuReachable: false, today: TODAY };
 
+/** Distinct models (a model sold on several doors counts once). */
+const models = (engines: { manifestId: string; modelId: string }[]) =>
+    new Set(engines.map((e) => { const id = `${e.manifestId}|${e.modelId}`; return sameModelCells(id).sort()[0] ?? id; })).size;
+
 const OLD_SAVED_IDS = ['higgsfield-genjutsu', 'luma-ray-edit', 'runway-act-two', 'kling-motion', 'ltx-control'];
 
 describe('TOOLS-G2b — recastPills(engines, savedId) is the ONE Recast engine-pill builder', () => {
@@ -31,11 +36,13 @@ describe('TOOLS-G2b — recastPills(engines, savedId) is the ONE Recast engine-p
 
         const pills = recastPills(engines, 'auto');
         expect(pills[0]).toMatchObject({ id: 'auto', label: 'Auto', selected: true });
-        expect(pills.length).toBe(engines.length + 1);
+        // same-model-doors-tools: a model on several doors is ONE pill (its id = one of its doors).
+        expect(pills.length).toBe(models(engines) + 1);
         for (const engine of engines) {
-            const pill = pills.find(p => p.id === `${engine.manifestId}|${engine.modelId}`);
+            const id = `${engine.manifestId}|${engine.modelId}`;
+            const pill = pills.find(p => p.id === id || sameModelCells(id).includes(p.id));
             expect(pill).toBeTruthy();
-            expect(pill!.usable).toBe(engine.truth.usable);
+            if (pill!.id === id) expect(pill!.usable).toBe(engine.truth.usable);
         }
     });
 
@@ -45,8 +52,8 @@ describe('TOOLS-G2b — recastPills(engines, savedId) is the ONE Recast engine-p
         const selected = pills.find(p => p.selected);
         expect(selected).toBeTruthy();
         expect(selected!.id).not.toBe('auto');
-        // Exactly one pill selected, and it is NOT an "unmatched" extra (same count as engines+1 = matched).
-        expect(pills.length).toBe(engines.length + 1);
+        // Exactly one pill selected, and it is NOT an "unmatched" extra (same count as models+1 = matched).
+        expect(pills.length).toBe(models(engines) + 1);
     });
 
     it('a locked old saved id stays selected (not usable), never falls back to Auto', () => {

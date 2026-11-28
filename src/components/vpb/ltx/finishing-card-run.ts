@@ -139,6 +139,16 @@ export async function clipSourceFacts(mediaKey: string, deps: Pick<FinishingCard
     return sourceFactsFor(meta);
 }
 
+/** G9: the Size a card sends when none is picked — `cardDefaultSize` on the film's shape (the SAME rule the card shows
+ *  and the pay card prices). Lazy store import keeps this module light for its tests. */
+export async function defaultSizeFor(spec: { kind?: unknown; size?: unknown }, facts: ClipSourceFacts): Promise<{ w: number; h: number } | undefined> {
+    // ponytail: Upscale only — Refine's AD runs keep sending no Size (their engine's own default) until the owner says otherwise.
+    if (spec.size !== true || spec.kind !== 'upscale') return undefined;
+    const [{ cardDefaultSize, FINISHING_KINDS }, { useOutputAspect }] = await Promise.all([import('../finishing-cards'), import('@/stores/output-aspect-store')]);
+    const kind = FINISHING_KINDS.find(k => k === spec.kind);
+    return kind ? cardDefaultSize(kind, useOutputAspect.getState().aspect, { w: facts.sourceWidth, h: facts.sourceHeight }) : undefined;
+}
+
 export type RunFinishingCardResult =
     /** `made` = the result file's REAL pixels (read from the saved file); absent = it could not be read. */
     | { ok: true; mediaKey: string; made?: { w: number; h: number } }
@@ -319,6 +329,11 @@ export async function runFinishingCard(
         // user THINKS they're sending, not the one actually uploaded — exactly the 1s-quoted/5s-billed
         // mismatch (Axon live evidence, 2026-11-08). Only override when `facts` actually resolved one
         // (never clobber with `undefined` when the probe failed).
+        // G9: no Size picked (the AD's run passes no card defaults) → the card's OWN default, the size its price showed.
+        if (!(Number(settings.width) > 0 && Number(settings.height) > 0)) {
+            const size = await defaultSizeFor(spec as { kind?: unknown; size?: unknown }, facts);
+            if (size) { settings.width = size.w; settings.height = size.h; }
+        }
         if (facts.durationSec !== undefined) settings.durationSec = facts.durationSec;
         if (facts.sourceFps !== undefined) settings.sourceFps = facts.sourceFps;
         // MAKER SETTINGS: a your-GPU engine runs its recipe with the card's saved choices (by card id) — the card's

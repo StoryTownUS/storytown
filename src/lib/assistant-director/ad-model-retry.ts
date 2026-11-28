@@ -9,6 +9,8 @@
    retried here — tools change the project. React-free, no keys, no provider names.
    ═══════════════════════════════════════════════════════════════ */
 
+import { offersOf, fixOf, type AiFix, type BrainOffer } from '@/lib/llm/brain-offer';
+
 /** How many EXTRA asks after the first one failed busy. */
 export const RETRY_MAX = 2;
 /** Default waits when the route gives no retryAfterMs: 3 s, then 8 s. */
@@ -40,10 +42,16 @@ export class ADModelError extends Error {
     readonly reason: string;
     /** H-RUN-100: the route's own plain sentence for the director ("OpenAI says your credits ran out — …"), shown as-is. */
     readonly said?: string;
-    constructor(o: { reason: string; category?: string; retryable?: boolean; retryAfterMs?: number; status?: number; said?: string }) {
+    /** ai-out-of-credits: the named brain can't answer — the other brains the keys reach (lib/llm/brain-offer). */
+    readonly offers: BrainOffer[];
+    /** useful-error-popups: WHY + the maker's billing page (the pop-up's fix buttons). */
+    readonly fix?: AiFix;
+    constructor(o: { reason: string; category?: string; retryable?: boolean; retryAfterMs?: number; status?: number; said?: string; offers?: BrainOffer[]; fix?: AiFix }) {
         const plain = o.category ? CATEGORY_PLAIN[o.category] : undefined;
         super(o.said ?? (plain ? `${plain}: ${o.reason}` : o.reason));
         if (o.said) this.said = o.said;
+        this.offers = o.offers ?? [];
+        if (o.fix) this.fix = o.fix;
         this.name = 'ADModelError';
         this.reason = o.reason;
         this.category = o.category ?? 'unknown';
@@ -87,6 +95,8 @@ export function modelErrorFromResponse(status: number, bodyText: string): ADMode
         retryable: body?.retryable === true,
         retryAfterMs: body && typeof body.retryAfterMs === 'number' ? body.retryAfterMs : undefined,
         said: body && typeof body.said === 'string' && body.said.trim() ? body.said.trim() : undefined,
+        offers: offersOf(body),
+        fix: fixOf(body),
     });
 }
 

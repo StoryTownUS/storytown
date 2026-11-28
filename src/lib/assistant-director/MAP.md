@@ -4,6 +4,7 @@ The in-app agent ("a crew member, not a chatbot"): the model pulls REVERSIBLE le
 freely and COSTLY ones (money/GPU) only behind the ask-first gate.
 
 ## Files (one line each)
+- rehearsal 5 (2026-11-28, lock `rehearsal5-fixes-lock.test.ts`): `ad-change-check` sendToolCardToTimeline reads `mediaKey` or `video.mediaKey` against `segmentVersionsNewestFirst` (G6); `ad-muybridge-tools` `afterSendWords` (every send: playhead to the clip, read back; a switched-off clip → "…turn it on to see it?" + `setClipOn`) and `sendLooks` = sendToolCardToTimeline `paidWhen` (Matte / Merge-over sends look → costly ask + Usage line; ad-budget prices it like lookAtTimelineFrame) (G3/G4/G7); `ad-muybridge-doors` `setClipOn` (appended LAST, CONFIRMS in ad-read-backs-muybridge-doors, TARGET_PARAMS clip); `lookAtProgram` moves the playhead; `clipLines` says on / OFF (G5); `ad-tool-card-read` measures `previewMediaKey` (G1) + `sentWords` (G8); Merge controls + `despill`/`despillMix`/`despillExpand`/`screenShrink`.
 - leftovers-ad (2026-11-26, lock `leftovers-ad-lock.test.ts`): check before ask — `addCardToTimeline.precheck` (canvas doors `hasClipOrSound`), `removeGroupArea/Walk.precheck` (`areaOf` / `walkOf`); `sendToolCardToTimeline.destroys` (a new version = ask); `sendShotsToTimeline` `argAliases` shots→shotIds + `openMuybridgeForRun(ready)` first; listVideoEngines data drops unmeasured `sizes` rows; `ad-budget` `upscaledSize` (Bin `binStillSize` × scale); `addCardToTimeline` ask names empty shot slots; deleteBeat / deleteTreatmentSection say no Ctrl+Z; `renameBibleCard` reads the old name first; `ad-read-backs-bible` setLookRows says LOOK_ROWS labels; `groupIdOf` names the entry; `undoEdit` registers `coverageUndoDoor`; `keepShotTakeTool` (ad-shot-picture, CONFIRMS `keepShotTake`) = lib/shot-picture-edit keepShotTake; generateImage shapes = `SHOT_ASPECTS`.
 - slips (2026-11-26, lock `slips-lock.test.ts`, docs/ad/slips-2026-11-26.md): `ad-protocol` `readADAction` runs a call written in a brain's own `<|…|>` tokens (`tokenCall`, "name" = tool) and cuts stray tokens (`dropSpecialTokens`; prose → `cleanText`, read by ad-loop + ad-media-wrapup); `ad-claim-proof` `mixedCount` (two counts of one thing for one shot = count miss), `countFromRead` + `notDoneFor` / `HOW_TO_GIVE_UP` (ad-loop `fitsQuestion` wraps every NOT_DONE_LINE / give-up); `plainStepTalk` also rewrites "the app's [the] "X" step".
 - slips-2 (2026-11-26, lock `slips-2-lock.test.ts`): `ad-claim-proof` `pictureCardMiss` (director's last message says words only / no picture, EN+ES, and the card's planLine "Starts from first frame|ingredients" / "Uses: …picture…") → ad-loop `heldPictureCard` at BOTH card points (main + quote card): sent back once (`PICTURE_CARD_NOTE`, the storyboard page rule), second try → `pictureCardLine`, turn ends; honesty kind `picture-not-asked`.
@@ -142,6 +143,7 @@ freely and COSTLY ones (money/GPU) only behind the ask-first gate.
   `sizeIsAsked`): "6.0 s long — 1 s was asked" / "2592×1088 — 480p was asked" (a warning on the landed line). `placeAndMake`
   re-sets a NEW shot's asked length after the engine switch. `listVideoEngines` lines carry `lengths` (`shotLengths` = the
   LENGTH chip) + GPU sizes from `gpuVideoPixels` (480p…4K, "or any W×H between"). Notebook lead: a live tool read wins.
+- `ad-look-tool.ts` — cutout-as-take: `lookAtTimelineFrame` (atSec / segmentId middle) + `lookAtProgram(t, q)` = the COMPOSITE program picture (media-export-door `programFrame` → web-export `renderTimelineFrame`) through the same eye; the Matte branch of sendToolCardToTimeline calls `lookAtProgram` and reports it. A video mediaKey in lookAtPicture opens as a video (`grabFrame`, middle frame). Lock `cutout-as-take-lock.test.ts`.
 - `ad-look-tool.ts` — `lookAtPicture` (GPU TEST H4, lock `ad-look-lock.test.ts`): a still (mediaKey) or a made shot's frame
   (segmentId + which first/middle/last or atSec → `lookTime`, `captureFrame` on the take's saved file) → `ad-continuity
   lookWithEye` → `/api/continuity-check` mode `look` (one picture + the question, `{seen, answer}`). Paid: `paidWhen` + `ask`
@@ -515,6 +517,7 @@ freely and COSTLY ones (money/GPU) only behind the ask-first gate.
   Video shot doors carry `refs {takes,max,jobs}` from `videoReferencePlan` over ALL the door's shot jobs (the SAME
   answer the shot box + routeVideo use); DETAIL lines say "takes reference pictures on image to video" / "no reference pictures".
   Tests: `ad-list-models.test.ts`, `ad-list-models-fit.test.ts` (every shelf under the fold limit, GPU honesty, keys), `picked-runs.test.ts`.
+- REHEARSAL 4 (2026-11-28, lock `rehearsal4-fixes-lock`): `lookUpPrice` prices `makeToolCard` + the clip-tool job words (upscale/matte/grade/refine → makeToolCard with args.cardId; edit → changeClip; replace → perfTransfer). `writeToolCardPicks` `withWholeSize` + `ad-budget` `resolveAndPriceToolCard` complete a one-side Size (720p) from the wired clip's shape. `readToolCards` lines carry `Inputs: port = shot [shot id] / card [card id]` (`ToolCardRead.inputs`). sendToolCardToTimeline: Merge-over → `turnedOffLine`; `binAssetId` + `shotId`. changeClip says `madeSizeWords` (the real output size).
 - `ad-price-tool.ts` — `lookUpPrice` (H-RUN-88, 2026-11-11: ONE PRICE PATH). Builds the exact paid call (`callFor`:
   job → generateImage / expandPicture / generateVideo / makeSegment / generateVoice|Music|Sfx; or `tool`+`args` as given,
   needed for lip-sync / perf / upscale / tool cards / an existing shot) → `payCardQuote` = ad-budget `estimateADJobAsync`
@@ -595,6 +598,18 @@ freely and COSTLY ones (money/GPU) only behind the ask-first gate.
   `adGenerateImage` names its Bin picture with `pictureTitle(description)` ("Rainy diner window") — never the engine
   (H-RUN-78; the engine stays in the lineage line) — and sends `makeImageSend(aspect, quality)`, the priced object.
   `ad-executor`: a generateImage ask card's args carry `providerId` = the cell the card priced (`BudgetVerdict.cellId`).
+- connector-director-cards (owner 2026-11-27, lock `connector-director-cards-lock.test.tsx`): bridge `runWithClick` — an
+  `ask-director` refusal starting `ASK_START` → `putCardUp` with `choices` (START_CHOICES, words `startFromCardWords`); the
+  click (`approvePending(choice)` → `decide(true, choice)`) sets `startPickedOnCard` (ad-muybridge-tools, read by
+  `startFromPrecheck`) for the ONE re-run, then clears it. `putCardUp` = every bridge card: opens the AD + a Sonner
+  "waiting for you" pop-up [Open the AD] until answered. Start-from asks name the PASSED engine (`namedEngineArg`).
+  Overlay: `pending.choices` card; the generateImage card shows `pending.prompt` (no $ — NO-PRICES) above Generate image.
+- start-from-rule (owner 2026-11-27, lock `start-from-rule-lock.test.tsx`): makeSegment's precheck runs `startFromRule`
+  right after `startFromPrecheck` — no startFrom passed / none on the shot → shot-video-plan `pickStartFrom(stored, plan.has)`:
+  picture only → First frame, pieces only → Ingredients (args.startFrom + args.startFromSaid, the line the run's result
+  starts with; written to the shot only by placeAndMake), both → `askDirectorStart` (connector card), neither →
+  `startFromNoneLine`. planPrecheck: the auto pick on an engine without that tool → `startFromEngineOffer` (toolRankings
+  + closestEngines), never a swap.
 - `ad-outside.ts` — the MCP-ready outside door; `ad-mcp-live-bridge-hook.ts` exposes the executor on
   `window` for a headless Node MCP client (dev-only, NOT advertised). MCP-HONESTY (owner "all 3", 2026-11-20):
   `callTool` never reads the caller's `approved`; a needs-approval outcome → `askDirectorOnCard` puts up the AD
@@ -893,6 +908,11 @@ per action (the canvas/menus call the SAME function), never an AD-only copy.
 - GUARD Q2 (2026-11-18): `ad-honesty-grounded.ts` `dropIdTalk` — an AD sentence about an "id" is dropped from the shown words (ad-loop `plainToolWords`, the stream too) (KC12-5). makeSegment's card ends "Wait: …" (`pastWaitFor(segmentId, pick)` = `pastRunsWait` over the Usage log, KC12-3). listVideoEngines / switchShotPickTo / `shotUsableNow` check engines at the FILM's shape (`shotShape`). setShotSettings' kind word = `shotJobLabel`. Locks `guard-q2.test.tsx`, `whole-path-lock.test.tsx`.
 
 ## Traps
+- A pay-card price must resolve `args.engine` the way the run does (`ad-tool-card-picks` `engineToRun`) — an `id|id`-only check priced the card's OLD engine when the AD named one (rehearsal 3 G6).
+- (rehearsal2 G10) Anything that clears a bridge card (`setPending(null)`) reads to the bridge as "card gone" → APPROVAL_GONE. A door that REPLACES the card (the picture card's Generate box) must answer through the card's own `decide(true, _, args)` — `runToolApproved` does it when a bridge card for that tool is up, and the bridge runs those args and returns the result.
+- (rehearsal2 G1) A makeSegment run that already carries `cell` (the pay card's re-run) still runs `startFromRule` for the one line ("Shot 1E starts from its storyboard picture (First frame).") — it only fills, never stops, and never picks a tool that engine can't do.
+- A card name is remembered when read (`rememberCardNames`) — after a picks write or a new result, `refreshCardName` (ad-tool-card-read) re-remembers it, or later lines say the stale "(no engine picked)". A probe that couldn't open a file goes to `warnings`, never `checked`.
+- `startPickedOnCard` is set ONLY by the bridge hook after the director's click — never from a tool's args (a caller could fake it). The card's pop-up is dismissed in `putCardUp`'s finish; a new card door must go through `putCardUp`, not `setPending` directly, or it can sit unseen in a closed AD window.
 - (BOARD READ NOTES, 2026-11-26) a read that omits a kind of saved item makes the AD guess from its last edit: readStoryboard showed shots only, so the AD denied scene 1's saved picture note and skipped a text note. A read lists every kind of saved thing the director can ask about (notes, colour too).
 - Words beside a pay card that name a picture model or a W×H the card doesn't say are the AD's own text — `askLeadIn(reply, card, pictureModelNames())` holds them (`pickNotCard`, model-names-1). A Generate-window change rides `windowChangedFrom` onto the generateImage receipt. `sendShotsToTimeline` all-already-there → `data.alreadyRows`, read back by shotRowId as an ok no-op (never "no clip came back").
 - A new AD tool goes at the END of AD_TOOLS — not inside an older group spread (`...AD_BIBLE_DOOR_TOOLS`) that later groups follow: that moves every from-the-end pin of the groups after it (coat-versions 2026-11-26). The `bible` skill page must stay byte-equal to ~/StoryTown/internal/ad-skills/bible/SKILL.md (bible-page-lock): add a row to BOTH.
@@ -1615,3 +1635,4 @@ per action (the canvas/menus call the SAME function), never an AD-only copy.
 - (muybridge-page) A test file's header comment must never contain `muybridge-*/` — `*/` closes the block comment and the file fails to parse (write `muybridge-<page>/`).
 - (muybridge-playhead) A placement tool must name the real playhead time — the AD promised 10 s while the playhead sat at 0 (the ask card said only "at the playhead"). Read it live in `destroys` (may be async) and say what it covers by plain name.
 - (muybridge-page) A canvas door that answers the AD must RESOLVE or THROW (addNodeToTimeline used to `return` silently when the card had no media — the AD would have said done). The menu keeps its toasts in a thin `…FromMenu` wrapper.
+- merge-over (2026-11-27): addToolCard `matteCardId` + `background` = the Matte card's "Merge over…" (`mergeOverFromMatte`); sendToolCardToTimeline: Matte = the layer above again (cutout-as-take's take reverted), a Merge-over card's send LOOKS at the composite (`lookAtClipMiddle` → lookAtProgram). exportTimeline package result carries `notes` ("preview quality", missing layers) — say them.

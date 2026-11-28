@@ -15,6 +15,7 @@
    ═══════════════════════════════════════════════════════════════ */
 'use client';
 import React from 'react';
+import { FREE_ICONS, freeIconFor } from './free-icon-picks';
 
 const HOVER_BOX = 'button, [role="button"], a, .bible-dock-icon-wrapper, .bible-dock-mood-wrap';
 
@@ -49,6 +50,17 @@ export function IconlyHoverIcon({
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [durationMs, still]);
+
+  // Public copy (no Iconly files shipped): the Lucide twin, still — same box, same tone.
+  if (FREE_ICONS) {
+    const Free = freeIconFor(png);
+    return (
+      <span ref={spanRef} className="iconly-hover-icon" aria-hidden
+        style={{ display: 'inline-flex', width: size, height: size, flexShrink: 0, color: tone === 'gold' ? '#e8b04a' : undefined }}>
+        <Free size={size} strokeWidth={1.75} aria-label={alt || undefined} />
+      </span>
+    );
+  }
 
   // Black-on-transparent artwork → light grey on the dark app, or the house gold (#e8b04a).
   const filter = tone === 'gold'

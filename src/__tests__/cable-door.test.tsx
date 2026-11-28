@@ -145,7 +145,7 @@ describe('inside the real canvas', () => {
     beforeEach(() => {
         registerCanvasCardDoors(null); registerCanvasConnector(null);
         useProjectStore.setState({ project: { id: 'p1', name: 'Film', bibleEntities: [SAL], concepts: [], selectedConceptId: null, binAssets: [], scenes: [], shotRows: [] } as never });
-        useSegments.setState({ segments: [{ id: 's1', job: 'text-to-video', start: 0, duration: 5, prompt: 'walks in', trackId: 'v1', source: { kind: 'text' } }], projectId: 'p1', openId: null, selectedIds: [] } as never);
+        useSegments.setState({ segments: [{ id: 's1', job: 'text-to-video', start: 0, duration: 5, prompt: 'walks in', trackId: 'v1', source: { kind: 'text' } }], projectId: 'p1', openId: null, selectedIds: [], letterTop: { pic: -1, snd: -1 } } as never);
         const noop = () => {};
         const props = {
             orderedShots: [], motionStates: [], transitionStates: [], chainBreaks: new Set<number>(),

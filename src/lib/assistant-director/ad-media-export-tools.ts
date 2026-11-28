@@ -162,8 +162,8 @@ export const exportTimeline: ADTool = {
             }
             return {
                 ok: true,
-                message: `Exported "${tl.name}" for Premiere / DaVinci as ${r.fileName}, handed to ${r.savedTo}. Inside: the Premiere XML, the FCPXML and ${r.mediaCount} media file${r.mediaCount === 1 ? '' : 's'} in media/ with real names, at ${r.fps} fps. Unzip it and open the .xml — the clips are found by their place next to it. I can't see the browser's downloads, so ask the director to check it arrived.`,
-                data: { kind: 'package', fileName: r.fileName, savedTo: r.savedTo, files: r.files, fps: r.fps },
+                message: `Exported "${tl.name}" for Premiere / DaVinci as ${r.fileName}, handed to ${r.savedTo}. Inside: the Premiere XML, the FCPXML and ${r.mediaCount} media file${r.mediaCount === 1 ? '' : 's'} in media/ with real names, at ${r.fps} fps. Unzip it and open the .xml — the clips are found by their place next to it.${r.notes?.length ? ` Say these plainly: ${r.notes.join(' ')}` : ''} I can't see the browser's downloads, so ask the director to check it arrived.`,
+                data: { kind: 'package', fileName: r.fileName, savedTo: r.savedTo, files: r.files, fps: r.fps, ...(r.notes?.length ? { notes: r.notes } : {}) },
             };
         }
         const was = getExportStatus();

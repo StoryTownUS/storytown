@@ -194,7 +194,7 @@ describe('item 10 — an AD tool\'s take that landed while the AD window was clo
         expect(stayLeft(now - 1000, now)).toBe(STAY_MS - 1000);    // shown 1 s after it landed
         expect(stayLeft(now - 4 * 60_000, now)).toBe(0);           // landed minutes ago, window closed → straight to the drawer
         expect(read('src/components/assistant-director/MakeBox.tsx')).toMatch(/<ToDrawer chatId=\{r\.id\} [^>]*since=\{r\.madeAt\}>/);
-    });
+        }, 30_000); // cold import of the AD drawer can pass 5 s on a busy box (timed out 1 in 3 runs, never an assertion)
     it('an AD tool\'s take (makeSegment → showTakeInChat → takeResult) carries when it landed', async () => {
         const { takeResult } = await import('@/lib/make-box/make-run');
         const r = await takeResult({ ok: true, clipId: 'c1', segmentId: 's1', take: 1, engine: 'LTX 2.5 Draft · your GPU', seconds: 5 } as never, '',

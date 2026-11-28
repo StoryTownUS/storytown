@@ -5,6 +5,7 @@ import { useErrorLogStore, kindOf, bellLook, bellFor, BELL_FLASH_MS, APP_WIDE, t
 import { useProjectStore } from '@/stores/project-store';
 import { IconlyHoverIcon } from '@/components/icons/IconlyHoverIcon';
 import { ICONLY_PICKS } from '@/components/icons/iconly-picks-data';
+import { FREE_ICONS, FREE_ICON_PICKS } from '@/components/icons/free-icon-picks';
 import { useJobStatus } from '@/stores/job-status-store';
 import { Button } from '@/components/ui/button';
 import { SETTINGS_TABS } from '@/lib/settings-tabs';
@@ -189,7 +190,7 @@ export function ErrorLogTrigger() {
             data-bell-tone={look.tone ?? 'none'}
         >
             <IconlyHoverIcon gif={ICONLY_PICKS.notifications.gif} png={ICONLY_PICKS.notifications.png} size={15} alt="" />
-            {look.tone && <span key={look.tone === 'success' || look.tone === 'info' ? flash?.at : look.tone} className="error-log-tone" aria-hidden="true" />}
+            {look.tone && <span key={look.tone === 'success' || look.tone === 'info' ? flash?.at : look.tone} className={FREE_ICONS ? 'error-log-tone error-log-tone--free' : 'error-log-tone'} aria-hidden="true">{FREE_ICONS && <FREE_ICON_PICKS.notifications size={15} strokeWidth={1.75} />}</span>}
             {look.errors > 0 && (
                 <span className="error-log-badge" aria-hidden="true">{look.errors > 9 ? '9+' : look.errors}</span>
             )}

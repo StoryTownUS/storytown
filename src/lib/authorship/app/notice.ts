@@ -64,9 +64,9 @@ export class NoticeError extends Error {
     }
 }
 
-/** The APP's name as files show it ("Made with storyi"). Owner Nov 5 2026: the app is storyi; Story Town is the
- *  place where people gather (storytown.us stays the web address). One constant so a rename is one line. */
-export const APP_NAME = 'storyi';
+/** The name files show ("Made with Story Town") = the C2PA certificate name. Owner 2026-11-27: files + certificate
+ *  say Story Town (was storyi, Nov 5); the app UI name is unchanged. One constant so a rename is one line. */
+export const APP_NAME = 'Story Town';
 
 export const STORYTOWN_XMP_NS = 'https://storytown.us/ns/authorship/1.0/';
 const XMP_ID = 'W5M0MpCehiHzreSzNTczkc9d';

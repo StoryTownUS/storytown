@@ -6,6 +6,7 @@
    Uses `unpdf` which bundles a serverless-compatible PDF.js build. */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { rateLimit, requestUserKey } from '@/lib/rate-limit';
 import { getDocumentProxy } from 'unpdf';
 import { normalizeCharacterName } from '@/lib/screenplay-utils';
 import { isPageMark } from '@/lib/screenplay-model';
@@ -436,6 +437,10 @@ function findPrevContent(lines: ClassifiedLine[], from: number): ClassifiedLine 
  * Returns: { text: string, pages: number, lines: ClassifiedLine[] }
  */
 export async function POST(request: NextRequest) {
+    // Per-user speed limit (security hardening 2026-11-27; generous — rate-limit.ts ROUTE_LIMITS)
+    if ((await rateLimit(request, 'extract', requestUserKey(request))).limited) {
+        return NextResponse.json({ error: 'Too many requests at once — wait a minute and try again.' }, { status: 429 });
+    }
     try {
         const formData = await request.formData();
         const file = formData.get('file') as File | null;

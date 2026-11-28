@@ -65,8 +65,9 @@ describe('(c) Brain: Auto moves on and says which; a named brain never switches'
         const res = await POST(req('openai:gpt-test'));
         expect(h.calls).toHaveLength(1);
         const body = await res.json();
-        expect(body.said).toBe(outOfCreditsLine('OpenAI'));
-        expect(body.error).toBe('OpenAI says your credits ran out — add credits at OpenAI or pick another brain in Settings');
+        // ai-out-of-credits (owner 2026-11-27): the plain line + the offer of the brains the keys reach (no "add credits").
+        expect(body.said).toMatch(/^OpenAI says your credits ran out(\. Use .+ \(.+\) instead\?|, and none of your other keys can .+ Add a key in Settings → AI keys\.)$/);
+        expect(body.error).toBe(body.said);
         expect(body.category).toBe('insufficient_credits');
         expect(body.retryable).toBe(false);
         expect(res.headers.get('X-AD-Switched')).toBeNull();

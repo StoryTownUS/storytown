@@ -91,6 +91,22 @@ export function findEngineRow<R extends { id: string; name: string; modelId: str
     const near = rows.filter((r) => { const have = new Set(words(`${r.id} ${r.name}`)); return w.every((x) => have.has(x)); });
     return near.length === 1 ? near[0] : undefined;
 }
+/** rehearsal 3 G6 (2026-11-28): the engine a makeToolCard call WILL run — the named one matched exactly as
+ *  writeToolCardPicks matches it (findEngineRow over the card's own rows, name OR id), else the card's own pick.
+ *  The pay card's price line reads THIS, never only an "id|id" (a name used to fall back to the card's OLD engine). */
+export function engineToRun(node: { type?: string; data?: Record<string, unknown> } | undefined, want: unknown): { manifestId: string; modelId: string } | undefined {
+    const kind = toolCardKindOf(node);
+    const w = typeof want === 'string' ? want.trim() : '';
+    if (kind && kind !== 'merge' && w) {
+        const rows = kind === 'matte' ? matteEngines() : kind === 'grade' ? gradeEngines() : jobEngines(FINISHING_CARDS[kind].job);
+        const e = findEngineRow(rows, w);
+        if (e) return { manifestId: e.manifestId, modelId: e.modelId };
+        if (w.includes('|')) { const [manifestId, modelId] = w.split('|'); return { manifestId, modelId }; }
+        return undefined; // a name that matches no engine: run() refuses it — never price the old one
+    }
+    const e = node?.data?.engine as { manifestId?: string; modelId?: string } | undefined;
+    return e?.manifestId && e.modelId ? { manifestId: e.manifestId, modelId: e.modelId } : undefined;
+}
 /** The miss words: the card's real engines by display name (+ id), no price (F-4). */
 export function engineNames(rows: ReadonlyArray<{ id: string; name: string; door: string; usable: boolean; reason: string }>): string {
     return rows.length ? rows.map((r) => `${r.name} (${r.door}${r.usable ? '' : ` — ${r.reason}`}) id ${r.id}`).join('; ') : 'none in the app yet';
@@ -113,7 +129,7 @@ export const KNOWN_SETTINGS_KEYS: Readonly<Record<Exclude<ToolCardKind, 'merge'>
 /* TOOLS-H3: the Merge card's own controls — ONE spec (`@/lib/compose-merge/merge-graph`) the card
  * itself reads (`MuybridgeMergeNode.tsx`'s `patchSettings`) and the AD reads here. Same stored units
  * as the card writes: opacity 0..1, scale ×1 (the card only SHOWS them as %). */
-export const MERGE_SETTING_KEYS = ['mode', 'opacity', 'edgeSoften', 'edgeGrow', 'x', 'y', 'scale'] as const;
+export const MERGE_SETTING_KEYS = ['mode', 'opacity', 'edgeSoften', 'edgeGrow', 'x', 'y', 'scale', 'despill', 'despillMix', 'despillExpand', 'screenShrink'] as const;
 /** Test-only export: lets `ad-tool-card-settings.test.ts` prove the AD's accepted keys equal the
  *  card's own control spec without duplicating the list in the test. */
 export const MERGE_SETTINGS_KEYS_FOR_TEST = MERGE_SETTING_KEYS;
@@ -144,6 +160,7 @@ export function applyMergeSettingsPatch(
             const hit = MERGE_MODES.find((m) => m === want || MERGE_MODE_LABELS[m].toLowerCase() === want);
             if (hit) val = hit;
         }
+        if (k === 'despill' && typeof v === 'string') val = v.trim().toLowerCase(); // "Green" → green (rehearsal 5)
         (merged as unknown as Record<string, unknown>)[k] = val;
         changed = true;
     }
@@ -168,6 +185,10 @@ export function mergeSettingsWords(settings: MergeSettings, only?: ReadonlySet<s
     const moved = settings.x !== DEFAULT_MERGE_SETTINGS.x || settings.y !== DEFAULT_MERGE_SETTINGS.y;
     if (only ? only.has('x') || only.has('y') : moved) bits.push(`position ${settings.x}x${settings.y}`);
     if (say('scale', settings.scale !== DEFAULT_MERGE_SETTINGS.scale)) bits.push(`scale ${Math.round(settings.scale * 100)}%`);
+    if (say('despill', settings.despill !== DEFAULT_MERGE_SETTINGS.despill)) bits.push(`remove green spill ${settings.despill ?? 'off'}`);
+    if (say('despillMix', settings.despillMix !== DEFAULT_MERGE_SETTINGS.despillMix)) bits.push(`spill mix ${settings.despillMix}`);
+    if (say('despillExpand', settings.despillExpand !== DEFAULT_MERGE_SETTINGS.despillExpand)) bits.push(`spill expand ${settings.despillExpand}`);
+    if (say('screenShrink', settings.screenShrink !== DEFAULT_MERGE_SETTINGS.screenShrink)) bits.push(`screen edge shrink ${settings.screenShrink}px`);
     return bits.join(', ');
 }
 
@@ -393,9 +414,10 @@ export async function writeToolCardPicks(
     kind: ToolCardKind,
     node: CardNode,
     args: ToolCardPickArgs,
-    deps: Pick<ToolCardRunDeps, 'updateCardData'>,
+    deps: Pick<ToolCardRunDeps, 'updateCardData'> & Partial<Pick<ToolCardRunDeps, 'getNodes' | 'getEdges' | 'clipKeyOfNode'>>,
 ): Promise<{ ok: true; changed: boolean; engine?: Engine } | { ok: false; message: string }> {
     if (!hasToolCardPicks(args)) return { ok: true, changed: false };
+    if (kind !== 'merge') args = await withWholeSize(kind, node, args, deps);
     const cardId = node.id;
     const name = toolCardName(kind);
     const wantsEngine = typeof args.engine === 'string' && args.engine.trim() !== '';
@@ -486,6 +508,24 @@ export async function writeToolCardPicks(
     return { ok: true, changed, ...(wantsEngine && engineNow ? { engine: engineNow } : {}) }; // G-2: the id picked, for the read-back
 }
 
+/** rehearsal 4 (Leo: the AD set Upscale {height: 720}; the card showed no Size and the price ignored it): a Size given
+ *  by ONE side (720p = its height) gets the other side from the wired clip's real shape (even pixels), so the card
+ *  SHOWS the chosen size and the pay card prices it (SeedVR2's factor plan, fal-seedvr.ts G9). No clip facts → as is. */
+async function withWholeSize<A extends ToolCardPickArgs>(kind: Exclude<ToolCardKind, 'merge'>, node: CardNode, args: A,
+    deps: Partial<Pick<ToolCardRunDeps, 'getNodes' | 'getEdges' | 'clipKeyOfNode'>>): Promise<A> {
+    const s = args.settings as Record<string, unknown> | undefined;
+    if (!s || typeof s !== 'object' || Array.isArray(s) || !KNOWN_SETTINGS_KEYS[kind].includes('width')) return args;
+    const w = Number(s.width), h = Number(s.height);
+    if ((w > 0) === (h > 0) || !deps.getNodes || !deps.getEdges) return args;
+    const fc = await import('@/components/vpb/ltx/finishing-card-run');
+    const key = fc.findFinishingInputKey(deps.getNodes() as never, deps.getEdges() as never, node.id, deps.clipKeyOfNode);
+    const f = key ? await fc.clipSourceFacts(key, {}).catch(() => ({} as Record<string, number | undefined>)) : {};
+    const sw = Number(f.sourceWidth), sh = Number(f.sourceHeight);
+    if (!(sw > 0 && sh > 0)) return args;
+    const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+    return { ...args, settings: { ...s, ...(h > 0 ? { width: even(h * sw / sh), height: h } : { width: w, height: even(w * sh / sw) }) } };
+}
+
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 /** TOOLS-AD5: what the card SHOWS now, in its own words — read back from the card node, never
@@ -495,7 +535,8 @@ export async function toolCardShownWords(kind: ToolCardKind, node: CardNode): Pr
     if (kind === 'merge') {
         const s: MergeSettings = { ...DEFAULT_MERGE_SETTINGS, ...(settings as Partial<MergeSettings>) };
         return `Mode ${MERGE_MODE_LABELS[s.mode as MergeMode] ?? s.mode} · Opacity ${Math.round(s.opacity * 100)}% · Edge soften ${s.edgeSoften}px · `
-            + `Edge shrink / grow ${s.edgeGrow}px · Position X ${s.x} Y ${s.y} · Scale ${Math.round(s.scale * 100)}% · Output MP4 H.264 (this browser)`;
+            + `Edge shrink / grow ${s.edgeGrow}px · Position X ${s.x} Y ${s.y} · Scale ${Math.round(s.scale * 100)}% · `
+            + `Remove green spill ${s.despill ?? 'off'}${s.despill === 'off' ? '' : ` (FFmpeg despill, mix ${s.despillMix}, expand ${s.despillExpand}) · Screen edge shrink ${s.screenShrink}px`} · Output MP4 H.264 (this browser)`;
     }
     const engine = node.data?.engine as Engine | undefined;
     if (kind === 'grade' && isExactGradePicked(engine)) {

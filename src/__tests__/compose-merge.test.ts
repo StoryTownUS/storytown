@@ -151,14 +151,14 @@ describe('mergeClips', () => {
     it('saves the result through putMediaToBin as a MediaKey (never blob:)', async () => {
         const { deps, putMediaToBin, exec, files } = fakeDeps(facts);
         const r = await mergeClips({ foreground: 'shot-video:fg', background: 'shot-video:bg', matte: 'matte-video:m', mode: 'screen' }, deps);
-        expect(r).toEqual({ mediaKey: 'merge-video:abc123', binAssetId: 'ba-merge1', kind: 'video', size: { width: 1920, height: 1080 } });
+        expect(r).toEqual({ mediaKey: 'merge-video:abc123', binAssetId: 'ba-merge1', kind: 'video', size: { width: 1920, height: 1080 }, settings: expect.objectContaining({ mode: 'screen' }) });
         expect(r.mediaKey.startsWith('blob:')).toBe(false);
         expect(mediaRole(r.mediaKey)).toBe('video');
         const [blob, meta] = putMediaToBin.mock.calls[0] as unknown as [Blob, { mediaKey: string; lineage: { recipe: { params: Record<string, unknown> } } }];
         expect(blob.type).toBe('video/mp4');
         expect(meta.mediaKey).toBe('merge-video:abc123');
         expect(meta.lineage.recipe.params).toMatchObject({ foreground: 'shot-video:fg', matte: 'matte-video:m', mode: 'screen' });
-        expect(exec.mock.calls[0][0]).toContain('-filter_complex');
+        expect(exec.mock.calls.at(-1)![0]).toContain('-filter_complex'); // rehearsal 5: Auto spill reads the screen first
         expect(files.size).toBe(0); // wasm disk cleaned
     });
 

@@ -107,6 +107,9 @@ Playback-time readers, and which one each uses:
 - Ctrl+wheel zoom anchors the time under the mouse; scroll is applied in `useLayoutEffect` (before paint).
 
 ## Traps
+- Story Town rehearsal 4 (2026-11-28): a clip can be switched OFF (`clip.enabled === false`, clip menu Enable / Disable) — every "does this clip play" check uses `clipIsOn(clip, tracks)` (`types/project-model.ts`), never the track flag alone.
+- StoryTown merge-over (2026-11-27): `VideoEditorTimelineEditingPanel` shows a "Preview" tag (`data-preview-tag`) on a clip whose SHOWN take `isPreviewTake` (MASTER_KEY or MERGE_RECIPE_KEY, ltx-gpu-tools) — the export ships its master.
+- StoryTown cutout-as-take: see-through is per TAKE (`AssetTake.hasAlpha`); `clipShowsAlpha(assets, clip)` (editor-selectors) reads the SHOWN take of the LIVE asset; `getCompositingStack` takes `assets` (the monitor passes `cache.assets`).
 - Story Town F-10 (2026-11-23): `ProgramMonitor` holds the old frame when a clip keeps its id but its FILE changes; `monitor-held-frame.ts` `releaseHeldFrame` un-holds it on the new video's canplay/seeked (paused, no later render happened → the old clip stayed until reload).
 - Story Town edits (2026-11-23): `buildMenuDefinitions` Sequence → "Finish the Film..." (Muybridge only) fires 'st:finish-film'; `VideoEditorTimelineEditingPanel` shows a Finished clip's "not finished — …" line (`useFinishMarks`). `duplicateTimeline` is CALLED by finish-film, never forked.
 - Drop-downs here are `StSelect` (`@/components/ui/select`, native-like props) — never a native `<select>`, and never a menu look (bg / corners / font) at the call site: the look is st-design.css "ONE MENU LOOK" (lock `one-menu-look-lock.test.ts`).

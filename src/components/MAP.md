@@ -152,7 +152,7 @@ Big folder (40+ top-level files + subfolders) — keep to one line per file touc
   (no moment regrouping, no Coverage labels; the moment layout was deleted 2026-10-27, owner order).
 
 ## Sign-in page
-- `WelcomePage.tsx` — sign-in page. `StoryiEntranceArt.tsx` — the living Storyi art (Chrome/Edge/Firefox: VP9
+- `WelcomePage.tsx` — sign-in page (Turnstile robot check on the email form when `turnstileSiteKey()` in lib/auth.tsx is set). `StoryiEntranceArt.tsx` — the living Storyi art (Chrome/Edge/Firefox: VP9
   `.webm`; Safari + every iPhone/iPad browser: premultiplied HEVC `*-hevc.mov`; reduced motion: still).
 - `SafariSoftStop.tsx` — "use Chrome" note, desktop Safari only: takes the sign-in buttons' place, in the page's own
   classes (`.welcome-google-btn` = Continue anyway, `.welcome-email-toggle` = Download Chrome; owner: match the page,

@@ -59,6 +59,15 @@ export const lookAtPicture: ADTool = {
         if (atSec !== undefined && !(atSec >= 0)) return { ok: false, message: `atSec must be a time in seconds (0 or more) — got "${String(args.atSec)}".` };
         const { lookWithEye } = await import('./ad-continuity');
         if (mediaKey) {
+            // cutout-as-take (G4): a VIDEO key (a cut-out, a take from listBin) opens as a video — its frame is looked at.
+            const { probeMediaKey } = await import('./ad-media-probe');
+            const vid = await probeMediaKey(mediaKey, 'video').catch(() => null);
+            if (vid?.opens && vid.durationS && vid.durationS > 0) {
+                const g = await grabFrame(mediaKey, lookTime(which, atSec, vid.durationS), 'the video');
+                if ('error' in g) return { ok: false, message: g.error };
+                const r = await lookWithEye({ blob: g.frame }, `the video at ${g.t.toFixed(2)} s of ${vid.durationS.toFixed(2)} s${vid.width ? ` (${vid.width}×${vid.height})` : ''}`, question);
+                return r.ok ? { ok: true, message: r.message, data: { mediaKey, atSec: g.t, seconds: vid.durationS, seen: r.seen, answer: r.answer, model: r.model } } : { ok: false, message: r.message };
+            }
             const r = await lookWithEye({ mediaKey }, 'the picture', question);
             return r.ok ? { ok: true, message: r.message, data: { mediaKey, seen: r.seen, answer: r.answer, model: r.model } } : { ok: false, message: r.message };
         }
@@ -70,21 +79,82 @@ export const lookAtPicture: ADTool = {
         const { getClipKeyReader } = await import('@/components/vpb/ltx/muybridge-handle');
         const key = getClipKeyReader()?.(seg.clipId)?.mediaKey;
         if (!key) return { ok: false, message: `Shot ${segmentId}'s take has no saved file I can open (or Muybridge isn't open) — nothing was looked at.` };
-        const [{ probeMediaKey }, { resolveMediaUrl }, { captureFrame }, { shotName }] = await Promise.all([
-            import('./ad-media-probe'), import('@/lib/media-url-cache'), import('@/components/vpb/ltx/clip-ai'), import('./ad-plain-names')]);
+        const [{ probeMediaKey }, { shotName }] = await Promise.all([import('./ad-media-probe'), import('./ad-plain-names')]);
         const probe = await probeMediaKey(key, 'video').catch(() => null);
         if (!probe?.opens || !(probe.durationS && probe.durationS > 0)) return { ok: false, message: `Shot ${segmentId}'s take would not open, so I could not grab a frame — nothing was looked at.` };
-        const t = lookTime(which, atSec, probe.durationS);
-        const url = await resolveMediaUrl(key);
-        if (!url) return { ok: false, message: `Shot ${segmentId}'s take could not be opened — nothing was looked at.` };
-        let frame: Blob;
-        try { frame = await captureFrame(url, t, 'video'); } catch (e) {
-            return { ok: false, message: `I couldn't grab the frame at ${t.toFixed(2)} s of shot ${segmentId}: ${e instanceof Error ? e.message : String(e)}` };
-        }
+        const g = await grabFrame(key, lookTime(which, atSec, probe.durationS), `shot ${segmentId}'s take`);
+        if ('error' in g) return { ok: false, message: g.error };
+        const { frame, t } = g;
         const name = shotName(segmentId, useSegments.getState().segments);
         const r = await lookWithEye({ blob: frame }, `${name}'s take at ${t.toFixed(2)} s of ${probe.durationS.toFixed(2)} s${probe.width ? ` (${probe.width}×${probe.height})` : ''}`, question);
         return r.ok
             ? { ok: true, message: r.message, data: { segmentId, atSec: t, seconds: probe.durationS, width: probe.width, height: probe.height, seen: r.seen, answer: r.answer, model: r.model } }
             : { ok: false, message: r.message };
+    },
+};
+
+/** One frame of a saved video (by key) at `t` s — the editor's own captureFrame. */
+async function grabFrame(key: string, t: number, what: string): Promise<{ frame: Blob; t: number } | { error: string }> {
+    const [{ resolveMediaUrl }, { captureFrame }] = await Promise.all([import('@/lib/media-url-cache'), import('@/components/vpb/ltx/clip-ai')]);
+    const url = await resolveMediaUrl(key);
+    if (!url) return { error: `${what} could not be opened — nothing was looked at.` };
+    try { return { frame: await captureFrame(url, t, 'video'), t }; } catch (e) {
+        return { error: `I couldn't grab the frame at ${t.toFixed(2)} s of ${what}: ${e instanceof Error ? e.message : String(e)}` };
+    }
+}
+
+/** cutout-as-take (owner 2026-11-27, G4): the COMPOSITE program frame — every visible track drawn as the monitor shows it
+ *  (media-export-door programFrame = web-export's own drawing) — looked at by the SAME eye as lookAtPicture. */
+export async function lookAtProgram(t: number, question: string): Promise<{ ok: boolean; message: string; data?: Record<string, unknown> }> {
+    const { getMediaExportDoor, getTimelineEditDoor } = await import('@/components/vpb/ltx/muybridge-handle');
+    const door = getMediaExportDoor();
+    if (!door?.programFrame) return { ok: false, message: 'Muybridge is not open, so the timeline\'s picture cannot be drawn — nothing was looked at.' };
+    // rehearsal 5 G4: the director's monitor goes to the moment the AD looks at, so they see the same picture.
+    getTimelineEditDoor()?.setPlayhead(t);
+    let f: Awaited<ReturnType<NonNullable<typeof door.programFrame>>>;
+    try { f = await door.programFrame(t); } catch (e) {
+        return { ok: false, message: `I couldn't draw the timeline's picture at ${t.toFixed(2)} s: ${e instanceof Error ? e.message : String(e)} — nothing was looked at.` };
+    }
+    const { lookWithEye } = await import('./ad-continuity');
+    const r = await lookWithEye({ blob: f.blob }, `the timeline's program picture at ${t.toFixed(2)} s (${f.width}×${f.height}; tracks drawn bottom to top — ${f.clipNames.join('; ')})`, question);
+    return r.ok
+        ? { ok: true, message: r.message, data: { atSec: t, width: f.width, height: f.height, layers: f.clipNames, seen: r.seen, answer: r.answer, model: r.model } }
+        : { ok: false, message: r.message };
+}
+
+export const lookAtTimelineFrame: ADTool = {
+    key: 'lookAtTimelineFrame',
+    reads: true,
+    area: 'muybridge',
+    label: 'Look at the timeline\'s picture at a time',
+    description:
+        'LOOK at what the timeline really SHOWS at one moment — the composite program picture with every visible track drawn ' +
+        'the way the monitor draws it (a see-through layer over the scene below, opacity, fades, titles) — and answer a ' +
+        'question about it. Give atSec (timeline seconds) or segmentId (the middle of that shot\'s clip). Use it to check a ' +
+        'keyed clip, a layer, a title — anything where one clip alone is not the picture. A PAID look by your AI brain on the ' +
+        'director\'s key — the director gets an ask card first. Saves nothing, changes nothing.',
+    classification: 'reversible',
+    params: [
+        { id: 'atSec', type: 'number', description: 'The time on the timeline, in seconds.' },
+        { id: 'segmentId', type: 'string', description: 'Or: a shot (readTimeline) — the middle of its clip is looked at.' },
+        { id: 'question', type: 'string', description: 'What to look for (e.g. "does Leo show over the bedroom with no green left?").' },
+    ],
+    paidWhen: () => true,
+    ask: (args) => `Look at the timeline's picture ${typeof args.atSec === 'number' ? `at ${args.atSec} s` : 'in the middle of this shot'} and say what is in it?`,
+    run: async (args) => {
+        const question = typeof args.question === 'string' ? args.question.trim() : '';
+        const segmentId = typeof args.segmentId === 'string' ? args.segmentId.trim() : '';
+        let t = args.atSec == null || args.atSec === '' ? undefined : Number(args.atSec);
+        if (t !== undefined && !(t >= 0)) return { ok: false, message: `atSec must be a time in seconds (0 or more) — got "${String(args.atSec)}".` };
+        if (t === undefined) {
+            if (!segmentId) return { ok: false, message: 'Which moment? Give atSec (timeline seconds) or a segmentId.' };
+            const { getMuybridgeReader } = await import('@/components/vpb/ltx/muybridge-handle');
+            const { useSegments } = await import('@/stores/segment-store');
+            const seg = useSegments.getState().segments.find((s) => s.id === segmentId);
+            const clip = seg?.clipId ? getMuybridgeReader()?.().clips.find((c) => c.id === seg.clipId) : undefined;
+            if (!clip) return { ok: false, message: `Shot "${segmentId}" has no clip on the open timeline — readTimeline lists the shots.` };
+            t = clip.start + (clip.end - clip.start) / 2;
+        }
+        return lookAtProgram(t, question);
     },
 };

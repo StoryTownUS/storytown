@@ -42,9 +42,10 @@ export const openaiLLMManifest: ProviderManifest = {
     id: 'openai-llm',
     name: 'OpenAI',
     organization: 'OpenAI',
+    // useful-error-popups: the maker's own add-credits page — per developers.openai.com/api/docs/guides/error-codes (credit_balance_exhausted)
+    billingUrl: 'https://platform.openai.com/settings/organization/billing',
     description: 'GPT-5.6 (Sol/Terra/Luna), GPT-5.4 — Writing, screenplay, chat.',
 
-    billingUrl: 'https://platform.openai.com/usage',
     brandColor: 'hsl(170, 55%, 42%)',
 
     capabilities: ['llm-chat', 'llm-vision'],

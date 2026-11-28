@@ -21,6 +21,7 @@ vi.mock('@supabase/supabase-js', async (orig) => ({
 }));
 
 import PersonalAccountGate from '@/components/personal-account/PersonalAccountGate';
+import { UpdateBrand } from '@/components/personal-account/UpdateNotice';
 import AccountSection from '@/components/personal-account/AccountSection';
 import { checkForUpdate, isNewer, lastUpdateCheck, resetUpdateLaunch, updateLine, UPDATE_EVERY_MS } from '@/lib/personal-account/update-check';
 import { agreeLicence } from '@/lib/personal-account/licence';
@@ -59,7 +60,8 @@ async function render(el: React.ReactElement) {
     await act(async () => { await new Promise(r => setTimeout(r, 0)); });
     return { host, unmount: () => { act(() => root.unmount()); host.remove(); } };
 }
-const app = () => <PersonalAccountGate><div data-testid="the-app">app</div></PersonalAccountGate>;
+// The app as it runs: the gate around a page whose header carries the wordmark (AppHeader wraps it in UpdateBrand).
+const app = () => <PersonalAccountGate><div data-testid="the-app"><UpdateBrand><span data-testid="brand">Story Town {APP_VERSION}</span></UpdateBrand></div></PersonalAccountGate>;
 const $ = (root: ParentNode, id: string) => root.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
 
 beforeEach(() => { vi.stubGlobal('localStorage', memStore()); vi.stubGlobal('sessionStorage', memStore()); resetUpdateLaunch(); });
@@ -86,44 +88,62 @@ describe('isNewer: vMAJOR.MINOR[.PATCH] as numbers', () => {
 });
 
 describe('the notice (personal copy)', () => {
-    it('newer → the slim line; "How to update" opens the app dialog (git pull / npm install / GitHub); dismiss hides THAT version only', async () => {
+    it('newer → an amber dot on the wordmark; click → "vX is out (you have vY)" + the steps + What\'s new; Not now hides THAT version only', async () => {
         PERSONAL(); signIn(); agreeLicence();
         const f = answers('v99.1');
         vi.stubGlobal('fetch', f);
         let m = await render(app());
         expect($(m.host, 'the-app')).not.toBeNull();
-        expect($(m.host, 'update-notice')?.textContent).toContain(`A new version of Story Town is out (v99.1 — you have ${APP_VERSION}).`);
+        const badge = $(m.host, 'update-badge')!;
+        expect(badge.contains($(m.host, 'brand'))).toBe(true);
         const call = (f.mock.calls as unknown as [string, RequestInit][]).find(c => c[0] === '/api/personal-account/check-in')!;
         expect((call[1].headers as Record<string, string>).Authorization).toBe('Bearer x.e30.y');
         expect(JSON.parse(call[1].body as string)).toEqual({ version: APP_VERSION });
-        await act(async () => { $(m.host, 'update-how')!.click(); });
-        const dlg = $(document, 'update-how-dialog')!.textContent!;
-        expect(dlg).toMatch(/git pull[\s\S]*npm install[\s\S]*restart/);
-        expect(dlg).toContain('Story Town GitHub page');
-        expect(dlg).toContain('Your projects stay on this computer either way.');
-        await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
-        await act(async () => { $(m.host, 'update-dismiss')!.click(); });
-        expect($(m.host, 'update-notice')).toBeNull();
+        await act(async () => { badge.click(); });
+        const pop = $(document, 'update-popover')!.textContent!;
+        expect(pop).toContain(`Story Town v99.1 is out (you have ${APP_VERSION})`);
+        expect(pop).toMatch(/git pull[\s\S]*npm install[\s\S]*restart/);
+        expect(pop).toContain('Story Town GitHub page');
+        expect(pop).toContain('Your projects stay on this computer either way.');
+        expect(($(document, 'update-whats-new') as HTMLAnchorElement).href).toBe('https://github.com/StoryTownUS/storytown/commits/main');
+        await act(async () => { $(document, 'update-dismiss')!.click(); });
+        expect($(m.host, 'update-badge')).toBeNull();
+        expect($(m.host, 'brand')).not.toBeNull();
         m.unmount();
         // next launch, same version → stays hidden
         resetUpdateLaunch();
         m = await render(app());
-        expect($(m.host, 'update-notice')).toBeNull();
+        expect($(m.host, 'update-badge')).toBeNull();
         m.unmount();
         // an even newer version → shown again
         localStorage.removeItem('storytown-update-check');
         resetUpdateLaunch();
         vi.stubGlobal('fetch', answers('v99.2'));
         m = await render(app());
-        expect($(m.host, 'update-notice')?.textContent).toContain('v99.2');
+        expect($(m.host, 'update-badge')?.getAttribute('aria-label')).toBe('Story Town v99.2 is out');
         m.unmount();
+    });
+
+    it('LOCK (owner 2026-11-27): no bottom toast — the gate draws nothing next to the app; the dot sits on the header wordmark', async () => {
+        PERSONAL(); signIn(); agreeLicence();
+        vi.stubGlobal('fetch', answers('v99.1'));
+        const m = await render(app());
+        expect($(m.host, 'update-badge')).not.toBeNull();
+        expect($(document, 'update-notice')).toBeNull();
+        expect(document.body.textContent).not.toContain('A new version of Story Town is out');
+        m.unmount();
+        const { readFileSync } = await import('node:fs');
+        const notice = readFileSync('src/components/personal-account/UpdateNotice.tsx', 'utf8');
+        expect(notice).not.toMatch(/fixed bottom|bottom-\d/);
+        expect(readFileSync('src/components/personal-account/PersonalAccountGate.tsx', 'utf8')).not.toMatch(/<UpdateNotice|<UpdateBrand/);
+        expect(readFileSync('src/components/AppHeader.tsx', 'utf8')).toMatch(/<UpdateBrand>\s*<span className="app-header-brand"/);
     });
 
     it('older / equal → no notice; Settings says up to date', async () => {
         PERSONAL(); signIn(); agreeLicence();
         vi.stubGlobal('fetch', answers(APP_VERSION));
         const m = await render(app());
-        expect($(m.host, 'update-notice')).toBeNull();
+        expect($(m.host, 'update-badge')).toBeNull();
         expect(updateLine(lastUpdateCheck())).toMatch(new RegExp(`^Updates: up to date \\(${APP_VERSION}\\) · checked .+\\.$`));
         m.unmount();
     });
@@ -140,8 +160,15 @@ describe('the notice (personal copy)', () => {
             setup();
             const before = localStorage.getItem('storytown-account');
             const m = await render(app());
+            if (name === 'no token') {
+                // Owner 2026-11-27: no account on this computer = the welcome screen, never the app.
+                expect($(m.host, 'the-app')).toBeNull();
+                expect($(m.host, 'personal-first-launch')).not.toBeNull();
+                m.unmount();
+                return;
+            }
             expect($(m.host, 'the-app')).not.toBeNull();
-            expect($(m.host, 'update-notice')).toBeNull();
+            expect($(m.host, 'update-badge')).toBeNull();
             m.unmount();
             if (name === 'no token') expect((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.some(c => c[0] === '/api/personal-account/check-in')).toBe(false);
             expect(localStorage.getItem('storytown-account')).toBe(before);
@@ -182,7 +209,7 @@ describe('the notice (personal copy)', () => {
         expect(await checkForUpdate()).toBeNull();
         const m = await render(app());
         expect($(m.host, 'the-app')).not.toBeNull();
-        expect($(m.host, 'update-notice')).toBeNull();
+        expect($(m.host, 'update-badge')).toBeNull();
         expect(f).not.toHaveBeenCalled();
         m.unmount();
     });

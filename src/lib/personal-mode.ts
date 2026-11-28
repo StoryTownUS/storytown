@@ -14,6 +14,13 @@
 /** The one local user. The server guard (auth-guard.ts) returns the same id. */
 export const PERSONAL_USER_ID = 'personal';
 
+/** Personal copy, /api/project/* (the ~/StoryTown/projects folder): which account is asking (its raw token — the
+ *  server reads only `sub`, local scoping, not security) and whether it claimed the old shared scope (sees the old
+ *  top-level folders). Set once by api-auth-fetch.ts; read by projectDisk.ts projectDirsFor(). */
+export const PROJECT_ACCOUNT_HEADER = 'x-storytown-account';
+export const PROJECT_OLD_HEADER = 'x-storytown-old-projects';
+export const PROJECT_NO_ACCOUNT_LINE = 'Sign in to your Story Town account to open or save projects in the projects folder on this computer. Nothing was saved or shown.';
+
 /** The plain line Settings shows. */
 export const PERSONAL_MODE_LINE = 'Personal mode — everything is saved on this computer.';
 

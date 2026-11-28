@@ -20,5 +20,6 @@
 
 import { installComfyUIServerHooks } from './comfyui';
 import { discoverWorkflows, findWorkflowsForCapability, readWorkflowGraph } from '@/lib/ai/comfyui-loader';
+import { assertFetchableUrl } from '@/lib/net-guard';
 
-installComfyUIServerHooks({ discoverWorkflows, findWorkflowsForCapability, readWorkflowGraph });
+installComfyUIServerHooks({ discoverWorkflows, findWorkflowsForCapability, readWorkflowGraph, assertFetchableUrl });

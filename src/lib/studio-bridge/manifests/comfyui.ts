@@ -58,7 +58,7 @@ import { getComfyWorkflow, injectPromptIntoWorkflow } from '@/lib/comfyWorkflows
 import { submitSerial } from '@/lib/comfy-serial';
 import type { WorkflowManifest } from '@/lib/ai/comfyui-loader';
 import { submitWorkflowGraph, checkWorkflowHistoryOnce, type ComfyOutput } from '@/lib/ai/comfyui-run';
-import { parseComfyKey, assertComfyAuthorized, comfyAuthHeaders } from '@/lib/studio-bridge/comfy-auth';
+import { parseComfyKey, assertComfyAuthorized, comfyAuthHeaders, onVercelServer } from '@/lib/studio-bridge/comfy-auth';
 import { GPU_SIZE_SCALE, gpuWireSize } from '@/lib/ltx-gpu-tools';
 import { a2vRecipeInputs } from '@/lib/ai/a2v-recipe-inputs';
 import { toSettingInputs, type MakerChoices } from '@/lib/maker-settings';
@@ -85,6 +85,8 @@ export interface ComfyUIServerHooks {
     discoverWorkflows: () => Promise<WorkflowManifest[]>;
     findWorkflowsForCapability: (capability: string) => Promise<WorkflowManifest[]>;
     readWorkflowGraph: (manifest: WorkflowManifest) => Promise<Record<string, unknown>>;
+    /** net-guard.ts assertFetchableUrl (node:dns — server only, so it rides in through the wiring file). */
+    assertFetchableUrl?: (raw: string) => Promise<unknown>;
 }
 let _serverHooks: ComfyUIServerHooks | null = null;
 /** Called once (side effect) by comfyui-server-wiring.ts, imported from server-only route files. */
@@ -125,6 +127,22 @@ async function fetchAllManifests(): Promise<WorkflowManifest[]> {
 
 const LEGACY_FALLBACK_WORKFLOW = 'civic-standard-v1';
 
+/** SSRF guard (security hardening 2026-11-27): on Vercel the SERVER must not call a private-network ComfyUI
+ *  (cloud metadata, 10.x…). Off Vercel (personal / local install) localhost, LAN and tailnet stay reachable —
+ *  that is the point there. The browser calls the user's own box directly and is never checked here. */
+export const COMFY_PRIVATE_ON_LIVE_LINE = "The live site's servers can't reach a ComfyUI on a private network. Use a public https address with an access token, or run Story Town on your own computer.";
+async function guardComfyUrl(baseUrl: string): Promise<void> {
+    if (!onVercelServer()) return;
+    const check = requireServerHooks().assertFetchableUrl;
+    if (!check) throw new Error('ComfyUI address check is not wired on this server (comfyui-server-wiring.ts) — refusing to call it.');
+    try {
+        await check(baseUrl);
+    } catch (e) {
+        if (e instanceof Error && e.name === 'BlockedUrlError') throw new Error(COMFY_PRIVATE_ON_LIVE_LINE);
+        throw e;
+    }
+}
+
 /** Base URL + optional bearer token: the key IS "server URL[#token]" (user's comfyUrl
  *  + comfyToken, via key-bag → encodeComfyKey) → localhost with no token.
  *  BYOK: no process.env.COMFYUI_URL fallback — the user's own Settings value is the
@@ -141,6 +159,7 @@ function resolveComfy(key?: string): { baseUrl: string; token?: string } {
 // ─── "Key" Validation — a reachability probe (the key IS the server URL[#token]) ───
 async function validateComfyUrl(key: string): Promise<ValidationResult> {
     const { baseUrl, token } = resolveComfy(key);
+    try { await guardComfyUrl(baseUrl); } catch (e) { return { ok: false, reason: (e as Error).message }; }
     const result = await checkComfyUIConnection(baseUrl, token);
     return result.connected
         ? { ok: true }
@@ -519,6 +538,7 @@ export const comfyUIManifest: ProviderManifest = {
         submit: async (reqBody: Record<string, unknown>, key: string) => {
             const { baseUrl, token } = resolveComfy(key);
             assertComfyAuthorized(baseUrl, token);
+            await guardComfyUrl(baseUrl);
 
             // ── Legacy in-code graph: body already carries the full ComfyUI prompt. ──
             if (reqBody.__comfyRecipeId === LEGACY_FALLBACK_WORKFLOW && reqBody.prompt) {
@@ -584,6 +604,7 @@ export const comfyUIManifest: ProviderManifest = {
         poll: async (pollUrl: string, key: string) => {
             const { baseUrl, promptId, recipeId } = decodePollUrl(pollUrl);
             const { token } = resolveComfy(key);
+            await guardComfyUrl(baseUrl); // pollUrl can come back from the browser — check its address too
 
             if (recipeId === LEGACY_FALLBACK_WORKFLOW) {
                 const { checkComfyHistoryOnce } = await import('@/lib/providers/comfyui');

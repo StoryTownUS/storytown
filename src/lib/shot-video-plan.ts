@@ -70,7 +70,31 @@ export interface ShotVideoPlan {
     /** The words sent (the shot's own prompt, else the package words) + the camera move. */
     words: string;
     seconds: number;
+    /** start-from-rule: what the shot HAS — its picture, and the Story Bible pieces (with a picture) it is made of. */
+    has?: StartFromHas;
 }
+
+/* ═══ start-from-rule (owner 2026-11-27): "First frame = you have a picture — made on the storyboard, or the user
+   brought it from a different place. Ingredients = you have the pieces separately — location, characters — mostly from
+   the Story Bible. When you have both, the user selects." ONE rule, read by the AD's makeSegment gate (and so the
+   connector). The engine never changes the answer; the director's own Start from is never switched. */
+export interface StartFromHas { picture: boolean; pieces: string[] }
+export type StartFromRule = { tool: StartFrom; by: 'director' | 'what-it-has' } | { ask: true } | { none: true };
+export function pickStartFrom(stored: StartFrom | undefined, has: StartFromHas): StartFromRule {
+    if (stored) return { tool: stored, by: 'director' };
+    if (has.picture && has.pieces.length) return { ask: true };
+    if (has.picture) return { tool: 'first-frame', by: 'what-it-has' };
+    if (has.pieces.length) return { tool: 'ingredients', by: 'what-it-has' };
+    return { none: true };
+}
+const andJoin = (xs: readonly string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+/** The one line the AD says after an automatic pick ("Shot 1J starts from its storyboard picture (First frame)."). */
+export function startFromRuleLine(shot: string, tool: StartFrom, has: StartFromHas): string {
+    return tool === 'first-frame' ? `${shot} starts from its storyboard picture (First frame).`
+        : `${shot} starts from ${andJoin(has.pieces)} in the Story Bible (Ingredients).`;
+}
+/** NEITHER: the plain stop, with the offer. */
+export const startFromNoneLine = (shot: string) => `${shot} has no picture and no Story Bible pieces yet — make its picture first? (Storyboard → its picture.) Nothing was made or spent.`;
 
 export interface PlanContext {
     /** The director's stored pick (segment.startFrom); undefined = not picked. */
@@ -353,8 +377,15 @@ export function videoPlanOf(pkg: ShotPackage, ctx: PlanContext): ShotVideoPlan {
     const ORDER: PlanItemKind[] = ['first-frame', 'person', 'location', 'set', 'prop', 'line-read'];
     skips.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
     const sig = (xs: PlanItem[]) => xs.map((x) => `${x.kind}:${x.id ?? ''}:${x.key ?? ''}`).join(',');
+    // start-from-rule: the pieces = the Bible entries the shot is made of that HAVE a picture (Ingredients sends only those)
+    const hasPic = (id: string) => { const e = byId.get(id); return !!e && !('none' in referencePictureOf(e)); };
+    const has: StartFromHas = { picture: !!ctx.firstKey, pieces: [
+        ...pkg.present.filter((p) => hasPic(p.id)).map((p) => p.name),
+        ...(pkg.location && hasPic(pkg.location.id) ? [`the ${pkg.location.name}`] : []),
+        ...pkg.props.filter((pr) => hasPic(pr.id) || pr.showIds?.some(hasPic)).map((pr) => `the ${pr.name}`),
+    ] };
     return {
-        shotId: pkg.shotId, startFrom, tools, endpoint: tool?.endpoint ?? '', modelName: model ? name : '', job, uses, skips, words, seconds: ctx.seconds,
+        has, shotId: pkg.shotId, startFrom, tools, endpoint: tool?.endpoint ?? '', modelName: model ? name : '', job, uses, skips, words, seconds: ctx.seconds,
         ...(stop ? { stop } : {}),
         signature: `${pkg.shotId}|${ctx.pick ?? ''}|${startFrom ?? ''}|${job}|u=${sig(uses)}|s=${sig(skips)}`,
     };

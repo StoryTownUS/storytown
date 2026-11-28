@@ -72,7 +72,7 @@ let ffmpegInstance: any = null;
 let ffmpegLoadPromise: Promise<void> | null = null;
 
 /** Lazy-load ffmpeg.wasm (same CDN pattern as `src/lib/finish/ffmpeg-export.ts`). */
-async function getProResFfmpeg(): Promise<import('@ffmpeg/ffmpeg').FFmpeg> {
+export async function getProResFfmpeg(): Promise<import('@ffmpeg/ffmpeg').FFmpeg> {
     if (ffmpegInstance) return ffmpegInstance;
     if (!ffmpegLoadPromise) {
         ffmpegLoadPromise = (async () => {
@@ -89,6 +89,14 @@ async function getProResFfmpeg(): Promise<import('@ffmpeg/ffmpeg').FFmpeg> {
     }
     await ffmpegLoadPromise;
     return ffmpegInstance!;
+}
+
+/** rehearsal 4: after a wasm crash ("memory access out of bounds") the instance is broken for good — end it so the next
+ *  getProResFfmpeg() loads a fresh one. */
+export function resetProResFfmpeg(): void {
+    try { ffmpegInstance?.terminate(); } catch { /* already dead */ }
+    ffmpegInstance = null;
+    ffmpegLoadPromise = null;
 }
 
 function totalDurationOf(input: WebExportInput): number {

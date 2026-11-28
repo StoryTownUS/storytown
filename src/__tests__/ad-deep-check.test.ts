@@ -63,7 +63,9 @@ describe('deep result check — the app opens what the AD made', () => {
     it('could not open it in this browser → says not looked inside, never a fake pass/fail', async () => {
         const v = await checkLanding(img(), readers(null));
         expect(v.ok).toBe(true);
-        expect(v.checked.join(' ')).toMatch(/not opened to look inside/);
+        // matte-to-timeline: never under "Checked" — a plain warning that nothing was confirmed.
+        expect(v.checked.join(' ')).not.toMatch(/look inside/);
+        expect(v.warnings.join(' ')).toMatch(/could not open it in this browser to look inside.*NOT confirmed/);
     });
     it('verifyLanding passes the asked shape through and keeps the result a success with the warning attached', async () => {
         const out = await verifyLanding('generateImage', { ok: true, message: 'Made it.', data: { image: { mediaKey: 'gen:1', binAssetId: 'b1' }, binAssetId: 'b1' } },

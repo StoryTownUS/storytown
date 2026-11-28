@@ -22,6 +22,8 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useOpenThoughtStore } from '@/stores/open-thought-store';
 import { useProjectStore } from '@/stores/project-store';
+import { useScreenplayStore } from '@/stores/screenplay-store';
+import { readScriptNow } from '@/hooks/use-auto-script-read';
 import { useADConversationStore, jobTurns, shownPending } from '@/stores/ad-conversation-store';
 import { projectLeftLine } from './ad-send-order';
 import { useADSettingsStore, adPersonaPayload } from '@/stores/ad-settings-store';
@@ -69,6 +71,16 @@ export function dropPendingCard(): void {
     const p = useADConversationStore.getState().pending;
     if (p) recordAD('approval', { tool: p.call.tool, args: p.call.args, question: p.prompt, decision: 'dropped' });
     useADConversationStore.getState().setPending(null);
+}
+
+/** rehearsal2 G10: the bridge's picture card opened the Generate box — the box's Generate IS that card's Go ahead (same
+ *  job): the bridge runs these args and reports what was made. Never a second, unreported run by the chat. */
+function answerBridgeCard(tool: string, args: Record<string, unknown>): boolean {
+    const st = useADConversationStore.getState();
+    if (!st.pending?.decide || st.pending.call.tool !== tool) return false;
+    st.pending.decide(true, undefined, args);
+    st.setPending(null);
+    return true;
 }
 
 export function useAssistantDirector() {
@@ -425,6 +437,7 @@ export function useAssistantDirector() {
         beginADRun();
         // AD-O1a: the loop's end is the job's end (an ask card keeps the job open until it's answered).
         let stop: ReturnType<typeof outcomeOfLoopStop> = 'error';
+        const linesBefore = useScreenplayStore.getState().document?.lines; // script-read-on-need: once per job, not per line
         try { const s = await runADLoop({
             askModel,
             // The AD's spoken reply carries the record id of the answer it came from.
@@ -444,6 +457,7 @@ export function useAssistantDirector() {
             if (stop === 'error' && adStopRequested()) stop = 'stopped'; // Stop pressed mid-call → stopped, not an error
             if (stop) endMetricsJob(stop);
             endADRun(); setStreaming('');
+            if (useScreenplayStore.getState().document?.lines !== linesBefore) readScriptNow('ad-job-end');
         }
     }, [askModel, addTurn, applyOutcome, applySideEffects, setStreaming]);
 
@@ -474,6 +488,17 @@ export function useAssistantDirector() {
                 // Loud error — surfaced in the transcript, never swallowed (H-RUN-100: job results first).
                 setStreaming('');
                 sayBrainDown(err, 'That didn\'t come through — ');
+                // ai-out-of-credits: the named brain can't answer and other keys can → [Use <brain>] sets it (Settings'
+                // own setter) and runs this message again (the transcript already has it); [Settings] opens Access.
+                if (err instanceof ADModelError && (err.offers.length || (err.fix && err.fix.reason !== 'busy'))) {
+                    const again = () => {
+                        if (useADConversationStore.getState().busy) return;
+                        setBusy(true);
+                        runLoop().catch((e) => sayBrainDown(e, 'That didn\'t come through — ')).finally(() => { setStreaming(''); setBusy(false); });
+                    };
+                    void import('@/lib/llm/brain-offer').then((m) => m.offerBrains({ what: 'The Assistant Director could not answer', message: err.said ?? err.message, offers: err.offers, fix: err.fix, retry: again }))
+                        .catch((e) => console.error('[AD] the brain offer could not be shown:', e));
+                }
             } finally {
                 setStreaming('');
                 setBusy(false);
@@ -548,11 +573,11 @@ export function useAssistantDirector() {
     );
 
     /** Approve the pending costly action, run it, then let the AD wrap up (the loop continues). */
-    const approvePending = useCallback(async () => {
+    const approvePending = useCallback(async (choice?: string) => {
         const p = useADConversationStore.getState().pending;
         if (!p) return;
-        recordAD('approval', { tool: p.call.tool, args: p.call.args, question: p.prompt, decision: 'yes' });
-        if (p.decide) { p.decide(true); setPending(null); return; } // MCP-HONESTY: the dev bridge's card — it runs the tool
+        recordAD('approval', { tool: p.call.tool, args: p.call.args, question: p.prompt, decision: 'yes', ...(choice ? { choice } : {}) });
+        if (p.decide) { p.decide(true, choice); setPending(null); return; } // MCP-HONESTY: the dev bridge's card — it runs the tool
         setBusy(true);
         setPending(null);
         try {
@@ -600,6 +625,7 @@ export function useAssistantDirector() {
      */
     const runToolApproved = useCallback(
         async (tool: string, args: Record<string, unknown>, announce?: string) => {
+            if (answerBridgeCard(tool, args)) return; // rehearsal2 G10
             if (useADConversationStore.getState().busy) return;
             setBusy(true);
             setPending(null);

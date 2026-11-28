@@ -43,8 +43,8 @@ describe('notice wording', () => {
         expect(x).not.toContain('<script>');
         expect(x).toContain('<xmpRights:WebStatement>https://storytown.us/verify</xmpRights:WebStatement>');
         expect(x).toContain('digitalsourcetype/compositeWithTrainedAlgorithmicMedia');
-        expect(x).toContain('<xmp:CreatorTool>storyi</xmp:CreatorTool>');
-        expect(x).not.toContain('Story Town');
+        expect(x).toContain('<xmp:CreatorTool>Story Town</xmp:CreatorTool>');
+        expect(x).not.toContain('storyi'); // owner 2026-11-27: files say Story Town now
     });
     it('never takes an email as the credit, nor a fake year', () => {
         expect(() => addNotice(fx('a.png'), { ...facts, credit: 'me@example.com' })).toThrow(NoticeError);
@@ -118,7 +118,7 @@ describe('formats', () => {
         const t = text(r.bytes);
         expect(t).toContain('cprt');
         expect(t).toContain('© 2026 Test Creator · All rights reserved');
-        expect(t).toContain('Made with storyi · Proof: https://storytown.us/verify');
+        expect(t).toContain('Made with Story Town · Proof: https://storytown.us/verify');
         // fast-start files: media moved by exactly the growth of the moov
         if (name !== 'media-first.mp4') expect(after[0] - before[0]).toBeGreaterThan(0);
         else expect(after).toEqual(before);

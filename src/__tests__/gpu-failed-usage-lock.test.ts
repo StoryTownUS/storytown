@@ -11,7 +11,7 @@ const { ledger } = vi.hoisted(() => ({ ledger: [] as Record<string, unknown>[] }
 vi.mock('@/lib/usage-recorder', async (orig) => ({ ...(await orig<object>()), recordUsageToSupabase: (_r: unknown, row: Record<string, unknown>) => { ledger.push(row); } }));
 const { routeVideoImpl } = vi.hoisted(() => ({ routeVideoImpl: { fn: async (): Promise<never> => { throw new Error('unset'); } } }));
 vi.mock('@/lib/ai/video-router', async (orig) => ({ ...(await orig<object>()), routeVideo: () => routeVideoImpl.fn() }));
-vi.mock('@/lib/rate-limit', () => ({ rateLimit: async () => ({ limited: false }) }));
+vi.mock('@/lib/rate-limit', () => ({ rateLimit: async () => ({ limited: false }), requestUserKey: () => null }));
 vi.mock('next/server', async (orig) => ({ ...(await orig<object>()), after: (fn: () => unknown) => { void fn(); } }));
 
 const INTERRUPTED = { p1: { status: { status_str: 'error', completed: false, messages: [['execution_start', {}], ['execution_interrupted', { node_type: 'KSampler', node_id: '3' }]] }, outputs: {} } };

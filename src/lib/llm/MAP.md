@@ -35,9 +35,17 @@
 
 - `bridge-text.ts` also: the call goes through `routeWithCreditSwitch` (studio-bridge/credit-switch.ts; Auto moves on when the first brain is out of credits, named never) and `bridgeTextFailure(err, tag, noReason)` is the ONE error answer of its routes (Composer, Film Check, caption): out of credits → 402 `{error: said, category, retryable:false, detail}`; else 500 — never 502 (a proxy swaps a 502 for its HTML page).
 
+- `brain-offer.ts` (ai-out-of-credits 2026-11-27, CLIENT) — `offersOf(body)` + `offerBrains(message, offers, retry)`: THE toast
+  for a named brain that can't answer — [Use <brain>] = `setSelectedBrain` (Settings' own setter; it now fires an in-tab
+  'storage' event so BrainPicker updates) + retry, [Settings] = Access. Doors: technical-script/run.ts, use-assistant-director.
+  `bridgeTextFailure` also: 402 carries `reason` + `offers`; a maker still busy after the switch's retry → 429 `said`.
+  useful-error-popups (2026-11-27): `offerBrains({what, message, offers, fix, retry})`; `fixOf(body)` reads the server's `fix`
+  (credits/key/access/busy + WHY + maker + manifest `billingUrl`); `aiFailurePopup` (pure) = WHAT · WHY · HOW + ≤2 buttons per kind.
+  The ✕ is the Toaster's (ui/sonner.tsx). Lock `useful-error-popups-lock.test.tsx`. Trap: Sonner draws `cancel` LEFT of `action` — the main fix goes in `action`.
 - `brain-name.ts` (G-31, 2026-11-24) — `brainManifest(manifests, provider)` = THE brain → manifest lookup (llmClient `resolveManifestLLM` + the brain picker); `brainName(saved)` = the model's own name, else its real id, never another model's; "Auto" when none. BrainPicker reads `getSelectedBrain()` every render (useSyncExternalStore). Test `brain-name-g31.test.tsx`.
 
 ## Traps
+- no-price-pick (owner 2026-11-27): no text-model chooser ranks makers by price, most expensive first. Auto order = `PROVIDER_PRIORITY` (model-tiers.ts) = manifest priority; tier = TASK_TIERS. Only the economy chat summary ranks cheapest-first (`cheapestSummaryModel`). Lock: `__tests__/no-price-pick-lock.test.ts` (getLLMPricing importers = a pinned list).
 - G-31: never keep a copy of the saved brain in component state from mount — the call re-reads `getSelectedBrain()` each send, so a copy names the wrong brain (live: "Gemini 3.6 Flash" over a whole Inkling 2 Small run).
 - A route on `check:bridge`'s ROUTE_ONLY list (Composer, Film Check, technical-script, ad-chat-summary, bridge-text) may never call `generateText` / `executeManifest` / `fetch` — `generateText` skips route() (no guest routing; S21 "OpenRouter not authenticated" on a fal guest).
 - `getModelPlan` rows follow the live writer door (H-RT-10, 2026-11-13): with 2+ direct keys and no forced provider, the tier's `TIER_PROVIDER_PREFERENCE` decides the row's provider. A plan that disagrees with `resolveManifestLLM` puts the wrong provider on ask cards. Lock: `__tests__/ad-ask-card-engine.test.ts`.

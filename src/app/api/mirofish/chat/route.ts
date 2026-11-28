@@ -5,6 +5,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { isMirofishSimulationId, BAD_SIMULATION_ID_LINE } from '@/lib/mirofish/simulation-id';
 
 const MIROFISH_URL = process.env.MIROFISH_URL || 'http://localhost:5001';
 
@@ -17,6 +18,9 @@ export async function POST(req: NextRequest) {
                 { error: 'Missing required fields: simulationId, agentId, message' },
                 { status: 400 },
             );
+        }
+        if (!isMirofishSimulationId(simulationId)) {
+            return NextResponse.json({ error: BAD_SIMULATION_ID_LINE }, { status: 400 });
         }
 
         const mfRes = await fetch(`${MIROFISH_URL}/api/simulation/${simulationId}/chat`, {

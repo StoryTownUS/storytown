@@ -701,10 +701,10 @@ async function resolveAndPriceToolCard(args: Record<string, unknown>): Promise<J
         const node = deps?.getNodes().find((n) => n.id === cardId);
         if (!deps || !node) return null;
         if (node.data?.pending) return { usd: 0, quote: null }; // a kept, already-paid job — checking it is free
-        const named = typeof args.engine === 'string' && args.engine.includes('|') ? args.engine.trim() : '';
-        const e = node.data?.engine as { manifestId?: string; modelId?: string } | undefined;
-        const [manifestId, modelId] = named ? named.split('|') : [e?.manifestId, e?.modelId];
-        if (!manifestId || !modelId) return null;
+        // G6: the engine the run WILL use — a named engine (name or id) matched like the run matches it.
+        const pick = (await import('./ad-tool-card-picks')).engineToRun(node, args.engine);
+        if (!pick) return null;
+        const { manifestId, modelId } = pick;
         const [{ getProviderById }, { gridCellByMenuId, GRID }, fc] = await Promise.all([
             import('@/lib/studio-bridge/registry'), import('@/lib/studio-bridge/grid'), import('@/components/vpb/ltx/finishing-card-run'),
         ]);
@@ -713,6 +713,18 @@ async function resolveAndPriceToolCard(args: Record<string, unknown>): Promise<J
         const key = fc.findFinishingInputKey(deps.getNodes(), deps.getEdges(), cardId, deps.clipKeyOfNode);
         const facts = key ? await fc.clipSourceFacts(key, {}) : {};
         const settings: Record<string, unknown> = { ...((node.data?.settings as Record<string, unknown>) ?? {}), ...((args.settings as Record<string, unknown>) ?? {}), ...facts, model: modelId };
+        // rehearsal 4: a Size given by one side (720p = height 720) → the other from the clip's real shape, so the card
+        // prices the size the director chose (the SAME fill writeToolCardPicks puts on the card), never the default.
+        const [sw, sh, w1, h1] = [Number(facts.sourceWidth), Number(facts.sourceHeight), Number(settings.width), Number(settings.height)];
+        const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+        if (sw > 0 && sh > 0 && (w1 > 0) !== (h1 > 0)) { if (h1 > 0) settings.width = even(h1 * sw / sh); else settings.height = even(w1 * sh / sw); }
+        // G9: no Size picked → the size the run WILL send (the card's own default), so the price is for that output.
+        if (!(Number(settings.width) > 0 && Number(settings.height) > 0)) {
+            const { finishingSpecForNodeType } = await import('@/components/vpb/finishing-cards');
+            const spec = finishingSpecForNodeType(node.type);
+            const size = spec ? await fc.defaultSizeFor(spec, facts) : undefined;
+            if (size) { settings.width = size.w; settings.height = size.h; }
+        }
         const est = manifest.costEstimator({ type: 'video', capability: 'video-to-video', prompt: '', ...(facts.durationSec ? { duration: facts.durationSec } : {}), providerOptions: settings } as never);
         const usd = Number(est?.min ?? est?.max);
         if (!Number.isFinite(usd) || (usd <= 0 && !manifest.local)) return null;
@@ -721,7 +733,7 @@ async function resolveAndPriceToolCard(args: Record<string, unknown>): Promise<J
         const engine = `${row ?? manifest.name} · ${cell?.door.doorName ?? manifest.organization}`;
         const w = Number(settings.width), h = Number(settings.height);
         const quote: JobQuote = { usd, engine, seconds: facts.durationSec != null ? Math.round(facts.durationSec * 10) / 10 : null,
-            sizeText: w > 0 && h > 0 ? `${w}×${h}` : null,
+            sizeText: est?.sizeText ?? (w > 0 && h > 0 ? `${w}×${h}` : null), // the maker's real output size when it knows it
             ...(facts.durationSec == null ? { lengthNote: 'the clip\'s length could not be read — priced at the engine\'s 5 s default' } : {}) };
         return { usd, quote, engine, cellId: `${manifestId}|${modelId}` };
     } catch (err) {
@@ -907,7 +919,7 @@ export async function estimateADJobAsync(
         const q = await textRunQuote(tool.key, args);
         if (q) return { usd: q.usd, quote: q, engine: q.engine };
     }
-    if (tool.key === 'bibleStatus' || tool.key === 'lookAtPicture') {
+    if (tool.key === 'bibleStatus' || tool.key === 'lookAtPicture' || tool.key === 'lookAtTimelineFrame' || tool.key === 'sendToolCardToTimeline') { // rehearsal 5 G3: a Matte / Merge-over send's own look
         // H-RT-26: only its PAID lookAtAll reaches the gate (paidWhen). The card names who will look the way the
         // continuity route picks: the picked brain's provider (on its key) with the 'continuity-eye' tier model, else Auto.
         const w = await continuityLooker().catch((e) => { console.warn('[AD budget] could not name the continuity looker', e); return null; });

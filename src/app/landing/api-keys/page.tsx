@@ -173,12 +173,12 @@ const COMING_SOON = [
 ];
 
 const FAQ = [
-    { q: 'Do you see my keys?', a: <>No. They live in your browser or your local app. We never receive them, never log them, and never resell anything that touches them.</> },
+    { q: 'Do you see my keys?', a: <>Your keys live in your browser or your local app. When you run a tool, the key passes through our server to the AI company for that one request. We never store it, never log it, and never resell anything that touches it.</> },
     { q: "Why don't you just charge for AI and bundle it?", a: <>Because that markup is the thing we exist to remove. Bundling lets an aggregator quietly mark up the model and keep the difference. You pay the provider directly, at cost, and keep the savings. That's the whole point.</> },
     { q: "What if I outgrow Google's free tier?", a: <>You add prepaid credit on Google directly and keep going. No Story Town middleman, no markup — the same key, just funded. Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google's billing page</a>.</> },
     { q: 'Do I need every key?', a: <>No. Start with Google. Add a provider only when you want what it unlocks — another writing model, a different video look, voices.</> },
     { q: 'Do I need Story Town to use these keys?', a: <>No. These keys are yours and work anywhere the provider is supported. With or without Story Town, this is the cheapest way to do AI filmmaking.</> },
-    { q: 'What if I think a key was compromised?', a: <>Your keys live in your browser — Story Town never stores, logs, or transmits them anywhere but directly to the provider in the request. If you suspect a key was exposed, go to the provider's dashboard and rotate (revoke + re-create) it immediately. Then paste the new key in <strong>Settings → Access</strong>. The old key is instantly dead, the new one works in seconds.</> },
+    { q: 'What if I think a key was compromised?', a: <>Your keys live in your browser. When you run a tool, the key passes through our server to the AI company for that one request. Story Town never stores it, logs it, or sends it anywhere else. If you suspect a key was exposed, go to the provider's dashboard and rotate (revoke + re-create) it immediately. Then paste the new key in <strong>Settings → Access</strong>. The old key is instantly dead, the new one works in seconds.</> },
 ];
 
 const Chevron = () => (
@@ -240,7 +240,7 @@ export default function ApiKeysPage() {
                     <div className="landing-hero__content">
                         <p className="landing-hero__eyebrow">Step-by-step guide · No login required</p>
                         <h1 className="landing-hero__title">Bring your own keys.</h1>
-                        <p className="ak-tagline">You pay AI providers directly — we never see your keys or take a cut. This is the cheapest way to do AI filmmaking, with or without Story Town.</p>
+                        <p className="ak-tagline">You pay AI providers directly. We never store your keys or take a cut. This is the cheapest way to do AI filmmaking, with or without Story Town.</p>
                         <p className="landing-hero__sub">AI tools should cost what the AI costs. Nothing more. An API key is a credential you create with a provider so their models run for you, at their price, with no one in the middle. Click any provider below for the steps. Start with Google — a billing-enabled key takes a few minutes to set up and costs pennies per request.</p>
                     </div>
                 </section>

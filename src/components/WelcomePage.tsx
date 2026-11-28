@@ -2,7 +2,9 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useI18n } from '@/lib/i18n';
-import { useAuth } from '@/lib/auth';
+import { useAuth, turnstileSiteKey } from '@/lib/auth';
+// Cloudflare Turnstile widget — @marsidev/react-turnstile (MIT), https://github.com/marsidev/react-turnstile
+import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
 import { getStoredLanguage, SUPPORTED_LANGUAGES } from '@/lib/language-store';
 import '@/styles/welcome.css';
 import StoryiEntranceArt from '@/components/StoryiEntranceArt';
@@ -52,6 +54,10 @@ export default function WelcomePage({ onExpert, onChat, onLoad, onChangeLanguage
     const [authError, setAuthError] = useState<string | null>(null);
     const [authSubmitting, setAuthSubmitting] = useState(false);
     const [signUpSuccess, setSignUpSuccess] = useState(false);
+    // Robot check (Turnstile): only when the site key is set and not the personal copy. A token is single-use.
+    const captchaKey = turnstileSiteKey();
+    const captchaRef = useRef<TurnstileInstance | undefined>(undefined);
+    const [captchaToken, setCaptchaToken] = useState<string | null>(null);
     /* ═══════════════════════════════════════════════════════════════
        Canvas-based water simulation — spring-mass model
        24 points along the surface, wave propagation from impact
@@ -272,20 +278,21 @@ export default function WelcomePage({ onExpert, onChat, onLoad, onChangeLanguage
 
         try {
             if (isSignUp) {
-                const { error } = await signUpWithEmail(email, password);
+                const { error } = await signUpWithEmail(email, password, captchaToken ?? undefined);
                 if (error) {
                     setAuthError(error);
                 } else {
                     setSignUpSuccess(true);
                 }
             } else {
-                const { error } = await signInWithEmail(email, password);
+                const { error } = await signInWithEmail(email, password, captchaToken ?? undefined);
                 if (error) {
                     setAuthError(error);
                 }
             }
         } finally {
             setAuthSubmitting(false);
+            if (captchaKey) { setCaptchaToken(null); captchaRef.current?.reset(); } // used up — ask again
         }
     };
 
@@ -433,6 +440,17 @@ export default function WelcomePage({ onExpert, onChat, onLoad, onChangeLanguage
                                     autoComplete={isSignUp ? 'new-password' : 'current-password'}
                                 />
 
+                                {captchaKey && (
+                                    <Turnstile
+                                        ref={captchaRef}
+                                        siteKey={captchaKey}
+                                        options={{ theme: 'dark', size: 'flexible' }}
+                                        onSuccess={setCaptchaToken}
+                                        onExpire={() => setCaptchaToken(null)}
+                                        onError={() => { setCaptchaToken(null); setAuthError('The robot check could not load. Refresh the page and try again.'); }}
+                                    />
+                                )}
+
                                 {authError && (
                                     <p className="welcome-auth-error">{authError}</p>
                                 )}
@@ -440,7 +458,7 @@ export default function WelcomePage({ onExpert, onChat, onLoad, onChangeLanguage
                                 <button
                                     type="submit"
                                     className="welcome-email-submit"
-                                    disabled={authSubmitting}
+                                    disabled={authSubmitting || (!!captchaKey && !captchaToken)}
                                 >
                                     {authSubmitting
                                         ? '...'

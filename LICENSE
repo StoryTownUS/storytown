@@ -1,11 +1,5 @@
                    Story Town Community License Agreement
-                         License date: November 26, 2026
-
-   Adapted, with thanks, from the LTX-2.x Community License Agreement by
-   Lightricks Ltd. (https://github.com/Lightricks/LTX-2, LICENSE-2_x, as
-   amended November 11, 2026). The structure and most wording are theirs;
-   the subject matter is changed from AI model weights to application
-   source code.
+                         License date: November 27, 2026
 
    By downloading, using, accessing or distributing any portion or
    element of Story Town, you agree that you have read and accepted to be
@@ -146,11 +140,40 @@
           distribution; to use them you must obtain your own license
           from their maker.
 
-   3. Distribution and Redistribution. You may host for third parties
-      remote access purposes (e.g. software-as-a-service), reproduce and
-      distribute copies of Story Town or Derivatives of Story Town in
-      any medium, with or without modifications, provided that you meet
-      the following conditions:
+   3. One Person, One Account; Hosting; Distribution.
+
+      3.A Every person who uses Story Town must sign in with their own
+          Story Town account and accept this Agreement themselves. Use on
+          these terms, free of charge, is personal to that person. This
+          applies to everyone, including schools, teachers and students:
+          a school may provide Story Town to its students free of charge
+          only if each student uses their own Story Town account.
+
+      3.B You may NOT, without a separate written paid license from
+          Licensor: (i) host, run or make Story Town or Derivatives of
+          Story Town available to other people for remote access (for
+          example as software-as-a-service, a website, or a shared
+          server); or (ii) let more than one person use one
+          installation, one account, or one sign-in. This applies
+          regardless of your revenue. (The sign-in and the acceptance
+          of this Agreement may never be removed; see Section 3.D.)
+
+      3.D Every copy, installation and Derivative of Story Town, whether
+          used or distributed, MUST keep, visible and working: (i) the
+          name "Story Town" as the origin of the software, in the app
+          and in its documentation; (ii) the credits page (/credits in
+          the app) and the THIRD-PARTY-NOTICES file, complete; (iii) this
+          Agreement (the LICENSE file) and its notice in the app; and
+          (iv) the Story Town account sign-in and the acceptance of this
+          Agreement described in Section 3.A. You may not remove,
+          disable, hide or bypass any of them. Keeping the name as
+          required here is not permission to use the Story Town marks
+          for anything else (see Section 8).
+
+      3.C You may reproduce and distribute copies of the source code of
+          Story Town or Derivatives of Story Town in any medium, with or
+          without modifications, provided that you meet the following
+          conditions:
 
       3.1 Use-based restrictions as referenced in Section 4 and all
           provisions of Attachment A MUST be included as an enforceable
@@ -398,8 +421,15 @@
          implemented in Story Town by Licensor, in any copy made
          available to others;
 
-      9) To use Story Town or Derivatives of Story Town in any product,
-         service, or application that directly competes with Licensor's
-         commercial products or services, or is designed to replace or
-         substitute Licensor's offerings in the market, without
-         obtaining a separate commercial license from Licensor.
+      9) No competing tools. Without a separate paid license from
+         Licensor, to use Story Town, Derivatives of Story Town, or any
+         part of their code, to build, sell, give away or offer a tool
+         or service for creating stories, or anything designed to
+         replace or substitute Story Town. "Stories" means narrative
+         work in any form, including films, series, advertising and
+         commercials, branded and design work, and other storytelling.
+         A renamed, rebranded or modified copy of Story Town is such a
+         tool. For clarity:
+         creating your own stories and other content with Story Town
+         is never competing; the Output you create is yours, as set
+         out in Section 5, including to sell.

@@ -427,6 +427,10 @@ export function gpuWireSize(_recipe: string | undefined, width: number, height: 
 /** Take-settings keys that hold a professional master next to the playable take (edit-package reads them). */
 export const MASTER_KEY = 'Professional file key';
 export const MASTER_NAME = 'Professional file';
+/** merge-over (owner 2026-11-27): a merged take's recipe (JSON MergeRecipe, merge-card-run.ts) — the export rebuilds
+ *  the shot from its masters. A take with MASTER_KEY or this key shows its PREVIEW in the app ("Preview" tag). */
+export const MERGE_RECIPE_KEY = 'Merge masters';
+export const isPreviewTake = (s: Record<string, string> | undefined | null): boolean => !!(s?.[MASTER_KEY] || s?.[MERGE_RECIPE_KEY]);
 /** SDR to HDR: the vault key of the take's 16-bit EXR frame zip (application/zip). Kept apart from MASTER_KEY — the
  *  edit package unzips it into a frames folder, it never stands in for the playable clip. */
 export const EXR_KEY = 'EXR frames key';
@@ -554,6 +558,14 @@ export function hasSoundStream(b: Uint8Array): boolean {
 }
 /** A ProRes 4444 sample entry (ap4h / ap4x) whose depth is 32 = it carries an alpha plane (measured on the smoke's
  *  ltx-alpha_00002.mov: ap4h, depth 32, yuva444p12le). 4444 without alpha says depth 24. */
+/** merge-over (owner 2026-11-27): any ProRes 4444 (ap4h / ap4x sample entry) — ffmpeg.wasm must never decode one. */
+export function isProRes4444(b: Uint8Array): boolean {
+    for (let i = findAscii(b, 'stsd'); i >= 0; i = findAscii(b, 'stsd', i + 4)) {
+        const fmt = ascii(b, i + 16, 4);
+        if (fmt === 'ap4h' || fmt === 'ap4x') return true;
+    }
+    return false;
+}
 export function proresHasAlpha(b: Uint8Array): boolean {
     for (let i = findAscii(b, 'stsd'); i >= 0; i = findAscii(b, 'stsd', i + 4)) {
         const e = i + 12; // stsd: 'stsd' + version/flags(4) + count(4), then the entry: size(4) + format(4)

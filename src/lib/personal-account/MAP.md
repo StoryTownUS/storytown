@@ -47,7 +47,10 @@ Owner 2026-11-24: the personal copy asks for ONE sign-in at first launch, then n
 
 ## Traps
 - NEVER lock the user out: only `everSignedIn()` gates; a dead token / offline never clears the stored account.
-- The local user id stays `personal` (all local data is scoped to it) — the account sits NEXT to it.
+- Local data is scoped to the ACCOUNT (owner 2026-11-27, `lib/user-storage.ts` `personalScopeId()`): `personal-<sub>`; the
+  first account on a browser keeps the old shared `personal` scope (claim in `storytown-personal-scope-owner`, never
+  cleared). No account = scope `anon`. Lock: `__tests__/personal-per-account-lock.test.ts`. Same for the scene
+  library / footage DBs (`personalIdbName`) and the disk folder `projects/<sub>/` (`projectDisk.ts` `projectDirsFor`).
 - Redirect URIs match EXACTLY in Supabase (port included) — a new port = a new registered URI.
 - The licence tick is LOCAL first; nothing about recording it may block the app (offline = `recorded: false`).
 - People (observability) shows licence + personal copy only for people WITH recorded AD conversations (its rows).

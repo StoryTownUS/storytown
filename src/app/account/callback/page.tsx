@@ -9,6 +9,7 @@ import { recordLicence } from '@/lib/personal-account/licence';
 import { isPersonalMode } from '@/lib/personal-mode';
 import { goSignIn } from '@/components/personal-account/PersonalAccountGate';
 import { useErrorLogStore } from '@/stores/error-log-store';
+import { PageLoader } from '@/components/ui/page-loader';
 import '@/styles/welcome.css';
 
 export default function AccountCallbackPage() {
@@ -27,6 +28,8 @@ export default function AccountCallbackPage() {
                 useErrorLogStore.getState().log("Story Town sign-in wasn't finished", msg, 'Account', 'error');
             });
     }, []);
+    // Waiting = the horse (owner 2026-11-27: "that little loading screen of the orange horse").
+    if (isPersonalMode() && !error) return <PageLoader full label="Story Town" line="Signing you in…" />;
     return (
         <div className="welcome-environment welcome--visible">
             <div className="welcome-content">
@@ -37,7 +40,7 @@ export default function AccountCallbackPage() {
                                 <p className="welcome-auth-error" role="alert" data-testid="personal-callback-error">{error}</p>
                                 <button className="welcome-google-btn" onClick={async () => setError(await goSignIn())}>Try again</button>
                             </>
-                        ) : <p className="welcome-tagline">Signing you in…</p>}
+                        ) : null}
                 </div>
             </div>
         </div>

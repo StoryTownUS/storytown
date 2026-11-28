@@ -402,9 +402,13 @@ export async function POST(req: NextRequest) {
                 latencyMs: Date.now() - turn.started, success: false, error: category, projectId: turn.projectId }); // the kind, never the maker's raw words (could quote a key)
         }
         // H-RUN-100 (b): out of credits → the plain sentence the chat shows (`said`); the maker's own words stay in `detail`.
-        const said = err instanceof OutOfCreditsError ? err.said : category === 'insufficient_credits' ? outOfCreditsLine(makerOf(firstDoor)) : undefined;
+        const said = err instanceof OutOfCreditsError ? err.said : category === 'insufficient_credits' ? outOfCreditsLine(makerOf(firstDoor))
+            : typeof (err as { said?: unknown } | null)?.said === 'string' ? (err as { said: string }).said : undefined; // still busy after the one retry
         return NextResponse.json(
-            { error: said ?? message, category, retryable, ...(said ? { said, detail: message } : {}), ...(retryAfterMs != null ? { retryAfterMs } : {}) },
+            { error: said ?? message, category, retryable, ...(said ? { said, detail: message } : {}), ...(retryAfterMs != null ? { retryAfterMs } : {}),
+                // ai-out-of-credits: bad key / no access keep their own kind; a named brain's offers reach the chat's [Use …] button.
+                ...(err instanceof OutOfCreditsError ? { category: err.category, offers: err.offers } : {}),
+                fix: (err as { fix?: unknown } | null)?.fix },
             { status },
         );
     }

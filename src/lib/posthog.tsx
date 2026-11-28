@@ -19,7 +19,8 @@ let _posthogErrorCount = 0;
    long task (>50 ms), then an idle callback (capped at RECORDER_MAX_WAIT_MS; browsers without long-task timing go
    straight to the idle callback). It never snapshots the canvas / timeline insides (`RECORDER_BLOCK`: replay shows a
    same-size placeholder; privacy + speed). Error/exception capture, pageviews and autocapture are untouched. */
-export const RECORDER_BLOCK = '.react-flow, [data-st-timeline-tracks]';
+// BYOK (2026-11-27): key boxes are NEVER recorded, even when "show key" turns them into plain text.
+export const RECORDER_BLOCK = '.react-flow, [data-st-timeline-tracks], .provider-card__key-input, input[type="password"]';
 export const RECORDER_QUIET_MS = 2_000;
 export const RECORDER_MAX_WAIT_MS = 30_000;
 export function startRecorderWhenIdle(start: () => void, win: Window = window): void {

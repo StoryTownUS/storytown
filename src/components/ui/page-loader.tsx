@@ -145,12 +145,13 @@ function subscribe(l: () => void) {
 }
 const serverSnapshot = () => INITIAL;
 
-/** The look: horse loop + one muted line. Pure; the host decides when. */
-export function PageLoader({ label }: { label: string }) {
+/** The look: horse loop + one muted line ("Loading <label>…", or `line` as given, e.g. "Signing you in…").
+ *  `full` = the whole window on the dark page colour (sign-in / first load, where there is no top bar). Pure; the host decides when. */
+export function PageLoader({ label, line, full }: { label: string; line?: string; full?: boolean }) {
     return (
-        <div className="st-page-loader" role="status" aria-live="polite" data-page-loader="">
+        <div className={full ? 'st-page-loader st-page-loader--full' : 'st-page-loader'} role="status" aria-live="polite" data-page-loader="">
             <div className="st-page-loader-horse" aria-hidden="true"><div className="st-page-loader-strip" /></div>
-            <div className="st-page-loader-label">Loading {label}…</div>
+            <div className="st-page-loader-label">{line ?? `Loading ${label}…`}</div>
         </div>
     );
 }

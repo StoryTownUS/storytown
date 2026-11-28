@@ -13,7 +13,7 @@
 'use client';
 
 import { create } from 'zustand';
-import { keepMadeFrom, type Segment } from '@/lib/segments';
+import { keepMadeFrom, shotLetterTop, NO_LETTER_TOP, type Segment, type ShotLetterTop } from '@/lib/segments';
 import { shotLengthRule } from '@/lib/shot-length-rule';
 import { useToastStore } from '@/stores/toast-store';
 import { markProjectHasWork, syncMuybridgeCut } from '@/stores/project-store';
@@ -33,6 +33,20 @@ export function localSegmentsSavedAt(projectId: string): number {
     const raw = getProjectData(savedAtKey(projectId));
     const n = raw ? Number(raw) : 0;
     return Number.isFinite(n) ? n : 0;
+}
+
+/* stable-shot-names: the highest shot letter ever given in this film, so a deleted shot's letter is never reused.
+   ponytail: kept in this browser only (not in the cloud copy) — on another browser the top is the live shots' highest. */
+const lettersKey = (projectId: string) => `st:shot-letters:${projectId}`;
+function loadLetterTop(projectId: string): ShotLetterTop {
+    if (typeof window === 'undefined' || !projectId) return NO_LETTER_TOP;
+    try {
+        const v = JSON.parse(getProjectData(lettersKey(projectId)) ?? 'null');
+        return v && Number.isFinite(v.pic) && Number.isFinite(v.snd) ? { pic: v.pic, snd: v.snd } : NO_LETTER_TOP;
+    } catch (e) {
+        console.error('[segments] could not read the shot letters', e);
+        return NO_LETTER_TOP;
+    }
 }
 
 function load(projectId: string): Segment[] {
@@ -79,6 +93,8 @@ interface SegmentState {
     openId: string | null;
     /** Selected shot BOXES on the timeline (ids of segments). Never persisted. */
     selectedIds: string[];
+    /** stable-shot-names: highest shot letter ever given (pass to `nameShots`). */
+    letterTop: ShotLetterTop;
     useProject: (projectId: string) => void;
     add: (...segs: Segment[]) => void;
     update: (id: string, patch: Partial<Segment>) => void;
@@ -163,16 +179,36 @@ export function segmentById(list: readonly Segment[], id: string | null | undefi
 }
 
 export const useSegments = create<SegmentState>((set, get) => {
-    const commit = (segments: Segment[]) => { set({ segments }); save(get().projectId, segments); };
+    const commit = (next: Segment[]) => {
+        const { projectId, letterTop } = get();
+        // stable-shot-names: a copy / split piece carries its parent's letter — only one shot keeps it (the one already
+        // here, else the oldest); the other gets its own next letter on the canvas pass.
+        const had = new Set(get().segments.map((s) => s.id));
+        const keeper = new Map<string, Segment>();
+        for (const s of next) {
+            if (!s.shotLetter) continue;
+            const k = keeper.get(s.shotLetter);
+            if (!k || (!had.has(k.id) && (had.has(s.id) || s.createdAt < k.createdAt))) keeper.set(s.shotLetter, s);
+        }
+        const segments = next.map((s) => (s.shotLetter && keeper.get(s.shotLetter) !== s ? { ...s, shotLetter: undefined } : s));
+        const top = shotLetterTop(segments, letterTop);
+        if (top.pic !== letterTop.pic || top.snd !== letterTop.snd) {
+            set({ letterTop: top });
+            if (typeof window !== 'undefined' && projectId) setProjectData(lettersKey(projectId), () => JSON.stringify(top));
+        }
+        set({ segments }); save(projectId, segments);
+    };
     return {
         projectId: '',
         segments: [],
         openId: null,
         selectedIds: [],
+        letterTop: NO_LETTER_TOP,
         useProject: (projectId) => {
             if (projectId === get().projectId) return;
             // A selection belongs to the film you were looking at, never the next one.
-            set({ projectId, segments: load(projectId), openId: null, selectedIds: [] });
+            const segments = load(projectId);
+            set({ projectId, segments, openId: null, selectedIds: [], letterTop: shotLetterTop(segments, loadLetterTop(projectId)) });
         },
         add: (...segs) => { const all = [...get().segments, ...segs]; commit(all.map((s) => (segs.includes(s) ? lockLength(s, s, all) : s))); },
         update: (id, patch) => {

@@ -534,7 +534,7 @@ class ClipMediaCache {
                 const input = new Input({ source: new UrlSource(url), formats: ALL_FORMATS });
                 const videoTrack = await input.getPrimaryVideoTrack();
                 const sink = videoTrack
-                    ? new CanvasSink(videoTrack, { width: this.outW, height: this.outH, fit: 'contain', poolSize: 2 })
+                    ? new CanvasSink(videoTrack, { width: this.outW, height: this.outH, fit: 'contain', poolSize: 2, alpha: true }) // cutout-as-take: a see-through clip keeps its alpha (mediabunny CanvasSinkOptions.alpha) so the tracks below show
                     : null;
                 const mediaDuration = videoTrack ? await videoTrack.computeDuration().catch(() => 0) : 0;
                 return {
@@ -955,6 +955,51 @@ async function ensureAacEncoderAvailable(): Promise<void> {
 
 /* ───────────────────────── Main entry point ───────────────────────── */
 
+/** ONE program frame at timeline time `t` — every visible track drawn the way the monitor shows it (the export's
+ *  own per-frame drawing, shared by renderTimelineWeb and renderTimelineFrame). */
+async function drawProgramFrame(
+    ctx: OffscreenCanvasRenderingContext2D, mediaCache: ClipMediaCache,
+    input: Pick<WebExportInput, 'clips' | 'tracks' | 'subtitles' | 'letterbox'>, t: number, width: number, height: number,
+): Promise<void> {
+    const { clips: liveClips, tracks, subtitles, letterbox } = input;
+    const { layers, bgColor } = transitionAt(liveClips, tracks, t);
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = bgColor === 'white' ? '#ffffff' : '#000000';
+    ctx.fillRect(0, 0, width, height);
+
+    for (const layer of layers) {
+        await drawLayer(ctx, mediaCache, layer, width, height);
+    }
+
+    const computedLetterbox = activeLetterboxAt(liveClips, tracks, t) ?? letterbox;
+    if (computedLetterbox) drawLetterbox(ctx, computedLetterbox, width, height);
+
+    for (const textClip of textLayersAt(liveClips, tracks, t)) {
+        drawTextLayer(ctx, textClip, width, height);
+    }
+
+    for (const subtitle of subtitles) {
+        if (t >= subtitle.startTime && t < subtitle.endTime) drawSubtitle(ctx, subtitle, width, height);
+    }
+}
+
+/** cutout-as-take (owner 2026-11-27): the COMPOSITE program frame at `t` as a JPEG — the AD's lookAtTimelineFrame eye.
+ *  Same drawing as the export (drawProgramFrame), one frame, nothing encoded. Loud on anything wrong. */
+export async function renderTimelineFrame(input: WebExportInput, t: number): Promise<Blob> {
+    const { width, height } = input.settings;
+    const clips = input.clips.filter(c => input.tracks[c.trackIndex]?.enabled !== false);
+    const canvas = new OffscreenCanvas(width, height);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Could not create a 2D drawing surface for the frame.');
+    const mediaCache = new ClipMediaCache(width, height);
+    try {
+        await drawProgramFrame(ctx, mediaCache, { ...input, clips }, t, width, height);
+        return await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
+    } finally {
+        await mediaCache.dispose();
+    }
+}
+
 export async function renderTimelineWeb(input: WebExportInput, opts: WebExportOptions = {}): Promise<Blob> {
     const { onProgress, signal } = opts;
     const { clips, tracks, subtitles, letterbox, settings } = input;
@@ -1026,27 +1071,7 @@ export async function renderTimelineWeb(input: WebExportInput, opts: WebExportOp
             }
 
             const t = i / fps;
-
-            const { layers, bgColor } = transitionAt(liveClips, tracks, t);
-            ctx.clearRect(0, 0, width, height);
-            ctx.fillStyle = bgColor === 'white' ? '#ffffff' : '#000000';
-            ctx.fillRect(0, 0, width, height);
-
-            for (const layer of layers) {
-                await drawLayer(ctx, mediaCache, layer, width, height);
-            }
-
-            const computedLetterbox = activeLetterboxAt(liveClips, tracks, t) ?? letterbox;
-            if (computedLetterbox) drawLetterbox(ctx, computedLetterbox, width, height);
-
-            for (const textClip of textLayersAt(liveClips, tracks, t)) {
-                drawTextLayer(ctx, textClip, width, height);
-            }
-
-            for (const subtitle of subtitles) {
-                if (t >= subtitle.startTime && t < subtitle.endTime) drawSubtitle(ctx, subtitle, width, height);
-            }
-
+            await drawProgramFrame(ctx, mediaCache, { clips: liveClips, tracks, subtitles, letterbox }, t, width, height);
             await videoSource.add(t, 1 / fps);
             const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
             const elapsedS = ((nowMs - startedAt) / 1000).toFixed(1);

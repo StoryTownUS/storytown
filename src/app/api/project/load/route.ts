@@ -5,7 +5,7 @@
  */
 
 import { NextResponse } from 'next/server';
-import { loadProjectFromDisk } from '@/lib/projectDisk';
+import { loadProjectFromDisk, projectDirsFor, findProjectDir } from '@/lib/projectDisk';
 import { diskStoreOffResponse } from '@/lib/projectDisk';
 
 export async function GET(request: Request) {
@@ -21,7 +21,10 @@ export async function GET(request: Request) {
             );
         }
 
-        const project = loadProjectFromDisk(name);
+        const dirs = projectDirsFor(request);
+        if (dirs instanceof Response) return dirs;
+        const base = findProjectDir(dirs, name);
+        const project = base === null ? null : loadProjectFromDisk(name, base);
 
         if (!project) {
             return NextResponse.json(

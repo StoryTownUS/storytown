@@ -37,6 +37,8 @@ import { ROUTES, type RouteName } from '@/lib/routes';
 import { useADConversationStore, type ADPendingApproval } from '@/stores/ad-conversation-store';
 import { gatherStateReport, HAPPENING_RULE } from './ad-state-report';
 import { studioNote } from './ad-loop';
+import { ASK_START, START_CHOICES, startFromCardWords, startFromOf, startPickedOnCard } from './ad-muybridge-tools';
+import { toast } from '@/hooks/use-app-toast';
 
 const OPT_IN_FLAG = 'storytown-ad-mcp-live-bridge';
 
@@ -64,24 +66,49 @@ type Outcome = Awaited<ReturnType<typeof executeADTool>>;
 export type BridgeOutcome = Outcome & { note?: string; stateReport: string; approvalNote?: string };
 
 /** The director's answer on the app's own Go-ahead card (yes / no / card gone / time ran out). */
-export function askDirectorOnCard(o: Extract<Outcome, { status: 'needs-approval' }>, waitMs = APPROVAL_WAIT_MS): Promise<'yes' | 'no' | 'gone' | 'timeout'> {
+export async function askDirectorOnCard(o: Extract<Outcome, { status: 'needs-approval' }>, waitMs = APPROVAL_WAIT_MS): Promise<'yes' | 'no' | 'gone' | 'timeout'> {
+    return (await askOnCard(o, waitMs)).answer;
+}
+/** The answer + the args the director's own window sent (G10: the picture card's Generate review box). */
+function askOnCard(o: Extract<Outcome, { status: 'needs-approval' }>, waitMs = APPROVAL_WAIT_MS) {
+    return putCardUp({ call: { tool: o.tool, args: o.args }, prompt: o.prompt, ...(o.budget ? { budget: o.budget } : {}) }, waitMs);
+}
+
+export const WAITING_TITLE = 'The AD is waiting for you';
+/** connector-director-cards B (owner 2026-11-27: a card in a CLOSED AD window waited 10 min unseen): every card that
+ *  needs the director opens the AD window AND puts up a pop-up that stays until the card is answered, with a button
+ *  that opens the AD again (closed meanwhile). The pop-up = the app's own toast (Sonner, as useful-error-popups). */
+export function putCardUp(card: Omit<ADPendingApproval, 'decide'>, waitMs = APPROVAL_WAIT_MS): Promise<{ answer: 'yes' | 'no' | 'gone' | 'timeout'; choice?: string; args?: Record<string, unknown> }> {
     const store = useADConversationStore;
     return new Promise((resolve) => {
         let settled = false;
-        const decide = (yes: boolean) => finish(yes ? 'yes' : 'no');
-        const finish = (r: 'yes' | 'no' | 'gone' | 'timeout') => {
+        let popup: string | number | undefined;
+        const decide = (yes: boolean, choice?: string, args?: Record<string, unknown>) => finish(yes ? 'yes' : 'no', choice, args);
+        const finish = (r: 'yes' | 'no' | 'gone' | 'timeout', choice?: string, args?: Record<string, unknown>) => {
             if (settled) return;
-            settled = true; clearTimeout(timer); unsub(); resolve(r);
+            settled = true; clearTimeout(timer); unsub(); if (popup !== undefined) toast.dismiss(popup);
+            resolve({ answer: r, ...(choice ? { choice } : {}), ...(args ? { args } : {}) });
         };
-        const card: ADPendingApproval = { call: { tool: o.tool, args: o.args }, prompt: o.prompt, ...(o.budget ? { budget: o.budget } : {}), decide };
-        store.getState().setPending(card);
+        store.getState().setPending({ ...card, decide });
         store.getState().openOverlay('converse');
+        popup = toast(WAITING_TITLE, {
+            description: card.prompt.length > 160 ? `${card.prompt.slice(0, 157)}…` : card.prompt,
+            // Closed by finish(); its own life = the card's wait as a backstop (live: one pop-up outlived a timed-out card —
+            // Sonner's dismiss waits on requestAnimationFrame).
+            duration: waitMs,
+            action: { label: 'Open the AD', onClick: () => store.getState().openOverlay('converse') },
+        });
         const unsub = store.subscribe((s) => { if (s.pending?.decide !== decide) finish('gone'); });
         const timer = setTimeout(() => {
             if (store.getState().pending?.decide === decide) { finish('timeout'); store.getState().setPending(null); }
         }, waitMs);
     });
 }
+
+export const NOT_CHOSEN = 'The director did not pick First frame or Ingredients — nothing was made or spent.';
+/** connector-director-cards A: the app's "Ask the director: First frame or Ingredients?" stop on a call with no chat turn. */
+export const isStartFromAsk = (o: Outcome): boolean =>
+    o.status === 'error' && o.result.errorKind === 'ask-director' && o.result.message.startsWith(ASK_START);
 
 /** What the app shows right now — the AD chat's own state report, read fresh. A failed read says so (never blank). */
 export async function bridgeStateReport(): Promise<string> {
@@ -95,16 +122,34 @@ export async function bridgeStateReport(): Promise<string> {
 
 /** One bridge call: the executor's own gate, the director's click when it asks, then one run. */
 async function runWithClick(call: ADToolCall): Promise<Outcome> {
-    const source = 'axon-mcp-live' as const; // the bridge's calls are Axon's tests — never count as teaching
-    const first = await executeADTool(call, { source });
+    const first = await executeADTool(call, { source: BRIDGE_SOURCE });
+    if (!isStartFromAsk(first)) return goAhead(first);
+    // connector-director-cards A: only the DIRECTOR picks Start from — the choice card; their click IS the answer
+    // (what the caller passed, if anything, is replaced by it). No answer → nothing made or spent.
+    if (useADConversationStore.getState().pending) return { status: 'error', result: { ok: false, message: CARD_BUSY } };
+    const { answer, choice } = await putCardUp({ call, prompt: startFromCardWords(call.args ?? {}), choices: START_CHOICES });
+    if (answer === 'gone') return { status: 'error', result: { ok: false, message: APPROVAL_GONE } };
+    const tool = startFromOf(choice);
+    if (answer !== 'yes' || !tool) return { status: 'error', result: { ok: false, message: answer === 'timeout' ? `${NOT_CHOSEN} (no click in ${APPROVAL_WAIT_MS / 60_000} min)` : NOT_CHOSEN } };
+    startPickedOnCard.tool = tool;
+    try {
+        return await goAhead(await executeADTool({ tool: call.tool, args: { ...call.args, startFrom: tool } }, { source: BRIDGE_SOURCE }));
+    } finally { startPickedOnCard.tool = null; }
+}
+
+/** The executor's answer → the Go-ahead card when it asks, then ONE approved re-run (what approvePending does). */
+async function goAhead(first: Outcome): Promise<Outcome> {
     if (first.status !== 'needs-approval') return first;
     if (useADConversationStore.getState().pending) return { status: 'error', result: { ok: false, message: CARD_BUSY } };
-    const answer = await askDirectorOnCard(first);
+    const { answer, args } = await askOnCard(first);
     if (answer === 'gone') return { status: 'error', result: { ok: false, message: APPROVAL_GONE } };
     if (answer !== 'yes') return { status: 'error', result: { ok: false, message: answer === 'timeout' ? `${NOT_APPROVED} (no click in ${APPROVAL_WAIT_MS / 60_000} min)` : NOT_APPROVED } };
-    // The same re-run approvePending does: approved, with the card's words.
-    return executeADTool({ tool: first.tool, args: first.args }, { approved: true, card: first.prompt, source });
+    // G10: Generate in the picture card's review box = the director's own args (as the chat's runToolApproved ran them —
+    // no card words: the director may have changed the engine there, the receipt says so via windowChangedFrom).
+    if (args) return executeADTool({ tool: first.tool, args }, { approved: true, source: BRIDGE_SOURCE });
+    return executeADTool({ tool: first.tool, args: first.args }, { approved: true, card: first.prompt, source: BRIDGE_SOURCE });
 }
+const BRIDGE_SOURCE = 'axon-mcp-live' as const; // the bridge's calls are Axon's tests — never count as teaching
 
 export interface ADMcpLiveBridge {
     /**

@@ -52,6 +52,10 @@
 - `check-one-truth.mjs` (GUARD Q2, 2026-11-18) — ONE TRUTH: fails code outside the owner file that re-implements the job word (`startFromJob(…)?.label ??`, `TOOL_NAME[seg.job]`), the engines (walking START_MODES, a private shape check), the wait words ("usually about …" literals, `waitKind ===`), the made size (a take's `.Resolution`) , the video price (`videoCostUsd(` off the price door), a narrow make-started check (`claimsRunning(` outside ad-honesty / ad-loop — use `presentsMakeUnderway`, FIX R1) or builder talk in a can't reason ("endpoint wired" — `doorWhy`). `RULES` = pattern + allow list (owner + files that WRITE/QUOTE the fact); comments are skipped. `--root <dir>` scans another tree (its test). Part of `npm run check:bridge` (`check:one-truth`). Test: `src/__tests__/guard-q2.test.tsx`.
 
 ## Traps
+- capture: never wait on `requestAnimationFrame` in a CDP evaluate — it never fires while the browser sits on a hidden
+  Hyprland workspace (the eval hangs); use a timer. Chromium rewrites its argv into ONE space-joined string in /proc/<pid>/cmdline.
+  The MCP SDK's stdio client strips env (no HYPRLAND_INSTANCE_SIGNATURE) unless `env: process.env` is passed; a region
+  recording films the screen, so the browser's workspace must be showing.
 - `ad-mcp-reply-check.ts` imports ad-honesty LAZILY, only when the turn has a liveCallTool call — it runs on EVERY Claude
   Code stop on this machine, so a turn without storytown calls must exit before loading the AD graph.
 - Don't hardcode the host list in two places — both the lock script and the vitest read
@@ -68,6 +72,12 @@
 - `ad-mcp-*`, `ad-live/`, `ad-record-export.mjs` — Axon-Director MCP tooling, unrelated.
 - `ad-mcp-live-bridge.ts` (Track B, owner-only dev MCP `storytown`) — MCP-HONESTY 2026-11-20: `approved` is ignored
   (the tab puts up the app's Go-ahead card and waits ≤10 min for the click); answers carry `stateReport` + `note`.
+- `ad-mcp-capture.ts` (2026-11-27) — the bridge's capture tools `captureScreenshot` / `startRecording` / `stopRecording`:
+  CDP Page.captureScreenshot (page only) after clearing tooltips + a bounded media wait; `startTabRecorder` films the TAB
+  (CDP Page.startScreencast → ffmpeg mp4, copied from Puppeteer's ScreenRecorder, Apache-2.0) so any workspace works
+  (rehearsal2 G3; the old gpu-screen-recorder `appRegion`/`startRecorder` stay exported, unused by the bridge); files `~/StoryTown/docs/how-to/runs/<date>-<slug>/NN-<name>.png|mp4`
+  + `run-log.md` (last liveCallTool + note). A running recording is saved on server exit. Tests `src/__tests__/ad-mcp-capture.test.ts`,
+  `src/__tests__/ad-mcp-tab-recording.test.ts` (live: `LIVE_CDP=9400`).
 - `ad-mcp-reply-check.ts` — Claude Code Stop hook: last reply vs this turn's liveCallTool results through the AD's OWN
   `checkReply` (ad-honesty; `note` read by `receiptsSinceDirector`). Held → `{"decision":"block"}`; else silent.
   Install snippet: docs/design/ad-mcp-dev-tools.md. Test `src/__tests__/ad-mcp-reply-check.test.ts`.

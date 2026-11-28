@@ -45,6 +45,9 @@ export interface TimelineEditView {
     /** the longest this clip may run at its speed (its source's length); null = no limit (pictures, text). */
     maxDuration: number | null;
     linkedClipIds: string[];
+    /** rehearsal 4: the clip's Bin asset id (a "put above" copy is `version-<clipId>-…`) and whether it is switched on. */
+    assetId: string | null;
+    on: boolean;
   }>;
   tracks: Array<{ id: string; name: string; kind: string; locked: boolean; muted: boolean; subtitle: boolean }>;
   inPoint: number | null; outPoint: number | null; playhead: number;
@@ -82,6 +85,8 @@ export interface TimelineEditDoor {
   switchTimeline(timelineId: string): void;
   /** The ruler's "Move playhead here" (seconds; the editor keeps it ≥ 0). */
   setPlayhead(time: number): void;
+  /** rehearsal 4: the clip menu's Enable / Disable for several clips at once — ONE Ctrl+Z step. Never deletes. */
+  setClipsEnabled(clipIds: string[], on: boolean): void;
 }
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
@@ -106,6 +111,7 @@ export function readTimelineEdit(state: EditorState): TimelineEditView {
       start: r3(c.startTime), end: r3(c.startTime + c.duration), duration: r3(c.duration), speed: c.speed ?? 1,
       locked: !!t?.locked, maxDuration: Number.isFinite(max) ? r3(max) : null,
       linkedClipIds: [...(c.linkedClipIds ?? [])],
+      assetId: c.assetId ?? null, on: c.enabled !== false,
     };
   });
   const cb = state.session.clipboard;
@@ -158,6 +164,10 @@ export function makeTimelineEditDoor(getState: () => EditorState, actions: DoorA
       actions.setTimelineClips(res.clips);
     },
     rippleDelete: (ids) => rippleDeleteTimelineItems(getState, actions, ids),
+    setClipsEnabled: (ids, on) => {
+      const set = new Set(ids);
+      actions.setTimelineClips(clipsNow().map((c) => (set.has(c.id) ? { ...c, enabled: on ? undefined : false } : c)));
+    },
     setSpeed: (clipId, speed) => {
       const clip = clipsNow().find((c) => c.id === clipId);
       if (!clip) return;

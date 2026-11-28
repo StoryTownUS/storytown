@@ -16,6 +16,7 @@
    ═══════════════════════════════════════════════════════════════ */
 import { supabaseAuthStorageKey } from './supabase-ref';
 import { isPersonalMode, PERSONAL_USER_ID } from './personal-mode';
+import { decodeJwt } from 'jose';
 
 /** Cached user ID — set once on auth init, used synchronously everywhere */
 let _userId: string = 'anon';
@@ -30,10 +31,65 @@ let _userId: string = 'anon';
    where <project-ref> is the subdomain of NEXT_PUBLIC_SUPABASE_URL.
    We derive it dynamically — never hardcode the ref. */
 
+/* ─── Personal mode: one person, one account (owner 2026-11-27) ───
+   The scope is the signed-in Story Town account (the `sub` of the token lib/personal-account/account.ts keeps),
+   so a shared computer shows each account only its own projects. The OLD shared scope 'personal' (everything saved
+   before this) is claimed ONCE by the first account that signs in here: that account keeps using it (an alias —
+   nothing is moved or deleted), and the claim is recorded so no second account ever gets it.
+   No account = 'anon' (the gate shows the welcome screen; providerStore refuses to save keys under 'anon'). */
+
+/** account.ts ACCOUNT_KEY — read raw here (importing account.ts would pull its sign-in code into every store). */
+const PERSONAL_ACCOUNT_KEY = 'storytown-account';
+/** Unscoped, never cleared (not by Sign out): the account sub that owns the old shared 'personal' scope. */
+export const PERSONAL_CLAIM_KEY = 'storytown-personal-scope-owner';
+
+let _scopeProblem: string | null = null;
+/** Why the old-projects claim could not be read/recorded (the gate puts it on the Bell). null = fine. */
+export function personalScopeProblem(): string | null { return _scopeProblem; }
+
+/** The personal-mode scope id for the account signed in on this browser; null = no account. Claims the old
+ *  'personal' scope for the first account (once, recorded). A failed claim is loud and falls back to the account's
+ *  OWN scope — never a shared one. */
+/** The raw account token kept on this browser (personal copy), or null. Only its `sub` is ever read — local
+ *  scoping on the user's own computer, not a security check. Sent on /api/project/* (api-auth-fetch.ts). */
+export function personalAccountToken(): string | null {
+    if (typeof localStorage === 'undefined') return null;
+    try {
+        const raw = localStorage.getItem(PERSONAL_ACCOUNT_KEY);
+        const token = raw ? (JSON.parse(raw) as { access_token?: unknown }).access_token : null;
+        return typeof token === 'string' && token ? token : null;
+    } catch { return null; }
+}
+
+export function personalScopeId(): string | null {
+    if (typeof localStorage === 'undefined') return null;
+    let sub: string | null = null;
+    try {
+        const token = personalAccountToken();
+        const claim = token ? decodeJwt(token).sub : null;
+        sub = typeof claim === 'string' && claim ? claim : null;
+    } catch { sub = null; }
+    if (!sub) return null;
+    const own = `personal-${sub}`; // '-' not ':' — 'u:personal-x:' never starts with the old 'u:personal:' prefix
+    try {
+        const owner = localStorage.getItem(PERSONAL_CLAIM_KEY);
+        if (owner === null) {
+            localStorage.setItem(PERSONAL_CLAIM_KEY, sub);
+            console.log('[user-storage] This account claimed the projects saved on this computer before accounts (once).');
+            return PERSONAL_USER_ID;
+        }
+        return owner === sub ? PERSONAL_USER_ID : own;
+    } catch (e) {
+        _scopeProblem = `The projects saved on this computer before accounts could not be given to your account (${e instanceof Error ? e.message : String(e)}). They are still there; nothing was deleted. Free browser storage and reload.`;
+        console.error('[user-storage]', _scopeProblem);
+        return own;
+    }
+}
+
 function bootstrapUserScope(): void {
     if (typeof window === 'undefined') return;
-    // Personal mode: the one local user from the first read (no login, no session to look for).
-    if (isPersonalMode()) { _userId = PERSONAL_USER_ID; return; }
+    // Personal mode: the signed-in account's own scope from the first read (no Supabase session to look for).
+    if (isPersonalMode()) { _userId = personalScopeId() ?? 'anon'; return; }
 
     try {
         // Same key the client uses (pinned to the project ref — supabase-ref.ts).
@@ -122,6 +178,16 @@ export function scopedKey(rawKey: string): string {
  */
 export function scopedIdbName(rawName: string): string {
     return `u:${_userId}:${rawName}`;
+}
+
+/**
+ * A browser database that was never scoped (scene library, local footage). Personal copy only: each account gets
+ * its own; the account that claimed the old 'personal' scope keeps the OLD unscoped database (alias — nothing moved
+ * or deleted). The live site keeps the unscoped name exactly as before (scoping it would hide existing users' data).
+ */
+export function personalIdbName(rawName: string): string {
+    if (!isPersonalMode() || _userId === PERSONAL_USER_ID) return rawName;
+    return scopedIdbName(rawName);
 }
 
 /**

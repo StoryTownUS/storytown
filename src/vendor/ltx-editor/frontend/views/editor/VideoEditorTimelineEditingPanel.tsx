@@ -1,4 +1,5 @@
 import { useFinishMarks } from '@/components/vpb/ltx/FinishFilmPanel'
+import { isPreviewTake } from '@/lib/ltx-gpu-tools'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { shallow } from 'zustand/vanilla/shallow'
 import {
@@ -2773,7 +2774,8 @@ export function VideoEditorTimelineEditingPanel(props: VideoEditorTimelineEditin
                       } ${activeTool === 'slide' ? 'cursor-col-resize' : ''} ${
                         draggingClip?.clipId === clip.id || (draggingClip && selectedClipIds.has(clip.id)) ? 'opacity-80 cursor-grabbing z-30' : ''
                       } ${slipSlideClip?.clipId === clip.id ? 'opacity-90 ring-2 ring-yellow-500/50 z-30' : ''
-                      }`}
+                      } ${clip.enabled === false ? 'opacity-40 grayscale' : ''}`}
+                      data-clip-off={clip.enabled === false ? 'true' : undefined}
                       style={{
                         left: `${clip.startTime * pixelsPerSecond}px`,
                         width: `${clip.duration * pixelsPerSecond}px`,
@@ -2919,6 +2921,15 @@ export function VideoEditorTimelineEditingPanel(props: VideoEditorTimelineEditin
                           {finishMarks[clip.id] && <p className="text-[9px] truncate text-red-400" title={finishMarks[clip.id]} data-finish-mark="">{finishMarks[clip.id]}</p>}
                           <div className="flex items-center gap-2 text-[9px] text-zinc-500">
                             <span>{clip.duration.toFixed(1)}s</span>
+                            {/* StoryTown merge-over (owner 2026-11-27): this clip plays a light PREVIEW; every export uses its master. */}
+                            {(() => {
+                              const a = getLiveAsset(clip)
+                              const i = clip.takeIndex ?? a?.activeTakeIndex
+                              const take = a?.takes?.length && i !== undefined ? a.takes[Math.max(0, Math.min(i, a.takes.length - 1))] : undefined
+                              return isPreviewTake(take?.settings)
+                                ? <span className="text-amber-300 font-semibold" data-preview-tag="" title="Plays a light preview here — every export uses the full-quality master">Preview</span>
+                                : null
+                            })()}
                             {(() => {
                               const resInfo = getClipResolution(clip)
                               if (!resInfo) return null
@@ -2927,6 +2938,7 @@ export function VideoEditorTimelineEditingPanel(props: VideoEditorTimelineEditin
                             {clip.speed !== 1 && <span className="text-yellow-400">{clip.speed}x</span>}
                             {clip.reversed && <span className="text-blue-400">REV</span>}
                             {clip.muted && <span className="text-red-400">M</span>}
+                            {clip.enabled === false && <span className="text-zinc-300" title="Switched off — plays nothing (clip menu → Enable)">OFF</span>}
                             {(clip.flipH || clip.flipV) && <span className="text-cyan-400">FLIP</span>}
                             {clip.colorCorrection && Object.values(clip.colorCorrection).some(v => v !== 0) && <span className="text-orange-400">CC</span>}
                             {clip.letterbox?.enabled && <span className="text-blue-400">LB</span>}

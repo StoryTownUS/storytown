@@ -41,6 +41,25 @@ export function kindFromBytes(b: Uint8Array): Exclude<FileKind, 'text' | 'timeli
     return null;
 }
 
+/** rehearsal 4 (S01_1J_V_CUTOUT.mp4 was really a WebM — Premiere refused it): the file extension the CONTAINER in these
+ *  bytes needs, or null when unknown. Give it the first 64 bytes. EBML docType "webm" → webm, else mkv; ISO brand
+ *  "qt  " → mov; M4A → m4a; other ISO → mp4. */
+export function containerExtFromBytes(b: Uint8Array): string | null {
+    if (b.length >= 4 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) {
+        const head = String.fromCharCode(...b.slice(0, 64));
+        return head.includes('webm') ? 'webm' : 'mkv';
+    }
+    if (ascii(b, 4, 'ftyp')) return ascii(b, 8, 'qt  ') ? 'mov' : /^M4[AB] /.test(String.fromCharCode(...b.slice(8, 12))) ? 'm4a' : 'mp4';
+    if (b.length >= 4 && b[0] === 0x89 && ascii(b, 1, 'PNG')) return 'png';
+    if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpg';
+    if (ascii(b, 0, 'RIFF') && ascii(b, 8, 'WEBP')) return 'webp';
+    if (ascii(b, 0, 'RIFF') && ascii(b, 8, 'WAVE')) return 'wav';
+    if (ascii(b, 0, 'ID3')) return 'mp3';
+    if (ascii(b, 0, 'OggS')) return 'ogg';
+    if (ascii(b, 0, 'fLaC')) return 'flac';
+    return null;
+}
+
 const TEXT_EXT = /\.(fountain|spmd|fdx|txt|md|markdown)$/i;
 const TIMELINE_EXT = /\.(xml|fcpxml|aaf)$/i;
 

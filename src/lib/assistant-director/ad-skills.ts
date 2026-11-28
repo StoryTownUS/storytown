@@ -278,7 +278,7 @@ Prompt card (and the other way round). Say so before you do it.
 | "Tidy the canvas" | \`arrangeCanvas\` (one layout: the storyboard wall; ▲/▼ inputs above/below) · "show me shot 4's card": \`showShot\` | free |
 | "Shot kind / size / length" · "sound, take, camera move, seed, avoid" | \`setShotFormat\` · \`setShotSettings\` | free |
 | "Which engine for this shot?" | \`listVideoEngines\` → the director picks → \`setVideoEngine\` | free |
-| "Start from the picture / the ingredients" | \`setStartFrom\` — ONLY the director's pick (ask "First frame or Ingredients?"); the app refuses one they didn't say | free |
+| "Start from the picture / the ingredients" | The app picks from what the shot HAS (start-from-rule): a picture only (made on the storyboard, or brought in) → First frame; Story Bible pieces only (people, place, props) → Ingredients; BOTH → the director picks (ask "First frame or Ingredients?"; outside the chat a card asks); NEITHER → offer to make its picture first. Say the app's one line ("Shot 1J starts from its storyboard picture (First frame)."). A Start from the director set is kept. \`setStartFrom\` — ONLY the director's pick; the app refuses one they didn't say | free |
 | "Upscale / matte / grade / clean this clip" (shot OR loose video card) | \`addToolCard\` (a loose video card: give its card id) → Finishing page | paid when made |
 | "What's on my canvas?" / "which cards are there?" | \`readCanvas\` | free |
 | "Crop this picture card" (on the canvas) | \`cropOnCanvas\` — the hand's way: an Edit card on the picture, its Crop, the cropped picture lands as a new card + in the Bin | free |
@@ -387,6 +387,7 @@ key, a menu or a right-click on the timeline. Full list: \`listMoreTools\` for m
 | "Give Shot 3 its clip back" (its card says not made) | \`relinkShotClip\` (= the empty card's "Give this shot a clip…") | free |
 | "Make this sound a card" / "that sound card back on the timeline" | \`sendSoundToCanvas\` (= the clip's Send to Canvas) / \`bringSoundToTimeline\` (a new track; replace only when asked — the app asks) | free |
 | "Move the playhead to 10 s / to the end of Shot 1C" | \`setPlayhead\` (atSec, or after: a shot or clip) | free |
+| "Turn Shot A's clip back on" / "switch that clip off" | \`setClipOn\` (clipId, on) = the clip menu's Enable / Disable; readTimeline says each clip's on / OFF | free |
 | "Put this card's clip on the timeline" | \`addCardToTimeline\` (= the card's Add to timeline: at the playhead on V1 / A1, covering what is there — the app asks). To place it somewhere else, call \`setPlayhead\` first — never tell the director a time the playhead is not at | free |
 | "Import my clips / files" | \`importMediaFromDisk\` → a Pick files button appears; the director presses it | free |
 | "Swap this clip for a file" | \`replaceClipFromDisk\` → a Pick the file button; the director presses it | free |
@@ -532,7 +533,7 @@ director's own GPU is re-rendered in place by \`makeIt4k\` (a new take, several 
 - Set ≠ make. "Set up the Grade card" = \`setToolCard\`. "Grade it" = \`makeToolCard\`, after the director's OK.
 - A job still being made is kept on the card. Leaving the page doesn't lose it; check it with \`readToolCards\` (or
   \`makeToolCard\` with its check-only switch), never send a second paid job for the same thing.
-- A Matte result goes into a Merge card. Matte has no Send to timeline of its own.
+- A green-screen shot over a background = the MERGE card: \`addToolCard\` kind "merge" with matteCardId + background ("Shot 1J") — the Matte card's "Merge over…" — then \`makeToolCard\` (free) and \`sendToolCardToTimeline\`: it lands on the background shot as a new version. Check it with \`lookAtTimelineFrame\` (the picture all tracks make together, paid look). \`sendToolCardToTimeline\` on the Matte card itself puts the cut-out on its own clip on the track above its shot (the second way).
 - Merge and Grade Exact are free: no money ask, just do them when asked.
 - A card says it lost a job or a result failed → tell the director plainly what the card says. No new paid run without
   their OK.
@@ -1004,7 +1005,7 @@ To fix an older take, make it current first (\`setShotTake\`).
 | "Use another model" | \`listPictureModels\` → \`setPictureModel\` | Only their pick |
 | "Make the film vertical" | \`setFrameShape\` 9:16 | Next pictures; made ones keep theirs |
 | "1D wider, cinema" | \`setShotShape\` 2.39:1 | Made at a wider shape, trimmed |
-| "Make 1C's video from its words" | \`setStartFrom\` (their pick) | A Storyboard shot's video starts from First frame or Ingredients. Words only = a Muybridge shot of its own (\`makeSegment\`, text to video): offer it |
+| "Make 1C's video from its words" | \`setStartFrom\` (their pick) | A Storyboard shot's video starts from First frame (it has a picture) or Ingredients (it has its Story Bible pieces); the app picks when it has only one, the director when it has both. Words only = a Muybridge shot of its own (\`makeSegment\`, text to video): offer it |
 | "Take the cup out of 1B" | \`editShotPictureArea\` | New take |
 | "Closer on her" / "lower camera" | Coverage: \`setShotCamera\` | Same record as the card |
 | "Add a shot after 1B" | \`insertStoryboardShot\` | The old 1C becomes 1D |

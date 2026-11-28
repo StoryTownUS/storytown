@@ -8,6 +8,8 @@
  * - Per-show isolation: crime drama scenes don't prime comedy
  */
 
+import { personalIdbName } from '@/lib/user-storage';
+
 /* ─── Types ─── */
 
 export interface LibraryScene {
@@ -103,7 +105,7 @@ export function buildFingerprint(scene: {
 
 function openDB(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        const req = indexedDB.open(personalIdbName(DB_NAME), DB_VERSION);
         req.onupgradeneeded = () => {
             const db = req.result;
             if (!db.objectStoreNames.contains(STORE_NAME)) {

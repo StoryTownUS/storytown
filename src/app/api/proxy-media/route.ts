@@ -1,29 +1,19 @@
 import { ourSupabaseHosts } from '@/lib/supabase-ref';
 import { NextRequest, NextResponse } from 'next/server';
+import { rateLimit, requestUserKey } from '@/lib/rate-limit';
 import { COMFY_KEY_HEADER, ComfyUnauthorizedPublicHostError, assertComfyAuthorized, comfyAuthHeaders, isComfyViewUrl, parseComfyKey } from '@/lib/studio-bridge/comfy-auth';
 import { assertFetchableUrl, BlockedUrlError } from '@/lib/net-guard';
 
 // ── SSRF guard: only proxy from known result hosts ──
+// EXACT hosts (security hardening 2026-11-27: was a suffix match on every entry).
 const ALLOWED_HOSTS = [
-    'fal.media',
-    'fal.run',
-    'v3.fal.media',
-    'v3b.fal.media',
     'storage.googleapis.com',
     'generativelanguage.googleapis.com',
-    'replicate.delivery',
-    'pbxt.replicate.delivery',
-    'tjzk.replicate.delivery',
     // Our OWN Supabase project only — a suffix match on supabase.co let anyone's bucket serve
     // HTML through storytown.us.
     // Both addresses of OUR project (vanity name + permanent <ref>.supabase.co): saved media keeps the old one.
     ...ourSupabaseHosts(),
-    'r2.cloudflarestorage.com',
-    // #71: WorldLabs Marble world assets (SPZ splats for Step Inside)
-    'worldlabs.ai',
-    'worldlabs.dev',
-    // Maker result CDNs (2026-11-09). Exact hosts where the maker names one; a whole domain only
-    // when it is the maker's OWN domain and its docs say regions/hosts under it change.
+    // Maker result CDNs (2026-11-09). Exact hosts where the maker names one.
     // Higgsfield Cinema Studio / Genjutsu / Soul `video.url` / `images[].url` — Higgsfield's own
     // CloudFront distribution (one fixed id for the service, not per account; seen on a real paid
     // Cinema Studio 4.0 run 2026-11-09). Exact host, never all of cloudfront.net.
@@ -32,17 +22,24 @@ const ALLOWED_HOSTS = [
     'dnznrvs05pmza.cloudfront.net',
     // Luma `assets.video` (docs.lumalabs.ai/docs/video-generation).
     'storage.cdn-luma.com',
-    // BFL `result.sample` — docs.bfl.ai/api_integration/integration_guidelines: "allow delivery.*.bfl.ai
-    // or *.bfl.ai", region hosts change. Expires in 10 min.
-    'bfl.ai',
+];
+
+// Whole domain (host or any subdomain) ONLY where the maker hands back changing / sharded subdomains.
+const ALLOWED_HOST_SUFFIXES = [
+    'fal.run',                // fal API domain: results come back on queue. / cdn. (and fal.run itself)
+    'fal.media',              // fal CDN shards: v3.fal.media, v3b.fal.media, … (new shards appear)
+    'replicate.delivery',     // Replicate output shards: pbxt., tjzk., … (per-file random prefixes)
+    'bfl.ai',                 // BFL `result.sample` — docs.bfl.ai integration guidelines: "allow delivery.*.bfl.ai", region hosts change
+    'worldlabs.ai',           // #71 WorldLabs Marble world assets (SPZ splats for Step Inside) — maker's own domain, asset hosts under it
+    'worldlabs.dev',
+    'r2.cloudflarestorage.com', // <account-id>.r2.cloudflarestorage.com — R2 puts the account in the host, no fixed name exists
 ];
 
 function isAllowedHost(url: string): boolean {
     try {
         const { hostname } = new URL(url);
-        return ALLOWED_HOSTS.some(h =>
-            hostname === h || hostname.endsWith(`.${h}`)
-        );
+        return ALLOWED_HOSTS.includes(hostname)
+            || ALLOWED_HOST_SUFFIXES.some(h => hostname === h || hostname.endsWith(`.${h}`));
     } catch {
         return false;
     }
@@ -66,6 +63,10 @@ const MIRROR_HEADERS = [
  * and a stable URL that survives reload (unlike session blobs).
  */
 export async function GET(request: NextRequest) {
+    // Per-user speed limit (security hardening 2026-11-27; generous — rate-limit.ts ROUTE_LIMITS)
+    if ((await rateLimit(request, 'proxy-media', requestUserKey(request))).limited) {
+        return NextResponse.json({ error: 'Too many requests at once — wait a minute and try again.' }, { status: 429 });
+    }
     const url = request.nextUrl.searchParams.get('url');
 
     if (!url) {

@@ -13,7 +13,7 @@
    tests run without ffmpeg or a browser.
    ═══════════════════════════════════════════════════════════════ */
 import {
-    assertMatteMatches, buildMergeArgs, mergeOutputSize, validateMergeSettings,
+    assertMatteMatches, buildMergeArgs, mergeOutputSize, validateMergeSettings, screenColour,
     DEFAULT_MERGE_SETTINGS, MERGE_FILES, type MergeSettings, type MergeSize,
 } from './merge-graph';
 
@@ -28,6 +28,8 @@ export interface MergeClipsInput extends Partial<MergeSettings> {
     label?: string;
     /** Folder for the result in the Bin. */
     folderId?: string;
+    /** merge-over (owner 2026-11-27): the EXPORT master — ProRes 422 HQ .mov (`merge-master:<id>`), not the H.264 preview. */
+    master?: boolean;
     /** Progress 0..1 while ffmpeg runs. */
     onProgress?: (p: number) => void;
 }
@@ -37,6 +39,8 @@ export interface MergeClipsResult {
     binAssetId: string;
     kind: 'video' | 'image';
     size: MergeSize;
+    /** rehearsal 5: the settings the merge REALLY ran with ('auto' spill resolved to green / blue / off) — the recipe keeps these. */
+    settings: MergeSettings;
 }
 
 export interface MediaFacts extends MergeSize { kind: 'video' | 'image' }
@@ -160,6 +164,10 @@ export async function mergeClips(input: MergeClipsInput, deps?: Partial<MergeDep
         y: input.y ?? DEFAULT_MERGE_SETTINGS.y,
         scale: input.scale ?? DEFAULT_MERGE_SETTINGS.scale,
         size: input.size,
+        despill: input.despill ?? DEFAULT_MERGE_SETTINGS.despill,
+        despillMix: input.despillMix ?? DEFAULT_MERGE_SETTINGS.despillMix,
+        despillExpand: input.despillExpand ?? DEFAULT_MERGE_SETTINGS.despillExpand,
+        screenShrink: input.screenShrink ?? DEFAULT_MERGE_SETTINGS.screenShrink,
     };
     assertKey(input.foreground, 'foreground');
     assertKey(input.background, 'background');
@@ -173,6 +181,10 @@ export async function mergeClips(input: MergeClipsInput, deps?: Partial<MergeDep
     const read = async (key: string, what: string) => {
         const b = await d.getMedia(key);
         if (!b || b.size === 0) throw new Error(`Merge: the ${what} file "${key}" is not in this project's media (it may still be downloading, or was deleted).`);
+        // merge-over: ffmpeg.wasm never decodes a ProRes 4444 (a ~50 MB one runs it out of memory) — loud, before ffmpeg.
+        const { isProRes4444 } = await import('@/lib/ltx-gpu-tools');
+        if (isProRes4444(new Uint8Array(await b.slice(0, Math.min(b.size, 4 << 20)).arrayBuffer())) || isProRes4444(new Uint8Array(await b.slice(Math.max(0, b.size - (4 << 20))).arrayBuffer())))
+            throw new Error(`Merge: the ${what} is a ProRes 4444 pro file — the browser can't open it, so Merge never decodes it. Wire the original clip (Foreground) and the Matte card's grayscale matte (Matte port) instead.`);
         return b;
     };
     const fgBlob = await read(input.foreground, 'foreground');
@@ -186,13 +198,9 @@ export async function mergeClips(input: MergeClipsInput, deps?: Partial<MergeDep
     if (mt) assertMatteMatches(fg, mt);
 
     const video = bg.kind === 'video';
-    const outName = video ? 'merge_out.mp4' : 'merge_out.png';
+    const master = !!input.master && video;
+    const outName = master ? 'merge_out.mov' : video ? 'merge_out.mp4' : 'merge_out.png';
     const fgExt = extFor(fgBlob, fg.kind), bgExt = extFor(bgBlob, bg.kind), mtExt = matteBlob ? extFor(matteBlob, mt!.kind) : 'png';
-    const args = buildMergeArgs({
-        settings, hasMatte: !!mt, background: bg, video,
-        fgStill: fg.kind === 'image', matteStill: mt?.kind === 'image',
-        fgExt, bgExt, matteExt: mtExt, outName,
-    });
 
     // ── Run ffmpeg ──
     const ff = await d.loadFFmpeg();
@@ -203,6 +211,13 @@ export async function mergeClips(input: MergeClipsInput, deps?: Partial<MergeDep
         await ff.writeFile(files[0], new Uint8Array(await fgBlob.arrayBuffer()));
         await ff.writeFile(files[1], new Uint8Array(await bgBlob.arrayBuffer()));
         if (matteBlob) await ff.writeFile(files[2], new Uint8Array(await matteBlob.arrayBuffer()));
+        // rehearsal 5: Auto spill = read the screen colour behind the subject (first frame, 32×18) — no matte, no screen.
+        if (settings.despill === 'auto') settings.despill = matteBlob ? await screenOf(ff, files[0], files[2]) : 'off';
+        const args = buildMergeArgs({
+            settings, hasMatte: !!mt, background: bg, video,
+            fgStill: fg.kind === 'image', matteStill: mt?.kind === 'image',
+            fgExt, bgExt, matteExt: mtExt, outName, master,
+        });
         if (onProg) ff.on?.('progress', onProg);
         const code = await ff.exec(args);
         if (code !== 0) throw new Error(`Merge: ffmpeg could not build the merge (exit code ${code}).`);
@@ -217,13 +232,13 @@ export async function mergeClips(input: MergeClipsInput, deps?: Partial<MergeDep
 
     // ── Save to the vault + Bin; the MediaKey is the only durable value ──
     const kind = video ? 'video' : 'image';
-    const mediaKey = mergeResultKey(kind, d.newId());
-    const blob = new Blob([out as BlobPart], { type: video ? 'video/mp4' : 'image/png' });
+    const mediaKey = master ? `merge-master:${d.newId()}` : mergeResultKey(kind, d.newId());
+    const blob = new Blob([out as BlobPart], { type: master ? 'video/quicktime' : video ? 'video/mp4' : 'image/png' });
     const size = mergeOutputSize(bg, settings.size, video);
     const binAssetId = await d.putMediaToBin(blob, {
         mediaKey,
         type: 'edit',
-        label: input.label ?? `Merge (${settings.mode})`,
+        label: input.label ?? `Merge (${settings.mode})${master ? ' — ProRes 422 HQ master' : ''}`,
         folderId: input.folderId,
         lineage: {
             modifier: 'merge',
@@ -237,5 +252,20 @@ export async function mergeClips(input: MergeClipsInput, deps?: Partial<MergeDep
         tags: ['merge'],
     });
     input.onProgress?.(1);
-    return { mediaKey, binAssetId, kind, size };
+    return { mediaKey, binAssetId, kind, size, settings };
+}
+
+/** rehearsal 5: the foreground's screen colour — two tiny raw first frames (fg RGB24, matte GRAY8) through the SAME
+ *  ffmpeg, read by the pure `screenColour`. A frame that can't be read = 'off' (never a guessed despill). */
+async function screenOf(ff: MergeFFmpeg, fgFile: string, matteFile: string): Promise<'green' | 'blue' | 'off'> {
+    const grab = async (src: string, fmt: string, out: string): Promise<Uint8Array | null> => {
+        try {
+            const code = await ff.exec(['-i', src, '-frames:v', '1', '-vf', `scale=32:18:flags=area,format=${fmt}`, '-f', 'rawvideo', '-y', out]);
+            const d = code === 0 ? await ff.readFile(out) : null;
+            return d && typeof d !== 'string' ? d : null;
+        } finally { try { await ff.deleteFile(out); } catch { /* not written */ } }
+    };
+    const rgb = await grab(fgFile, 'rgb24', 'screen_fg.rgb');
+    const gray = rgb ? await grab(matteFile, 'gray', 'screen_matte.gray') : null;
+    return (rgb && gray && screenColour(rgb, gray)) || 'off';
 }

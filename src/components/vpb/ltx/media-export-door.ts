@@ -40,6 +40,9 @@ export interface MediaExportDoor {
   planPlace(assetId: string, time: number): PlaceLanding[] | null;
   /** Edit → Insert Edit / Overwrite Edit with the asset at `time`. Returns the new clip ids (empty = nothing landed). */
   place(assetId: string, mode: 'insert' | 'overwrite', time: number): string[];
+  /** cutout-as-take: the COMPOSITE program frame at timeline time `t` (every visible track, as the monitor draws it)
+   *  — web-export's own drawing (renderTimelineFrame). The AD's lookAtTimelineFrame looks at it. */
+  programFrame?(t: number): Promise<{ blob: Blob; width: number; height: number; clipNames: string[] }>;
 }
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
@@ -92,6 +95,26 @@ export function makeMediaExportDoor(getState: () => EditorState, actions: DoorAc
       const params = { asset, sourceIn: null, sourceOut: null, sourceTime: 0 };
       if (mode === 'insert') actions.insertSourceEdit(params); else actions.overwriteSourceEdit(params);
       return [...clipIds()].filter((id) => !before.has(id));
+    },
+    programFrame: async (t) => {
+      const st = getState();
+      const tl = selectActiveTimeline(st);
+      if (!tl) throw new Error('No timeline is open.');
+      const assets = selectAssets(st);
+      const [{ toWebExportInput }, { renderTimelineFrame }, { useProjectStore }, { selectLiveAssetForClipFromAssets }] = await Promise.all([
+        import('./web-export-input'), import('./web-export'), import('@/stores/project-store'), import('@ltx-editor/views/editor/editor-selectors')]);
+      const visible = tl.clips.filter((c) => (c.type === 'video' || c.type === 'image') && c.enabled !== false && tl.tracks[c.trackIndex]?.enabled !== false && t >= c.startTime && t < c.startTime + c.duration);
+      if (!visible.length) throw new Error(`Nothing is on the timeline at ${t.toFixed(2)} s — no picture to look at.`);
+      // ponytail: the frame is as wide as the widest picture on screen, capped at 1280 (enough for the eye).
+      const big = visible.map((c) => selectLiveAssetForClipFromAssets(assets, c)).filter((a) => a?.width && a?.height)
+        .sort((a, b) => (b!.width ?? 0) - (a!.width ?? 0))[0];
+      const w0 = big?.width ?? 1280, h0 = big?.height ?? 720, k = Math.min(1, 1280 / w0);
+      const width = Math.round((w0 * k) / 2) * 2, height = Math.round((h0 * k) / 2) * 2;
+      const input = toWebExportInput({ projectId: useProjectStore.getState().project?.id ?? '', clips: tl.clips, tracks: tl.tracks, assets, subtitles: [], letterbox: null },
+        { codec: 'h264', width, height, fps: 24, quality: 18 });
+      const blob = await renderTimelineFrame(input, t);
+      const clipNames = visible.sort((a, b) => a.trackIndex - b.trackIndex).map((c) => `${tl.tracks[c.trackIndex]?.name ?? `track ${c.trackIndex + 1}`}: ${nameOf(selectLiveAssetForClipFromAssets(assets, c) ?? { id: c.id })}`);
+      return { blob, width, height, clipNames };
     },
   };
 }

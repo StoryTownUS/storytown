@@ -116,7 +116,10 @@ export function bridgeTextFailure(err: unknown, tag: string, noReason: string): 
     const message = err instanceof Error ? err.message : String(err);
     console.error(`[${tag}]`, message);
     if (err instanceof OutOfCreditsError) {
-        return NextResponse.json({ error: err.said, said: err.said, category: err.category, retryable: false, detail: message }, { status: 402 });
+        return NextResponse.json({ error: err.said, said: err.said, category: err.category, reason: err.reason, offers: err.offers, fix: err.fix, retryable: false, detail: message }, { status: 402 });
     }
+    // ai-out-of-credits: a maker still busy after the switch's one retry → its plain line, the maker's words in detail.
+    const said = (err as { said?: unknown } | null)?.said;
+    if (typeof said === 'string') return NextResponse.json({ error: said, said, detail: message, ...aiErrorKind(err), fix: (err as { fix?: unknown }).fix, retryable: true }, { status: 429 });
     return NextResponse.json({ error: message || noReason, ...aiErrorKind(err) }, { status: 500 });
 }

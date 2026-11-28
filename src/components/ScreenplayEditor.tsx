@@ -1,4 +1,5 @@
 'use client';
+import { readScriptNow } from '@/hooks/use-auto-script-read';
 import { toast } from 'sonner';
 import { askConfirm } from '@/components/ui/confirm-host';
 
@@ -1355,6 +1356,8 @@ export default function ScreenplayEditor({
         // Film Spell-Check: fire the cheap AI shootability pass silently on save.
         // Non-blocking; results surface as a subtle indicator (never a popup).
         if (text.trim()) { filmCheck.run(text); }
+        // script-read-on-need: a save is when the script read may run (only changed scenes, only if the words changed)
+        readScriptNow('save');
 
         // (Removed 2026-10-15: a second "metadata" cloud save here sent no project id, so
         // every Ctrl+S INSERTED a new near-empty row in Supabase `projects`. The real project

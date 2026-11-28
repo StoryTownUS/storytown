@@ -625,10 +625,12 @@ export async function adPerfTransfer(
     const { transferPerformance } = await import('@/lib/performance-actions');
     const made = await transferPerformance({ cell, drivingVideoUrl, characterImageUrl: characterImageUrl || undefined, prompt: opts.prompt, task: 'assistant-director' });
     const url = made.videoUrl;
-    const providerLabel = cell.words;
+    // same-model-doors-tools: the SAME model on its other door → name the door that really ran + say why (ranLine).
+    const providerLabel = made.doorLine ? made.provider : cell.words;
+    const ranLine = made.doorLine;
 
     const projectId = useProjectStore.getState().project?.id;
-    if (!projectId) return { displayUrl: url, mediaKey: '', providerLabel, prompt: opts.prompt || 'performance transfer' };
+    if (!projectId) return { displayUrl: url, mediaKey: '', providerLabel, prompt: opts.prompt || 'performance transfer', ...(ranLine ? { ranLine } : {}) };
 
     const blob = await (await fetch(url)).blob();
     const takeId = `${Date.now()}-${(crypto.randomUUID?.() ?? Math.random().toString(36).slice(2)).slice(0, 8)}`;
@@ -639,7 +641,7 @@ export async function adPerfTransfer(
     const label = binLabel(providerLabel, [opts.drivingVideoRef, opts.characterImageRef], 'Performance-transfer clip');
     const binAssetId = await putMediaToBin(blob, {
         mediaKey, type: 'gen', label, tags: ['assistant-director', 'perf-transfer'],
-        lineage: { recipeLine: `Assistant Director → ${providerLabel}`, recipe: { tool: 'perfTransfer', params: { capability, prompt: opts.prompt }, engine: providerLabel, timestamp: Date.now() } },
+        lineage: { recipeLine: `Assistant Director → ${providerLabel}`, recipe: { tool: 'perfTransfer', params: { capability, prompt: opts.prompt, sourceRef: opts.drivingVideoRef, sourceKey: await mediaKeyOfId(opts.drivingVideoRef).catch(() => undefined) }, engine: providerLabel, timestamp: Date.now() } },
     });
     const displayUrl = URL.createObjectURL(blob);
     // Carry the durable landing facts (seconds, W×H, cost) back to the AD so its
@@ -651,5 +653,5 @@ export async function adPerfTransfer(
     const width = num(raw.width);
     const height = num(raw.height);
     const costUsd = num(raw.cost) ?? num(raw.costUsd) ?? num(raw.usd);
-    return { displayUrl, mediaKey, binAssetId, binLabel: label, providerLabel, prompt: opts.prompt || 'performance transfer', seconds, width, height, costUsd };
+    return { displayUrl, mediaKey, binAssetId, binLabel: label, providerLabel, prompt: opts.prompt || 'performance transfer', seconds, width, height, costUsd, ...(ranLine ? { ranLine } : {}) };
 }

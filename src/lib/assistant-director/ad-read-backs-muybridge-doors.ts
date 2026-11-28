@@ -19,6 +19,14 @@ export const MUYBRIDGE_DOOR_READ_BACKS: Readonly<Record<string, Confirm>> = {
         const gone = ids.filter((id) => !on.has(id));
         return gone.length ? no(`${gone.length} new clip(s) are not on the timeline`) : yes(`${ids.length} new clip(s) on the timeline`);
     },
+    // rehearsal 5 G7: the clip's on / off re-read from the timeline (by id) equals the asked state.
+    setClipOn: async (_a, r) => {
+        const d = data(r), id = str(d.clipId);
+        const { getTimelineEditDoor } = await import('@/components/vpb/ltx/muybridge-handle');
+        const c = getTimelineEditDoor()?.read()?.clips.find((x) => x.id === id);
+        if (!c) return no('that clip is not on the open timeline');
+        return c.on === (d.on !== false) ? yes(`the clip is ${c.on ? 'on' : 'off'}`) : no(`the clip is still ${c.on ? 'on' : 'off'}`);
+    },
     // muybridge-playhead (2026-11-26): the playhead re-read from the timeline equals the asked time (±1 frame at 24 fps).
     setPlayhead: async (_a, r) => {
         const want = Number(data(r).time);

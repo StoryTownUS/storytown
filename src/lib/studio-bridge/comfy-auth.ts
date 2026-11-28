@@ -61,6 +61,13 @@ export function isPublicComfyHost(baseUrl: string): boolean {
     }
 }
 
+/** True only on a Vercel SERVER (never the browser, never a personal / local install): where a private-network
+ *  ComfyUI address must be refused (security hardening 2026-11-27; comfyui.ts guardComfyUrl). Lives here, not in
+ *  the manifest — manifests never read process.env (new-provider-door-lock). */
+export function onVercelServer(): boolean {
+    return typeof window === 'undefined' && !!process.env.VERCEL;
+}
+
 /** Loud, named refusal — never a silent open-internet call. */
 export class ComfyUnauthorizedPublicHostError extends Error {}
 

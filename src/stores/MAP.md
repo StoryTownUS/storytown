@@ -41,6 +41,7 @@
   `createBackgroundGroup`, `addBackgroundSeats`, `promoteFromGroup`, `demoteToGroup` (`_bible` → lib/background-cast.ts; throw on bad ids).
 - `screenplay-store.ts` — Screenplay text, scenes, project-linked screenplay state
 - `story-store.ts` — Story structure, scenes, beats
+- `segment-store.ts` `letterTop` — highest shot letter ever given (`st:shot-letters:<id>`, this browser only), raised in `commit`; `commit` also strips a copied `shotLetter` so only one shot holds a letter.
 - `segment-store.ts` / `segment-wired-store.ts` — Video segment state and wiring (Job 4: `cables` = Bible / camera cable ids, vpb/canvas-cables)
   G2 (KR3-7, 2026-11-17): `holdLengthNotices()` → `release()` holds the length-lock toasts during a batch and posts ONE info line (`lengthBatchLine`: "3 shots set to 6 s — MiniMax H3 Max makes 6 s, not 5"); `takeLengthNotice` per shot unchanged.
   `lockedDurationOf(seg, duration)` (2026-11-13) = the length the LENGTH LOCK would give, no write / no notice (shot box edge drags).
@@ -89,7 +90,7 @@
   `project.outputAspect`; `setAspect` writes the open project; an older project (field undefined) takes the current value
   once. There is NO film resolution store (output-target-store deleted; its old localStorage key is removed once here).
   Lock `shape-not-resolution-lock.test.ts`.
-- `scene-library.ts` — Scene library management
+- `scene-library.ts` — Scene library management (DB name via `personalIdbName`: per account in the personal copy, unscoped on the live site)
 - `sounds-store.ts` / `stickers-store.ts` — Audio and sticker assets
 
 ## Connections
@@ -98,6 +99,7 @@
 - Stores are imported by components/hooks that need state
 
 ## Traps
+- A shot's letter is `Segment.shotLetter`, given once — never recompute names by timeline position (stable-shot-names lock).
 - The Bell is per project: never read `useErrorLogStore.getState().entries` raw for the AD or the icon — use `bellForAD` / `bellFor` (F3, Klotho H10: another project's reds leaked into the AD).
 - segment-store reads/writes `st:segments:<id>` through `lib/project-data-store` (never localStorage); its `useProject` must
   run AFTER `openProjectData(id)` resolved (LtxEditorMount does it), or it reads an empty list.

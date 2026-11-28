@@ -53,7 +53,7 @@ function getJWKS(): ReturnType<typeof createRemoteJWKSet> | null {
  * Returns { valid: true, sub: userId } on success.
  * Returns { valid: false, reason } on failure.
  */
-export async function verifyJWT(token: string): Promise<VerifyResult> {
+export async function verifyJWT(token: string, opts: { clockToleranceS?: number } = {}): Promise<VerifyResult> {
     const jwks = getJWKS();
     if (!jwks) {
         return { valid: false, reason: 'Supabase URL not configured' };
@@ -67,8 +67,8 @@ export async function verifyJWT(token: string): Promise<VerifyResult> {
             // (the vanity name AND the permanent <ref>.supabase.co, which Supabase still writes into
             // `iss`). Checking only the env URL refused every live login after the v2.5.1 vanity switch.
             issuer: allowedIssuers(),
-            // Accept up to 30 seconds of clock skew
-            clockTolerance: 30,
+            // Accept up to 30 seconds of clock skew (the page gate passes a wider window: page-session-cookie.ts)
+            clockTolerance: opts.clockToleranceS ?? 30,
         });
 
         const sub = payload.sub;

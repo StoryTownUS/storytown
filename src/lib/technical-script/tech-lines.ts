@@ -9,6 +9,7 @@
 import type { BibleEntity, Scene, ShotRow, TechLine, TechPresence } from '@/lib/schema';
 import type { ScreenplayLine } from '@/lib/screenplay-model';
 import { fold } from './tech-script';
+import { sceneScripts } from '@/lib/coverage/lining';
 
 /* ─── shot ↔ lines (identity by id) ─── */
 
@@ -185,6 +186,21 @@ export function scriptChangedSinceRead(p: { scriptReadHash?: string; scenes: rea
     if (p.scriptReadHash) return p.scriptReadHash !== scriptWordsHash(lines);
     const read = p.scenes.flatMap((s) => s.techLines ?? []);
     return read.length ? changedTechLines(read, lines).length > 0 : true;
+}
+
+/** script-read-on-need: each project scene's words hash, in script order (`Project.scriptReadScenes`). null = a heading
+ *  with no project scene yet (a new / renamed heading) — only the whole read can place it. */
+export function sceneHashes(scenes: readonly (Pick<Scene, 'id' | 'heading' | 'order'> & { loose?: true })[], lines: readonly ScreenplayLine[]): Array<{ id: string; hash: string }> | null {
+    const scripts = sceneScripts([...scenes].sort((a, b) => a.order - b.order), lines);
+    if (scripts.length !== lines.filter((l) => l.type === 'scene-heading' && l.text.trim()).length) return null;
+    return scripts.map((x) => ({ id: x.sceneId, hash: scriptWordsHash(x.lines) }));
+}
+
+/** Which scenes the automatic read sends: only those whose words changed. 'all' = first read, or a scene new / deleted /
+ *  renumbered (the scene list differs) → the whole read, as before. */
+export function scenesToRead(read: readonly { id: string; hash: string }[] | undefined, now: readonly { id: string; hash: string }[] | null): string[] | 'all' {
+    if (!read?.length || !now || now.length !== read.length || now.some((s, i) => s.id !== read[i].id)) return 'all';
+    return now.filter((s, i) => s.hash !== read[i].hash).map((s) => s.id);
 }
 
 /** The tech lines whose screenplay words changed since the read (a line read before hashes were kept never counts). */

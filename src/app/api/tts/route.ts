@@ -6,6 +6,7 @@
    ════════════════════════════════════════════════════════════════ */
 
 import { NextRequest, NextResponse, after } from 'next/server';
+import { rateLimit, requestUserKey } from '@/lib/rate-limit';
 import { recordUsageToSupabase } from '@/lib/usage-recorder';
 import { resolveLLMKeyBag, guestErrorResponse, meterGuestCostLater } from '@/lib/studio-bridge/guest-pass';
 
@@ -13,6 +14,10 @@ const VOICES = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'] as const;
 type Voice = typeof VOICES[number];
 
 export async function POST(req: NextRequest) {
+    // Per-user speed limit (security hardening 2026-11-27; generous — rate-limit.ts ROUTE_LIMITS)
+    if ((await rateLimit(req, 'tts', requestUserKey(req))).limited) {
+        return NextResponse.json({ error: 'Too many requests at once — wait a minute and try again.' }, { status: 429 });
+    }
     const t0 = Date.now();
     try {
         const body = await req.json();

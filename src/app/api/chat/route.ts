@@ -134,7 +134,7 @@ export async function POST(req: NextRequest) {
         console.error('[Chat]', message);
         // Out of credits (named brain, or nothing left to switch to): 402 + the plain sentence; the maker's words in `detail`.
         if (err instanceof OutOfCreditsError) {
-            return NextResponse.json({ error: err.said, details: err.said, said: err.said, detail: message, category: err.category, retryable: false }, { status: 402 });
+            return NextResponse.json({ error: err.said, details: err.said, said: err.said, detail: message, category: err.category, reason: err.reason, offers: err.offers, fix: err.fix, retryable: false }, { status: 402 });
         }
         // The Bridge's own kind → 429 / 503 / 504 / 500 (never 502). `details` = the reason (the client shows it).
         const { status, category, retryable, retryAfterMs } = classifyChatError(err);

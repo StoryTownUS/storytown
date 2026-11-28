@@ -91,7 +91,19 @@ const ABILITY_TAG_WIRE_CAPABILITY: Partial<Record<Capability, VideoCapability>> 
  *  or this throws loudly rather than guessing a capability the model never declared. No match at
  *  all (cell has no video-grade ability) → throws loudly, naming the door/model — never a silent
  *  fallback to "whatever the door's wide capability list says". */
+/** rehearsal 3 G5 (2026-11-28): the ONE "can a tool card run this cell" check. The card's engine list (tool-engines
+ *  `toolEngines`) greys exactly what `runFinishingTool` would refuse — live bug: "Topaz Video Upscale · fal.ai" (a
+ *  router-only row, `post-processing-router:topaz-fal`, no Bridge manifest) was listed "Ready" and the run refused it.
+ *  Fal's Topaz video upscale runs on the card as Topaz Precision / Topaz Creative (their own manifests). null = runs. */
+export function cardCannotRun(job: GridJob, cell: GridCell): string | null {
+    if (!FINISHING_JOB_CAPABILITY[job] && !PER_CELL_CAPABILITY_JOBS.includes(job)) return null; // not a card job
+    try { resolveWireCapability(job, cell); return null; } catch (e) { return e instanceof Error ? e.message : String(e); }
+}
+
 function resolveWireCapability(job: GridJob, cell: GridCell): VideoCapability {
+    if (!getProviderById(cell.door.manifestId)) {
+        throw new Error(`${cell.menuModel?.name ?? cell.doorModelId} on ${cell.door.doorName} is not connected to the tool cards in StoryTown yet — pick another engine.`);
+    }
     const direct = FINISHING_JOB_CAPABILITY[job];
     if (direct) return direct;
 
@@ -165,6 +177,8 @@ export interface RunFinishingToolResult {
     pending?: RunFinishingToolPending;
     /** SHIP R-11: an HDR result's 16-bit EXR frame zip, filed in the Bin beside the preview (the take). */
     exrKey?: string;
+    /** LTX Alpha Gen: the grayscale matte, filed in the Bin beside the cut-out (the take) as `<mediaKey>:matte`. */
+    matteKey?: string;
     /** Your GPU: the settings that ran + the words that reached the model (the comfyui result's metadata.madeWith). */
     madeWith?: import('@/lib/maker-readback').MadeWith;
 }
@@ -265,6 +279,22 @@ async function fileFinishingResult(
             lineage: { modifier: args.job, recipe: { tool: 'runFinishingTool', params: { job: args.job, modelId: args.modelId, door: args.door, previewKey: mediaKey }, engine: cell.door.manifestId, timestamp: Date.now() } },
         });
     }
+    // ltx-alpha-gen-api (owner 2026-11-27): LTX Alpha Gen answers TWO frame-matched files — the cut-out (the take,
+    // ProRes 4444 alpha) and its grayscale matte, kept as its own durable Bin file `<key>:matte`. Same split as the
+    // EXR zip above: a failed download is loud and nothing is filed (the finished job stays for a no-charge retry).
+    const matteUrl = (result.metadata as { matteUrl?: string } | undefined)?.matteUrl;
+    let matteKey: string | undefined;
+    if (matteUrl) {
+        const mr = await fetch(matteUrl);
+        if (!mr.ok) throw new Error(`Could not download the grayscale matte (HTTP ${mr.status}).`);
+        matteKey = `${mediaKey}:matte`;
+        await putMediaToBin(new Blob([await mr.blob()], { type: 'video/mp4' }), {
+            mediaKey: matteKey,
+            type: 'gen',
+            label: `${args.job} (${cell.door.doorName}) — grayscale matte (white = kept)`,
+            lineage: { modifier: args.job, recipe: { tool: 'runFinishingTool', params: { job: args.job, modelId: args.modelId, door: args.door, cutoutKey: mediaKey }, engine: cell.door.manifestId, timestamp: Date.now() } },
+        });
+    }
     await putMediaToBin(outBlob, {
         mediaKey,
         type: 'gen',
@@ -281,7 +311,7 @@ async function fileFinishingResult(
     });
 
     const priceQuoted = typeof result.cost === 'number' ? result.cost : cell.price;
-    return { mediaKey, priceQuoted, ...(exrKey ? { exrKey } : {}) };
+    return { mediaKey, priceQuoted, ...(exrKey ? { exrKey } : {}), ...(matteKey ? { matteKey } : {}) };
 }
 
 /** TOOLS-H9 Job 2: a `resumeToken` carrying an ALREADY-DONE provider result whose filing

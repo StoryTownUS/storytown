@@ -12,6 +12,7 @@
  */
 import { makerSettingsOf, resolveMakerValue, effectivePromptOf, lengthOf, actualLengthWords, type MakerManifestPart, type MakerSetting, type MakerValue, type MakerChoices, type MakerSettingKey } from './maker-settings';
 import { comfyAuthHeaders } from './studio-bridge/comfy-auth';
+import { isSoundLinked } from './segments';
 
 export const NOT_REPORTED = 'this recipe doesn’t report its final words';
 
@@ -148,14 +149,22 @@ export function lengthWords(l: NonNullable<MadeWith['length']>): string {
 /** What the APP did to the words before sending (Enhance prompt, the beat line…) — said, never silent. */
 export interface AppWords { typed: string; sent: string; rewrites: string[] }
 
+/** The beat-sync line. Rehearsal 2 (G2, 2026-11-27): it rode on shots NOT linked to music ("beatSync" defaults on).
+ *  It is added ONLY when the shot is really made from a sound clip on the timeline (by id, `isSoundLinked`). */
+export const BEAT_LINE = 'The music drives the motion — every action lands exactly on the beat, in time with the music.';
+export function withBeatLine(seg: Parameters<typeof isSoundLinked>[0] & { beatSync?: boolean }, words: string): string {
+    return seg.beatSync !== false && isSoundLinked(seg) ? `${words}\n${BEAT_LINE}` : words;
+}
+
 /** NEVER SILENT: what the app did to the shot's typed words before sending (names filled in, Enhance prompt, the beat
  *  line). Recorded on the take (madeWithRows) and returned to the AD. */
-export function appWordsOf(seg: { prompt?: string; enhancePrompt?: boolean; beatSync?: boolean }, composed: string, sent: string): AppWords {
+export function appWordsOf(seg: { prompt?: string; enhancePrompt?: boolean }, composed: string, sent: string): AppWords {
     const typed = (seg.prompt ?? '').trim();
     const rewrites = [
         ...(composed.trim() !== typed ? ['@names and wired words filled in'] : []),
         ...(seg.enhancePrompt ? ['Enhance prompt (StoryTown rewrote the words)'] : []),
-        ...(seg.beatSync !== false ? ['Beat sync line added'] : []),
+        // Read back from the words really sent — never from the setting (G2).
+        ...(sent.includes('The music drives the motion') ? ['Beat sync line added'] : []),
     ];
     return { typed, sent, rewrites };
 }

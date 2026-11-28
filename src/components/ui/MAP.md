@@ -24,7 +24,11 @@ Reusable building blocks (mostly shadcn/Radix wrappers). Panels reuse these inst
   `<PageReadySignal pageKey>` once `useFirstScreenReady(ref, dataGate, selector?)` says the first ≤8 pictures
   in view are loaded (pure check: `firstScreenDrawn`). 15 s cap (`PAGE_READY_CAP_MS`) drops it + console.warn.
   `pageSwitchFailed()` (ErrorBoundary `onError`) drops it. `<PageLoaderHost />` = the one mount.
+  `<PageLoader full line="Signing you in…" />` = the same horse over the whole window (personal sign-in / first load, /account/new).
   Test: `page-loader.test.tsx`.
+
+- `sonner.tsx` — THE `<Toaster />` (mounted once in app/layout.tsx); `closeButton` on = a ✕ "Close" top-right on EVERY pop-up
+  (useful-error-popups 2026-11-27). It imports `lib/sonner-logger` (toast.error/warning/info → Bell only; bare `toast()` = a pop-up).
 
 ## Traps
 - Never a magic z number on a dialog primitive (z-250 hid the GPU tool window under the AD window): use the named

@@ -585,9 +585,28 @@ const OWN_CONFIRMS: Readonly<Record<string, Confirm>> = {
         const d = data(r);
         const seg = useSegments.getState().segments.find((s) => s.id === String(d.segmentId ?? ''));
         if (!seg) return no('that shot is not there any more');
-        const mediaKey = String(d.mediaKey ?? '');
-        const has = (seg.versions ?? []).some((v) => v.mediaKey === mediaKey);
-        return has ? yes('the shot\'s clip holds the sent result as a new version') : no('the sent result is not in the shot\'s version history');
+        if (d.kind === 'matte') { // matte-to-timeline: its own clip ABOVE the shot's clip, same start, playing the sent file
+            const { getMuybridgeReader, getClipKeyReader } = await import('@/components/vpb/ltx/muybridge-handle');
+            const read = getMuybridgeReader();
+            if (!read) return no('Muybridge is closed, so the timeline cannot be read back');
+            const snap = read();
+            const at = (id: unknown) => snap.clips.find((c) => c.id === id);
+            const cut = at(d.clipId), src = at(seg.clipId);
+            if (!cut || !src) return no(!cut ? 'the cut-out clip is not on the timeline' : 'the shot\'s own clip is gone from the timeline');
+            const idx = (trackId: string | null) => snap.tracks.findIndex((t) => t.id === trackId);
+            if (!(idx(cut.trackId) > idx(src.trackId))) return no(`the cut-out is on ${cut.trackName}, not above the shot's ${src.trackName}`);
+            if (Math.abs(cut.start - src.start) > 0.05) return no('the cut-out does not start where the shot\'s clip starts');
+            if (getClipKeyReader()?.(String(d.clipId))?.mediaKey !== d.mediaKey) return no('the cut-out clip does not play the sent see-through file');
+            return yes(`the see-through cut-out is its own clip on ${cut.trackName}, above the shot's clip on ${src.trackName}, same start`);
+        }
+        // rehearsal 5 G6: the Bin send's receipt carries the key as `video.mediaKey` (a card send: `mediaKey`) — read both, and
+        // read the versions from the SAME list listClipVersions reads (segmentVersionsNewestFirst), never a second copy.
+        const mediaKey = String(d.mediaKey ?? (d.video as { mediaKey?: unknown } | undefined)?.mediaKey ?? '');
+        if (!mediaKey) return no('the send did not say which file it sent');
+        const { segmentVersionsNewestFirst } = await import('@/lib/segments');
+        const v = segmentVersionsNewestFirst(seg).find((x) => x.mediaKey === mediaKey);
+        if (!v) return no('the sent result is not in the shot\'s version history');
+        return seg.currentVersionId === v.id ? yes('the shot\'s clip holds the sent result as a new version, and shows it') : no('the sent result is in the shot\'s versions but the clip does not show it');
     },
     // TOOLS-H4: the badge's own switch — read the segment's currentVersionId back, by id.
     setClipVersion: async (args) => {

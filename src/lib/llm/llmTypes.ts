@@ -36,6 +36,7 @@ export type AITask =
     | 'continuity-eye'
     | 'ad-chat-summary'
     | 'technical-script'
+    | 'technical-script-auto'
     | 'room-reader'
     | 'develop-chat'
     | 'training-caption'      // Training Studio "Caption all (AI)": Gemini watches one clip with its sound → a draft caption

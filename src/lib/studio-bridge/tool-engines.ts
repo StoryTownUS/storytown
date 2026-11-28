@@ -18,6 +18,7 @@ import { cellTruth, type CellTruth, type TruthContext } from './cell-truth';
 import type { Capability, CapabilityCategory } from './types';
 import { CAPABILITY_CATEGORY } from './types';
 import { getProviderById } from './registry';
+import { cardCannotRun } from './finishing-tool';
 
 export interface ToolEngine {
     /** The GRID row's official model name (door suffixes stripped). */
@@ -48,6 +49,13 @@ export interface ToolEnginesOptions {
     medium?: CapabilityCategory;
 }
 
+/** The owner's first choice per job (by door), ahead of "proven" — usable still comes first, so a door
+ *  this browser can't run never jumps the queue. Matte (owner 2026-11-27): LTX Alpha Gen on fal → LTX
+ *  Alpha Gen on the LTX key → Bria → VEED. Lock: ltx-alpha-gen-lock.test.ts. */
+export const JOB_FIRST_CHOICE: Partial<Record<GridJob, string[]>> = {
+    'video-matte': ['fal-ltx-alpha-gen', 'ltx-direct-alpha-gen', 'fal-bria-video-matte', 'fal-veed-video-matte'],
+};
+
 /** Every GRID cell offering `job`, each with its real cellTruth, sorted:
  *  usable first, then proven (even if locked here), then not-tested. Ties keep
  *  GRID's own row/door order. A job nothing in GRID carries yet → []  (the tool
@@ -75,12 +83,18 @@ export function toolEngines(job: GridJob, ctx: TruthContext, opts?: ToolEnginesO
                 const abilities = cell.abilities ?? getProviderById(cell.door.manifestId)?.capabilities ?? [];
                 if (!abilities.some(a => CAPABILITY_CATEGORY[a] === opts.medium)) continue;
             }
-            const truth = cellTruth(cellBaseFacts(cell), ctx);
+            let truth = cellTruth(cellBaseFacts(cell), ctx);
+            // rehearsal 3 G5: the list and the run agree — a cell the card's run refuses is never "Ready".
+            const cant = truth.usable ? cardCannotRun(job, cell) : null;
+            if (cant) truth = { ...truth, usable: false, status: 'not-connected', label: 'not connected yet', reason: cant, unlock: 'not connected in StoryTown yet' };
             out.push({ name: row.name, manifestId: cell.door.manifestId, modelId: cell.doorModelId, doorName: cell.door.doorName, cell, truth });
         }
     }
+    const first = JOB_FIRST_CHOICE[job] ?? [];
+    const rank = (e: ToolEngine) => { const i = first.indexOf(e.manifestId); return i < 0 ? first.length : i; };
     out.sort((a, b) => {
         if (a.truth.usable !== b.truth.usable) return a.truth.usable ? -1 : 1;
+        if (rank(a) !== rank(b)) return rank(a) - rank(b);
         if (a.truth.proven !== b.truth.proven) return a.truth.proven ? -1 : 1;
         return 0;
     });

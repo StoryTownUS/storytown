@@ -13,6 +13,7 @@ import { route, type GenerationRequest } from '@/lib/studio-bridge';
 import { getVerifiedProvidersForCapability } from '@/lib/studio-bridge/registry';
 import { topPictureTier, NO_SIZE_SETTING_WIRE } from '@/lib/resolution-floor';
 import { respondWithUsage } from '@/lib/respondWithUsage';
+import { guardedFetch } from '@/lib/net-guard';
 
 // ─── Normalise any image URL to a base64 data URL ────────────────────────────
 async function toBase64(url: string, baseUrl?: string): Promise<{ mimeType: string; base64: string }> {
@@ -38,7 +39,7 @@ async function toBase64(url: string, baseUrl?: string): Promise<{ mimeType: stri
 
     // HTTP/HTTPS — fetch and convert
     if (url.startsWith('http://') || url.startsWith('https://')) {
-        const res = await fetch(url);
+        const res = await guardedFetch(url); // SSRF: live site never fetches a private address (net-guard.ts)
         if (!res.ok) throw new Error(`Could not retrieve image (HTTP ${res.status}). Please re-upload the photo.`);
         const contentType = res.headers.get('content-type') || 'image/jpeg';
         const mimeType = contentType.split(';')[0].trim();

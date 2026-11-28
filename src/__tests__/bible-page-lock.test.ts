@@ -71,7 +71,7 @@ describe('1 · one action, two doors', () => {
 
     it('checked: each new tool has a CONFIRMS read-back, a lookup row, area bible, sits last', () => {
         const keys = ['renameBibleCard', 'setPersonOnScreen', 'setLocationDetails', 'setLookRows'];
-        expect(AD_TOOLS.slice(-13, -9).map((t) => t.key)).toEqual(keys); // coat-versions +1 2026-11-26 (setBiblePictureVersion); leftovers-ad +1 2026-11-26 (keepShotTake); muybridge-playhead +1 2026-11-26 (setPlayhead); write-page +4 2026-11-26 after them
+        expect(AD_TOOLS.slice(-15, -11).map((t) => t.key)).toEqual(keys); // coat-versions +1 2026-11-26 (setBiblePictureVersion); leftovers-ad +1 2026-11-26 (keepShotTake); muybridge-playhead +1 2026-11-26 (setPlayhead); write-page +4 2026-11-26 after them; rehearsal-5 +1 2026-11-28 (setClipOn)
         for (const k of keys) {
             expect(k in CONFIRMS, k).toBe(true);
             expect(getADTool(k)!.area, k).toBe('bible');

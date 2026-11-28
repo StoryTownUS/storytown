@@ -20,6 +20,9 @@
 import { KeyBag, resolveKey } from './key-bag';
 import type { VideoGenerationRequest } from '@/lib/studio-bridge/types';
 import { PERF_TRANSFER_PROVIDER_ROWS, type PerfTransferCapability } from './perf-transfer-pick';
+import { guardedFetch } from '@/lib/net-guard'; // SSRF: URL fetches never reach a private address on Vercel
+import { sameModelCells, sameModelName } from '@/lib/studio-bridge/same-model-doors';
+import { getProviderById } from '@/lib/studio-bridge/registry';
 
 export type { PerfTransferCapability } from './perf-transfer-pick';
 
@@ -88,10 +91,37 @@ export interface PerfTransferResult {
     priceNote?: string;
     /** Genjutsu with no size asked → its highest tier, said in the result line. */
     resolutionNote?: string;
+    /** The SAME model ran on another door than the card's ("Replicate is out of credits — ran … on fal.ai instead."). */
+    doorLine?: string;
 }
 
 const GENJUTSU = 'higgsfield|higgsfield/genjutsu/motion-transfer/v1.0';
 const NO_SWAP = "StoryTown won't swap in a different performance model.";
+
+const makerOf = (manifestId: string) => getProviderById(manifestId)?.organization ?? manifestId;
+
+/** WHY a door can't run this job for a reason of the VENDOR's (nothing was made): credits / key / access (credit-switch's
+ *  `deadReason`, + the video makers' own words) or down (never reached / 5xx). undefined = anything else — no switch.
+ *  A timeout is NOT down: the job may be running and billed. */
+export async function vendorWhy(e: unknown): Promise<'credits' | 'key' | 'access' | 'down' | undefined> {
+    const msg = e instanceof Error ? e.message : String(e);
+    const cat = (e as { category?: string } | null)?.category;
+    if (cat === 'content_filtered' || (e as { kind?: string } | null)?.kind === 'content-blocked') return undefined;
+    // Replicate's "billing issue" (402), fal's "Exhausted balance" (403) — before deadReason reads a 403 as a bad key.
+    if (/billing|payment required|exhausted balance|HTTP 402|\(402\)/i.test(msg)) return 'credits';
+    const { deadReason } = await import('@/lib/studio-bridge/credit-switch');
+    const dead = deadReason(e);
+    if (dead) return dead;
+    if (/token is invalid|HTTP 40[13]\b/i.test(msg)) return 'key';
+    if (cat === 'network' || /HTTP 5\d\d\b|\(5\d\d\)|service unavailable|bad gateway/i.test(msg)) return 'down';
+    return undefined;
+}
+
+/** "Replicate is out of credits" — the first half of the door line. */
+export function vendorLine(why: 'credits' | 'key' | 'access' | 'down', maker: string, name: string): string {
+    return why === 'credits' ? `${maker} is out of credits` : why === 'key' ? `${maker} says this key isn't valid`
+        : why === 'access' ? `Your ${maker} account can't use ${name}` : `${maker} is down right now`;
+}
 
 /** THE one run. See the header. */
 export async function runPerfTransferCell(req: PerfTransferRequest, keyBag: KeyBag): Promise<PerfTransferResult> {
@@ -108,9 +138,11 @@ export async function runPerfTransferCell(req: PerfTransferRequest, keyBag: KeyB
         import('@/components/vpb/ltx/video-cell'),
         import('@/lib/studio-bridge/sound-cell'),
     ]);
-    const cell = await videoCell({ job: 'video-to-video', ability: 'performance-transfer', want, seconds, resolution }, { ctx: truthFromKeyBag(keyBag), filmResolution: resolution });
-    if ('error' in cell) throw new Error(cell.error);
-    if (cell.pick !== want) throw new Error(`The card showed "${want}", but that is not a performance engine cell (it matched ${cell.words}). Nothing was spent. ${NO_SWAP}`);
+    const first = await videoCell({ job: 'video-to-video', ability: 'performance-transfer', want, seconds, resolution }, { ctx: truthFromKeyBag(keyBag), filmResolution: resolution });
+    if ('error' in first) throw new Error(first.error);
+    let cell = first;
+    // A door with no key here → the same model's other door (videoCell said it on the card) — the same cell row, never another model.
+    if (cell.pick !== want && !sameModelCells(want).includes(cell.pick)) throw new Error(`The card showed "${want}", but that is not a performance engine cell (it matched ${cell.words}). Nothing was spent. ${NO_SWAP}`);
     if (cell.send.resolution && cell.send.resolution !== resolution) {
         throw new Error(`${cell.words} makes ${cell.send.resolution}, not the ${resolution} this run asked for — ask again so the card shows the real size. Nothing was spent.`);
     }
@@ -130,7 +162,7 @@ export async function runPerfTransferCell(req: PerfTransferRequest, keyBag: KeyB
         : req.drivingVideoUrl;
     if (!sourceVideo) throw new Error(`${cell.words} needs the performance (driving) video.`);
 
-    const sbReq = {
+    const sbReqFor = (cell: Extract<typeof first, { pick: string }>) => ({
         type: 'video',
         capability: 'performance-transfer',
         prompt: req.prompt || '',
@@ -152,15 +184,37 @@ export async function runPerfTransferCell(req: PerfTransferRequest, keyBag: KeyB
             ...(req.gestureControl != null ? { gestureControl: req.gestureControl } : {}),
             ...(req.sourceMediaType ? { sourceMediaType: req.sourceMediaType } : {}),
         },
-    } as unknown as VideoGenerationRequest; // 'performance-transfer' is a Capability, not a VideoCapability
+    }) as unknown as VideoGenerationRequest; // 'performance-transfer' is a Capability, not a VideoCapability
 
+    // same-model-doors-tools (owner 2026-11-27): a door that fails for a VENDOR reason (no credits, bad key, maker down
+    // — nothing was made) → the SAME model on its next door (VIDEO_SAME_MODEL_DOORS), said in one plain line. Never
+    // another model; any other failure (content, bad input, a job that failed after it started) stops here.
+    const { route, JobStillRunningError } = await import('@/lib/studio-bridge/routing');
+    const doors = sameModelCells(cell.pick).slice(1);
+    const name = sameModelName(cell.pick) ?? cell.words;
+    const failed: string[] = [];
     let r;
-    try {
-        const { route } = await import('@/lib/studio-bridge/routing');
-        r = await route(sbReq, keyBag, { preferredProvider: cell.run.manifestId });
-    } catch (err) {
-        throw new Error(`${cell.words} failed: ${err instanceof Error ? err.message : String(err)} ${NO_SWAP}`);
+    for (;;) {
+        try {
+            r = await route(sbReqFor(cell), keyBag, { preferredProvider: cell.run.manifestId });
+            break;
+        } catch (err) {
+            if (err instanceof JobStillRunningError) throw err;
+            const why = await vendorWhy(err);
+            if (!why) throw new Error(`${cell.words} failed: ${err instanceof Error ? err.message : String(err)} ${NO_SWAP}`);
+            failed.push(vendorLine(why, makerOf(cell.run.manifestId), name));
+            let next: typeof cell | undefined;
+            while (!next && doors.length) {
+                const id = doors.shift()!;
+                const c = await videoCell({ job: 'video-to-video', ability: 'performance-transfer', want: id, seconds, resolution }, { ctx: truthFromKeyBag(keyBag), filmResolution: resolution });
+                if (!('error' in c) && c.pick === id) next = c; // no key there (videoCell would hand back a door already tried)
+            }
+            if (!next) throw new Error(`${failed.join('; ')}${failed.length > 1 ? '' : ` — and none of your other keys sells ${name}`}. Nothing was made. ${NO_SWAP} Pick another engine on the card to try a different one.`);
+            console.warn(`[perf-transfer] ${failed[failed.length - 1]} — trying ${name} on ${makerOf(next.run.manifestId)}`);
+            cell = next;
+        }
     }
+    const doorLine = failed.length ? `${failed[failed.length - 1]} — ran ${name} on ${makerOf(cell.run.manifestId)} instead.` : cell.notes.find((n) => n.startsWith('No ') && n.endsWith(' instead.'));
     if (r.provider !== cell.run.manifestId) throw new Error(`The clip came back from "${r.provider}", not ${cell.words} — it was not kept. ${NO_SWAP}`);
     if (!r.outputUrl) throw new Error(`${cell.words} returned no video.`);
 
@@ -170,7 +224,7 @@ export async function runPerfTransferCell(req: PerfTransferRequest, keyBag: KeyB
     let videoUrl = r.outputUrl;
     if (videoUrl.startsWith('http')) {
         try {
-            const res = await fetch(videoUrl);
+            const res = await guardedFetch(videoUrl);
             if (res.ok) videoUrl = `data:${res.headers.get('content-type') || 'video/mp4'};base64,${Buffer.from(await res.arrayBuffer()).toString('base64')}`;
             else console.warn(`[perf-transfer] ${cell.words}: durability download failed (${res.status}) — returning the maker URL (it expires).`);
         } catch (e) {
@@ -190,6 +244,7 @@ export async function runPerfTransferCell(req: PerfTransferRequest, keyBag: KeyB
         // of this send. null = the maker publishes no money price (never a guessed $).
         cost: r.cost ?? cell.usd,
         ...(cell.priceNote ? { priceNote: cell.priceNote } : {}),
+        ...(doorLine ? { doorLine } : {}),
         ...(resolutionNote ? { resolutionNote } : {}),
     };
 }

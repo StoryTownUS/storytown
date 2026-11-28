@@ -40,6 +40,9 @@ Register every manifest in `../registry.ts` `PROVIDERS`. Import through `../inde
   480/720 → $0.02/$0.05 s); `fal-minimax-h3-max-recast.ts`; NEW `fal-live-portrait.ts` (fal-ai/live-portrait, video_url +
   image_url) and NEW `akool.ts` (Character Swap V5: analyze → create → task/detail, x-api-key, hosts data: media on the
   fal key) — both `priceNote` (no money price published). New-on-a-proven-door models carry `ownProofOnly`.
+  NEW `fal-wan-animate-replace.ts` (2026-11-27; fal-ai/wan/v2.2-14b/animate/replace, video_url + image_url + resolution
+  480p|720p; fal bills frames ÷ 16 — `falWanReplaceUsd` at 24 fps: 480p $0.04, 720p $0.08 per 16 frames) = the 2nd door of
+  Wan Replace (same-model-doors). Its async submit errors carry no category — the perf router's `vendorWhy` reads the words.
 - `fal-flux-3-max.ts`, `fal-flux3.ts`, `fal-kling.ts`, `fal-kling-v3.ts`,
   `fal-kling-o3-edit.ts`, `fal-seedance.ts`, `fal-seedance-2.5.ts`, `fal-wan3.ts`,
   `fal-ltx.ts`, `fal-grok-video.ts`, `fal-happyhorse.ts`, `google-omni.ts`,
@@ -66,6 +69,13 @@ Register every manifest in `../registry.ts` `PROVIDERS`. Import through `../inde
   instruction, never dispatched via route() until Axon proves or retires it.** Registered in
   `../registry.ts` + a `fal-flashvsr` row in `app/api/capabilities/route.ts` + fixture
   `fal-ai-flashvsr-upscale-video.txt`.
+- LTX ALPHA GEN (owner 2026-11-27) — `fal-ltx-alpha-gen.ts` (fal `lightricks/ltx-2.5/alpha-gen`, `video_url`, fal-queue
+  door copied from Bria) + `ltx-direct-alpha-gen.ts` (LTX key: `ltx-direct.ts`'s exported `ltxAsyncLifecycle` /
+  `mapLtxError` / `validateLtxKey`, POST `/v2/video-alpha-gen` `{video_uri}`; a data: clip goes through `ltxUpload` =
+  `/v1/upload` → PUT with `required_headers` → `storage_uri`). One grid row "LTX Alpha Gen", two doors, job video-matte.
+  Shared in the fal file: `alphaGenPrice` (per s of input by SHORT side: $0.10 ≤1080 / $0.25 ≤1440 / $1.00, ceil s) and
+  `alphaGenResult` (cut-out ProRes 4444 = outputUrl, grayscale matte = `metadata.matteUrl` → finishing-tool files it as
+  `<key>:matte`). No outputOptions (the maker has no format choice).
 - `fal-bria-video-matte.ts` / `fal-veed-video-matte.ts` (TOOLS-C1, 2026-11-07) — **video-matte**
   job doors: clip in → clip out, background removed (new `video-matte` VideoCapability/Job —
   NOT `video-to-video`, unlike SeedVR2 above). Bria: `bria/video/background-removal`, $0.0042/s,
@@ -284,6 +294,11 @@ from `fal-clarity-upscale.ts` (the two endpoints' schemas differ; never mix thei
   as the fallback for an explicit `preferredProvider` naming either of them.
 
 ## Traps
+- An async manifest's submit error never reaches its `errorMapper` (route() sees only the words): a door that must say
+  "out of credits" / "bad key" for the same-model switch needs words `vendorWhy` (perf-transfer-router) reads.
+- comfyui.ts `guardComfyUrl` (submit / poll / validate): on a Vercel server the user's ComfyUI address goes through
+  the `assertFetchableUrl` server hook (installed by comfyui-server-wiring.ts) — missing hook on Vercel = refuse.
+  The env check is `comfy-auth.ts onVercelServer()`: manifests never read process.env (new-provider-door-lock).
 - A door that serves several models is named for the DOOR (`fal-nano-banana` = 'Nano Banana (fal)', `nano-banana` = 'Nano Banana (Google)'), never one model's name; a model word in a message reads the models[] entry. No pick → `../default-picture-model.ts` (model-names-1 2026-11-26: Google sent NB2 while fal + the menu said Pro).
 - (retired-models-swap 2026-11-24) A maker-deprecated model: remove its ModelSpec, send the replacement for the old id (`currentModelId` from `../retired-models.ts`), add the RETIRED_MODELS row + menu alias. Done: openai gpt-image-2 → 2.6 Sunburst (default), google-llm/fal-llm gemini-3.5-flash → 3.6 Flash (price `@/lib/llm/gemini-36-flash-price`, dated Jan 1 2027), elevenlabs turbo v2.5 → flash v2.5, SFX v2 → v3 (direct sends `model_id` — v2 is the API default; fal `/sound-effects/v3`, 0.5–30 s).
 - **Model names (model-names-docs, 2026-11-24)**: `ModelSpec.name` = the MAKER's documented name with `sourceUrl` + `checkedAt` (table: `docs/model-names.md`, lock `model-names-docs-lock.test.ts`). Rename = manifest + table row + any `capability-map.data.ts` research row with the same name (research rows whose modelId differs from the manifest's match BY NAME) + the hand name lists (`VIDEO_QUALITY_RANK` ad-muybridge-tools, `VIDEO_ENGINE_NAMES` same-model-doors, `DOOR_TABLE_ROW_NAME` grid). A trailing `(…)` is stripped on cards/sheets — never put the only distinguishing word there ("Nano Banana Pro (edit)" rendered identical to Nano Banana Pro).

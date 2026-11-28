@@ -97,11 +97,13 @@ describe('personal copy: one sign-in, at first launch only', () => {
         const st = await accountStatus();
         expect(st).toMatchObject({ signedIn: true, connected: false, email: 'maya@example.com' });
         expect(accountLine(st)).toMatch(/^Story Town account: not connected \(.+\)\. Your record and Bitcoin stamps still work\.$/);
+        // Owner 2026-11-27: signing out sends you back to the welcome screen (shared computer, one person one account).
         signOutAccount();
-        expect(everSignedIn()).toBe(true);
+        expect(everSignedIn()).toBe(false);
+        expect(localStorage.getItem('storytown-licence')).toBeNull();
         m = await mount();
-        expect(m.host.querySelector('[data-testid="the-app"]')).not.toBeNull();
-        expect(m.host.querySelector('[data-testid="personal-first-launch"]')).toBeNull();
+        expect(m.host.querySelector('[data-testid="the-app"]')).toBeNull();
+        expect(m.host.querySelector('[data-testid="personal-first-launch"]')).not.toBeNull();
         m.unmount();
     });
 

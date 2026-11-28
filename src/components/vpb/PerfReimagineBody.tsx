@@ -29,6 +29,7 @@ import KeyframeTimeline from './KeyframeTimeline';
 import { toolEngines, type ToolEngine } from '@/lib/studio-bridge/tool-engines';
 import { browserTruthContext } from '@/lib/studio-bridge/browser-truth';
 import { ENGINE_TO_MANIFEST_ID } from './useToolAvailability';
+import { sameModelCells, sameModelName } from '@/lib/studio-bridge/same-model-doors';
 import './PerfReimagineBody.css';
 import { useBibleMentionBox } from '@/components/BibleMentions';
 import type { MentionLink } from '@/lib/bible-mentions';
@@ -90,14 +91,22 @@ export function recastPills(engines: ToolEngine[], savedId: string): RecastPill[
     const pills: RecastPill[] = [{ id: 'auto', label: 'Auto', usable: true, selected: targetId === 'auto' }];
 
     let matched = targetId === 'auto';
+    const pilled = new Set<string>();
     for (const engine of engines) {
         const id = canonicalEngineId(engine.manifestId, engine.modelId);
-        const selected = id === targetId;
+        if (pilled.has(id)) continue;
+        // same-model-doors-tools: ONE pill per model sold on several doors ("Wan 2.2 Animate Replace (fal.ai · Replicate)");
+        // engines come usable-first, so the pill's id is a door the keys reach. The run moves door only for the SAME model.
+        const doors = sameModelCells(id).map((c) => engines.find((e) => canonicalEngineId(e.manifestId, e.modelId) === c)).filter((e): e is ToolEngine => !!e);
+        doors.forEach((e) => pilled.add(canonicalEngineId(e.manifestId, e.modelId)));
+        const selected = id === targetId || doors.some((e) => canonicalEngineId(e.manifestId, e.modelId) === targetId);
         if (selected) matched = true;
         const sameNameCount = engines.filter(e => e.name === engine.name).length;
+        const name = doors.length > 1 ? `${sameModelName(id) ?? engine.name} (${doors.map((e) => e.doorName).join(' · ')})`
+            : sameNameCount > 1 ? `${engine.name} (${engine.doorName})` : engine.name;
         pills.push({
             id,
-            label: `${sameNameCount > 1 ? `${engine.name} (${engine.doorName})` : engine.name}${engine.truth.usable ? '' : ` — ${engine.truth.unlock ?? engine.truth.label}`}`,
+            label: `${name}${engine.truth.usable ? '' : ` — ${engine.truth.unlock ?? engine.truth.label}`}`,
             usable: engine.truth.usable,
             reason: engine.truth.reason,
             selected,

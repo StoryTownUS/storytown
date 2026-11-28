@@ -4,13 +4,30 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { supabase } from '@/lib/supabase';
 import type { User, Session } from '@supabase/supabase-js';
 import { identifyUser, resetUser, trackEvent } from '@/lib/posthog';
-import { initUserScope, migrateAnonToUser } from '@/lib/user-storage';
+import { initUserScope, migrateAnonToUser, personalScopeId } from '@/lib/user-storage';
 import { resetRepository } from '@/lib/repository';
 import { refreshGuestPassStatus } from '@/lib/guest-pass-client';
 import { isGiftActive } from '@/lib/pro-gift';
 import { isPersonalMode, PERSONAL_USER_ID } from '@/lib/personal-mode';
+import { bounceUrl, peekReturnTo, readReturnTo } from '@/lib/return-to';
+import { writePageSessionCookie } from '@/lib/page-session-cookie';
 
-/** Personal mode: the one local user (no login). Only `id` is real; the rest is the shape the app reads. */
+/** Where the sign-up confirmation email's link lands: the site + the remembered spot (if any). */
+export function emailConfirmRedirect(origin: string, search: string): string {
+    const back = readReturnTo(search) ?? peekReturnTo();
+    return back ? `${origin}${bounceUrl(back)}` : origin;
+}
+
+/** Cloudflare Turnstile site key — the robot check on email sign-in / sign-up (owner 2026-11-27). Unset, or the
+ *  personal copy (it signs in through the live site) → null = no widget, nothing changes. Supabase Auth checks the
+ *  token itself once CAPTCHA is enabled in Supabase → Auth → Attack Protection. */
+export function turnstileSiteKey(): string | null {
+    if (isPersonalMode()) return null;
+    return process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || null;
+}
+
+/** Personal mode: the local user's shape. Only `id` is real — at runtime it is the signed-in account's scope
+ *  (user-storage.ts personalScopeId, owner 2026-11-27); this constant's 'personal' is the old shared scope. */
 export const PERSONAL_USER = {
     id: PERSONAL_USER_ID,
     aud: 'personal',
@@ -42,8 +59,9 @@ interface AuthState {
     refreshTier: () => Promise<UserTier>;
     loading: boolean;
     signInWithGoogle: () => Promise<void>;
-    signInWithEmail: (email: string, password: string) => Promise<{ error: string | null }>;
-    signUpWithEmail: (email: string, password: string) => Promise<{ error: string | null }>;
+    /** captchaToken = the Turnstile answer (turnstileSiteKey() set); Supabase checks it. */
+    signInWithEmail: (email: string, password: string, captchaToken?: string) => Promise<{ error: string | null }>;
+    signUpWithEmail: (email: string, password: string, captchaToken?: string) => Promise<{ error: string | null }>;
     signOut: () => Promise<void>;
 }
 
@@ -143,9 +161,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     useEffect(() => {
         // Personal mode: one local user, Pro unlocked (it is their own computer), no cloud, nothing to listen to.
         if (isPersonalMode()) {
-            initUserScope(PERSONAL_USER_ID);
+            // One person, one account (owner 2026-11-27): the scope is the signed-in account (no account = the gate's
+            // welcome screen, scope 'anon').
+            const id = personalScopeId() ?? 'anon';
+            initUserScope(id);
             resetRepository();
-            setUser(PERSONAL_USER);
+            setUser({ ...PERSONAL_USER, id });
             setTier('pro');
             setLoading(false);
             return;
@@ -154,6 +175,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Get initial session
         supabase.auth.getSession().then(({ data: { session: s } }) => {
             setSession(s);
+            writePageSessionCookie(s?.access_token); // middleware's page gate for /dev, /observability
             setUser(s?.user ?? null);
             initUserScope(s?.user?.id ?? null);
             if (s?.user) {
@@ -172,6 +194,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Subscribe to changes
         const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
             setSession(s);
+            writePageSessionCookie(s?.access_token);
             setUser(s?.user ?? null);
             initUserScope(s?.user?.id ?? null);
             if (s?.user) {
@@ -222,16 +245,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
     }, []);
 
-    const signInWithEmail = useCallback(async (email: string, password: string) => {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const signInWithEmail = useCallback(async (email: string, password: string, captchaToken?: string) => {
+        const { error } = await supabase.auth.signInWithPassword({ email, password, ...(captchaToken ? { options: { captchaToken } } : {}) });
         return { error: error?.message ?? null };
     }, []);
 
-    const signUpWithEmail = useCallback(async (email: string, password: string) => {
+    const signUpWithEmail = useCallback(async (email: string, password: string, captchaToken?: string) => {
         const { error } = await supabase.auth.signUp({
             email,
             password,
-            options: { emailRedirectTo: window.location.origin },
+            // The confirm link opens in a NEW tab (sessionStorage gone), so the way back rides in the link itself:
+            // e.g. "Create a free account" from a personal copy → /?next=/account/new → the "Not you?" checkpoint,
+            // never straight into the app (owner 2026-11-27). Not on the redirect allow-list → Supabase uses the
+            // Site URL (= the old behaviour), so this can only help.
+            options: { emailRedirectTo: emailConfirmRedirect(window.location.origin, window.location.search), ...(captchaToken ? { captchaToken } : {}) },
         });
         return { error: error?.message ?? null };
     }, []);

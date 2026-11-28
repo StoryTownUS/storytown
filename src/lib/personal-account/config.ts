@@ -40,5 +40,10 @@ export function redirectUriFor(origin: string): string {
 
 /** The licence each person agrees to at first launch (owner 2026-11-24/26: a dated record per person). Change this
  *  when the licence text changes → the gate asks for the tick once more (no new sign-in). */
-export const LICENCE_VERSION = 'story-town-community-1.0-2026-11-24';
+export const LICENCE_VERSION = 'story-town-community-1.1-2026-11-27';
 export const LICENCE_NAME = 'Story Town Community License';
+
+/** The live site's "Create a free account" checkpoint (owner 2026-11-27, shared school computers): it asks "is this
+ *  you?" and never drops anyone into someone else's app. The personal copy's button opens accountUrl() + this. */
+export const NEW_ACCOUNT_PATH = '/account/new';
+export const NEW_ACCOUNT_DONE = 'Your account is ready. Go back to your Story Town app and click "Sign in with Story Town".';

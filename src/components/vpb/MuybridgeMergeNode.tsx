@@ -3,13 +3,14 @@
 import React, { memo, useCallback, useState } from 'react';
 import { type NodeProps, useReactFlow, useEdges, useNodes } from '@xyflow/react';
 import { MERGE_HANDLES } from './muybridge-connect';
-import { runMergeCard, sendMergeResultToTimeline, type MergeRunNode, type MergeRunEdge } from './ltx/merge-card-run';
+import { runMergeCard, sendMergeResultToTimeline, liveMergeSendExtras, type MergeRunNode, type MergeRunEdge } from './ltx/merge-card-run';
 import { ToolCardShell, type ToolCardGroup, toolCardLightBox } from './ToolCardShell';
 import { withLightBox } from './card/light-box';
 import { toolSourceName } from './tool-card-source-name';
 import {
     MERGE_MODES, MERGE_MODE_LABELS, DEFAULT_MERGE_SETTINGS, MAX_EDGE_GROW, MAX_EDGE_SOFTEN,
-    type MergeMode, type MergeSettings,
+    DESPILL_TYPES, DESPILL_LABELS, DESPILL_MAKER_DEFAULTS, MAX_SCREEN_SHRINK,
+    type MergeMode, type MergeSettings, type DespillType,
 } from '@/lib/compose-merge/merge-graph';
 import { appToast } from '@/hooks/use-app-toast';
 import { useSegments } from '@/stores/segment-store';
@@ -103,9 +104,10 @@ function MuybridgeMergeNodeInner({ id, data }: NodeProps) {
                 shotRows: useProjectStore.getState().project?.shotRows ?? [],
             }),
             addSegmentVersion,
+            ...(await liveMergeSendExtras()),
         });
         if (res.ok === false) appToast.error(res.error);
-        else appToast.success('Merge sent to its shot on the timeline as a new version.');
+        else appToast.success(`Merge sent to its shot on the timeline as a new version.${res.turnedOffLine ? ` ${res.turnedOffLine}` : ''}`);
     }, [id, getNodes, getEdges, updateNodeData]);
 
     // INPUTS show WHAT is wired into each port (mockup: "Shot 4 · Take 2"), live from the graph.
@@ -174,6 +176,35 @@ function MuybridgeMergeNodeInner({ id, data }: NodeProps) {
             ],
         },
     ];
+    // rehearsal 5: Remove green spill = FFmpeg's own despill (https://ffmpeg.org/ffmpeg-filters.html#despill), sliders
+    // centred on FFmpeg's defaults (mix 0.5; expand 0 = its lowest). Auto shows what the last run found.
+    const spillOn = settings.despill !== 'off';
+    const ranWith = (d.resultRecipe as { settings?: MergeSettings } | undefined)?.settings?.despill;
+    const slider = (label: string, value: number, def: number, onValue: (v: number) => void) => (
+        <span className="tool-card__cook">
+            <input type="range" className="nodrag" aria-label={label} min={0} max={1} step={0.05} value={value}
+                disabled={!spillOn} onChange={e => onValue(Number(e.target.value))} />
+            <span className="tool-card__tick" />{value === def ? ' maker default' : ` ${value.toFixed(2)}`}
+        </span>
+    );
+    // Inside Composite (one-card rule: every closed card is the same height — no extra section; its folded summary stays).
+    groups[1].rows.push(
+            {
+                key: 'despill', label: 'Remove green spill',
+                value: (
+                    <>
+                        <StSelect variant="text" aria-label="Remove green spill" value={settings.despill}
+                            onChange={e => patchSettings({ despill: e.target.value as DespillType })}>
+                            {DESPILL_TYPES.map(t => <option key={t} value={t}>{DESPILL_LABELS[t]}</option>)}
+                        </StSelect>
+                        {settings.despill === 'auto' && ranWith ? <u>{` last run: ${ranWith === 'off' ? 'no screen found' : ranWith}`}</u> : null}
+                    </>
+                ),
+            },
+            { key: 'spillMix', label: 'Spill mix', value: (settings.despillMix ?? DESPILL_MAKER_DEFAULTS.mix).toFixed(2), wide: slider('Spill mix', settings.despillMix ?? DESPILL_MAKER_DEFAULTS.mix, DESPILL_MAKER_DEFAULTS.mix, v => patchSettings({ despillMix: v })) },
+            { key: 'spillExpand', label: 'Spill expand', value: (settings.despillExpand ?? DESPILL_MAKER_DEFAULTS.expand).toFixed(2), wide: slider('Spill expand', settings.despillExpand ?? DESPILL_MAKER_DEFAULTS.expand, DESPILL_MAKER_DEFAULTS.expand, v => patchSettings({ despillExpand: v })) },
+            { key: 'screenShrink', label: 'Screen edge shrink', unit: 'px', value: num('Screen edge shrink', settings.screenShrink ?? 1, v => patchSettings({ screenShrink: Math.max(0, Math.min(MAX_SCREEN_SHRINK, Math.trunc(v))) }), { min: 0, max: MAX_SCREEN_SHRINK, step: 1 }) },
+    );
     // TOOLS-B8: OUTPUT — Merge is FFmpeg in this browser: it always writes MP4 H.264 (a still
     // when every input is a still); the other formats are greyed "not offered by", never hidden.
     groups.push(toolOutputGroup({

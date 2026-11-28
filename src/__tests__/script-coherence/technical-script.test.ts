@@ -53,7 +53,6 @@ import { readTechnicalScript } from '@/lib/technical-script/run';
 import { techModelPick } from '@/lib/technical-script/server';
 import { TIER_MODELS, MODEL_LABELS } from '@/lib/llm/model-tiers';
 import { TASK_TIERS } from '@/lib/llm/llmModels';
-import { getLLMPricing } from '@/lib/llm/llmPricing';
 import { POST } from '@/app/api/technical-script/route';
 import { useProjectStore } from '@/stores/project-store';
 import { useScreenplayStore } from '@/stores/screenplay-store';
@@ -274,7 +273,7 @@ describe('a failed read is LOUD and the rules\' shots stay', () => {
     });
 });
 
-describe('the read\'s model = the STRONGEST text model the keys reach (owner: "pro-grade bar: best model")', () => {
+describe('the read\'s model = the task\'s tier on the Auto maker order (never price)', () => {
     const flagship = TASK_TIERS['technical-script'];
     it('the AD\'s light brain is NOT used: its maker\'s flagship is', () => {
         expect(flagship).toBe('flagship');
@@ -286,10 +285,8 @@ describe('the read\'s model = the STRONGEST text model the keys reach (owner: "p
     it('the AD runs on fal (light model) with an OpenAI key also held: the read stays on fal\'s flagship, never the priciest other maker (live 2026-11-16: no-credit OpenAI key)', () => {
         expect(techModelPick({ falKey: 'f', openaiKey: 'o' }, `fal:${TIER_MODELS.fal.economy}`)).toEqual({ providerId: 'fal-llm', model: TIER_MODELS.fal.flagship });
     });
-    it('several keys: the priciest flagship (llmPricing) wins; fal only when it is the one cloud key; no key = null', () => {
-        const pick = techModelPick({ anthropicKey: 'a', openaiKey: 'o', googleKey: 'g' }, undefined)!;
-        const out = (m: string) => getLLMPricing(m)?.output ?? 0;
-        for (const p of ['anthropic', 'openai', 'google'] as const) expect(out(pick.model)).toBeGreaterThanOrEqual(out(TIER_MODELS[p].flagship));
+    it('several keys: the Auto order (PROVIDER_PRIORITY) wins, never price (no-price-pick 2026-11-27); fal only when it is the one cloud key; no key = null', () => {
+        expect(techModelPick({ anthropicKey: 'a', openaiKey: 'o', googleKey: 'g' }, undefined)).toEqual({ providerId: 'openai-llm', model: TIER_MODELS.openai.flagship });
         expect(techModelPick({ falKey: 'f', anthropicKey: 'a' }, undefined)).toEqual({ providerId: 'anthropic-llm', model: TIER_MODELS.anthropic.flagship });
         expect(techModelPick({ falKey: 'f' }, undefined)).toEqual({ providerId: 'fal-llm', model: TIER_MODELS.fal.flagship });
         expect(techModelPick({}, undefined)).toBeNull();

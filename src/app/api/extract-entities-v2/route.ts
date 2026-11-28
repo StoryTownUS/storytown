@@ -25,6 +25,7 @@
 import { canRun } from '@/lib/studio-bridge/key-access';
 import { buildKeyBag } from '@/lib/ai/key-bag';
 import { NextRequest, NextResponse } from 'next/server';
+import { rateLimit, requestUserKey } from '@/lib/rate-limit';
 import { generateText } from '@/lib/llm/llmClient';
 import type { StoryContext, CreativeBeat } from '@/lib/schema';
 import { resolveLLMKeyBag, guestErrorResponse } from '@/lib/studio-bridge/guest-pass';
@@ -136,6 +137,10 @@ Extract ${req.entityName} per the rules. Return ONLY JSON.`;
 /* ─── Route ─── */
 
 export async function POST(request: NextRequest) {
+    // Per-user speed limit (security hardening 2026-11-27; generous — rate-limit.ts ROUTE_LIMITS)
+    if ((await rateLimit(request, 'extract', requestUserKey(request))).limited) {
+        return NextResponse.json({ error: 'Too many requests at once — wait a minute and try again.' }, { status: 429 });
+    }
     try {
         const body = (await request.json()) as ExtractEntityV2Request;
 

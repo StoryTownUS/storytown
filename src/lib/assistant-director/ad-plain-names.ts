@@ -97,6 +97,8 @@ export interface NumberedShot {
     clipId?: string | null;
     /** G2 (KR3-6): the Storyboard shot this one is linked to — its name is that shot's code ("1A"), never a letter. */
     shotRowId?: string;
+    /** stable-shot-names: the letter this shot was given once (`Segment.shotLetter`). */
+    shotLetter?: string;
 }
 
 /** A shot (segment) id as `newSegmentId` makes them (`seg-<time>-<rand>`); a clip's `seg-asset-…` is not a shot. */
@@ -139,7 +141,8 @@ export function shotLabelOf(id: string, shots: readonly NumberedShot[]): string 
     const code = storyboardCodeOf(shots.find((s) => s.id === id)?.shotRowId, p);
     if (live && (!code || live.startsWith(code))) return live;
     // ponytail: canvas not mounted → no picture wires to read, so pictured shots fall back to letters until it opens.
-    const all = shots.map((s) => ({ id: s.id, start: s.start, timelineId: s.timelineId ?? '', job: (s.job ?? 'text-to-video') as Job, createdAt: s.createdAt ?? 0 }));
+    // stable-shot-names: the stored letter wins (ponytail: no letter top here — a shot not given one yet is named after the live highest).
+    const all = shots.map((s) => ({ id: s.id, start: s.start, timelineId: s.timelineId ?? '', job: (s.job ?? 'text-to-video') as Job, createdAt: s.createdAt ?? 0, shotLetter: s.shotLetter }));
     return nameShots(all, (sid) => storyboardCodeOf(shots.find((s) => s.id === sid)?.shotRowId, p)).get(id) ?? null;
 }
 

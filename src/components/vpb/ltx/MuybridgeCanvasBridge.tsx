@@ -19,7 +19,8 @@ import { selectActiveTimeline } from '@ltx-editor/views/editor/editor-selectors'
 import type { Asset } from '@ltx-editor/types/project-model';
 import { useTimelineSinkStore, type TimelineSinkClip } from './timeline-sink';
 import { overwriteAtPlayhead } from './overwrite-at-playhead';
-import { rememberAssetMediaKey, liveMediaKeyFor, durableClipKey, durableTakeKeys } from './ltx-persist';
+import { rememberAssetMediaKey, rememberPathKey, liveMediaKeyFor, durableClipKey, durableTakeKeys } from './ltx-persist';
+import { MASTER_KEY, MASTER_NAME } from '@/lib/ltx-gpu-tools';
 /* StoryTown's own yes/no box — NEVER window.confirm: that grey "localhost:3000 says" box FREEZES
    the whole page (shipped live). The Overwrite mode's "This will cover N clips (X s)" goes here. */
 import { askConfirm } from '@/components/ui/confirm-host';
@@ -233,17 +234,23 @@ export default function MuybridgeCanvasBridge(props: MuybridgePanelProps) {
        the same thing everywhere. NOTE: a newly added track lands at the END of `tracks[]`
        (`addTrack`'s own behaviour) — visually that is not always literally "above"; Axon's live
        check should confirm the owner is fine with "a free video track" over "the next one up". */
-    registerVersionTrackAboveCopier(async ({ clipId, mediaKey, name }) => {
+    // matte-to-timeline (owner 2026-11-27): the copy lands ABOVE the source clip (a free video track over it, else a
+    // NEW track inserted right above it — `addTrackAt`), so a see-through cut-out sits over the scene. `alpha` = the
+    // file is see-through: the asset says so (the monitor draws the tracks under it) and its ProRes 4444 master rides
+    // on its take as the Professional file (the edit package ships THAT file).
+    registerVersionTrackAboveCopier(async ({ clipId, mediaKey, name, alpha }) => {
       const tl0 = selectActiveTimeline(getState());
       if (!tl0) return { ok: false, error: 'Muybridge has no open timeline.' };
       const clip = tl0.clips.find((c) => c.id === clipId);
       if (!clip) return { ok: false, error: 'That clip is no longer on the timeline.' };
       const url = await resolveMediaUrl(mediaKey);
       if (!url) return { ok: false, error: "That version's media isn't in this browser yet — reopen the project to fetch it, then try again." };
-      let spot = pickVideoTrack(tl0.tracks, tl0.clips, useSegments.getState().segments, clip.startTime, clip.duration);
+      historyGesture.begin(); // one Ctrl+Z: the new track + the Bin entry + the clip
+      try {
+      let spot = pickVideoTrack(tl0.tracks, tl0.clips, useSegments.getState().segments, clip.startTime, clip.duration, clip.trackIndex);
       if (!spot) {
         const before = new Set(tl0.tracks.map((t) => t.id));
-        actions.addTrack('video');
+        actions.addTrackAt('video', clip.trackIndex + 1);
         const tl1 = selectActiveTimeline(getState());
         const added = (tl1?.tracks ?? []).find((t) => !before.has(t.id));
         if (!added) return { ok: false, error: 'Could not add a new video track for this version.' };
@@ -253,13 +260,16 @@ export default function MuybridgeCanvasBridge(props: MuybridgePanelProps) {
         id: `version-${clipId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         type: clip.type === 'image' ? 'image' : 'video',
         path: url, prompt: name, resolution: '', duration: clip.duration, createdAt: Date.now(),
+        ...(alpha ? { hasAlpha: true, takes: [{ path: url, createdAt: Date.now(), settings: { [MASTER_KEY]: alpha.masterKey, [MASTER_NAME]: 'ProRes 4444 with alpha (see-through)' } }], activeTakeIndex: 0 } : {}),
       } as Asset;
       rememberAssetMediaKey(asset.id, mediaKey);
+      if (alpha) { rememberPathKey(url, mediaKey); actions.addAssetToEditor(asset); } // the cut-out is in the editor's media too
       actions.insertAssetsToTimeline({ assets: [asset], trackIndex: spot.trackIndex, startTime: clip.startTime });
       const tl2 = selectActiveTimeline(getState());
-      const placed = (tl2?.clips ?? []).find((c) => c.assetId === asset.id);
+      const placed = (tl2?.clips ?? []).find((c) => c.assetId === asset.id && c.type !== 'audio');
       if (!placed) return { ok: false, error: 'Could not place that version on the new track.' };
-      return { ok: true, trackId: spot.trackId };
+      return { ok: true, trackId: spot.trackId, clipId: placed.id, trackName: tl2!.tracks[placed.trackIndex]?.name ?? '' };
+      } finally { historyGesture.end(); }
     });
     /* ── SOUND ON THE CANVAS (owner spec: sound-cards.md, 2026-10-25) ─────────────────────────
        (1) `sendSoundClip` — the timeline clip menu's "Send to Canvas": resolve THIS clip (or the

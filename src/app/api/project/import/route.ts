@@ -10,11 +10,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import JSZip from 'jszip';
-import { getProjectsDir, safeJoin } from '@/lib/projectDisk';
+import { getProjectsDir, safeJoin, projectDirsFor } from '@/lib/projectDisk';
 import { diskStoreOffResponse } from '@/lib/projectDisk';
 
 export async function POST(request: NextRequest) {
     { const off = diskStoreOffResponse(); if (off) return off; }
+    const dirs = projectDirsFor(request);
+    if (dirs instanceof Response) return dirs;
     try {
         const formData = await request.formData();
         const file = formData.get('file') as File | null;
@@ -55,7 +57,7 @@ export async function POST(request: NextRequest) {
         const projectName: string = manifest.name || 'imported-project';
 
         // ─── Create project dir ───
-        const projectsDir = getProjectsDir();
+        const projectsDir = dirs[0];
         const folderName = projectName
             .replace(/[^a-zA-Z0-9\s-_]/g, '')
             .replace(/\s+/g, '-')
@@ -96,14 +98,15 @@ export async function POST(request: NextRequest) {
         });
         await Promise.all(videoPromises);
 
-        // ─── Return URL references (served by /api/project/media/) ───
+        // ─── Return URL references (served by /api/project/media/, relative to the projects root) ───
+        const mediaBase = path.relative(getProjectsDir(), projectDir).split(path.sep).join('/');
         const shotImages = (manifest.shotStates || []).map((shot: { shotIndex: number; imageFile: string | null }) => {
             if (!shot.imageFile) return { shotIndex: shot.shotIndex, url: null };
             const filePath = safeJoin(projectDir, shot.imageFile);
             if (!fs.existsSync(filePath)) return { shotIndex: shot.shotIndex, url: null };
             return {
                 shotIndex: shot.shotIndex,
-                url: `/api/project/media/${folderName}/${shot.imageFile}`,
+                url: `/api/project/media/${mediaBase}/${shot.imageFile}`,
             };
         });
 
@@ -113,7 +116,7 @@ export async function POST(request: NextRequest) {
             if (!fs.existsSync(filePath)) return { shotIndex: vid.shotIndex, url: null };
             return {
                 shotIndex: vid.shotIndex,
-                url: `/api/project/media/${folderName}/${vid.videoFile}`,
+                url: `/api/project/media/${mediaBase}/${vid.videoFile}`,
             };
         });
 

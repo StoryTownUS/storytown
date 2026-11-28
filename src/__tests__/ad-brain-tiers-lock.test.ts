@@ -130,6 +130,6 @@ describe('(d) a named brain is never tiered', () => {
         // ai-fallback-honest (2026-11-23): the switch moved to the ONE shared place (studio-bridge/credit-switch.ts).
         expect(code).toMatch(/routeWithCreditSwitch\(\{[\s\S]*?named: !!brain/);
         const sw = readFileSync(join(process.cwd(), 'src/lib/studio-bridge/credit-switch.ts'), 'utf8');
-        expect(sw).toMatch(/if \(job\.named\) throw new OutOfCreditsError/);
+        expect(sw).toMatch(/if \(job\.named\) \{[\s\S]*?throw new OutOfCreditsError/); // ai-out-of-credits: with the offers
     });
 });

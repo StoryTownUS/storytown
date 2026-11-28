@@ -132,6 +132,35 @@ export function seedvrTarget(req: GenerationRequest): WireResolution {
     return toWireResolution((req as VideoGenerationRequest).resolution ?? '4k');
 }
 
+/** rehearsal 3 G9 (2026-11-28, live: quoted ~$0.16, billed $1.0285 — 1536×672 at "1080p" came back 4368×1920):
+ *  fal does NOT document what size `target` mode makes ("the upscale factor will be calculated based on the target
+ *  resolution" — no rule; fal OpenAPI ?endpoint_id=fal-ai/seedvr/upscale/video, read 2026-11-28). `factor` mode IS
+ *  documented: "Will multiply the dimensions with this factor". So when the card's Size AND the clip's real size are
+ *  known we send factor = Size short side ÷ clip short side, and the output is the clip × factor — priced exactly by
+ *  fal's rule "$0.001 per megapixel of video data (width × height × frames)". null = fall back to target mode. */
+export function seedvrFactorPlan(req: GenerationRequest): { factor: number; out: { w: number; h: number } } | null {
+    const opts = (req as unknown as Record<string, unknown>).providerOptions as Record<string, unknown> | undefined;
+    if (typeof opts?.targetResolution === 'string') return null; // an explicit wire size keeps target mode
+    const w = Number(opts?.width), h = Number(opts?.height), sw = Number(opts?.sourceWidth), sh = Number(opts?.sourceHeight);
+    if (!(w > 0 && h > 0 && sw > 0 && sh > 0)) return null;
+    const factor = Math.min(10, Math.max(1, Math.ceil(Math.min(w, h) / Math.min(sw, sh) * 10000) / 10000));
+    return { factor, out: { w: Math.round(sw * factor), h: Math.round(sh * factor) } };
+}
+
+/** fal's rule on a real output size: $0.001 × W × H × frames / 1e6, the $0.25 job floor kept (never under-quote). */
+export function seedvrCostForSize(out: { w: number; h: number }, frames: number): number {
+    return Math.max(MIN_JOB_USD, +((out.w * out.h * frames) / 1_000_000 * USD_PER_MEGAPIXEL).toFixed(4));
+}
+
+/** The ONE price for a send (pay card = ledger): the factor plan's real output, else the target size. */
+export function seedvrJobUsd(req: GenerationRequest): { usd: number; words: string } {
+    const frames = frameCount(req);
+    const plan = seedvrFactorPlan(req);
+    if (plan) return { usd: seedvrCostForSize(plan.out, frames), words: `${frames} frames × ${plan.out.w}×${plan.out.h} (×${plan.factor}) @ $${USD_PER_MEGAPIXEL}/MP, $${MIN_JOB_USD} job minimum` };
+    const target = seedvrTarget(req);
+    return { usd: seedvrCostFor(target, frames), words: `${frames} frames × ${target} @ $${USD_PER_MEGAPIXEL}/MP, $${MIN_JOB_USD} job minimum` };
+}
+
 /** Estimate the number of output frames for a clip (fps × seconds). */
 function frameCount(req: GenerationRequest): number {
     const vid = req as VideoGenerationRequest;
@@ -248,8 +277,9 @@ export const falSeedvrManifest: ProviderManifest = {
         // targetResolution, else the card's Size, else the requested resolution, else 4K (seedvrTarget).
         const target = seedvrTarget(req);
 
-        // Explicit target mode (we name the resolution, not a blind factor).
-        const mode = (opts?.upscaleMode as string | undefined) === 'factor' ? 'factor' : 'target';
+        // G9: the card's Size + the clip's real size → factor mode (documented output size); else target mode.
+        const plan = seedvrFactorPlan(req);
+        const mode = plan || (opts?.upscaleMode as string | undefined) === 'factor' ? 'factor' : 'target';
 
         const body: Record<string, unknown> = {
             video_url: vid.sourceVideo || vid.firstFrame || '',
@@ -260,7 +290,8 @@ export const falSeedvrManifest: ProviderManifest = {
             output_write_mode: (opts?.outputWriteMode as string | undefined) ?? 'balanced',
             enable_safety_checker: opts?.enableSafetyChecker !== false,
         };
-        if (mode === 'factor' && typeof opts?.upscaleFactor === 'number') {
+        if (plan) body.upscale_factor = plan.factor;
+        else if (mode === 'factor' && typeof opts?.upscaleFactor === 'number') {
             body.upscale_factor = Math.min(10, Math.max(1, opts.upscaleFactor as number));
         }
         if (typeof opts?.seed === 'number') {
@@ -291,7 +322,7 @@ export const falSeedvrManifest: ProviderManifest = {
             capability: req.capability,
             outputUrl: url,
             cdnUrl: url,
-            cost: seedvrCostFor(target, frameCount(req)),
+            cost: seedvrJobUsd(req).usd, // G9: the SAME price the pay card showed
             metadata: { model: 'seedvr2', targetResolution: target, responseMode: 'async-queue' },
         };
     },
@@ -365,14 +396,9 @@ export const falSeedvrManifest: ProviderManifest = {
     // A "$/s doubling" display check is the AD's problem to solve on the display side —
     // it must never read a lower, unfloored number here.
     costEstimator: (req: GenerationRequest): CostEstimate => {
-        const target = seedvrTarget(req);
-        const frames = frameCount(req);
-        const cost = seedvrCostFor(target, frames);
-        return {
-            min: cost,
-            max: cost,
-            unit: `${frames} frames × ${target} @ $${USD_PER_MEGAPIXEL}/MP, $${MIN_JOB_USD} job minimum`,
-        };
+        const { usd, words } = seedvrJobUsd(req); // G9: the SAME price the ledger bills, on the REAL output size
+        const out = seedvrFactorPlan(req)?.out; // rehearsal 4: the pay card shows the size SeedVR2 really makes (clip × factor)
+        return { min: usd, max: usd, unit: words, ...(out ? { sizeText: `${out.w}×${out.h}` } : {}) };
     },
 
     // ── Error Mapper ──

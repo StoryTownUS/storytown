@@ -35,7 +35,12 @@ import { isPcmWav } from './audio-transcode';
 import { parseFalContentBlock, contentBlockMessage, extractHttpFromMessage } from './fal-content-block';
 import { ProviderJobFailedError, PaidJobUnusableError } from './provider-job-failed';
 import { takeFalQueueState } from './fal-queue';
+import { assertFetchableUrl, BlockedUrlError, guardedFetch } from '@/lib/net-guard';
+import { installServerUrlFetch } from '@/lib/ai/provider-utils';
 import { xrayStep, xrayDone } from '@/lib/xray/track'; // X-Ray markers (dev-only, xray/reports/job5-tracker-spots.md)
+
+// provider-utils urlToBase64 is client-bundled; give it the server's SSRF-guarded fetch (security hardening 2026-11-27).
+installServerUrlFetch(url => guardedFetch(url));
 
 // ─── Capability → AIChannel mapping (in-memory ring buffer) ───
 
@@ -913,6 +918,14 @@ export async function executeManifest(
         transformed.headers,
         apiKey,
     );
+    // SSRF guard (security hardening 2026-11-27): a local manifest's address is the USER's (Ollama URL) — on
+    // Vercel the server must not call a private network. Off Vercel (personal/local) it is allowed (net-guard.ts).
+    if (manifest.local) {
+        try { await assertFetchableUrl(authed.url); } catch (e) {
+            if (e instanceof BlockedUrlError) throw new Error(`The live site's servers can't reach ${manifest.name} on a private network. Use a cloud AI key, or run Story Town on your own computer.`);
+            throw e;
+        }
+    }
 
     // ── Tier-aware fallback (shared helper) ──
     // When the manifest declares a freeTierFallback, route through the

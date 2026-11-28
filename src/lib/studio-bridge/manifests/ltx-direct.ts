@@ -95,7 +95,7 @@ function maxAudioSecForTier(tier: 'fast' | 'pro', resolutionPixels: string): num
 // full OpenAPI path list — only the generation endpoints + /v1/upload).
 // Accept by format, same as runway.ts / fal-ltx.ts for providers with no
 // cheap validation call.
-async function validateLtxKey(key: string): Promise<ValidationResult> {
+export async function validateLtxKey(key: string): Promise<ValidationResult> {
     if (!key || key.length < 8) {
         return { ok: false, reason: 'Key too short' };
     }
@@ -110,7 +110,7 @@ async function validateLtxKey(key: string): Promise<ValidationResult> {
 // job). Job-level failures (status: 'failed') are surfaced directly from
 // asyncLifecycle.poll via the V2JobError { type, message } shape instead —
 // there is no HTTP status to map in that case.
-function mapLtxError(status: number, body?: string): MappedError {
+export function mapLtxError(status: number, body?: string): MappedError {
     const bodyLower = (body || '').toLowerCase();
 
     if (status === 401 || status === 403) {
@@ -253,7 +253,7 @@ function endpointForCapability(capability: GenerationRequest['capability']): 'te
 // transformed BODY to submit() — not the URL — so the correct V2 endpoint is
 // carried on the body as an internal marker (same pattern as fal-ltx.ts's
 // __falEndpoint) and stripped before the request goes over the wire.
-const ltxAsyncLifecycle: AsyncLifecycle = {
+export const ltxAsyncLifecycle: AsyncLifecycle = {
     submit: async (reqBody: Record<string, unknown>, key: string) => {
         const endpoint = (reqBody.__ltxEndpoint as string) || 'text-to-video';
         const { __ltxEndpoint: _marker, ...cleanBody } = reqBody;

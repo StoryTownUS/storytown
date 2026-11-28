@@ -62,6 +62,9 @@ function probeTimed(b: Blob, kind: 'video' | 'audio'): Promise<MediaProbe | null
     if (!el.canPlayType(type)) return Promise.resolve(null);
     const url = URL.createObjectURL(b);
     const done = () => { el.removeAttribute('src'); el.load(); URL.revokeObjectURL(url); };
+    // matte-to-timeline (live: a VEED WebM "not opened (timed out)"): a file that OPENED but whose frame seek never
+    // landed still reports what was read (opens, size, length) — only its brightness is unmeasured.
+    let opened: MediaProbe | null = null;
     const run = new Promise<MediaProbe>((resolve) => {
         el.preload = 'auto';
         el.muted = true;
@@ -71,6 +74,7 @@ function probeTimed(b: Blob, kind: 'video' | 'audio'): Promise<MediaProbe | null
             if (kind === 'audio') { resolve({ opens: true, durationS }); return; }
             const v = el as HTMLVideoElement;
             const base: MediaProbe = { opens: true, width: v.videoWidth, height: v.videoHeight, durationS };
+            opened = base;
             if (!durationS || !v.videoWidth) { resolve(base); return; }
             // Measure the middle of the shot (skips fade-ins), then the 1/4 point; the brighter one counts,
             // so a shot is only called black when it really is black.
@@ -90,7 +94,7 @@ function probeTimed(b: Blob, kind: 'video' | 'audio'): Promise<MediaProbe | null
         };
         el.src = url;
     });
-    return withTimeout(run, done).then((r) => { done(); return r; });
+    return withTimeout(run, done).then((r) => { done(); return r ?? opened; });
 }
 
 /** Open a saved file for real. null = could not be checked in this browser (not a pass, not a fail). */

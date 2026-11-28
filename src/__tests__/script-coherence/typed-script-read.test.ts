@@ -1,6 +1,6 @@
 /* LOCK (owner 2026-11-23, leo-script-read): live "Leo a witch" — the screenplay was TYPED in the Writer's Room, never
    imported, so the AI script read never ran: Leo's card stayed EMPTY (no age) and the picture tool drew a grown man;
-   "POOF" became a character. Now EVERY screenplay gets the ONE read (readIfScriptChanged: idle / leaving Write), only
+   "POOF" became a character. Now EVERY screenplay gets the ONE read (readIfScriptChanged: save / leaving Write / a result page / AD job end), only
    when its words changed; a sound word is never a card; an empty character card says so before its picture.
    `leo-witch.techscript.json` is a HAND-WRITTEN stand-in in the recorded-answer shape (the live by-eye read was not saved);
    it still goes through the REAL /api/technical-script route (its lock + label mapping). */
@@ -65,7 +65,7 @@ describe('leo-script-read — a TYPED screenplay gets the same script read', () 
 
         shelfRoute.answer = techFixtureOf(SCRIPT);
         shelfRoute.calls = 0;
-        const out = await readIfScriptChanged(); // the writer paused
+        const out = await readIfScriptChanged(); // the writer saved
         expect(out?.ok, out?.message).toBe(true);
         expect(card('LEO')!.age).toBe('10');
         expect(card('WITCH')!.profile?.text ?? '').toMatch(/pointy hat/);

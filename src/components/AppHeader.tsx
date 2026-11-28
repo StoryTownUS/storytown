@@ -13,6 +13,7 @@ import { renameOpenProject } from '@/lib/project-actions';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { APP_VERSION } from '@/lib/version';
+import { UpdateBrand } from '@/components/personal-account/UpdateNotice';
 import { useRouter } from 'next/navigation';
 import { useI18n } from '@/lib/i18n';
 import { getRepository } from '@/lib/repository';
@@ -1239,10 +1240,13 @@ export default function AppHeader({
                 {rightSlot}
 
                 {/* Brand + version — the same shimmer as storytown.us; always shows which version is running */}
-                <span className="app-header-brand" title={`Story Town ${APP_VERSION}`}>
-                    <span className="app-header-brand__name">Story Town</span>
-                    <span className="app-header-brand__version">{APP_VERSION}</span>
-                </span>
+                {/* Personal copy: a newer version puts an amber dot on it (click → how to update) */}
+                <UpdateBrand>
+                    <span className="app-header-brand" title={`Story Town ${APP_VERSION}`}>
+                        <span className="app-header-brand__name">Story Town</span>
+                        <span className="app-header-brand__version">{APP_VERSION}</span>
+                    </span>
+                </UpdateBrand>
 
                 {/* Back button — Lab only */}
                 {mode === 'lab' && (

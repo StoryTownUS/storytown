@@ -8,7 +8,7 @@
    Errors are loud (toast with the reason), never a silent catch.
    ═══════════════════════════════════════════════════════════════ */
 import { useCallback, useEffect, useState } from 'react';
-import { registerClipChanger, registerTakeSwitcher, registerSegmentVersionApplier, registerSegmentVersionSwitcher, type ClipChangeResult } from './muybridge-handle';
+import { registerClipChanger, registerTakeSwitcher, registerSegmentVersionApplier, registerSegmentVersionSwitcher, type ClipChangeResult, madeSizeWords } from './muybridge-handle';
 import { toast } from 'sonner';
 import type { Asset, TimelineClip } from '@ltx-editor/types/project-model';
 import { useEditorActions, useEditorGetState } from '@ltx-editor/views/editor/editor-store';
@@ -122,8 +122,9 @@ export function useClipAi(): ClipAiApi {
             // the take is not born from a shot on the canvas, so record the few things this job really sent
             addTake(clip, asset, result.url, size, { settings: takeSettings(undefined, v2v.name, size, { prompt: job.prompt, lengthSec: asset.duration ?? clip.duration }) });
             const takes = (selectAssets(getState()).find(a => a.id === asset.id)?.takes?.length) ?? 1;
-            toast.success(`New take made with ${v2v.name}. The original is still there (Take ◀ ▶ in the clip menu).`, { id: t });
-            return { ok: true, clipId: clip.id, take: takes, engine: swap ? result.provider : v2v.name, seconds: size.duration ?? result.duration, cell: cell.pick };
+            const sized = { ...(size.width && size.height ? { made: { w: size.width, h: size.height } } : {}), ...(source ? { source } : {}) };
+            toast.success(`New take made with ${v2v.name} — ${madeSizeWords(sized)}. The original is still there (Take ◀ ▶ in the clip menu).`, { id: t });
+            return { ok: true, clipId: clip.id, take: takes, engine: swap ? result.provider : v2v.name, seconds: size.duration ?? result.duration, cell: cell.pick, ...sized };
         } catch (err) {
             actions.cancelClipRegeneration();
             const raw = err instanceof Error ? err.message : String(err);
@@ -187,7 +188,7 @@ export function useClipAi(): ClipAiApi {
             // the asset is showing right now (parity with `addTake` — never a guess at save time).
             rememberPathKey(url, mediaKey);
             pinAssetPath(asset.id, asset.path);
-            actions.applyGeneratedTake(asset.id, { path: url, createdAt: Date.now(), ...(settings ? { settings } : {}) }, clip.id);
+            actions.applyGeneratedTake(asset.id, { path: url, createdAt: Date.now(), ...(settings ? { settings } : {}), ...(opts?.alpha ? { hasAlpha: true } : {}) }, clip.id);
             const n = selectAssets(getState()).find(a => a.id === asset.id)?.takes?.length ?? 0;
             if (n < 1) return { ok: false, error: "Could not add that version's media as a take." };
             return { ok: true, takeIndex: n - 1 };

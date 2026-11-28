@@ -441,6 +441,7 @@ export const LOOK_ONLY_TOOLS: ReadonlySet<string> = new Set([
     'listMoreTools', // opens a department's tools for the AD (AD-T2) — changes nothing in the film
     'openSkill', // reads a craft playbook into the AD's context (AD-K1) — changes nothing in the film
     'listProjects', // reads the Load project list (AD-T6) — changes nothing
+    'lookAtTimelineFrame', // cutout-as-take: a paid LOOK at the composite program picture — saves nothing, changes nothing
     'lookAtPicture', // GPU TEST H4: a paid LOOK at one picture / take frame by the vision brain — saves nothing, changes nothing
     'showBinItem', // opens the Bin's Quick Look viewer on one item (AD-F9) — changes nothing in the film
     'listClipVersions', // TOOLS-H4: the clip badge menu's version list (segmentVersionsNewestFirst) — changes nothing

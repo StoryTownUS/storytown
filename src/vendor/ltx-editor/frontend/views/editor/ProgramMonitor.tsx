@@ -9,7 +9,7 @@ import {
 import { Button } from '../../components/ui/button'
 import { Tooltip } from '../../components/ui/tooltip'
 import { pathToFileUrl } from '../../lib/file-url'
-import { DEFAULT_SUBTITLE_STYLE } from '../../types/project-model'
+import { DEFAULT_SUBTITLE_STYLE, clipIsOn } from '../../types/project-model'
 import type { Asset, TimelineClip, Track, SubtitleClip } from '../../types/project-model'
 import { getClipEffectStyles, getTransitionBgColor, formatTime, getShortcutLabel, tooltipLabel, getMaskedEffectOverlays } from './video-editor-utils'
 import type { KeyboardLayout } from '../../lib/keyboard-shortcuts'
@@ -26,6 +26,7 @@ import {
   selectSubtitles,
   selectTotalDuration,
   selectTracks,
+  clipShowsAlpha,
 } from './editor-selectors'
 import { useEditorActions, useEditorStore } from './editor-store'
 import { clipsToPreload } from './preroll'
@@ -87,6 +88,8 @@ interface FrameRenderCache {
   adjustmentClips: TimelineClip[]
   audioClips: TimelineClip[]
   subtitles: SubtitleClip[]
+  /** StoryTown cutout-as-take: the live assets — a clip's SHOWN take decides if it is see-through. */
+  assets: Asset[]
 }
 
 interface VideoContributorSyncState {
@@ -135,7 +138,7 @@ function applyPlaybackResolution(video: HTMLVideoElement, playbackResolution: 1 
   video.style.transformOrigin = ''
 }
 
-function buildFrameRenderCache(clips: TimelineClip[], subtitles: SubtitleClip[]): FrameRenderCache {
+function buildFrameRenderCache(clips: TimelineClip[], subtitles: SubtitleClip[], assets: Asset[] = []): FrameRenderCache {
   return {
     mediaClips: clips.filter(clip => clip.type !== 'audio' && clip.type !== 'adjustment' && clip.type !== 'text'),
     videoClips: clips.filter(clip => clip.asset?.type === 'video' && clip.type !== 'audio' && clip.type !== 'adjustment' && clip.type !== 'text'),
@@ -143,6 +146,7 @@ function buildFrameRenderCache(clips: TimelineClip[], subtitles: SubtitleClip[])
     adjustmentClips: clips.filter(clip => clip.type === 'adjustment'),
     audioClips: clips.filter(clip => clip.type === 'audio'),
     subtitles,
+    assets,
   }
 }
 
@@ -159,7 +163,7 @@ export function getTopVisibleClipAtTime(mediaClips: TimelineClip[], tracks: Trac
 
   for (let arrayIndex = 0; arrayIndex < mediaClips.length; arrayIndex += 1) {
     const clip = mediaClips[arrayIndex]
-    if (tracks[clip.trackIndex]?.enabled === false) continue
+    if (!clipIsOn(clip, tracks)) continue
     if (time < clip.startTime || time >= clip.startTime + clip.duration) continue
     if (!best) {
       best = { clip, arrayIndex }
@@ -175,14 +179,14 @@ export function getTopVisibleClipAtTime(mediaClips: TimelineClip[], tracks: Trac
 
 export function getDissolveAtTime(mediaClips: TimelineClip[], tracks: Track[], time: number): { pair: DissolvePair; progress: number } | null {
   for (const clipA of mediaClips) {
-    if (tracks[clipA.trackIndex]?.enabled === false) continue
+    if (!clipIsOn(clipA, tracks)) continue
     if (clipA.transitionOut?.type !== 'dissolve' || clipA.transitionOut.duration <= 0) continue
     const clipAEnd = clipA.startTime + clipA.duration
     const dissolveStart = clipAEnd - clipA.transitionOut.duration
     if (time < dissolveStart || time >= clipAEnd) continue
     const clipB = mediaClips.find(candidate =>
       candidate.id !== clipA.id &&
-      tracks[candidate.trackIndex]?.enabled !== false &&
+      clipIsOn(candidate, tracks) &&
       candidate.trackIndex === clipA.trackIndex &&
       candidate.transitionIn?.type === 'dissolve' &&
       Math.abs(candidate.startTime - clipAEnd) < 0.05
@@ -197,7 +201,7 @@ export function getDissolveAtTime(mediaClips: TimelineClip[], tracks: Track[], t
 export function getActiveTextClips(textClips: TimelineClip[], tracks: Track[], time: number): TimelineClip[] {
   return textClips
     .filter(clip =>
-      tracks[clip.trackIndex]?.enabled !== false &&
+      clipIsOn(clip, tracks) &&
       time >= clip.startTime &&
       time < clip.startTime + clip.duration
     )
@@ -222,7 +226,7 @@ export function getActiveLetterbox(adjustmentClips: TimelineClip[], tracks: Trac
 
   const activeAdjustments = adjustmentClips
     .filter(clip =>
-      tracks[clip.trackIndex]?.enabled !== false &&
+      clipIsOn(clip, tracks) &&
       time >= clip.startTime &&
       time < clip.startTime + clip.duration
     )
@@ -244,13 +248,15 @@ export function getActiveLetterbox(adjustmentClips: TimelineClip[], tracks: Trac
   return null
 }
 
-export function getCompositingStack(mediaClips: TimelineClip[], tracks: Track[], activeClip: TimelineClip | null, time: number): TimelineClip[] {
-  if (!activeClip || (activeClip.opacity ?? 100) >= 100) return []
+export function getCompositingStack(mediaClips: TimelineClip[], tracks: Track[], activeClip: TimelineClip | null, time: number, assets: Asset[] = []): TimelineClip[] {
+  // StoryTown matte-to-timeline: a see-through (alpha) clip shows the tracks under it, like a clip below 100% opacity.
+  // cutout-as-take: "see-through" = the take the clip SHOWS (switch back to the green take → lower tracks hidden again).
+  if (!activeClip || ((activeClip.opacity ?? 100) >= 100 && !clipShowsAlpha(assets, activeClip))) return []
 
   return mediaClips
     .filter(clip =>
       clip.id !== activeClip.id &&
-      tracks[clip.trackIndex]?.enabled !== false &&
+      clipIsOn(clip, tracks) &&
       clip.trackIndex < activeClip.trackIndex &&
       time >= clip.startTime &&
       time < clip.startTime + clip.duration
@@ -339,7 +345,7 @@ function getActiveVideoContributors(
 function deriveFrameRenderState(cache: FrameRenderCache, tracks: Track[], time: number): FrameRenderState {
   const activeClip = getTopVisibleClipAtTime(cache.mediaClips, tracks, time)
   const dissolve = getDissolveAtTime(cache.mediaClips, tracks, time)
-  const compositingStack = getCompositingStack(cache.mediaClips, tracks, activeClip, time)
+  const compositingStack = getCompositingStack(cache.mediaClips, tracks, activeClip, time, cache.assets)
 
   return {
     atTime: time,
@@ -499,7 +505,7 @@ export const ProgramMonitor = React.forwardRef<ProgramMonitorHandle, ProgramMoni
   const [playbackResOpen, setPlaybackResOpen] = React.useState(false)
   const [playbackResolution, setPlaybackResolution] = React.useState<1 | 0.5 | 0.25>(0.5)
   const [videoFrameSize, setVideoFrameSize] = React.useState<{ width: number; height: number }>({ width: 0, height: 0 })
-  const frameRenderCache = React.useMemo(() => buildFrameRenderCache(clips, subtitles), [clips, subtitles])
+  const frameRenderCache = React.useMemo(() => buildFrameRenderCache(clips, subtitles, assets), [clips, subtitles, assets])
   const frameRenderCacheRef = React.useRef(frameRenderCache)
   const [frameScene, setFrameScene] = React.useState<FrameOverlayState>(() => {
     const initial = deriveFrameRenderState(frameRenderCache, tracks, currentTime)

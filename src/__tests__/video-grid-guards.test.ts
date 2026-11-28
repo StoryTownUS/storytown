@@ -203,7 +203,7 @@ describe('perf transfer goes through the grid (VIDEO-GRID, owner 2026-11-11)', (
         for (const maker of ['lumalabs', 'runwayml', 'klingai', 'queue.fal.run', 'replicate.com', 'akool', 'higgsfield.ai', 'fal.run'])
             expect(src, maker).not.toContain(maker);
         expect(src).not.toMatch(/executeManifest\(/);
-        expect(src).toMatch(/route\(sbReq, keyBag, \{ preferredProvider: cell\.run\.manifestId \}\)/);
+        expect(src).toMatch(/route\(sbReqFor\(cell\), keyBag, \{ preferredProvider: cell\.run\.manifestId \}\)/); // same-model-doors-tools: the cell may move to the SAME model's next door
         expect(src).toMatch(/model: cell\.modelId/);
     });
     it('/api/route-perf-transfer requires a cell (400 before any key is read), re-decides it, and records the cell\'s model', () => {

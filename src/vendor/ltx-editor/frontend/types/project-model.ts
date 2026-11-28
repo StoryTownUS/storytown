@@ -98,6 +98,9 @@ export const assetTakeSchema = z.object({
    *  Prompt: 'A violinist…' }. Stored per take so the card back / Properties (Card R2) can show
    *  what made it. Optional: takes made before this card have none. */
   settings: z.record(z.string(), z.string()).optional(),
+  /** StoryTown cutout-as-take: THIS take is see-through (a Matte cut-out) — the monitor draws lower tracks under it
+   *  only while this take is the one shown (the asset's own `hasAlpha` is the old whole-asset flag). */
+  hasAlpha: z.boolean().optional(),
 })
 
 export const subtitleStyleSchema = z.object({
@@ -297,6 +300,8 @@ export const assetSchema = z.object({
   takes: z.array(assetTakeSchema).optional(),
   activeTakeIndex: z.number().optional(),
   colorLabel: z.string().optional(),
+  /** StoryTown matte-to-timeline: the file has a see-through (alpha) picture — the monitor draws lower tracks under it. */
+  hasAlpha: z.boolean().optional(),
 })
 
 export const timelineClipSchema = z.object({
@@ -327,6 +332,9 @@ export const timelineClipSchema = z.object({
   effects: z.array(clipEffectSchema).optional(),
   letterbox: letterboxSettingsSchema.optional(),
   textStyle: textOverlayStyleSchema.optional(),
+  /** StoryTown rehearsal 4 (2026-11-28): false = the clip is switched OFF (Premiere's Clip → Enable) — it stays on the
+   *  timeline but plays / exports nothing; the edit package ships it with enabled=FALSE. Absent = on. */
+  enabled: z.boolean().optional(),
 })
 
 export const timelineSchema = z.object({
@@ -392,6 +400,9 @@ export type EffectType = z.infer<typeof clipEffectSchema.shape.type>
 export type ClipEffect = z.infer<typeof clipEffectSchema>
 export type TextOverlayStyle = z.infer<typeof textOverlayStyleSchema>
 export type TimelineClip = z.infer<typeof timelineClipSchema>
+/** StoryTown rehearsal 4: does this clip reach the picture / sound? Its track is on AND the clip itself is on. */
+export const clipIsOn = (clip: { trackIndex: number; enabled?: boolean }, tracks: ReadonlyArray<{ enabled?: boolean } | undefined>): boolean =>
+  tracks[clip.trackIndex]?.enabled !== false && clip.enabled !== false
 export type Timeline = z.infer<typeof timelineSchema>
 export type AssetBins = z.infer<typeof assetBinsSchema>
 export type ProjectV1 = z.infer<typeof projectV1Schema>

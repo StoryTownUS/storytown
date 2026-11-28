@@ -296,7 +296,8 @@ export const TARGET_PARAMS: Readonly<Record<string, TargetSpec>> = {
     // muybridge-page (2026-11-26): the canvas doors (ad-muybridge-doors) — cards by id or name through THE lookup
     addDraftShot: { nearCardId: 'canvas-card' },
     addCardToTimeline: { card: 'canvas-card' },
-    setPlayhead: { after: 'clip' }, // muybridge-playhead (2026-11-26): a shot / clip by THE lookup → the playhead goes to its end
+    setClipOn: { clipId: 'clip' }, // rehearsal 5 G7: a clip by id or the director's words through THE lookup
+        setPlayhead: { after: 'clip' }, // muybridge-playhead (2026-11-26): a shot / clip by THE lookup → the playhead goes to its end
     pickLineRead: { scene: 'scene', line: 'not-yet', take: 'not-yet' },
     // ── Training / cloud GPU ──
     startTraining: OUTSIDE,

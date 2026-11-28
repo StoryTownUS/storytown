@@ -165,3 +165,43 @@ function planToolCardFrom(
 
     return { ok: true, node, edge };
 }
+
+/**
+ * merge-over (owner 2026-11-27): the Matte card's "Merge over…" — a Merge card beside the Matte card, wired through the
+ * SAME connect rule a user's drag uses: Foreground = the clip wired INTO the Matte card (the original green clip),
+ * Matte = the Matte card (its matte output), Background = the named shot's card. The card remembers the background
+ * shot (`landOnSegmentId`) so its Send lands there as a new version.
+ */
+export function planMergeOver(
+    matteCardId: string,
+    backgroundSegmentId: string,
+    nodes: ReadonlyArray<ToolDoorNode>,
+    edges: ReadonlyArray<{ source: string; target: string; targetHandle?: string | null }>,
+): { ok: true; node: Node; edges: Edge[] } | { ok: false; error: string } {
+    const matte = nodes.find((n) => n.id === matteCardId);
+    if (!matte) return { ok: false, error: 'That Matte card isn’t on the canvas any more.' };
+    const inEdge = edges.find((e) => e.target === matteCardId && e.targetHandle === MATTE_HANDLES.clipIn);
+    const fgNode = inEdge ? nodes.find((n) => n.id === inEdge.source) : undefined;
+    if (!fgNode) return { ok: false, error: 'No clip is wired into this Matte card, so there is no original clip to put in front.' };
+    const bgNode = nodes.find((n) => n.id === `segment-${backgroundSegmentId}`);
+    if (!bgNode) return { ok: false, error: 'The background shot isn’t open on the canvas — open its card, then try again.' };
+    if (bgNode.id === fgNode.id) return { ok: false, error: 'The background is the same shot as the green clip — pick another shot.' };
+    // Placement (cosmetic): right of the Matte card, below any card already there — the same rule as planToolCardFrom.
+    const x = matte.position.x + (matte.measured?.width ?? FALLBACK_CARD_WIDTH) + TOOL_CARD_GAP_X;
+    let y = matte.position.y;
+    for (let guard = 0; guard < 50; guard++) {
+        const hit = nodes.find((n) => Math.abs(n.position.x - x) < 40 && Math.abs(n.position.y - y) < 40);
+        if (!hit) break;
+        y = hit.position.y + (hit.measured?.height ?? FALLBACK_CARD_HEIGHT) + TOOL_CARD_GAP_Y;
+    }
+    const node: Node = newMergeNode(x, y);
+    node.data = { ...(node.data ?? {}), landOnSegmentId: backgroundSegmentId, mergeOverMatteId: matteCardId };
+    const wires: Array<[ToolDoorNode, string]> = [[fgNode, MERGE_HANDLES.fgIn], [matte, MERGE_HANDLES.matteIn], [bgNode, MERGE_HANDLES.bgIn]];
+    const out: Edge[] = [];
+    for (const [src, targetHandle] of wires) {
+        const r = resolveMergeConnection({ sourceNodeId: src.id, targetNodeId: node.id, sourceKind: nodeKindFromType(src.type, false, src.data), targetHandle });
+        if (!r.ok) return { ok: false, error: r.message };
+        out.push({ id: `e-${src.id}-${node.id}-${targetHandle}`, source: src.id, target: node.id, sourceHandle: r.sourceHandle, targetHandle: r.targetHandle });
+    }
+    return { ok: true, node, edges: out };
+}

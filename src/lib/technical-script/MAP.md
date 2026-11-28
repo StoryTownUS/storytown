@@ -12,9 +12,9 @@ words, tied to screenplay line ids, (c) per line who is present / mentioned / me
   names as people), `checkTechScript` (THE LOCK: writer's exact words inside the source lines, nothing dropped, no line ONLY a
   description, real ids, dividers only on EPISODE/ACT lines, dialogue has a speaker; shares `coverage()` with the
   repair), `scriptBatches` (one batch ≤ `LONG_SCRIPT_CHARS` 40k, else whole scenes), `mergeAnswers`.
-- `server.ts` — SERVER. `techModelPick` (the STRONGEST text model the keys reach: the task's flagship tier on each
-  reachable direct provider, priciest per llmPricing wins; fal only when it is the one cloud key; the AD brain only if
-  itself flagship), `readWithLock` (ask → repair → check → ONE retry only if problems remain → repair → check →
+- `server.ts` — SERVER. `techModelPick` (the task's tier (TASK_TIERS) on the FIRST reachable direct maker in
+  PROVIDER_PRIORITY — the AD's Auto order, never price (no-price-pick 2026-11-27); the AD brain's maker first when its
+  key is there, its model only if itself flagship; fal only when it is the one cloud key), `readWithLock` (ask → repair → check → ONE retry only if problems remain → repair → check →
   `TechReadRefused`; returns `repairs`), `techLLMRequest`, `withGuestTag`.
 - `tech-lines.ts` — PURE (Step 3). `linesOfShot` (techLineIds, else [techLineId]) / `coverFields` (writes both),
   AD-FIX F4 (KR-14): `techCount` / `techCountWords` = THE count ("45 technical lines + 2 titles"; dividers named apart) — run.ts Bell line, apply report (`techLines` + `titles`), readTechScript, readScriptAgain read-back.
@@ -33,20 +33,29 @@ words, tied to screenplay line ids, (c) per line who is present / mentioned / me
   G3 KR3-11: `applyTechScript` runs inside ad-recorder `asSystemWork('script read', …)` — the AD record logs the fill as `system-edit`, never a director-edit.
   repaired N lines · read by <MODEL_LABELS name>" + AD chat line (repairs in the console + outcome.repairs), or a
   red Bell line + "Try again" toast; a newer read supersedes an older one). `startTechScriptRead()` = the import doors
-  (background). leo-script-read: `readIfScriptChanged()` = the typed / pasted / AD-written door (hooks/use-auto-script-read:
-  20 s idle or leaving Write) — only with a scene heading AND an action / dialogue line (`hasSeenWords`; L-2: a heading alone = nothing a camera sees → skipped silently) and words ≠ `Project.scriptReadHash` (`scriptWordsHash`, types
+  (background). leo-script-read: `readIfScriptChanged()` = the typed / pasted / AD-written door (hooks/use-auto-script-read
+  `readScriptNow`: save / leaving Write / opening Storyboard·Bible·Coverage / AD job end — never a typing pause) — only with a scene heading AND an action / dialogue line (`hasSeenWords`; L-2: a heading alone = nothing a camera sees → skipped silently) and words ≠ `Project.scriptReadHash` (`scriptWordsHash`, types
   count); a failed auto read is not retried until the words change; a typed script's missing scenes are materialized first.
+  script-read-on-need (2026-11-27): only CHANGED scenes are sent (`sceneHashes` vs `Project.scriptReadScenes`, `scenesToRead`
+  in tech-lines; one `{ sceneId, auto }` read per scene, in order); first read / scene list differs = whole read. `auto` →
+  body `auto: true` → server `techTaskOf` = 'technical-script-auto' (standard tier); director reads stay 'technical-script'.
   `readTechnicalScript({ sceneId })` (Step 3) = ONE scene's lines only ("Re-read this scene", AD
   rereadScene). `postTechScript` → `/api/technical-script`. `techReadInFlight()` / `_setTechPostForTests` for tests.
+  ai-out-of-credits (2026-11-27): a failure throws `TechPostError` = the server's `said`/`error` (`techFailureWords`, never a
+  status number) + `offers`; `fail()` hands them to `lib/llm/brain-offer` ([Use <brain>] + retry, [Settings]); a Brain: Auto
+  switch (`switched`) is a Bell warning "… for this script read." before the success line.
 
 ## How it connects
 `importScreenplayFile` (every import door) → `startTechScriptRead` → POST per batch → `src/app/api/technical-script/route.ts`
-(resolveLLMKeyBag + `route()` + recordTextUsage per try, task 'technical-script' = flagship) → `applyTechScript`.
+(resolveLLMKeyBag + `routeWithCreditSwitch` (studio-bridge/credit-switch) + recordTextUsage per try, task 'technical-script' = flagship;
+failure = `bridgeTextFailure`, 402 with offers / 429 busy / 500, 422 = TechReadRefused) → `applyTechScript`.
 AD: `readScriptAgain` (ad-script-tools) awaits the same `readTechnicalScript`; read-back in ad-change-check.
 `materialize-scenes` skips any scene that has `techLines` (the rules never rebuild a read scene).
 Locks: `__tests__/script-coherence/` technical-script, tech-repair, klotho-import (KLOTHO-B), shelf R7–R16.
 
 ## Traps
+- Never pick a maker by price ("priciest = strongest" sent the read to an OpenAI key with no credits). Order = PROVIDER_PRIORITY; lock `no-price-pick-lock.test.ts`.
+- Never answer an AI failure with 502 or show "answered <status>": Cloudflare swaps a 502 body (the reason is lost).
 - KR-14: never count `techLines.length` as "technical lines" — it holds dividers/titles too; use `techCount`.
 - The model answers in L-labels and NAMES; ids happen in `toLineIds` (server) and `apply.ts` (names → entry ids).
 - Shot cast = 'present' only; the dialogue speaker joins unless their presence is 'voice'. ONE reader: `shotCast`
@@ -59,7 +68,9 @@ Locks: `__tests__/script-coherence/` technical-script, tech-repair, klotho-impor
   that cut mid-sentence comes back WHOLE (some words then sit in two lines).
 - Inline "JOSH, 40s," inside an action sentence is NOT a description-in-line problem (owner); only a line that is
   ALL description words is.
-- leo-script-read (2026-11-23): Writer's Room edits DO re-read the whole script on a pause / leaving Write (was: never).
+- leo-script-read (2026-11-23): Writer's Room edits DO get read. script-read-on-need (2026-11-27): NEVER on a typing pause —
+  only save / leaving Write / a result page / AD job end, and only the changed scenes. Don't add a timer back.
+- `techModelPick(keys, brain, task)`: pass the task in; don't fork its maker sort for the auto tier.
   Coverage still shows "The script changed here since it was read" (hash per tech line) between reads.
 - `applyTechScript` checks every answer scene lands BEFORE the Bible fill — a "failed" read writes nothing (it used to fill
   cards, then throw). A screenplay with no scene heading can't be read (no auto read for it).

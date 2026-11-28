@@ -159,8 +159,8 @@ describe('/api/chat through the Bridge — the client sees what it saw before', 
         expect(res.status).toBe(402);
         expect(h.calls).toHaveLength(1);
         const body = await res.json();
-        expect(body.details).toBe(outOfCreditsLine('OpenAI'));
-        expect(body.error).toBe(outOfCreditsLine('OpenAI'));
+        expect(body.details).toMatch(/^OpenAI says your credits ran out(\. Use .+ \(.+\) instead\?|, and none of your other keys can .+ Add a key in Settings → AI keys\.)$/); // ai-out-of-credits (owner 2026-11-27)
+        expect(body.error).toBe(body.details);
         expect(body.retryable).toBe(false);
     });
 

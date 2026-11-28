@@ -7,6 +7,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { discoverWorkflows } from '@/lib/ai/comfyui-loader';
 import { fetchComfyReadiness } from '@/lib/ai/comfyui-readiness';
+import { BlockedUrlError } from '@/lib/net-guard'; // comfyui-readiness.ts runs assertFetchableUrl itself
+import { COMFY_PRIVATE_ON_LIVE_LINE } from '@/lib/studio-bridge/manifests/comfyui';
 
 export async function POST(req: NextRequest) {
     try {
@@ -20,6 +22,7 @@ export async function POST(req: NextRequest) {
         const recipes = await fetchComfyReadiness(comfyUrl, manifests, undefined, comfyToken);
         return NextResponse.json({ recipes });
     } catch (err) {
+        if (err instanceof BlockedUrlError) return NextResponse.json({ error: COMFY_PRIVATE_ON_LIVE_LINE }, { status: 400 });
         return NextResponse.json(
             { error: err instanceof Error ? err.message : String(err) },
             { status: 502 },

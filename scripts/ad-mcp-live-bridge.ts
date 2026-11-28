@@ -36,6 +36,12 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import WebSocket from 'ws';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+    RUNS_ROOT, runFolderName, captureFile, runLogLine, appendRunLog, prepareForShot, screenshotPng, tryFullscreen,
+    startTabRecorder, videoSeconds, type CdpSend, type CdpOn, type LastCall, type Recording,
+} from './ad-mcp-capture';
 
 const cdpPortArg = process.argv.find((a) => a.startsWith('--cdp-port='));
 const CDP_PORT = cdpPortArg ? Number(cdpPortArg.split('=')[1]) : 9400;
@@ -46,6 +52,10 @@ const CALL_WAIT_MS = 25 * 60_000; // under Claude Code's 30-min stdio idle cap (
    file has no dependency on throwaway /tmp scripts) ── */
 interface CdpConn {
     evaluate: (expression: string, timeoutMs?: number) => Promise<unknown>;
+    /** Raw CDP call: the `result`, or throws the CDP error (capture tools). */
+    send: CdpSend;
+    /** CDP events (the tab recorder's Page.screencastFrame). */
+    on: CdpOn;
     close: () => void;
 }
 
@@ -63,8 +73,10 @@ async function connectCdp(port: number, urlMatch = 'http://localhost'): Promise<
 
     let id = 0;
     const pending = new Map<number, (v: unknown) => void>();
+    const listeners = new Set<{ method: string; cb: (p: any) => void }>();
     ws.on('message', (raw) => {
         const msg = JSON.parse(raw.toString());
+        if (msg.method) for (const l of listeners) if (l.method === msg.method) l.cb(msg.params);
         if (msg.id && pending.has(msg.id)) {
             pending.get(msg.id)!(msg);
             pending.delete(msg.id);
@@ -87,9 +99,26 @@ async function connectCdp(port: number, urlMatch = 'http://localhost'): Promise<
             }
             return r.result?.result?.value;
         },
+        send: async (method, params) => {
+            const r = await send(method, params);
+            if (r.error) throw new Error(`CDP ${method} failed: ${r.error.message}`);
+            return r.result;
+        },
+        on: (method, cb) => { const l = { method, cb }; listeners.add(l); return () => { listeners.delete(l); }; },
         close: () => ws.close(),
     };
 }
+
+/* Capture state (owner 2026-11-27): the run folder sticks for the life of this server; the last liveCallTool goes in run-log.md. */
+let runDir: string | null = null;
+let lastCall: LastCall | null = null;
+let recording: Recording | null = null;
+const useRunDir = (folder?: string) => {
+    if (folder || !runDir) runDir = path.join(RUNS_ROOT, runFolderName(folder));
+    return runDir;
+};
+const textResult = (o: unknown, isError = false) => ({ content: [{ type: 'text' as const, text: JSON.stringify(o, null, 2) }], isError });
+const failure = (e: unknown) => textResult({ ok: false, message: (e as Error).message }, true);
 
 const server = new McpServer({ name: 'storytown-ad-live-bridge', version: '0.1.0' });
 
@@ -135,7 +164,8 @@ server.registerTool(
             'A costly tool (money/GPU) puts the app\'s own Go-ahead card up in the tab and WAITS (up to 10 min) for the ' +
             'director\'s click: Go ahead runs it once; Not now or no click returns "Not approved by the director — nothing was spent." ' +
             'You cannot approve a run yourself. Read `stateReport` (what the app shows right now) before answering, and say only ' +
-            'what `result` shows really happened — your final reply is checked against these results.',
+            'what `result` shows really happened — your final reply is checked against these results. ' +
+            'When making a how-to, use captureScreenshot after each visible step.',
         inputSchema: {
             tool: z.string().describe('The AD tool key, e.g. "addBibleCards", "setFrameShape", "generateImage".'),
             args: z.record(z.string(), z.unknown()).optional().describe('The tool\'s arguments.'),
@@ -159,6 +189,7 @@ server.registerTool(
             const expression = `window.__adMcpLiveBridge.callTool(${JSON.stringify(call)}, ${JSON.stringify(opts)})`;
             // Long enough for the director's click (the tab waits 10 min) + the run itself.
             const outcome = await conn.evaluate(expression, CALL_WAIT_MS) as Record<string, unknown>;
+            lastCall = { tool, note: typeof outcome?.note === 'string' ? outcome.note : `(no note; status ${String(outcome?.status)})` };
             return { content: [{ type: 'text' as const, text: JSON.stringify(outcome, null, 2) }], isError: outcome.status === 'error' };
         } finally {
             conn.close();
@@ -187,6 +218,114 @@ server.registerTool(
         }
     },
 );
+
+server.registerTool(
+    'captureScreenshot',
+    {
+        title: 'Take a picture of the app (bridged tab only)',
+        description: 'PNG of the bridged tab\'s page only (no browser bars), full viewport. Clears stray tooltips/focus first and waits ' +
+            '(up to 8 s) for on-screen pictures/videos. Saves ~/StoryTown/docs/how-to/runs/<run>/NN-<name>.png and a run-log.md line. ' +
+            'Read-only: it changes nothing in the project. If `mediaSettled` is false, say the picture may be half-loaded.',
+        inputSchema: {
+            name: z.string().describe('What the picture shows, e.g. "bible-loras" → 03-bible-loras.png.'),
+            step: z.string().optional().describe('The how-to step this shows (goes in run-log.md).'),
+            folder: z.string().optional().describe('Run folder name; default today\'s run (e.g. 2026-11-27-run). Sticks for later captures.'),
+            fullscreen: z.boolean().optional().describe('Ask the browser window to go fullscreen first (the window manager may refuse; the answer says).'),
+        },
+    },
+    async ({ name, step, folder, fullscreen }) => {
+        let conn: CdpConn | null = null;
+        try {
+            conn = await connectCdp(CDP_PORT);
+            const full = fullscreen ? await tryFullscreen(conn.send) : undefined;
+            const media = await prepareForShot(conn.send);
+            const png = await screenshotPng(conn.send);
+            const dir = useRunDir(folder);
+            const file = captureFile(dir, name, 'png');
+            fs.writeFileSync(file, png);
+            const bytes = fs.statSync(file).size; // read-back: what is really on disk
+            const warn = media.settled ? undefined : `${media.pending} picture(s)/video(s) still loading — may be half-loaded`;
+            appendRunLog(dir, runLogLine({ time: new Date(), step, file, last: lastCall, extra: warn }));
+            return textResult({ ok: true, file, bytes, mediaSettled: media.settled, ...(warn ? { warning: warn } : {}), ...(full ? { fullscreen: full } : {}) });
+        } catch (e) {
+            return failure(e);
+        } finally {
+            conn?.close();
+        }
+    },
+);
+
+server.registerTool(
+    'startRecording',
+    {
+        title: 'Start a video of the app tab',
+        description: 'Films the bridged TAB itself (CDP Page.startScreencast → ffmpeg mp4; the app area only), so it works whatever ' +
+            'workspace or window is showing. One at a time. Saves NN-<name>.mp4 next to the screenshots; stop with stopRecording.',
+        inputSchema: {
+            name: z.string().describe('What the video shows, e.g. "train-a-lora".'),
+            step: z.string().optional().describe('The how-to step (goes in run-log.md).'),
+            folder: z.string().optional().describe('Run folder name (same as captureScreenshot).'),
+        },
+    },
+    async ({ name, step, folder }) => {
+        if (recording) return textResult({ ok: false, message: `Already recording ${recording.file} — stopRecording first.` }, true);
+        let conn: CdpConn | null = null;
+        try {
+            conn = await connectCdp(CDP_PORT);
+            const page = await conn.evaluate('({ innerWidth, innerHeight, dpr: devicePixelRatio })') as { innerWidth: number; innerHeight: number; dpr: number };
+            const size = { width: Math.round(page.innerWidth * page.dpr), height: Math.round(page.innerHeight * page.dpr) };
+            const dir = useRunDir(folder);
+            const file = captureFile(dir, name, 'mp4');
+            const c = conn;
+            const rec = await startTabRecorder(c.send, c.on, file, size);
+            // The recording owns this tab connection until stopRecording (frames arrive on it).
+            recording = { file, dir, name, started: Date.now(), stop: async () => { try { await rec.stop(); } finally { c.close(); } }, kill: () => { rec.kill(); c.close(); } };
+            conn = null;
+            appendRunLog(dir, runLogLine({ time: new Date(), step, file, last: lastCall, extra: `recording started (the tab, ${size.width}×${size.height})` }));
+            return textResult({ ok: true, recording: file, size: `${size.width}x${size.height}` });
+        } catch (e) {
+            return failure(e);
+        } finally {
+            conn?.close();
+        }
+    },
+);
+
+server.registerTool(
+    'stopRecording',
+    {
+        title: 'Stop the tab video',
+        description: 'Stops the running recording, saves it, and returns its path, length (read back with ffprobe) and size.',
+        inputSchema: {},
+    },
+    async () => {
+        const rec = recording;
+        if (!rec) return textResult({ ok: false, message: 'No recording is running.' }, true);
+        recording = null;
+        try {
+            await rec.stop();
+            const seconds = videoSeconds(rec.file);
+            const bytes = fs.statSync(rec.file).size;
+            appendRunLog(rec.dir, runLogLine({ time: new Date(), file: rec.file, last: lastCall, extra: `recording stopped, ${seconds.toFixed(1)} s` }));
+            return textResult({ ok: true, file: rec.file, seconds: Number(seconds.toFixed(2)), bytes });
+        } catch (e) {
+            return failure(e);
+        }
+    },
+);
+
+/* No orphan recorder: a recording left running is stopped (and saved) when this server goes away. */
+process.on('exit', () => { if (recording) recording.kill(); });
+for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) {
+    process.on(sig, async () => {
+        if (recording) await recording.stop().catch(() => {});
+        process.exit(0);
+    });
+}
+process.stdin.on('close', async () => {
+    if (recording) await recording.stop().catch(() => {});
+    process.exit(0);
+});
 
 async function main() {
     const transport = new StdioServerTransport();

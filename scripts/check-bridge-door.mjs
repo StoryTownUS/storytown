@@ -64,7 +64,7 @@ const RULES = {
     'maker-call': new RegExp(`(${HOST_PATTERNS.join('|')})`, 'g'),
     // `falKey: x` / `falKey,` inside an object literal = a hand-picked key list
     'hand-keys': new RegExp(`\\b${KEY_FIELDS}\\s*[:,}]`, 'g'),
-    'env-key': /process\.env\.(?!NEXT_PUBLIC_SUPABASE|SUPABASE|NODE_ENV|VERCEL|POSTHOG|NEXT_PUBLIC_POSTHOG|STRIPE|KV_|STORYEMB|NEXT_PUBLIC_SITE|NEXT_PUBLIC_APP)[A-Z_]*(API_KEY|_KEY|_TOKEN|COMFYUI_URL)\b/g,
+    'env-key': /process\.env\.(?!NEXT_PUBLIC_SUPABASE|SUPABASE|NODE_ENV|VERCEL|POSTHOG|NEXT_PUBLIC_POSTHOG|STRIPE|KV_|STORYEMB|NEXT_PUBLIC_SITE|NEXT_PUBLIC_APP|NEXT_PUBLIC_TURNSTILE)[A-Z_]*(API_KEY|_KEY|_TOKEN|COMFYUI_URL)\b/g,
     'key-in-url': /[?&]key=\$\{/g,
 };
 // Non-AI services (host → reason). Exact host match, no wildcards — strict on purpose.

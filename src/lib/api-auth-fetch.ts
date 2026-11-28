@@ -53,19 +53,34 @@ export function installApiAuthFetch(): void {
         let finalInput: RequestInfo | URL = input;
         let finalInit: RequestInit | undefined = init;
         const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+        let changed = false;
         if (!headers.has('authorization')) {
             const token = await currentAccessToken();
-            if (token) {
-                headers.set('authorization', `Bearer ${token}`);
-                if (input instanceof Request && !init) {
-                    finalInput = new Request(input, { headers });
-                } else {
-                    finalInit = { ...init, headers };
-                }
+            if (token) { headers.set('authorization', `Bearer ${token}`); changed = true; }
+        }
+        // Personal copy: the disk projects folder is one subfolder per account — say which account is asking.
+        const projectCall = url.pathname.startsWith('/api/project/');
+        const pm = projectCall ? await import('@/lib/personal-mode') : null;
+        if (pm?.isPersonalMode()) {
+            const us = await import('@/lib/user-storage');
+            const account = us.personalAccountToken();
+            if (account) { headers.set(pm.PROJECT_ACCOUNT_HEADER, account); changed = true; }
+            if (us.getUserId() === pm.PERSONAL_USER_ID) { headers.set(pm.PROJECT_OLD_HEADER, '1'); changed = true; }
+        }
+        if (changed) {
+            if (input instanceof Request && !init) {
+                finalInput = new Request(input, { headers });
+            } else {
+                finalInit = { ...init, headers };
             }
         }
 
         const response = await original(finalInput, finalInit);
+        // Refused for no account (projectDisk.ts) → loud, on the Bell — never a silent empty Load menu.
+        if (pm?.isPersonalMode() && response.status === 401) {
+            import('@/stores/error-log-store').then(m => m.useErrorLogStore.getState().log(
+                "Projects folder: no account", pm.PROJECT_NO_ACCOUNT_LINE, 'Account', 'error')).catch(() => {});
+        }
         // KEY-G1c B1: a guest's budget/active status can flip server-side between page loads
         // (another tab spent it, the owner turned the pass off) — a 402 from ANY /api/* call
         // is the signal that the cached mirror (guest-pass-client.ts) is stale. Refresh it so

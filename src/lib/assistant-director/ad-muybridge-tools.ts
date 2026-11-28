@@ -114,11 +114,12 @@ export const readTimeline: ADTool = {
 };
 
 /** H-RT-7: one short line per clip — id, track, start–end and length, name, take — never cut. Pure (tested). */
-export function clipLines(clips: readonly { id: string; trackName: string | null; trackId: string | null; start: number; end: number; duration: number; name: string; take?: number; muted?: boolean }[]): string[] {
+export function clipLines(clips: readonly { id: string; trackName: string | null; trackId: string | null; start: number; end: number; duration: number; name: string; take?: number; muted?: boolean; on?: boolean }[]): string[] {
     return clips.map((c) => {
         const name = c.name.replace(/\s+/g, ' ');
+        // rehearsal 5 G5: every clip says on / off (the clip menu's Enable / Disable — off plays and exports nothing).
         return `${c.id} · ${c.trackName ?? c.trackId ?? 'no track'} · ${c.start}–${c.end} s (${c.duration} s) · ${name.length > 60 ? `${name.slice(0, 60)}…` : name}` +
-            `${c.take != null ? ` · take ${c.take}` : ''}${c.muted ? ' · muted' : ''}`;
+            `${c.take != null ? ` · take ${c.take}` : ''}${c.muted ? ' · muted' : ''}${c.on === false ? ' · OFF (turned off — plays nothing)' : c.on ? ' · on' : ''}`;
     });
 }
 
@@ -503,7 +504,7 @@ export const makeSegment: ADTool = {
         { id: 'soundClipId', type: 'string', description: 'For job audio-to-video: the sound clip to make this shot from (a clip id from readTimeline). Default: the sound clip under the range.' },
         { id: 'pictureShotId', type: 'string', description: "The shot's picture (a storyboard shot id from readProject) — it rides along with the sound as the look reference, wired as the first frame before the make fires. It also links the new shot to that storyboard shot's package (with startFrom 'ingredients' a storyboard shot with no picture yet is fine)." },
         { id: 'pictureKey', type: 'string', description: "The shot's picture as a durable media key directly (e.g. \"shot-img:…\"). Overrides pictureShotId." },
-        { id: 'startFrom', type: 'enum', options: ['first-frame', 'ingredients'], description: "VIDEO-J2, for a shot that makes a Storyboard shot — TWO LOCKED TOOLS the DIRECTOR picks: 'first-frame' = ONLY the storyboard shot's picture opens the video; 'ingredients' = ONLY the Story Bible pictures (people present, place, props) as references, no first frame. Pass it ONLY when the director's own words name it (this turn, or as the answer to your question \"First frame or Ingredients?\") — NEVER pick it yourself: if their words don't say it, leave it out and ask \"First frame or Ingredients?\" in words. The app refuses a guess. Omit = the shot's own choice (Properties → Start from); an engine with both tools and no choice yet is refused with \"Ask the director: First frame or Ingredients?\"." },
+        { id: 'startFrom', type: 'enum', options: ['first-frame', 'ingredients'], description: "VIDEO-J2, for a shot that makes a Storyboard shot — TWO LOCKED TOOLS the DIRECTOR picks: 'first-frame' = ONLY the storyboard shot's picture opens the video; 'ingredients' = ONLY the Story Bible pictures (people present, place, props) as references, no first frame. Pass it ONLY when the director's own words name it (this turn, or as the answer to your question \"First frame or Ingredients?\") — NEVER pick it yourself: if their words don't say it, leave it out and ask \"First frame or Ingredients?\" in words. The app refuses a guess. Omit = the shot's own choice (Properties → Start from); with none, THE APP decides from what the shot HAS (start-from-rule, owner 2026-11-27): only a picture (storyboard-made or brought in) → First frame; only Story Bible pieces (people / place / props with pictures) → Ingredients; BOTH → refused with \"Ask the director: First frame or Ingredients?\" (the director picks); NEITHER → a plain stop offering to make its picture. After an automatic pick the result's first line says it (\"Shot 1J starts from its storyboard picture (First frame).\") — say that line." },
         ...STYLE_LORA_PARAMS,
     ],
     // S25: the ask card lists what the engine will use and skip (the SAME plan the run sends); '' = the plain ask.
@@ -518,12 +519,14 @@ export const makeSegment: ADTool = {
     // named engine for a NEW TAKE switches the shot's own pick to the named cell BEFORE the pay card is priced.
     // KR3-8: the precheck writes NOTHING (a Not now leaves the shot's engine, frame and words as they were).
     precheck: async (args) => {
-        const refused = shotShapeArg(args) ?? linkedShotTarget(args, { byPicture: true }) ?? newShotPrecheck(args) ?? startFromPrecheck(args) ?? startFromJobPrecheck(args) ?? newShotStartGate(args) ?? (await sortPrecheck(args)) ?? (await switchShotPickTo(args, { dryRun: true })) ?? (await planPrecheck(args));
+        const refused = shotShapeArg(args) ?? linkedShotTarget(args, { byPicture: true }) ?? newShotPrecheck(args) ?? startFromPrecheck(args) ?? (await startFromRule(args)) ?? startFromJobPrecheck(args) ?? newShotStartGate(args) ?? (await sortPrecheck(args)) ?? (await switchShotPickTo(args, { dryRun: true })) ?? (await planPrecheck(args));
         noteHeldMake(args, refused);
         return refused;
     },
     run: async (args, ctx) => {
-        const r = await placeAndMake(args, undefined, ctx?.card);
+        const made = await placeAndMake(args, undefined, ctx?.card);
+        // start-from-rule: the app's automatic pick is said first, in one line
+        const r = typeof args.startFromSaid === 'string' ? { ...made, message: `${args.startFromSaid} ${made.message}` } : made;
         // KR5-4: the engine the app's ranking picked is the one to name — the card's, never the shot's old one.
         return r.ok && typeof args.sortPicked === 'string' ? { ...r, message: `${r.message} (${args.sortPicked} is the ${args.sort} engine by the app's ranking — the same list as listVideoEngines; say that name.)` } : r;
     },
@@ -571,7 +574,26 @@ export function heldMakeHint(segmentId: string): string {
 }
 
 export const askDirectorStart = (engine?: string) =>
-    `Ask the director: First frame or Ingredients? ${engine ? `${engine} can do both` : 'This shot can start either way'} and the shot has no Start from yet — only the director picks it (First frame = only the storyboard picture opens the video; Ingredients = only the Story Bible pictures as references). Then pass their answer (setStartFrom, or makeSegment startFrom). Nothing was made or spent.`;
+    `${ASK_START} ${engine ? `${engine} can do both` : 'This shot can start either way'} and the shot has no Start from yet — only the director picks it (First frame = only the storyboard picture opens the video; Ingredients = only the Story Bible pictures as references). Then pass their answer (setStartFrom, or makeSegment startFrom). Nothing was made or spent.`;
+
+/** connector-director-cards (owner 2026-11-27): a call with no chat turn (the local Claude Code connector) can't pass
+ *  the words check above, so the app asks the director on a choice card (ad-mcp-live-bridge-hook). Their click is set
+ *  here ONLY by that hook, for the one re-run it answers, then cleared — never from a tool's args.
+ *  ponytail: one global slot — a chat call racing the bridge's re-run would see it too; key it by shot if that bites. */
+export const startPickedOnCard: { tool: StartTool | null } = { tool: null };
+export const ASK_START = 'Ask the director: First frame or Ingredients?';
+/** The choice card's words: "Shot 1J: start from First frame or Ingredients? …" (the shot named like everywhere else). */
+export function startFromCardWords(args: Record<string, unknown>): string {
+    const a: Record<string, unknown> = { ...args };
+    if (!a.segmentId && typeof a.shot === 'string') a.segmentId = a.shot.trim();
+    linkedShotTarget(a, { byPicture: false }); // "1J" / a Storyboard row → the Muybridge shot (a refusal only names it less)
+    const segs = segmentsNow.getState().segments;
+    const seg = typeof a.segmentId === 'string' ? segs.find((x) => x.id === a.segmentId) : undefined;
+    const pic = typeof a.pictureShotId === 'string' ? a.pictureShotId.trim() : '';
+    const who = seg ? shotName(seg.id, segs) : pic ? `Storyboard Shot ${storyboardCodeOf(pic, useProjectStore.getState().project)}` : 'This shot';
+    return `${who}: start from First frame or Ingredients? First frame = only the storyboard picture opens the video; Ingredients = only the Story Bible pictures (people, place, props) as references. Nothing is made or spent until you pick.`;
+}
+export const START_CHOICES = (Object.keys(START_LABEL) as StartTool[]).map((v) => ({ label: START_LABEL[v], value: v }));
 
 /** THE gate on a startFrom the AD passes: a bad value → refused; a tool the director's words don't name → "Ask the
  *  director". Normalises args.startFrom in place. `lastDirectorWords` = a test's stand-in for the last director turn. */
@@ -580,7 +602,8 @@ export function startFromPrecheck(args: Record<string, unknown>, lastDirectorWor
     if (args.startFrom == null || args.startFrom === '') return null;
     const asked = startFromOf(args.startFrom);
     if (!asked) return `startFrom must be "first-frame" or "ingredients" — got "${String(args.startFrom)}". Nothing was made or changed.`;
-    const said = startFromAskedIn(lastDirectorWords ?? lastDirectorTurn());
+    // connector-director-cards: the director's click on the app's choice card counts as their words (that one call).
+    const said = startPickedOnCard.tool ?? startFromAskedIn(lastDirectorWords ?? lastDirectorTurn());
     if (said !== asked) return `${askDirectorStart()} (The director's words don't say ${START_LABEL[asked]}${said ? ` — they said ${START_LABEL[said]}` : ''}.)`;
     args.startFrom = asked;
     return null;
@@ -619,8 +642,59 @@ export function newShotStartGate(args: Record<string, unknown>): string | null {
     const hits = named ? resolveEngine(map, named, (m) => ({ manifestId: m.manifestId, modelId: m.modelId, name: m.name, aliases: m.aliases, keyNeeded: m.keyNeeded, door: m.provider ?? '' })) : [];
     const m = hits.length === 1 ? hits[0] : undefined;
     const modes = m ? startModesOf(m.manifestId, m.modelId, m.jobs) : undefined;
-    return modes && !!modes.firstFrame !== !!modes.ingredients ? null : askDirectorStart(m ? plainModelName(m) : undefined);
+    return modes && !!modes.firstFrame !== !!modes.ingredients ? null : askDirectorStart(named || (m ? plainModelName(m) : undefined));
 }
+
+/** start-from-rule (owner 2026-11-27): no startFrom passed and none on the shot → THE rule (shot-video-plan
+ *  pickStartFrom) decides from what the shot HAS: picture only → First frame, Bible pieces only → Ingredients (both set
+ *  in args.startFrom + the one line in args.startFromSaid — written to the shot only when the make runs), both → "Ask
+ *  the director" (the connector's choice card), neither → a plain stop. The engine never changes the answer
+ *  (planPrecheck says when it can't). A director-set Start from is kept. Writes nothing. */
+export async function startFromRule(args: Record<string, unknown>): Promise<string | null> {
+    if (args.startFrom || typeof window === 'undefined') return null;
+    // rehearsal2 G1: the pay card's own run (cell set) still gets the one line — it was lost there ("Shot 1E starts from
+    // its storyboard picture" missing). That run only FILLS the pick + line, never stops (the card already asked).
+    const rerun = typeof args.cell === 'string' && !!args.cell;
+    const [{ useSegments }, { segmentVideoPlan, videoPlanForShot }, { effectivePick }, rule] = await Promise.all([import('@/stores/segment-store'),
+        import('@/components/vpb/ltx/shot-video-plan-now'), import('@/components/vpb/ltx/segment-provider-pick'), import('@/lib/shot-video-plan')]);
+    const project = useProjectStore.getState().project;
+    const id = typeof args.segmentId === 'string' ? args.segmentId.trim() : '';
+    let plan: import('@/lib/shot-video-plan').ShotVideoPlan | null = null, stored: StartTool | undefined;
+    if (id) {
+        const seg = useSegments.getState().segments.find((x) => x.id === id);
+        if (!seg) return null;
+        stored = seg.startFrom;
+        plan = segmentVideoPlan(seg, effectivePick(seg));
+    } else {
+        // a NEW shot linked to a Storyboard shot (sound-made shots and a passed picture key keep their own path)
+        if (args.job === 'audio-to-video' || args.soundClipId || (typeof args.pictureKey === 'string' && args.pictureKey.trim())) return null;
+        const row = typeof args.pictureShotId === 'string' && args.pictureShotId.trim() ? storyboardRowOf(args.pictureShotId.trim(), project) : null;
+        plan = row ? videoPlanForShot(row.id, undefined, undefined) : null;
+    }
+    if (!plan?.has) return null;
+    const r = rule.pickStartFrom(stored, plan.has);
+    const shot = `Shot ${storyboardCodeOf(plan.shotId, project)}`;
+    // (and only a tool this engine can do — the card priced that engine; a switch is never made here)
+    if (rerun && (!('tool' in r) || r.by === 'director' || !plan.tools.find((t) => t.v === r.tool)?.endpoint)) return null;
+    if ('none' in r) return rule.startFromNoneLine(shot);
+    if ('ask' in r) return askDirectorStart(namedEngineArg(args) || (plan.tools.every((t) => t.endpoint) ? plan.modelName : '') || undefined);
+    if (r.by === 'director') return null;
+    args.startFrom = r.tool;
+    args.startFromSaid = rule.startFromRuleLine(shot, r.tool, plan.has);
+    return null;
+}
+
+/** start-from-rule: the app's pick can't run on this shot's engine → said plainly, with the engines that can (never a
+ *  silent switch of tool or engine). */
+async function startFromEngineOffer(segmentId: string, plan: import('@/lib/shot-video-plan').ShotVideoPlan, said: string): Promise<string> {
+    const tool = plan.startFrom!;
+    const t = (await toolRankings(segmentId, 'best', tool))?.rankings[0];
+    const list = t?.ranked.length ? `Engines that can (ask the director which):\n${closestEngines(t.ranked, plan.modelName, rowView)}` : 'No ready engine can — add a key in Settings → Keys.';
+    return `${said} ${plan.modelName || 'This engine'} can't use ${START_LABEL[tool]}. ${list}\nNothing was made or spent.`;
+}
+
+/** The engine a call names (engine, else model) — '' when none. */
+const namedEngineArg = (args: Record<string, unknown>): string => [args.engine, args.model].map((v) => (typeof v === 'string' ? v.trim() : '')).find(Boolean) ?? '';
 
 /** VIDEO-J2: one engine's tools as listVideoEngines says them ("First frame, Ingredients" / "neither"). */
 function startToolsWords(id: string): { tools: StartTool[]; words: string } {
@@ -733,7 +807,9 @@ export async function planPrecheck(args: Record<string, unknown>): Promise<strin
     const seg = args.startFrom === 'first-frame' || args.startFrom === 'ingredients' ? { ...picked, startFrom: args.startFrom as 'first-frame' | 'ingredients' } : picked;
     const plan = segmentVideoPlan(seg, effectivePick(seg));
     if (!plan) { planAsks.delete(segmentId); return null; }
-    if (!plan.startFrom && plan.tools.every((t) => t.endpoint)) return askDirectorStart(plan.modelName);
+    // connector-director-cards: the ask names the engine the call PASSED (live: "MiniMax H3 Max" for a passed Turbo).
+    if (!plan.startFrom && plan.tools.every((t) => t.endpoint)) return askDirectorStart(namedEngineArg(args) || plan.modelName);
+    if (typeof args.startFromSaid === 'string' && !plan.tools.find((t) => t.v === plan.startFrom)?.endpoint) return startFromEngineOffer(segmentId, plan, args.startFromSaid);
     if (plan.stop) return plan.stop.message;
     // GUARD Q2 (KC12-3, Klotho check 12: the make card said no wait at all): the card's wait line = the engine list's
     // own words (`pastRunsWait` → job-status `waitRuns`, the ONE wait source) — never a price.
@@ -1851,6 +1927,15 @@ async function engineContext(args: Record<string, unknown>) {
         // Owner 2026-11-14 (live: the AD said the GPU had no video-to-video, called Reimagine "paid cloud"): a GPU
         // video-to-video row says HOW it is made — from a clip, by the GPU clip tool, at no per-clip charge.
         rows = rows.map((r) => (GPU_V2V_HOW[r.id] ? { ...r, note: GPU_V2V_HOW[r.id] } : r));
+        // G9 (rehearsal 2: Kling O3 Edit listed ready + priced, then refused a 1536×672 clip): the shot's clip is measured and
+        // an engine whose maker needs a bigger source is NOT ready for THIS clip — with the Upscale card offered first.
+        const key = full?.clipId ? getClipKeyReader()?.(full.clipId)?.mediaKey : undefined;
+        const f = key ? await (await import('./ad-media')).probeVideoFacts(key).catch(() => null) : null;
+        if (f?.w && f.h) {
+            const { sourceTooSmall } = await import('@/components/vpb/ltx/video-cell');
+            const src = { w: f.w, h: f.h };
+            rows = rows.map((r, i) => { const why = r.ready ? sourceTooSmall(ranked[i].model.manifestId, src) : null; return why ? { ...r, ready: false, why: `${why} — addToolCard kind "upscale" on this shot's clip, then pick it` } : r; });
+        }
     }
     // SOUND-GRID: for a sound / lip-sync job, "ready" = the sound decider would RUN this cell for this job with these
     // keys (a wire for the job, the grid gate, a published price) — never "has a key" alone. The reason rides `note`.
@@ -2764,7 +2849,8 @@ export const changeClip: ADTool = {
         if (!change) return { ok: false, message: "Muybridge is not open, so I can't change a clip. Open Muybridge first (openSection muybridge), then ask again." };
         const r = await change({ kind: how, clipId, prompt, ...(args.engine ? { engine: String(args.engine) } : {}), ...(args.cell ? { cell: String(args.cell) } : {}) });
         if (!r.ok) return { ok: false, message: r.error };
-        return { ok: true, message: `${how === 'reimagine' ? 'Reimagined' : 'Restyled'} clip ${r.clipId} with ${r.engine}: take ${r.take} (${r.seconds.toFixed(1)} s). The original is one click back (Take ◀).`, data: r };
+        const { madeSizeWords } = await import('@/components/vpb/ltx/muybridge-handle');
+        return { ok: true, message: `${how === 'reimagine' ? 'Reimagined' : 'Restyled'} clip ${r.clipId} with ${r.engine}: take ${r.take} (${r.seconds.toFixed(1)} s, ${madeSizeWords(r)} — say THIS size, never the source's). The original is one click back (Take ◀).`, data: r };
     },
 };
 
@@ -2872,7 +2958,7 @@ export const setShotFormat: ADTool = {
     'text-to-sfx, exactly like picking it from the card\'s job menu; this is what "change shot 1 to audio to video" means), ' +
     'resolution (480p / 720p / 1080p / 1440p / 4k), ' +
     'bitrateMode (standard / high), ' +
-    'beatSync (true/false — append beat-driven motion line to the prompt), seconds, or aspect (the FRAME SHAPE, e.g. 9:16 vertical — an existing shot CAN change shape; wholeFilm:true changes the film\'s shape like the card\'s Aspect ratio row). ' +
+    'beatSync (true/false — append beat-driven motion line to the prompt — only on a shot linked to its music), seconds, or aspect (the FRAME SHAPE, e.g. 9:16 vertical — an existing shot CAN change shape; wholeFilm:true changes the film\'s shape like the card\'s Aspect ratio row). ' +
     'A job the shot\'s current model can\'t make is REFUSED with the reason — never silently ignored. Returns the shot\'s full current format. ' +
     'There is no take length: every shot asks the model for exactly its own length.',
   classification: 'reversible',
@@ -2881,7 +2967,7 @@ export const setShotFormat: ADTool = {
     { id: 'job', type: 'enum', options: ['text-to-video', 'image-to-video', 'first-last-frame', 'audio-to-video', 'keyframes', 'text-to-speech', 'text-to-music', 'text-to-sfx'], description: 'The shot\'s KIND — the same choice the card\'s job menu offers. Changes an existing shot (it does not have to be remade). A kind the shot\'s current model can\'t make is refused with the reason.' },
     { id: 'resolution', type: 'string', description: 'Output resolution, in the app\'s or the maker\'s words (480p / 720p / 768p / 1080p / 1440p / 4K). Refused when the shot\'s model can\'t make it — call setShotSettings with just segmentId to see the sizes it can.' },
     { id: 'bitrateMode', type: 'enum', options: [...BITRATE_MODES], description: 'Bitrate quality preset.' },
-    { id: 'beatSync', type: 'boolean', description: 'Append beat-driven motion line to the prompt (default: true).' },
+    { id: 'beatSync', type: 'boolean', description: 'Append beat-driven motion line to the prompt (default: true; only a shot linked to its music gets it).' },
     { id: 'seconds', type: 'number', description: 'Shot length in seconds.' },
     { id: 'frameRate', type: 'string', description: 'Advanced ▸ Frame rate: one of the model\'s own rates (e.g. 24, 30) or auto. Refused when the model picks its own.' },
     { id: 'aspect', type: 'string', description: 'The FRAME SHAPE (output format): 16:9, 9:16 (vertical), 1:1, 4:3, 3:4, 21:9 … or "film" to follow the film\'s shape. Changes an EXISTING shot — it does not have to be re-placed. Refused with the shapes it can make when the shot\'s model can\'t make it.' },
@@ -3051,7 +3137,7 @@ export const cutMusicIntoShots: ADTool = {
     { id: 'secondsPerShot', type: 'number', description: 'Legacy alias for "seconds" when mode is "every".' },
     { id: 'trackClipId', type: 'string', description: 'One sound clip id from readTimeline to cut (default: the earliest sound clip on the timeline).' },
     { id: 'engine', type: 'string', description: "engine to pin on every shot (e.g. 'fal-seedance-a2v|bytedance/seedance-2.5/reference-to-video'); omit to leave the router to pick." },
-    { id: 'beatSync', type: 'boolean', description: 'Beat-sync on every shot (default: true — append beat-driven motion line to the prompt).' },
+    { id: 'beatSync', type: 'boolean', description: 'Beat-sync on every shot (default: true — append beat-driven motion line to the prompt of shots linked to their music).' },
   ],
   run: async (args) => {
     const read = getMuybridgeReader();
@@ -3912,6 +3998,10 @@ export const addToolCard: ADTool = {
         'kind \'decompress\' = Decompression (cleans up blocky compression marks, paid). Give a CLIP id from readTimeline, ' +
         'OR cardId = a loose VIDEO card on the canvas (an imported clip that is not a shot — the same as that card\'s + menu), ' +
         'OR unwired = true for a card with no cable yet (canvas right-click → Tools; nearCardId or x,y say where). ' +
+        'MERGE OVER (a green-screen shot over a background): kind \'merge\' + matteCardId (a made Matte card) + background ' +
+        '(the shot, e.g. "Shot 1J") — the SAME as the Matte card\'s "Merge over…" button: Foreground = the original clip, ' +
+        'Matte = the grayscale matte, Background = that shot; then makeToolCard (free) and sendToolCardToTimeline (lands on ' +
+        'the background shot as a new version). ' +
         'Adds only (one undo step). Returns the new card id; then run it with makeToolCard.',
     classification: 'reversible',
     params: [
@@ -3919,6 +4009,8 @@ export const addToolCard: ADTool = {
         { id: 'clipId', type: 'string', required: false, description: 'The clip id from readTimeline (a shot\'s clip).' },
         { id: 'cardId', type: 'string', required: false, description: 'Instead of clipId: a loose video card id on the canvas.' },
         { id: 'unwired', type: 'boolean', required: false, description: 'true = an unwired card on the canvas (the canvas right-click Tools menu), no clip.' },
+        { id: 'matteCardId', type: 'string', required: false, description: 'kind "merge" only — MERGE OVER: a Matte card id; the Merge card is wired Foreground = that Matte card\'s original clip, Matte = its grayscale matte, Background = `background`. Same as the Matte card\'s "Merge over…" button.' },
+        { id: 'background', type: 'string', required: false, description: 'With matteCardId: the background shot, e.g. "Shot 1J" — the Merge card\'s Send lands on it as a new version.' },
         { id: 'nearCardId', type: 'string', required: false, description: 'With unwired: put it just right of this card (an id from readCanvas).' },
         { id: 'x', type: 'number', required: false, description: 'With unwired: canvas x (with y).' },
         { id: 'y', type: 'number', required: false, description: 'With unwired: canvas y (with x).' },
@@ -3930,6 +4022,23 @@ export const addToolCard: ADTool = {
             const asJob = String(args.kind ?? '').trim().toLowerCase().replace(/\s+/g, '-');
             if (hasNoCanvasCard(asJob)) return { ok: false, message: `${noCardYetWords(catalogJobWords(asJob))} Tool cards I can add: ${TOOL_CARD_KINDS.join(', ')}.` };
             return { ok: false, message: `Which tool card? kind must be one of: ${TOOL_CARD_KINDS.join(', ')}.` };
+        }
+        const matteCardId = String(args.matteCardId ?? '').trim();
+        if (matteCardId) {
+            // merge-over (owner 2026-11-27): the Matte card's "Merge over…" button's function — never a copy.
+            if (kind !== 'merge') return { ok: false, message: 'matteCardId is for kind "merge" (Merge over) only.' };
+            const deps = toolCardRunDeps();
+            if (deps === 'no-door') return { ok: false, message: NO_RUN_DOOR };
+            if (!deps) return { ok: false, message: NO_CANVAS_CARDS };
+            const { mergeOverFromMatte, liveMergeOverDeps } = await import('@/components/vpb/ltx/matte-card-run');
+            const r = await mergeOverFromMatte(matteCardId, String(args.background ?? ''), await liveMergeOverDeps(deps));
+            if (!r.ok) return { ok: false, message: r.error, data: { matteCardId } };
+            return {
+                ok: true,
+                message: `Added a Merge card (card ${r.cardId}): Foreground = the Matte card's original clip, Matte = its grayscale matte (${r.matteKey}), Background = ${r.backgroundName}. Run it with makeToolCard (free), then sendToolCardToTimeline — it lands on ${r.backgroundName} as a new version.`,
+                say: `Added a Merge card: the green-screen clip over ${r.backgroundName}.`,
+                data: { cardId: r.cardId, kind, matteCardId, backgroundSegmentId: r.backgroundSegmentId, matteKey: r.matteKey, masterKey: r.masterKey },
+            };
         }
         const clipId = String(args.clipId ?? '').trim();
         const cardId = String(args.cardId ?? '').trim();
@@ -4004,9 +4113,10 @@ export const makeToolCard: ADTool = {
         'readToolEngines; a pick the engine does not offer is refused, naming what it DOES offer — never substituted). ' +
         '`settings` is an object of the card\'s OWN knobs (Matte/Decompress: strength; Grade (AI engine): strength, ' +
         'prompt; Grade (Exact): lift, gamma, gain, saturation, temperature, tint -100..100, lut (a Bin .cube by name), lutStrength 0..100; ' +
-        'Refine: strength, width, height, prompt; Upscale: width, height; Merge: mode, opacity, edgeSoften, edgeGrow, x, y, scale — SAME stored units as ' +
+        'Refine: strength, width, height, prompt; Upscale: width, height; Merge: mode, opacity, edgeSoften, edgeGrow, x, y, scale, despill, despillMix, despillExpand, screenShrink — SAME stored units as ' +
         'the card: opacity 0..1, scale 1 = 100%, edgeGrow whole pixels ±64, edgeSoften 0..100px, mode one of Over, ' +
-        'Screen, Multiply, Overlay, Soft light, Lighten, Darken, Color dodge) — an unknown key is refused naming the ' +
+        'Screen, Multiply, Overlay, Soft light, Lighten, Darken, Color dodge; despill (Remove green spill) auto / green / blue / off, ' +
+        'despillMix + despillExpand 0..1 (FFmpeg defaults 0.5 / 0), screenShrink whole pixels 0..3) — an unknown key is refused naming the ' +
         'known ones. Merge has no Output picks (it always writes MP4 H.264 in this browser). All picks are ' +
         'written onto the card BEFORE it runs, so the card shows them even if the run is still pending approval.',
     classification: 'costly',
@@ -4018,6 +4128,7 @@ export const makeToolCard: ADTool = {
         { id: 'outputFormat', type: 'string', description: 'Output section Format pick — the card\'s words (e.g. "ProRes 4444") or the wire word — refused if that engine does not offer it.' },
         { id: 'outputQuality', type: 'string', description: 'Output section Quality pick — the card\'s words (e.g. "High") or the wire word — refused if not offered.' },
         { id: 'outputTier', type: 'string', description: 'Output section Tier pick, for engines that name tiers — the card\'s words or the wire word — refused if not offered.' },
+        { id: 'previewOnly', type: 'boolean', description: 'Matte only: true = make ONLY the card\'s playable preview again from its SAVED result (source clip + matte) — free, nothing is sent to the maker. Use it when a Matte card has a result but its preview failed (e.g. "memory access out of bounds"). Never a re-run.' },
         { id: 'checkOnly', type: 'boolean', description: 'true = only CHECK the job already kept on the card (no charge). Never starts a new paid job: with no kept job it is refused. Use it whenever the director says check / see if it is done.' },
         { id: 'settings', type: 'object', description: 'The card\'s OWN settings, e.g. {"strength": 1.4} or {"width": 3840, "height": 2160}; Merge: e.g. {"mode": "Screen", "opacity": 0.5}. Unknown keys are refused, naming the card\'s real settings.' },
     ],
@@ -4026,6 +4137,7 @@ export const makeToolCard: ADTool = {
         const d = toolCardRunDeps();
         const node = d && d !== 'no-door' ? d.getNodes().find((n) => n.id === cardId) : undefined;
         const kind = toolCardKindOf(node);
+        if (args.previewOnly === true) return `Make the playable preview of Matte card ${cardId} again from its saved files? Free — nothing is sent to the maker.`;
         // TOOLS-H10: a check has nothing to approve — never the paid-run ask (the precheck refuses a check with
         // no kept job before any ask card; this line only shows if the card changed in between).
         if (args.checkOnly === true) return kind && kind !== 'merge' && node?.data?.pending
@@ -4081,6 +4193,14 @@ export const makeToolCard: ADTool = {
         if (!kind) return { ok: false, message: `Card "${cardId}" is not a Matte, Merge, Grade or finishing tool card.` };
         // TOOLS-H10: checkOnly NEVER starts a new job — every branch (Merge, Grade, finishing, Matte). A kept job
         // falls through to the SAME resume door as today; no kept job → the plain refusal, nothing runs.
+        // rehearsal 3 G2: the card's "Make the preview again" — ONE function, free, never a paid re-run.
+        if (args.previewOnly === true) {
+            if (kind !== 'matte') return { ok: false, message: `previewOnly is for a Matte card; "${cardId}" is a ${kind} card.`, data: { cardId } };
+            const { remakeMattePreview } = await import('@/components/vpb/ltx/matte-card-run');
+            const r = await remakeMattePreview(cardId, deps);
+            if (r.ok === false) return { ok: false, message: r.error, data: { cardId } };
+            return { ok: true, message: `Made the playable preview of Matte card ${cardId} again from its saved files (no charge). Checked: the card now shows it.`, say: 'Made the cut-out\'s preview again from its saved files — no charge.', data: { cardId, kind, video: { mediaKey: r.previewKey } } };
+        }
         if (args.checkOnly === true) {
             const refusal = nothingToCheck(kind, node);
             if (refusal) return { ok: false, message: refusal, data: { cardId } };
@@ -4090,6 +4210,7 @@ export const makeToolCard: ADTool = {
         // all checked first, BEFORE the run. A kept (paid) job takes no new picks — refused loudly there.
         const picks = await writeToolCardPicks(kind, node, args, deps);
         if (!picks.ok) return { ok: false, message: picks.message, data: { cardId } };
+        await (await import('./ad-tool-card-read')).refreshCardName(cardId, deps); // the engine just picked names the card from here on
         const nodeNow = deps.getNodes().find((n) => n.id === cardId) ?? node;
         const engineNow = nodeNow.data?.engine as { manifestId: string; modelId: string } | undefined;
         const settingsNow = (nodeNow.data?.settings as Record<string, unknown>) ?? {};
@@ -4168,7 +4289,8 @@ export const makeToolCard: ADTool = {
             const hint = /pick an engine/i.test(r.error) ? ` Matte engines: ${engineList(matteEngines())}.` : '';
             return { ok: false, message: `Matte not made: ${r.error}${hint}`, data: { cardId } };
         }
-        return { ok: true, message: `Made the Matte card ${cardId}${mattePickWords ? ` (${mattePickWords})` : ''} — the cut-out clip is on the card as a new version.`, say: `Made the matte${mattePickWords ? ` (${mattePickWords})` : ''} — the cut-out clip is on the card as a new version.`, data: { cardId, kind, video: { mediaKey: r.mediaKey } } };
+        await (await import('./ad-tool-card-read')).refreshCardName(cardId, deps); // now "…Alpha Gen (VEED…, v1)"
+        return { ok: true, message: `Made the Matte card ${cardId}${mattePickWords ? ` (${mattePickWords})` : ''} — the cut-out clip is on the card as a new version; to put it over a background use addToolCard kind "merge" with matteCardId + background (Merge over); sendToolCardToTimeline puts it on the track above its shot.`, say: `Made the matte${mattePickWords ? ` (${mattePickWords})` : ''} — the cut-out clip is on the card as a new version.`, data: { cardId, kind, video: { mediaKey: r.mediaKey } } };
     },
 };
 
@@ -4181,6 +4303,7 @@ function makeToolCardIsFree(args: Record<string, unknown>): boolean {
     const node = d.getNodes().find((n) => n.id === String(args.cardId ?? '').trim());
     const kind = toolCardKindOf(node);
     if (kind === 'merge') return true;
+    if (kind === 'matte' && args.previewOnly === true) return true; // G2: a free preview rebuild, never the maker
     if (kind !== 'grade' || node?.data?.pending) return false;
     const want = typeof args.engine === 'string' ? args.engine.trim() : '';
     return want ? isExactGradeWord(want) : isExactGradePicked(node?.data?.engine as { manifestId: string; modelId: string } | undefined);
@@ -4200,7 +4323,7 @@ export const setToolCard: ADTool = {
         'knobs, same keys and units as makeToolCard: Matte/Decompress: strength; Refine: strength, width, height, prompt; ' +
         'Upscale: width, height; Grade on an AI look: strength, prompt; Grade on Exact: lift, gamma, gain, saturation, ' +
         'temperature, tint (each -100..100, 0 = untouched), lut (a .cube LUT in the Bin, by name; "none" = no LUT) and ' +
-        'lutStrength (0..100 %); Merge: mode, opacity 0..1, edgeSoften, edgeGrow, x, y, scale 1 = 100%). A bad value is ' +
+        'lutStrength (0..100 %); Merge: mode, opacity 0..1, edgeSoften, edgeGrow, x, y, scale 1 = 100%, despill auto/green/blue/off, despillMix, despillExpand 0..1, screenShrink 0..3). A bad value is ' +
         'refused naming the real keys/range — nothing is half-set. Replies with what the card now shows, read back from ' +
         'the card. Run it later with makeToolCard (only when the director asks to make it).',
     classification: 'reversible',
@@ -4229,6 +4352,7 @@ export const setToolCard: ADTool = {
         }
         const w = await writeToolCardPicks(kind, node, args, deps);
         if (!w.ok) return { ok: false, message: `${name} card not changed: ${w.message}`, data: { cardId } };
+        await (await import('./ad-tool-card-read')).refreshCardName(cardId, deps);
         // Read BACK from the card (never the call's own args).
         const nodeNow = deps.getNodes().find((n) => n.id === cardId);
         if (!nodeNow) return { ok: false, message: `The ${name} card (card ${cardId}) is gone from the canvas after the change — nothing to read back.`, data: { cardId } };
@@ -4258,6 +4382,44 @@ const versionWords = (vn: { n: number; of: number }, name: string) => (vn.n > 0 
 /** TOOLS-AD3: an unknown shot id is refused BEFORE any door runs (identity by id, loud). */
 const noShot = (segmentId: string) => ({ ok: false as const, message: `There is no shot "${segmentId}" on the timeline — readTimeline lists the shot ids.` });
 
+/** G4 / merge-over: look at the composite program picture in the middle of a timeline clip (paid look, reads only). */
+async function lookAtClipMiddle(clipId: string | null | undefined, question: string): Promise<{ ok: boolean; message: string; data?: unknown }> {
+    const { getMuybridgeReader } = await import('@/components/vpb/ltx/muybridge-handle');
+    const c = clipId ? getMuybridgeReader()?.().clips.find((x) => x.id === clipId) : undefined;
+    if (!c) return { ok: false, message: 'the clip is not on the open timeline, so its picture could not be looked at' };
+    const { lookAtProgram } = await import('./ad-look-tool');
+    return lookAtProgram(c.start + (c.end - c.start) / 2, question);
+}
+const lookWords = (look: { ok: boolean; message: string }) => look.ok ? `Looked at the timeline's picture: ${look.message}`
+    : `⚠ I could NOT look at the timeline's picture (${look.message}) — say it is placed but NOT checked by eye.`;
+
+/** rehearsal 5 G4 + G7: after a send the playhead goes to the middle of the clip that got it (the monitor shows it — read
+ *  back), and a clip that is turned OFF is said plainly with its one action (setClipOn) — never a silent send onto a clip
+ *  that plays nothing. No open timeline / no clip → no words (the send's own check already said where it landed). */
+async function afterSendWords(clipId: string | null | undefined, shot: string): Promise<{ message: string; say: string; off?: string }> {
+    const { getTimelineEditDoor } = await import('@/components/vpb/ltx/muybridge-handle');
+    const door = getTimelineEditDoor();
+    const c = clipId ? door?.read().clips.find((x) => x.id === clipId) : undefined;
+    if (!door || !c) return { message: '', say: '' };
+    const t = Math.round((c.start + c.duration / 2) * 1000) / 1000;
+    door.setPlayhead(t);
+    const at = door.read().playhead;
+    const moved = Math.abs(at - t) <= 1 / 24 ? ` The playhead is now on ${shot}'s clip (${t.toFixed(1)} s), so the monitor shows it.` : ` (The playhead could not be moved to ${shot}'s clip — it is at ${at.toFixed(1)} s.)`;
+    if (c.on) return { message: moved, say: '' };
+    const ask = `${shot}'s clip is turned off — turn it on to see it?`;
+    return { message: `${moved} ⚠ ${shot}'s clip (${c.id}) is turned OFF on the timeline, so it plays nothing — ask the director exactly: "${ask}" (yes → setClipOn with clipId ${c.id}).`, say: ` ${ask}`, off: c.id };
+}
+/** G3: a send that LOOKS (a Matte card, a Merge-over card) runs a paid look — so it is a paid call: the same ask / pay card
+ *  and Usage line as lookAtTimelineFrame. Sync (paidWhen): the card id (matte-…) or the card's own mergeOverMatteId. */
+function sendLooks(args: Record<string, unknown>): boolean {
+    const id = String(args.cardId ?? '').trim();
+    if (!id) return false;
+    if (/^matte-/.test(id)) return true;
+    const deps = toolCardRunDeps();
+    if (!deps || deps === 'no-door') return /^merge-/.test(id); // can't read the card → a Merge may look: ask (never a free spend)
+    return !!deps.getNodes().find((n) => n.id === id)?.data?.mergeOverMatteId;
+}
+
 export const sendToolCardToTimeline: ADTool = {
     key: 'sendToolCardToTimeline',
     area: 'muybridge',
@@ -4266,26 +4428,50 @@ export const sendToolCardToTimeline: ADTool = {
         "Send a Grade, Merge, or finishing (Refine Details, Upscale, Decompression) tool card's CURRENT result " +
         'back onto the timeline — the SAME as the card\'s own "Send to timeline" button. It lands as a NEW ' +
         "version on the shot the card's clip came from (Merge: the shot wired into its Foreground port, the " +
-        'base/A clip) — switch to it with setClipVersion; see its versions with listClipVersions. Matte cards ' +
-        'have no Send button and are refused. Give the card id (from addToolCard). Refused when nothing has ' +
+        'base/A clip; a Merge card made by "Merge over" lands on its BACKGROUND shot) — switch to it with setClipVersion; ' +
+        'see its versions with listClipVersions. To put a Matte cut-out over a background, use a Merge card: addToolCard ' +
+        'kind "merge" with matteCardId + background (the Merge over door). A Matte card sent here directly goes on its OWN ' +
+        'clip on the track ABOVE its shot\'s clip (same start and length; a new track is added if none is free) — the ' +
+        'shot\'s own clip is not changed. After a Matte or Merge-over send the app LOOKS at the timeline\'s picture there ' +
+        '(lookAtTimelineFrame) and reports what it saw — say only that. Give the card id (from addToolCard). Refused when nothing has ' +
         'been made on the card yet — run makeToolCard first.',
     classification: 'reversible',
     params: [
-        { id: 'cardId', type: 'string', required: true, description: 'The tool card id on the canvas.' },
+        { id: 'cardId', type: 'string', description: 'The tool card id on the canvas (or give binAssetId instead).' },
+        { id: 'binAssetId', type: 'string', description: 'Instead of a card: a clip-tool result that is only in the Bin (perfTransfer — e.g. Wan Animate Replace) → a NEW version of the shot its source clip came from. The Bin id perfTransfer returned.' },
+        { id: 'shotId', type: 'string', description: 'Only with binAssetId, when the Bin item does not record its shot (made before that was kept): the shot/segment id the director names (readTimeline). A shot the item DOES record always wins.' },
         { id: 'resultId', type: 'string', description: "Optional (Grade / finishing cards): which of the card's results to send — a result id from the card's v1, v2… list. Picked on the card exactly like its own v-picker, then sent. Absent = the result the card shows now. A wrong id is refused with the card's real result ids." },
     ],
+    paidWhen: sendLooks,
+    // G3: a paid send's pay card (the target check puts the card's name in place of its id).
+    ask: (args) => /^matte-/.test(String(args.cardId ?? '')) ?
+        `Put ${String(args.cardId)}'s see-through cut-out on the track above its shot's clip (same start and length), then look at the timeline's picture there (a small paid look on your AI key)? One Ctrl+Z takes the placing back.`
+        : `Send ${String(args.cardId ?? 'this card')}'s result to its background shot as a NEW version, then look at the timeline's picture there (a small paid look on your AI key)? Its older versions stay (setClipVersion goes back).`,
     // leftovers-ad 4 (live 2026-11-26: after a failed place the AD sent the upscale onto Shot 1A as version 3, unasked):
     // a new version CHANGES what the shot plays on the timeline → ask first, always (never a silent swap for a failed step).
     destroys: async (args) => {
+        const binId = String(args.binAssetId ?? '').trim();
+        if (binId && !String(args.cardId ?? '').trim()) return `Send this Bin clip to the timeline as a NEW version of the shot it was made from? The shot plays the new version from then on; its older versions stay (setClipVersion goes back).`;
         const cardId = String(args.cardId ?? '').trim();
         if (!cardId) return null; // run() refuses loudly
         const { cardName } = await import('./ad-muybridge-doors');
         const n = await cardName(cardId);
+        if (/^matte-/.test(cardId)) return `Put ${n === 'this card\'s clip' ? 'this Matte card' : n}'s see-through cut-out on the track above its shot's clip (same start and length)? The shot's own clip is not changed. Then I look at the timeline's picture there (a small paid look on your AI key). One Ctrl+Z takes it back.`;
         return `Send ${n === 'this card\'s clip' ? 'this tool card' : n}'s result to the timeline as a NEW version of its shot? The shot plays the new version from then on; its older versions stay (setClipVersion goes back). One Ctrl+Z takes it back.`;
     },
     run: async (args) => {
         const cardId = String(args.cardId ?? '').trim();
         const resultId = String(args.resultId ?? '').trim();
+        const binAssetId = String(args.binAssetId ?? '').trim();
+        if (!cardId && binAssetId) {
+            const { sendBinResultToShot, liveSendBinResultDeps } = await import('@/components/vpb/ltx/send-result-to-shot');
+            const b = await sendBinResultToShot(binAssetId, await liveSendBinResultDeps(), String(args.shotId ?? '').trim() || undefined);
+            if (b.ok === false) return { ok: false, message: b.error, data: { binAssetId } };
+            const shot = await liveShotName(b.segmentId);
+            const { useSegments } = await import('@/stores/segment-store');
+            const after = await afterSendWords(useSegments.getState().segments.find((x) => x.id === b.segmentId)?.clipId, shot);
+            return { ok: true, message: `Put the Bin clip on ${shot} as a new version (checked: the shot now has it). setClipVersion goes back.${after.message}`, say: `Put it on ${shot} as a new version.${after.say}`, data: { binAssetId, segmentId: b.segmentId, mediaKey: b.mediaKey, video: { mediaKey: b.mediaKey }, ...(after.off ? { clipOff: after.off } : {}) } };
+        }
         if (!cardId) return { ok: false, message: 'Which tool card? Give its card id (addToolCard returns it).' };
         const deps = toolCardRunDeps();
         if (deps === 'no-door') return { ok: false, message: NO_RUN_DOOR };
@@ -4295,7 +4481,27 @@ export const sendToolCardToTimeline: ADTool = {
         const kind = toolCardKindOf(node);
         if (!kind) return { ok: false, message: `Card "${cardId}" is not a Matte, Merge or finishing tool card.` };
         if (kind === 'matte') {
-            return { ok: false, message: `Matte cards have no Send to timeline button — only Grade, Merge and the finishing cards (Refine Details, Upscale, Decompression) send to the timeline.` };
+            // matte-to-timeline: the card's own Send button's function — a layer above the shot's clip, never a version.
+            if (resultId) {
+                const results = (node.data?.versions as Array<{ id: string; mediaKey: string }> | undefined) ?? [];
+                const picked = results.find((v) => v.id === resultId);
+                if (!picked) return { ok: false, message: `Card "${cardId}" has no result "${resultId}". Its results: ${results.map((v, i) => `v${i + 1} = ${v.id}`).join(', ') || 'none yet — run makeToolCard first'}.` };
+                if (node.data?.resultMediaKey !== picked.mediaKey) deps.updateCardData(cardId, { resultMediaKey: picked.mediaKey });
+            }
+            const { sendMatteCardToTimeline, liveSendMatteDeps } = await import('@/components/vpb/ltx/matte-card-run');
+            const m = await sendMatteCardToTimeline(cardId, await liveSendMatteDeps(deps));
+            if (!m.ok) return { ok: false, message: m.error, data: { cardId } };
+            const shot = await liveShotName(m.segmentId);
+            const where = m.trackName ? `on ${m.trackName}, above ${shot}` : `on the track above ${shot}`;
+            const after = await afterSendWords(m.clipId, `the cut-out on ${m.trackName ?? 'the track above'}`);
+            // G4: the send's own check LOOKS at the composite picture (all tracks) in the middle of the cut-out clip.
+            const look = await lookAtClipMiddle(m.clipId, 'This clip was keyed (background removed). Does the subject show over a scene, with NO green (or other solid) background left? Answer yes or no first, then what you see.');
+            return {
+                ok: true,
+                message: `Put the Matte card's see-through cut-out ${where} (same start and length, its own clip ${m.clipId ?? ''}). ${shot}'s clip is unchanged. It plays as WebM VP9 with alpha; the Premiere / DaVinci package carries its ProRes 4444 with alpha.${after.message} ${lookWords(look)}`,
+                say: `Put the cut-out ${where} — the picture under it shows through.${after.say}`,
+                data: { cardId, kind, segmentId: m.segmentId, clipId: m.clipId, track: m.trackName, mediaKey: m.previewKey, masterKey: m.masterKey, look: look.ok ? (look as { data?: unknown }).data : { failed: look.message } },
+            };
         }
         if (kind === 'merge' && resultId) {
             return { ok: false, message: `A Merge card keeps one result (no v1, v2… list), so there is no result "${resultId}" to pick — leave resultId out to send the one it shows.` };
@@ -4312,12 +4518,12 @@ export const sendToolCardToTimeline: ADTool = {
             if (node.data?.resultMediaKey !== picked.mediaKey) deps.updateCardData(cardId, { resultMediaKey: picked.mediaKey });
         }
         const sentKey = deps.getNodes().find((n) => n.id === cardId)?.data?.resultMediaKey;
-        let r: { ok: true; segmentId: string } | { ok: false; error: string };
+        let r: { ok: true; segmentId: string; turnedOffLine?: string; turnedOff?: string[] } | { ok: false; error: string };
         let cardName: string;
         if (kind === 'merge') {
-            const { sendMergeResultToTimeline } = await import('@/components/vpb/ltx/merge-card-run');
+            const { sendMergeResultToTimeline, liveMergeSendExtras } = await import('@/components/vpb/ltx/merge-card-run');
             const { addSegmentVersion } = await import('@/components/vpb/ltx/muybridge-handle');
-            r = await sendMergeResultToTimeline(cardId, { ...deps, addSegmentVersion });
+            r = await sendMergeResultToTimeline(cardId, { ...deps, addSegmentVersion, ...(await liveMergeSendExtras()) });
             cardName = 'Merge';
         } else {
             const spec = kind === 'grade' ? GRADE_CARD : FINISHING_CARDS[kind];
@@ -4333,11 +4539,16 @@ export const sendToolCardToTimeline: ADTool = {
         const latest = seg ? segmentVersionsNewestFirst(seg)[0] : undefined;
         const shot = await liveShotName(r.segmentId);
         const tail = latest && seg ? ` — it now shows ${versionWords(versionNumber(seg, latest.id), latest.name)}` : ' as a new version';
+        // merge-over: a green-screen Merge is checked by EYE on the composite picture ("Leo over the bedroom, no green left").
+        const over = kind === 'merge' && !!node.data?.mergeOverMatteId;
+        const off = r.turnedOffLine ? ` ${r.turnedOffLine}` : '';
+        const after = await afterSendWords(seg?.clipId, shot);
+        const look = over ? await lookAtClipMiddle(seg?.clipId, `This shot should be a keyed subject merged over the ${shot} background. Is the subject over that scene with NO green (or other solid) background left? Answer yes or no first, then what you see.`) : null;
         return {
             ok: true,
-            message: `Sent the ${cardName} card's result to ${shot}${tail}.`,
-            say: `Sent it to ${shot}${tail}.`,
-            data: { cardId, kind, segmentId: r.segmentId, mediaKey: sentKey, version: latest ? { id: latest.id, name: latest.name } : undefined },
+            message: `Sent the ${cardName} card's result to ${shot}${tail}.${off}${after.message}${look ? ` ${lookWords(look)}` : ''}`,
+            say: `Sent it to ${shot}${tail}.${off}${after.say}`,
+            data: { cardId, kind, segmentId: r.segmentId, mediaKey: sentKey, ...(after.off ? { clipOff: after.off } : {}), ...(r.turnedOff ? { turnedOff: r.turnedOff } : {}), version: latest ? { id: latest.id, name: latest.name } : undefined, ...(look ? { look: look.ok ? (look as { data?: unknown }).data : { failed: look.message } } : {}) },
         };
     },
 };

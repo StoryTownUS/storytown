@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isPersonalMode } from '@/lib/personal-mode';
+import { PAGE_SESSION_COOKIE, PAGE_SESSION_GRACE_S } from '@/lib/page-session-cookie';
 
 /* ─── Pipeline verification: 2026-06-28 ──────────────────────
  * Full CI/CD pipeline: branch protection → typecheck CI → auto-deploy
@@ -58,44 +59,51 @@ function originGate(request: NextRequest): NextResponse | null {
 }
 
 /* ─── Security headers ────────────────────────────────────────
- * Applied to every response. CSP starts as report-only (Phase 1.3
- * will flip to enforcing after monitoring).
+ * Applied to every response. CSP is ENFORCED (owner 2026-11-27, security-hardening-2) and a STRICTER copy
+ * (no bare `https:` in connect-src) is sent as Report-Only so the reports keep teaching us which hosts the
+ * browser really calls. KILL SWITCH: CSP_ENFORCE=false (Vercel env) → only the report-only header is sent
+ * (the old behaviour), so a page the shield breaks can be fixed with one env flip + redeploy.
  */
-const CSP_DIRECTIVES = [
-    "default-src 'self'",
-    "base-uri 'self'",
-    "object-src 'none'",
-    "frame-ancestors 'self'",
-    "form-action 'self'",
-    // Next.js needs inline/eval for hydration & streaming; tighten with nonces in Phase 2.4.
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.posthog.com https://static.cloudflareinsights.com https://models.storytown.us",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data: blob: https:",
-    "media-src 'self' blob: https:",
-    "worker-src 'self' blob:",
-    // Local ComfyUI (Directives #68/#72, owner-approved): the browser talks to the
-    // user's own server directly via Tailscale MagicDNS — never a raw IP (a re-IP
-    // must not break the app). ComfyUI serves plain HTTP on 8188, and CSP schemes
-    // don't cross-match, so both http://*.ts.net:8188 and https://*.ts.net (future
-    // tailscale-serve TLS) are listed. http://localhost:* = dev.
-    // t_e4209a44: a rented cloud GPU's ComfyUI is NOT on the owner's tailnet — it's
-    // an arbitrary https host the user types into Settings → ComfyUI URL, and BOTH
-    // the browser (comfyui-client.ts/comfyui-run.ts, direct render calls) and the
-    // server (studio-bridge/manifests/comfyui.ts's asyncLifecycle, via /api/studio-bridge)
-    // call it. CSP can't allowlist a host it doesn't know ahead of time, so the only
-    // sound fix is `https:` (any https origin) in connect-src — this is SAFE here,
-    // not a blanket exfil hole, because comfy-auth.ts's assertComfyAuthorized()
-    // refuses (loudly, before any request) to call ANY https host that isn't
-    // localhost/*.ts.net unless the user has set a bearer token for it; the public-
-    // internet case this widens access to is already gated by that token, same as
-    // every other BYOK provider's connect-src entry below being "the one host that
-    // key reaches".
-    "connect-src 'self' https://*.supabase.co https://*.posthog.com https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://*.fal.ai https://fal.run https://api.replicate.com https://api.elevenlabs.io https://api.klingai.com https://api.dev.runwayml.com https://static.cloudflareinsights.com https://*.ts.net http://*.ts.net:8188 http://localhost:* https:",
-    // Report violations to our collector so we can observe before enforcing.
-    // Browsers send a POST to this URL with the violation details.
-    "report-uri /api/csp-report",
-].join('; ');
+// Hosts the BROWSER itself fetches (not the server): Supabase (REST + realtime wss), PostHog, the BYOK maker
+// APIs it calls direct, maker result CDNs (same list as /api/proxy-media ALLOWED_HOSTS), ffmpeg.wasm core
+// (unpkg, compose-grade / compose-merge), the user's own ComfyUI (tailnet / localhost, http + ws).
+const CONNECT_KNOWN = [
+    "'self'", 'data:', 'blob:',
+    'https://*.supabase.co', 'wss://*.supabase.co', 'https://*.posthog.com', 'https://static.cloudflareinsights.com',
+    'https://generativelanguage.googleapis.com', 'https://storage.googleapis.com', 'https://api.openai.com', 'https://api.anthropic.com',
+    'https://*.fal.ai', 'https://fal.run', 'https://*.fal.run', 'https://*.fal.media', 'https://api.replicate.com', 'https://*.replicate.delivery',
+    'https://api.elevenlabs.io', 'https://api.klingai.com', 'https://api.dev.runwayml.com', 'https://*.bfl.ai', 'https://*.worldlabs.ai',
+    'https://d3u0tzju9qaucj.cloudfront.net', 'https://dnznrvs05pmza.cloudfront.net', 'https://storage.cdn-luma.com',
+    'https://unpkg.com', 'https://challenges.cloudflare.com',
+    'https://*.ts.net', 'wss://*.ts.net', 'http://*.ts.net:8188', 'ws://*.ts.net:8188', 'http://localhost:*', 'ws://localhost:*',
+];
+function cspDirectives(strict: boolean): string {
+    return [
+        "default-src 'self'",
+        "base-uri 'self'",
+        "object-src 'none'",
+        "frame-ancestors 'self'",
+        "form-action 'self'",
+        // Next.js needs inline/eval for hydration & streaming (nonces = a later job). 'wasm-unsafe-eval': c2pa-web,
+        // onnxruntime, ffmpeg.wasm. blob:: ffmpeg.wasm's worker importScripts() its core from a blob: URL (toBlobURL).
+        // challenges.cloudflare.com: the Turnstile robot check at sign-up.
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://*.posthog.com https://static.cloudflareinsights.com https://models.storytown.us https://challenges.cloudflare.com",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' data: https://fonts.gstatic.com",
+        "img-src 'self' data: blob: https:",
+        "media-src 'self' data: blob: https:",
+        "worker-src 'self' blob:",
+        // Turnstile's widget iframe; WorldLabs' Marble viewer (Step Inside, worldUrl = marble.worldlabs.ai).
+        "frame-src 'self' https://challenges.cloudflare.com https://marble.worldlabs.ai",
+        // A rented cloud GPU's ComfyUI is an arbitrary https host the user types (t_e4209a44), so the ENFORCED copy
+        // keeps bare `https:` — safe because comfy-auth.ts assertComfyAuthorized() refuses any non-tailnet/localhost
+        // https host without the user's bearer token. The strict (report-only) copy drops it to learn the real list.
+        `connect-src ${CONNECT_KNOWN.join(' ')}${strict ? '' : ' https:'}`,
+        "report-uri /api/csp-report",
+    ].join('; ');
+}
+
+const CSP_ENFORCED = process.env.CSP_ENFORCE !== 'false';
 
 const SECURITY_HEADERS: Record<string, string> = {
     'X-Frame-Options': 'SAMEORIGIN',
@@ -103,8 +111,9 @@ const SECURITY_HEADERS: Record<string, string> = {
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'X-DNS-Prefetch-Control': 'on',
     'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
-    // Phase 1.3: flip to 'Content-Security-Policy' after monitoring
-    'Content-Security-Policy-Report-Only': CSP_DIRECTIVES,
+    ...(CSP_ENFORCED
+        ? { 'Content-Security-Policy': cspDirectives(false), 'Content-Security-Policy-Report-Only': cspDirectives(true) }
+        : { 'Content-Security-Policy-Report-Only': cspDirectives(false) }),
     // Permissions Policy — disable features we never use. The microphone IS used (the AD's mic:
     // Whisper + browser dictation), so it's allowed for our own pages only ("self"). Blocking it
     // here made the browser refuse silently — no "Allow" prompt ever appeared (2026-10-15).
@@ -135,7 +144,6 @@ const PUBLIC_PAGES = ['/api-keys', '/letter', '/bill-of-rights', '/privacy', '/f
  *   /api/capabilities   — read-only config check
  *   /api/providers       — read-only provider list
  *   /api/dev/*           — already gated by NODE_ENV in route code
- *   /api/bridge-test     — connectivity diagnostic
  *
  * FAIL-OPEN in dev: if AUTH_GUARD_BYPASS=true or Supabase is not
  * configured, the check is skipped.
@@ -149,7 +157,6 @@ const PUBLIC_PAGES = ['/api-keys', '/letter', '/bill-of-rights', '/privacy', '/f
 const AUTH_EXEMPT_PREFIXES = [
     '/api/capabilities',
     '/api/dev/',
-    '/api/bridge-test',
     '/api/csp-report',   // Browser-sent CSP violation reports (not user-initiated)
     '/api/billing/webhook', // Stripe calls it (no user); the route checks the Stripe SIGNATURE instead (Job 54)
     '/api/observability/',  // Owner-only (AD-O1b): the route verifies the token itself and answers EVERYONE else a plain 404 (a 401 here would confirm it exists)
@@ -189,9 +196,9 @@ async function apiAuthGate(request: NextRequest): Promise<NextResponse | null> {
     // Personal mode (personal-mode.ts): one local user, no login — nothing to check.
     if (isPersonalMode()) return null;
 
-    // Dev bypass (never on the live site). Still REPORT calls that would be refused live, so a
+    // Dev bypass (never on any Vercel deployment, never in a production build — auth-guard.ts authBypassAllowed). Still REPORT calls that would be refused live, so a
     // call site that forgot the token shows up in the dev log before it ships.
-    if (process.env.AUTH_GUARD_BYPASS === 'true' && process.env.VERCEL_ENV !== 'production') {
+    if (process.env.AUTH_GUARD_BYPASS === 'true' && !process.env.VERCEL && process.env.NODE_ENV !== 'production') {
         if (!request.headers.get('authorization')?.startsWith('Bearer ')) {
             console.warn(`[auth-gate] DEV: would refuse live (no login token) path=${pathname}`);
         }
@@ -244,6 +251,25 @@ async function apiAuthGate(request: NextRequest): Promise<NextResponse | null> {
     }
 }
 
+/* ─── Developer / owner pages (security hardening 2026-11-27) ──────────
+ * On production, /dev/* and /observability* answer a plain 404 to anyone not signed in (no genuine
+ * st-page-session token — page-session-cookie.ts). Page level only: the owner checks in the API routes stay.
+ */
+function isPrivatePagePath(pathname: string): boolean {
+    return pathname === '/dev' || pathname.startsWith('/dev/') || pathname.startsWith('/observability');
+}
+
+async function privatePageGate(request: NextRequest): Promise<NextResponse | null> {
+    if (process.env.VERCEL_ENV !== 'production' || !isPrivatePagePath(request.nextUrl.pathname)) return null;
+    const token = request.cookies.get(PAGE_SESSION_COOKIE)?.value;
+    if (token) {
+        try {
+            const { verifyJWT } = await import('@/lib/jwt-verify');
+            if ((await verifyJWT(token, { clockToleranceS: PAGE_SESSION_GRACE_S })).valid) return null;
+        } catch { /* any doubt → 404 */ }
+    }
+    return new NextResponse('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' } });
+}
 
 export async function middleware(request: NextRequest) {
     // ── Origin lockdown (observe → enforce; never blocks unless armed) ──
@@ -253,6 +279,10 @@ export async function middleware(request: NextRequest) {
     // ── API auth gate (Tier C — requires valid JWT on /api/* routes) ──
     const authBlocked = await apiAuthGate(request);
     if (authBlocked) return authBlocked;
+
+    // ── /dev/* and /observability* pages: signed-in only on production ──
+    const pageBlocked = await privatePageGate(request);
+    if (pageBlocked) return pageBlocked;
 
     const hostname = request.headers.get('host') || '';
     const pathname = request.nextUrl.pathname;

@@ -126,3 +126,40 @@ describe('MCP bridge — look before acting', () => {
         expect(who.stateReport.split('\n')[0]).toBe(HAPPENING_RULE);
     });
 });
+
+/* rehearsal2 G10 (2026-11-27): the picture Go-ahead opens the Generate review box (it replaced the card → the bridge said
+   "closed or replaced… ran nothing" while the box's Generate made the picture, unreported). The box IS the same job. */
+describe('MCP bridge — the picture card\'s Generate review box is the same job', () => {
+    const PIC_ASK = { status: 'needs-approval', tool: 'generateImage', args: { prompt: 'a girl in yellow pyjamas', providerId: 'cell-a' }, prompt: 'Make a picture on Engine A · $0.04? Go ahead?' };
+    const MADE = { status: 'done', result: { ok: true, message: 'Made the picture on Engine B · $0.05.', data: { image: 'k', engine: 'Engine B', costUsd: 0.05 } } };
+    it('Generate in the box → the bridge runs the box\'s args once and returns what was made (engine, cost)', async () => {
+        const chat = await mountChat();
+        executeADTool.mockResolvedValueOnce(PIC_ASK).mockResolvedValueOnce(MADE);
+        const p = window.__adMcpLiveBridge!.callTool({ tool: 'generateImage', args: { prompt: 'a girl in yellow pyjamas' } });
+        await flush();
+        const box = { prompt: 'a girl in yellow pyjamas', providerId: 'cell-b', aspectRatio: '3:4', quality: 'hd', windowChangedFrom: 'Engine A' };
+        await act(async () => { await chat.ad.runToolApproved('generateImage', box, '🎨 Generate image'); });
+        const out = await p;
+        expect(out.result.message).not.toBe(APPROVAL_GONE);
+        expect(executeADTool).toHaveBeenCalledTimes(2); // once by the bridge — never a second, unreported run by the chat
+        expect(executeADTool.mock.calls[1]).toEqual([{ tool: 'generateImage', args: box }, { approved: true, source: 'axon-mcp-live' }]);
+        expect(out.result).toEqual(MADE.result);
+        expect(useADConversationStore.getState().pending).toBeNull();
+    });
+    it('Cancel in the box (rejectPending) → not approved, nothing ran', async () => {
+        const chat = await mountChat();
+        executeADTool.mockResolvedValueOnce(PIC_ASK);
+        const p = window.__adMcpLiveBridge!.callTool({ tool: 'generateImage', args: { prompt: 'x' } });
+        await flush();
+        act(() => chat.ad.rejectPending());
+        const out = await p;
+        expect(executeADTool).toHaveBeenCalledTimes(1);
+        expect(out.result.message).toBe(NOT_APPROVED);
+    });
+    it('the box\'s Generate and Cancel are wired to runToolApproved / rejectPending', async () => {
+        const { readFileSync } = await import('node:fs');
+        const src = readFileSync(`${process.cwd()}/src/components/assistant-director/AssistantDirectorOverlay.tsx`, 'utf8');
+        expect(src).toMatch(/onClose=\{\(\) => \{ setGenSheetPrompt\(null\); if \(pending\?\.call\.tool === 'generateImage'\) rejectPending\(\); \}\}/);
+        expect(src).toMatch(/void runToolApproved\(\s*'generateImage'/);
+    });
+});

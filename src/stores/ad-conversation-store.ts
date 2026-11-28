@@ -112,8 +112,13 @@ export interface ADPendingApproval {
     /** AD-FIX H3 (KR4-9): the project whose chat asks — stamped by setPending; another project's chat never shows it. */
     projectId?: string;
     /** MCP-HONESTY (2026-11-20): the card was put up by the owner's dev bridge (ad-mcp-live-bridge-hook). The click on
-     *  THIS same card reports here (yes/no) and the bridge runs the tool itself, once — the chat's loop never runs. */
-    decide?: (yes: boolean) => void;
+     *  THIS same card reports here (yes/no) and the bridge runs the tool itself, once — the chat's loop never runs.
+     *  rehearsal2 G10: the picture card's Generate review box is the SAME job — its Generate = decide(true, _, the box's
+     *  args), so the bridge runs those and returns what was made (engine, cost). */
+    decide?: (yes: boolean, choice?: string, args?: Record<string, unknown>) => void;
+    /** connector-director-cards (owner 2026-11-27): a choice ONLY the director makes (Start from) — one button per
+     *  choice + Not now; the click calls `decide(true, value)`. Absent = the plain Go ahead / Not now card. */
+    choices?: ReadonlyArray<{ label: string; value: string }>;
 }
 
 /** Which posture the overlay opens in (context-aware, decided at open time). */

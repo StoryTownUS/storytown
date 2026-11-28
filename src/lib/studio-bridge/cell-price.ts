@@ -24,7 +24,7 @@ import { soundExampleUsd } from './sound-cell';
 /** Example length for the price lines (owner: "an 8 s example"). */
 export const EXAMPLE_SECONDS = 8;
 
-export const VIDEO_JOBS = new Set<GridJob>(['text-to-video', 'image-to-video', 'first-last-frame', 'keyframes', 'extend', 'video-to-video', 'audio-to-video', 'retake', 'reframe', 'upscale-video', 'hdr', 'lipsync', 'colorize'] as GridJob[]);
+export const VIDEO_JOBS = new Set<GridJob>(['text-to-video', 'image-to-video', 'first-last-frame', 'keyframes', 'extend', 'video-to-video', 'audio-to-video', 'retake', 'reframe', 'upscale-video', 'hdr', 'lipsync', 'colorize', 'video-matte'] as GridJob[]); // video-matte: G8 — billed per second of input (was an 8 s "per run" $0.80)
 export const PICTURE_JOBS = new Set<GridJob>(['text-to-image', 'image-edit', 'upscale-image', 'remove-background'] as GridJob[]);
 export const AUDIO_JOBS = new Set<GridJob>(['text-to-speech', 'text-to-music', 'text-to-sfx', 'audio-to-audio', 'video-to-audio'] as GridJob[]);
 

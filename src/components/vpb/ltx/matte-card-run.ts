@@ -49,6 +49,12 @@ export interface MatteVersion {
     id: string;
     mediaKey: string;
     at: number;
+    /** LTX Alpha Gen: the grayscale matte filed beside the cut-out (`<mediaKey>:matte`). */
+    matteKey?: string;
+    /** Alpha Gen: the playable WebM VP9 alpha copy the card shows (the cut-out itself is ProRes). */
+    previewKey?: string;
+    /** cutout-as-take: the clip the matte was made from — its RGB + `matteKey` make the playable copy (never the ProRes). */
+    sourceKey?: string;
 }
 
 export interface MatteCardRunDeps {
@@ -67,6 +73,72 @@ export interface MatteCardRunDeps {
      *  production falls back to `defaultClipSourceFacts` (hidden `<video>` probe, fps never
      *  guessed). Never a second copy of the fallback order — see `finishing-card-run.ts`. */
     clipFactsOfKey?(mediaKey: string): Promise<ClipMeta> | ClipMeta;
+    /** ltx-alpha-gen-api: the engine a card with NO pick runs on — the first usable of the grid's Matte list
+     *  (`toolEngines` order: LTX Alpha Gen fal → LTX direct → Bria → VEED). Default = `liveMatteDefaultEngine`. */
+    defaultEngine?(): MatteEngine | undefined | Promise<MatteEngine | undefined>;
+    /** An Alpha Gen cut-out is ProRes 4444 — no browser plays it. The card shows this playable see-through copy.
+     *  Default = matte-alpha.ts `seeThroughFiles` (the SAME copy Send to timeline puts on the track). */
+    seeThrough?(mediaKey: string, from?: import('./matte-alpha').SeeThroughFrom): Promise<import('./matte-alpha').SeeThroughFiles>;
+}
+
+/** Doors whose result is a ProRes 4444 cut-out (+ a grayscale matte) — the card needs a playable copy. */
+export const ALPHA_GEN_DOORS: readonly string[] = ['fal-ltx-alpha-gen', 'ltx-direct-alpha-gen'];
+
+/** The first engine this browser can run, in the grid's Matte order — never a hand list (tool-engines JOB_FIRST_CHOICE). */
+export async function liveMatteDefaultEngine(): Promise<MatteEngine | undefined> {
+    const [{ toolEngines }, { browserTruthContextNow }] = await Promise.all([import('@/lib/studio-bridge/tool-engines'), import('@/lib/studio-bridge/browser-truth')]);
+    const e = toolEngines('video-matte', await browserTruthContextNow()).find(x => x.truth.usable);
+    return e ? { manifestId: e.manifestId, modelId: e.modelId } : undefined;
+}
+
+/** The card patch for a landed result: the new version + (Alpha Gen) its matte key and playable preview copy.
+ *  A failed preview copy keeps the made result (it is billed) and says so loudly on the card. */
+async function landedPatch(card: MatteRunNode | undefined, engine: MatteEngine, result: { mediaKey?: string; matteKey?: string }, deps: Pick<MatteCardRunDeps, 'seeThrough'>, sourceKey?: string): Promise<Record<string, unknown>> {
+    const mediaKey = result.mediaKey as string;
+    let previewMediaKey: string | undefined;
+    let proNote: string | undefined;
+    let error: string | undefined;
+    if (ALPHA_GEN_DOORS.includes(engine.manifestId)) {
+        try {
+            const see = deps.seeThrough ?? (async (k: string, from?: import('./matte-alpha').SeeThroughFrom) => (await import('./matte-alpha')).seeThroughFiles(k, undefined, from));
+            const files = await see(mediaKey, { sourceKey, matteKey: result.matteKey });
+            previewMediaKey = files.previewKey;
+            proNote = await (await import('./matte-alpha')).proFileNote(files);
+        } catch (e) {
+            error = `Alpha Gen: the cut-out was made and saved, but its playable copy failed (${e instanceof Error ? e.message : String(e)}). Send to timeline will try again.`;
+        }
+    }
+    const patch: Record<string, unknown> = {
+        resultMediaKey: mediaKey,
+        resultMatteKey: result.matteKey,
+        resultSourceKey: sourceKey,
+        previewMediaKey,
+        proFileNote: proNote,
+        versions: addVersion(card, mediaKey, result.matteKey, previewMediaKey, sourceKey),
+        error,
+        pending: undefined,
+    };
+    return patch;
+}
+
+/** The pop-up for a Matte run that failed for a KNOWN reason (no / bad key, out of credits) — the
+ *  useful-error-popups shape (brain-offer.ts `aiFailurePopup`), with [Use Bria] as the other engine. Null = plain error. */
+export function matteFailurePopup(engine: MatteEngine | undefined, error: string, o: {
+    useEngine: (e: MatteEngine) => void; openSettings: () => void; openUrl: (url: string) => void; billingUrl?: string; maker: string;
+}) {
+    const reason = /credit|insufficient|funds|balance/i.test(error) ? 'credits' : /\bkey\b/i.test(error) ? 'key' : undefined;
+    if (!reason || !engine) return null;
+    const bria = { manifestId: 'fal-bria-video-matte', modelId: 'bria-video-matte' };
+    const offers = engine.manifestId === bria.manifestId ? [] : [{ brain: 'bria', label: 'Bria', maker: 'fal.ai' }];
+    return import('@/lib/llm/brain-offer').then(({ aiFailurePopup }) => {
+        const p = aiFailurePopup({
+            what: 'Alpha Gen could not run', message: error, offers,
+            fix: { reason, why: error, maker: o.maker, ...(o.billingUrl ? { billingUrl: o.billingUrl } : {}) },
+            useBrain: () => o.useEngine(bria), openSettings: o.openSettings, openUrl: o.openUrl,
+        });
+        // owner 2026-11-27: "[Add LTX key]" — the key button names the key it needs.
+        return { ...p, buttons: p.buttons.map(b => b.label === 'Fix key in Settings' ? { ...b, label: `Add ${o.maker} key` } : b) };
+    });
 }
 
 export type RunMatteCardResult =
@@ -106,9 +178,9 @@ export function findWiredClipKey(
     return mediaKeyOfNode(source);
 }
 
-function addVersion(card: MatteRunNode | undefined, mediaKey: string): MatteVersion[] {
+function addVersion(card: MatteRunNode | undefined, mediaKey: string, matteKey?: string, previewKey?: string, sourceKey?: string): MatteVersion[] {
     const existing = (card?.data?.versions as MatteVersion[] | undefined) ?? [];
-    return [...existing, { id: `matte-v-${Date.now()}`, mediaKey, at: Date.now() }];
+    return [...existing, { id: `matte-v-${Date.now()}`, mediaKey, at: Date.now(), ...(matteKey ? { matteKey } : {}), ...(previewKey ? { previewKey } : {}), ...(sourceKey ? { sourceKey } : {}) }];
 }
 
 /** Runs a Matte tool card: reads its wired clip, calls `runFinishingTool` for the card's
@@ -128,7 +200,12 @@ export async function runMatteCard(cardId: string, deps: MatteCardRunDeps): Prom
         return { ok: false, error };
     }
 
-    const engine = card.data?.engine as MatteEngine | undefined;
+    // A director's pick is never switched; only a card with NO pick takes the first usable engine (and shows it).
+    let engine = card.data?.engine as MatteEngine | undefined;
+    if (!engine?.manifestId || !engine?.modelId) {
+        engine = await (deps.defaultEngine ?? liveMatteDefaultEngine)();
+        if (engine) deps.updateCardData(cardId, { engine });
+    }
     if (!engine?.manifestId || !engine?.modelId) {
         const error = 'Matte: pick an engine first.';
         deps.updateCardData(cardId, { error });
@@ -161,12 +238,7 @@ export async function runMatteCard(cardId: string, deps: MatteCardRunDeps): Prom
             return { ok: 'pending' };
         }
         const mediaKey = result.mediaKey as string;
-        deps.updateCardData(cardId, {
-            resultMediaKey: mediaKey,
-            versions: addVersion(card, mediaKey),
-            error: undefined,
-            pending: undefined,
-        });
+        deps.updateCardData(cardId, await landedPatch(card, engine, result, deps, inputMediaKey));
         return { ok: true, mediaKey };
     } catch (e) {
         const error = e instanceof Error ? e.message : String(e);
@@ -211,12 +283,7 @@ export async function resumeMatteCard(cardId: string, deps: MatteCardRunDeps): P
             return { ok: 'pending' };
         }
         const mediaKey = result.mediaKey as string;
-        deps.updateCardData(cardId, {
-            resultMediaKey: mediaKey,
-            versions: addVersion(card, mediaKey),
-            error: undefined,
-            pending: undefined,
-        });
+        deps.updateCardData(cardId, await landedPatch(card, engine, result, deps, findWiredClipKey(nodes, deps.getEdges(), cardId, deps.clipKeyOfNode)));
         return { ok: true, mediaKey };
     } catch (e) {
         if (e instanceof FinishingJobLinkLostError) {
@@ -260,4 +327,168 @@ export async function resumeMatteCard(cardId: string, deps: MatteCardRunDeps): P
  *  so the two can never race and fire twice at once. */
 export function shouldPollMatte(data: { pending?: unknown } | undefined, busy: boolean): boolean {
     return !!data?.pending && !busy;
+}
+
+/* ─── Send to timeline (matte-to-timeline, owner 2026-11-27) ─────────────────────────────────────
+   The Matte card's "Send to timeline" and the AD's sendToolCardToTimeline — ONE function, two doors.
+   A cut-out is a LAYER: its own clip on the track ABOVE its source clip, same start, same length, through the SAME
+   door as the badge menu's "Put this version on a track above" (`getVersionTrackAboveCopier`, MuybridgeCanvasBridge).
+   The source clip is never touched. (merge-over, owner 2026-11-27: the way to put a cut-out over a BACKGROUND is the
+   Merge card — `mergeOverFromMatte` below; this layer stays as the secondary option. The "new take of the green clip"
+   of cutout-as-take is reverted.) Files = `seeThroughFiles`: WebM VP9 alpha plays (made from the source clip + matte
+   for Alpha Gen, never by decoding the ProRes), ProRes 4444 alpha rides along as the clip's Professional file. */
+export interface SendMatteDeps {
+    getNodes(): MatteRunNode[];
+    getEdges(): MatteRunEdge[];
+    updateCardData(cardId: string, patch: Record<string, unknown>): void;
+    clipKeyOfNode?(nodeId: string): string | undefined;
+    /** The shot's clip on the open timeline (segment id → clip id). */
+    clipOfSegment(segmentId: string): string | null | undefined;
+    putAbove: import('./muybridge-handle').VersionTrackAboveCopier;
+    seeThrough(mediaKey: string, from?: import('./matte-alpha').SeeThroughFrom): Promise<import('./matte-alpha').SeeThroughFiles>;
+    bell?(line: string): void;
+}
+export type SendMatteResult = { ok: true; segmentId: string; clipId?: string; trackName?: string; previewKey: string; masterKey: string } | { ok: false; error: string };
+
+/** What the cut-out was made from (source clip + grayscale matte) — the playable copy is made from these. */
+function cutoutFrom(card: MatteRunNode, nodes: MatteRunNode[], edges: MatteRunEdge[], clipKeyOfNode?: (id: string) => string | undefined) {
+    const mediaKey = card.data?.resultMediaKey;
+    const versions = (card.data?.versions as MatteVersion[] | undefined) ?? [];
+    const n = versions.findIndex(v => v.mediaKey === mediaKey);
+    const v = versions[n];
+    return {
+        n, versions,
+        from: {
+            sourceKey: v?.sourceKey ?? (card.data?.resultSourceKey as string | undefined) ?? findWiredClipKey(nodes, edges, card.id, clipKeyOfNode),
+            matteKey: v?.matteKey ?? (card.data?.resultMatteKey as string | undefined),
+        },
+    };
+}
+
+/* ─── Make the preview again (rehearsal 3 G2, 2026-11-28) ───
+   A Matte card whose PAID result is saved but whose playable copy is missing or failed (rehearsal 2's LTX card stuck on
+   the OLD path's "memory access out of bounds") rebuilds ONLY the playable copy, from the saved source clip + matte_video,
+   through today's `seeThroughFiles` (alphamerge, never decoding the ProRes). FREE — it never calls the maker.
+   The card's button and the AD's makeToolCard({cardId, previewOnly:true}) = this ONE function. */
+export type RemakePreviewResult = { ok: true; previewKey: string } | { ok: false; error: string };
+export async function remakeMattePreview(cardId: string, deps: Pick<MatteCardRunDeps, 'getNodes' | 'getEdges' | 'updateCardData' | 'clipKeyOfNode' | 'seeThrough'>): Promise<RemakePreviewResult> {
+    const nodes = deps.getNodes();
+    const card = nodes.find(n => n.id === cardId);
+    if (!card) return { ok: false, error: `Matte: the card "${cardId}" isn't on the canvas any more.` };
+    const fail = (error: string) => { deps.updateCardData(cardId, { error }); return { ok: false as const, error }; };
+    const mediaKey = card.data?.resultMediaKey;
+    if (!isDurableKey(mediaKey)) return fail('Matte: there is no saved result on this card, so there is no preview to make again — Make it runs a new (paid) job.');
+    const { n, versions, from } = cutoutFrom(card, nodes, deps.getEdges(), deps.clipKeyOfNode);
+    const alphaGen = ALPHA_GEN_DOORS.includes((card.data?.engine as MatteEngine | undefined)?.manifestId ?? '') || /alpha-gen/.test(mediaKey);
+    if (alphaGen && !isDurableKey(from.matteKey)) return fail('Matte: this card\'s grayscale matte (the maker\'s matte_video) was not saved, so its preview cannot be made again for free. Only Make it (a new paid job) can give it one.');
+    if (alphaGen && !isDurableKey(from.sourceKey)) return fail('Matte: the clip this cut-out was made from is not wired in or not saved, so its preview cannot be made again — wire the shot back in.');
+    const see = deps.seeThrough ?? (async (k: string, f?: import('./matte-alpha').SeeThroughFrom) => (await import('./matte-alpha')).seeThroughFiles(k, undefined, f));
+    let files: import('./matte-alpha').SeeThroughFiles;
+    try { files = await see(mediaKey, from); } catch (e) { return fail(`Matte: the preview could not be made again (${e instanceof Error ? e.message : String(e)}). Nothing was charged.`); }
+    const nextVersions = n >= 0 ? versions.map((v, i) => i === n ? { ...v, previewKey: files.previewKey, ...(from.matteKey ? { matteKey: from.matteKey } : {}), ...(from.sourceKey ? { sourceKey: from.sourceKey } : {}) } : v) : versions;
+    deps.updateCardData(cardId, { error: undefined, previewMediaKey: files.previewKey, resultSourceKey: from.sourceKey, proFileNote: await (await import('./matte-alpha')).proFileNote(files), versions: nextVersions });
+    // read-back: the card now shows the new copy
+    const shown = deps.getNodes().find(x => x.id === cardId)?.data?.previewMediaKey;
+    if (shown !== files.previewKey) return { ok: false, error: 'Matte: the preview was made but the card did not take it — try again.' };
+    return { ok: true, previewKey: files.previewKey };
+}
+
+export async function sendMatteCardToTimeline(cardId: string, deps: SendMatteDeps): Promise<SendMatteResult> {
+    const nodes = deps.getNodes();
+    const card = nodes.find(n => n.id === cardId);
+    const fail = (error: string) => {
+        if (card) deps.updateCardData(cardId, { error });
+        deps.bell?.(error);
+        return { ok: false as const, error };
+    };
+    if (!card) return fail(`Matte: the card "${cardId}" isn't on the canvas any more.`);
+    const mediaKey = card.data?.resultMediaKey;
+    if (!isDurableKey(mediaKey)) return fail('Matte: nothing made yet — press Make it first.');
+    const { findSourceSegmentId } = await import('./finishing-card-run');
+    const segmentId = findSourceSegmentId(nodes as Parameters<typeof findSourceSegmentId>[0], deps.getEdges(), cardId);
+    if (!segmentId) return fail('Matte: no shot is wired in — wire a shot\'s clip into the card so the cut-out knows which clip to sit above.');
+    const clipId = deps.clipOfSegment(segmentId);
+    if (!clipId) return fail('Matte: the shot this card came from has no clip on the timeline, so there is nothing to put the cut-out above.');
+    const { n, versions, from } = cutoutFrom(card, nodes, deps.getEdges(), deps.clipKeyOfNode);
+    let files: import('./matte-alpha').SeeThroughFiles;
+    try { files = await deps.seeThrough(mediaKey, from); } catch (e) { return fail(`Matte: ${e instanceof Error ? e.message : String(e)}`); }
+    const r = await deps.putAbove({ clipId, mediaKey: files.previewKey, name: `Alpha Gen v${n >= 0 ? n + 1 : versions.length || 1} (cut-out)`, alpha: { masterKey: files.masterKey } });
+    if (r.ok === false) return fail(`Matte: ${r.error}`);
+    deps.updateCardData(cardId, { error: undefined, previewMediaKey: files.previewKey, proFileNote: await (await import('./matte-alpha')).proFileNote(files) });
+    return { ok: true, segmentId, clipId: r.clipId, trackName: r.trackName, ...files };
+}
+
+/** The live deps (card button + AD): the canvas's run deps + the open timeline's doors. */
+export async function liveSendMatteDeps(run: Pick<SendMatteDeps, 'getNodes' | 'getEdges' | 'updateCardData' | 'clipKeyOfNode'>): Promise<SendMatteDeps> {
+    const [{ getVersionTrackAboveCopier }, { useSegments }, { seeThroughFiles }, { bell }] = await Promise.all([
+        import('./muybridge-handle'), import('@/stores/segment-store'), import('./matte-alpha'), import('@/stores/error-log-store')]);
+    return {
+        ...run,
+        clipOfSegment: (id) => useSegments.getState().segments.find(s => s.id === id)?.clipId,
+        putAbove: async (a) => {
+            const copy = getVersionTrackAboveCopier();
+            return copy ? copy(a) : { ok: false, error: 'Muybridge is not open — open it to put the cut-out on the timeline.' };
+        },
+        seeThrough: (k, from) => seeThroughFiles(k, undefined, from),
+        bell: (line) => bell(line, 'error', undefined, 'Matte'),
+    };
+}
+
+/* ─── Merge over… (merge-over, owner 2026-11-27: "the way to put a cut-out over a background is the MERGE card") ───
+   The Matte card's "Merge over…" button and the AD's addToolCard({kind:'merge', matteCardId, background}) — ONE function.
+   Adds a Merge card (the canvas's own `newMergeNode` + connect rules, `planMergeOver` in tool-card-door.ts) wired:
+     Foreground = the ORIGINAL clip wired into the Matte card (the green-screen shot) — never the ProRes cut-out,
+     Matte      = this Matte card (its Matte port gives the GRAYSCALE matte `resultMatteKey`; merge-card-run reads it),
+     Background = the shot the director names; the Merge card's Send lands on THAT shot as a new version.
+   LTX Alpha Gen keeps LTX's own matte_video. VEED / Bria give a WebM with alpha: its matte is derived ONCE
+   (`matteFromAlpha`, FFmpeg alphaextract) and kept on the card. Nothing is decoded from ProRes. */
+export interface MergeOverDeps {
+    getNodes(): MatteRunNode[];
+    getEdges(): MatteRunEdge[];
+    updateCardData(cardId: string, patch: Record<string, unknown>): void;
+    clipKeyOfNode?(nodeId: string): string | undefined;
+    /** Background words ("Shot 1J", "1J" or a segment id) → the shot's segment id, or a plain refusal. */
+    findShot(words: string): { ok: true; segmentId: string; name: string } | { ok: false; error: string };
+    /** The canvas door (MuybridgeNodeGraph): adds + wires the planned Merge card (one undo step). */
+    addMergeOver: import('./muybridge-handle').MergeOverAdder | null;
+    seeThrough(mediaKey: string, from?: import('./matte-alpha').SeeThroughFrom): Promise<import('./matte-alpha').SeeThroughFiles>;
+    matteFromAlpha(previewKey: string): Promise<string>;
+}
+export type MergeOverResult = { ok: true; cardId: string; backgroundSegmentId: string; backgroundName: string; matteKey: string; masterKey: string } | { ok: false; error: string };
+
+export async function mergeOverFromMatte(matteCardId: string, background: string, deps: MergeOverDeps): Promise<MergeOverResult> {
+    const nodes = deps.getNodes();
+    const card = nodes.find(n => n.id === matteCardId);
+    if (!card) return { ok: false, error: `Merge over: the Matte card "${matteCardId}" isn't on the canvas any more.` };
+    const fail = (error: string) => { deps.updateCardData(matteCardId, { error }); return { ok: false as const, error }; };
+    const mediaKey = card.data?.resultMediaKey;
+    if (!isDurableKey(mediaKey)) return fail('Merge over: nothing made on this Matte card yet — press Make it first.');
+    if (!deps.getEdges().some(e => e.target === matteCardId && e.targetHandle === MATTE_HANDLES.clipIn)) return fail('Merge over: no clip is wired into this Matte card, so there is no original clip to put in front.');
+    const shot = deps.findShot(background);
+    if (shot.ok === false) return fail(`Merge over: ${shot.error}`);
+    if (!deps.addMergeOver) return fail('Merge over: the Muybridge canvas is not open — open it, then try again.');
+    let matteKey = card.data?.resultMatteKey as string | undefined;
+    let masterKey: string = mediaKey;
+    try {
+        if (!isDurableKey(matteKey)) {
+            // VEED / Bria: a WebM with alpha — its ProRes master + a grayscale matte made from its alpha, once.
+            const { from } = cutoutFrom(card, nodes, deps.getEdges(), deps.clipKeyOfNode);
+            const files = await deps.seeThrough(mediaKey, from);
+            masterKey = files.masterKey;
+            matteKey = await deps.matteFromAlpha(files.previewKey);
+            deps.updateCardData(matteCardId, { resultMatteKey: matteKey });
+        }
+    } catch (e) { return fail(`Merge over: ${e instanceof Error ? e.message : String(e)}`); }
+    deps.updateCardData(matteCardId, { resultMasterKey: masterKey });
+    const r = deps.addMergeOver(matteCardId, shot.segmentId);
+    if (r.ok === false) return fail(`Merge over: ${r.error}`);
+    deps.updateCardData(matteCardId, { error: undefined });
+    return { ok: true, cardId: r.cardId, backgroundSegmentId: shot.segmentId, backgroundName: shot.name, matteKey: matteKey as string, masterKey };
+}
+
+/** The live deps (card button + AD). */
+export async function liveMergeOverDeps(run: Pick<MergeOverDeps, 'getNodes' | 'getEdges' | 'updateCardData' | 'clipKeyOfNode'>): Promise<MergeOverDeps> {
+    const [{ getMergeOverAdder }, { seeThroughFiles, matteFromAlpha }, { findShotByWords }] = await Promise.all([
+        import('./muybridge-handle'), import('./matte-alpha'), import('./merge-over-shot')]);
+    return { ...run, findShot: findShotByWords, addMergeOver: getMergeOverAdder(), seeThrough: (k, from) => seeThroughFiles(k, undefined, from), matteFromAlpha: (k) => matteFromAlpha(k) };
 }

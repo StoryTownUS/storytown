@@ -196,7 +196,7 @@ describe('c. no module writes project-sized data to localStorage', () => {
         'lib/municipalityStore.ts': ['STORAGE_KEY'],
         'lib/providerStore.ts': ['scopedKey(STORAGE_KEY_RAW)'],
         'lib/settings-ui.ts': ['KEY_CHECKS_STORAGE', 'WINDOW_SIZE_STORAGE'],
-        'lib/user-storage.ts': ['scopedKey(rawKey)', 'sweepFlag', 'userKey'],
+        'lib/user-storage.ts': ['scopedKey(rawKey)', 'sweepFlag', 'userKey', 'PERSONAL_CLAIM_KEY'],
         'stores/image-engine-store.ts': ['PROMPT_KEY', 'STORAGE_KEY'],
         'stores/project-store.ts': ["'_reorder_count'", "'storytown-active-project-id'", 'UNSAVED_KEY'],
         'vendor/ltx-editor/frontend/contexts/DevFlagsContext.tsx': ['STORAGE_KEY'],

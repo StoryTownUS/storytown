@@ -36,7 +36,10 @@ these legacy tables still dispatch the capabilities the bridge does not intercep
   asked → 1080p + `resolutionNote`. Result: `provider` (words), `providerId`, `cell`, `model`, `cost` (door's price, else
   the card's; null = not published), `priceNote`. Also `getAvailablePerfTransferCapabilities` (Settings discovery, pure rows).
   The wire lives in each door's manifest (luma-ray, runway Act-Two, kling Motion Control, fal-ltx LTX-2 19B, higgsfield
-  Genjutsu, fal-minimax-h3-max-recast, wan-replicate Animate Replace, fal-live-portrait, akool).
+  Genjutsu, fal-minimax-h3-max-recast, wan-replicate Animate Replace, fal-live-portrait, akool, fal-wan-animate-replace).
+  same-model-doors-tools (2026-11-27): a vendor failure (`vendorWhy` — credits / key / access / down; never content, a
+  timeout or a job that failed after it started) → the SAME model's next door (`sameModelCells`), `doorLine` on the result;
+  all doors dead → a plain error, no other model. The client (`performance-actions`) keeps a same-model answer + Bells the line.
 - `post-processing-router.ts` — image/video upscale, segmentation, music. (No relight router.)
 - `image-router.ts`, `audio-router.ts`, `model-registry.ts` (resolveModel/migrateModel).
 - `audio-router.ts` — `routeVoice/routeSfx/routeMusic` → `runSoundCell(job, cellId|old word, amount, input, bag)`:
@@ -47,6 +50,10 @@ these legacy tables still dispatch the capabilities the bridge does not intercep
 - `host-frame.ts` — `hostFrame`/`hostMedia`/`hostVideo` (Supabase) — public URLs, never blob:.
 
 ## Traps (security)
+- host-frame.ts uploads cap at `HOST_MAX_BYTES` 200 MB (checked on the base64 length before decoding). It is NOT
+  `server-only`: manifests (client-bundled via registry) import it — adding `server-only` breaks the client build.
+- provider-utils `urlToBase64` fetches through `installServerUrlFetch` (routing.ts installs net-guard guardedFetch); on
+  Vercel with nothing installed it refuses. image-router / perf-transfer-router fetch maker result URLs via guardedFetch.
 - **Gemini key travels via `x-goog-api-key` header, never `?key=` in the URL (t_c1b4d0eb).**
   `image-router.ts`'s inline Gemini calls (the `gemini-angles`/`fal-perspective` legacy-only
   entries) build `GEMINI_URL` with NO query param and pass `'x-goog-api-key': apiKey` in `fetch`

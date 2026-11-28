@@ -2,6 +2,7 @@
 import { SETTINGS_TABS, type SettingsTab } from '@/lib/settings-tabs';
 import { isPersonalMode, PERSONAL_MODE_LINE } from '@/lib/personal-mode';
 import PersonalAccountWho from '@/components/personal-account/PersonalAccountWho';
+import { PersonalSignOutButton } from '@/components/personal-account/AccountSection';
 import { askConfirm } from '@/components/ui/confirm-host';
 import { pickSignOffJoke } from '@/lib/loading-jokes';
 
@@ -855,6 +856,7 @@ export default function SettingsPanel({ onClose, onProfileUpdate }: SettingsPane
                             Also remove my keys
                         </label>
                     )}
+                    {personal && <PersonalSignOutButton />}
                     {personal && <span className="stw-note" data-testid="personal-mode-line">{PERSONAL_MODE_LINE}<PersonalAccountWho /></span>}
                     <span className="stw-sp" />
                     <button type="button" className="stw-btn" onClick={onClose}>{t('settings.cancel')}</button>

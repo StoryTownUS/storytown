@@ -70,6 +70,10 @@ export interface Thanks {
 export const CREDITS_INTRO =
     'Storyi is possible because of the people below. We learned from them, we build on their work, and we are grateful.';
 
+/** Licence 3.D (owner 2026-11-27): shown on /credits and the personal copy's first-launch screen. */
+export const MUST_STAY_LINE =
+    'The Story Town name, these credits, the licence and the Story Town sign-in must stay in every copy of Story Town.';
+
 /** Open-source software the app is built on (licences read from each package, 2026-11-05). */
 export const OPEN_SOURCE: Thanks[] = [
     { who: 'LTX Desktop, by Lightricks', note: 'Muybridge’s timeline and editor began from their open-source video app. Thank you to the LTX team', licence: 'Apache-2.0', link: 'https://github.com/Lightricks/LTX-Desktop' },
@@ -81,8 +85,8 @@ export const OPEN_SOURCE: Thanks[] = [
     { who: 'React', note: 'The building blocks of every screen, by Meta', licence: 'MIT', link: 'https://github.com/facebook/react' },
     { who: 'Supabase', note: 'Sign-in, the cloud database and storage for your projects', licence: 'MIT', link: 'https://github.com/supabase/supabase-js' },
     { who: 'Supabase OAuth 2.1 Server + UI Library “OAuth consent” block', note: '“Sign in with Story Town” for the personal copy: their sign-in server and their consent page, copied as they wrote it', licence: 'Apache-2.0', link: 'https://supabase.com/ui/docs/nextjs/oauth-consent' },
-    { who: 'FFmpeg (ffmpeg.wasm)', note: 'Video and sound processing right in your browser', licence: 'MIT (wrapper) · GPL-2.0-or-later (FFmpeg core)', link: 'https://github.com/ffmpegwasm/ffmpeg.wasm' },
-    { who: 'Mediabunny', note: 'Reading and writing video files in the browser', licence: 'MPL-2.0', link: 'https://github.com/Vanilagy/mediabunny' },
+    { who: 'FFmpeg (ffmpeg.wasm)', note: 'Video and sound processing right in your browser — including the see-through copy of a cut-out (its alphamerge filter), a cut-out\'s grayscale matte (alphaextract), the Merge card\'s ProRes 422 HQ export master (prores_ks) and its Remove green spill + screen edge shrink (FFmpeg\'s own despill and erosion filters, at FFmpeg\'s default settings — ffmpeg.org/ffmpeg-filters.html#despill)', licence: 'MIT (wrapper) · GPL-2.0-or-later (FFmpeg core)', link: 'https://github.com/ffmpegwasm/ffmpeg.wasm' },
+    { who: 'Mediabunny', note: 'Reading and writing video files in the browser — and the timeline picture the AD looks at, see-through layers included', licence: 'MPL-2.0', link: 'https://github.com/Vanilagy/mediabunny' },
     { who: 'Slate', note: 'The engine under the screenplay editor', licence: 'MIT', link: 'https://github.com/ianstormtaylor/slate' },
     { who: 'Fountain.js', note: 'Reading screenplays written in Fountain', licence: 'MIT', link: 'https://github.com/jonnygreenwald/fountain-js' },
     { who: 'Three.js', note: '3D for blocking and camera views', licence: 'MIT', link: 'https://github.com/mrdoob/three.js' },
@@ -108,6 +112,7 @@ export const OPEN_SOURCE: Thanks[] = [
     { who: 'cmdk, Sonner and Vaul (Paco Coursey, Emil Kowalski)', note: 'The command menu, notices and drawers', licence: 'MIT', link: 'https://github.com/emilkowalski/sonner' },
     { who: 'react-rnd, react-resizable-panels, hello-pangea/dnd', note: 'Moving, resizing and dragging panels and cards', licence: 'MIT · Apache-2.0', link: 'https://github.com/bvaughn/react-resizable-panels' },
     { who: 'culori', note: 'Colour science for looks and palettes', licence: 'MIT', link: 'https://github.com/Evercoder/culori' },
+    { who: 'react-turnstile (Marcos Sidev) + Cloudflare Turnstile', note: 'The “are you a person?” check on email sign-up and sign-in (their widget, used unmodified; Supabase checks the answer)', licence: 'MIT', link: 'https://github.com/marsidev/react-turnstile' },
     { who: 'modern-screenshot (qq15725)', note: 'The picture of the screen in “Report a bug”', licence: 'MIT', link: 'https://github.com/qq15725/modern-screenshot' },
 ];
 
@@ -119,12 +124,12 @@ export const AI_MAKERS: Thanks[] = [
     { who: 'Anthropic (Claude)', note: 'Language models for the AD, and the Agent Skills format', link: 'https://www.anthropic.com' },
     { who: 'OpenRouter', note: 'One key for many models', link: 'https://openrouter.ai' },
     { who: 'ElevenLabs', note: 'Voices, sound effects and music, and their published skills', link: 'https://elevenlabs.io' },
-    { who: 'Lightricks (LTX)', note: 'Open video models, and LTX Desktop, the app our Muybridge timeline grew from', link: 'https://ltx.io' },
+    { who: 'Lightricks (LTX)', note: 'Open video models, LTX Alpha Gen (the Matte card\'s cut-out with see-through, on fal.ai or your LTX key), and LTX Desktop, the app our Muybridge timeline grew from', link: 'https://ltx.io' },
     { who: 'Black Forest Labs (FLUX)', note: 'Picture models, including fill and expand', link: 'https://bfl.ai' },
     { who: 'Kuaishou (Kling)', note: 'Video models', link: 'https://klingai.com' },
     { who: 'ByteDance (Seedance, Seedream)', note: 'Video and picture models', link: 'https://seed.bytedance.com' },
     { who: 'MiniMax (Hailuo)', note: 'Video models', link: 'https://www.minimax.io' },
-    { who: 'Alibaba (Wan, Qwen)', note: 'Open video and picture models', link: 'https://github.com/Wan-Video' },
+    { who: 'Alibaba (Wan, Qwen)', note: 'Open video and picture models — Wan 2.2 Animate Replace (Replace Character) runs on fal.ai or Replicate, the same model on either key', link: 'https://github.com/Wan-Video' },
     { who: 'Runway', note: 'Video models', link: 'https://runwayml.com' },
     { who: 'Luma AI', note: 'Video models', link: 'https://lumalabs.ai' },
     { who: 'Bria AI', note: 'Background removal and picture expand', link: 'https://bria.ai' },
@@ -151,6 +156,7 @@ export const LEARNED_FROM: Thanks[] = [
     { who: 'OpenRouter skills', note: 'Ideas on choosing models', link: 'https://github.com/OpenRouterTeam/skills' },
     { who: 'AI Toolkit (Ostris)', note: 'Ideas for the Training Studio: picking up a training where it stopped, a queue, a clip library, merging LoRAs and notes', licence: 'MIT', link: 'https://github.com/ostris/ai-toolkit' },
     { who: 'Fountain (John August, Stu Maschwitz)', note: 'The plain-text screenplay format', link: 'https://fountain.io' },
+    { who: 'Puppeteer (Google)', note: 'How our how-to videos film the app tab (its ScreenRecorder: Chrome screencast → ffmpeg)', licence: 'Apache-2.0', link: 'https://github.com/puppeteer/puppeteer/blob/main/packages/puppeteer-core/src/node/ScreenRecorder.ts' },
 ];
 
 /** Built with the help of. */

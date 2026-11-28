@@ -6,6 +6,7 @@
 import { OAuthConsent } from '@/components/oauth-consent/oauth-consent'
 import RememberReturn from '@/components/oauth-consent/remember-return'
 import { isPersonalMode } from '@/lib/personal-mode'
+import '@/styles/welcome.css'
 
 export default async function ConsentPage({
   searchParams,
@@ -19,9 +20,13 @@ export default async function ConsentPage({
   }
 
   return (
-    <main className="flex min-h-svh items-center justify-center p-6 md:p-10">
-      <RememberReturn />
-      <OAuthConsent className="w-full max-w-lg" authorizationId={authorization_id} signInPath="/" productName="Story Town" />
+    // The welcome screen's dark/amber room (welcome.css), so it looks like Story Town (owner 2026-11-27).
+    <main className="welcome-environment welcome--visible p-6 md:p-10">
+      <div className="welcome-grid" />
+      <div className="welcome-content w-full max-w-lg">
+        <RememberReturn />
+        <OAuthConsent className="w-full" authorizationId={authorization_id} signInPath="/" productName="Story Town" />
+      </div>
     </main>
   )
 }

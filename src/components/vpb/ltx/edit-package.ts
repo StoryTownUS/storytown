@@ -20,12 +20,13 @@
    `buildEditPackage` is pure apart from its deps (tested: src/__tests__/export-real-files.test.ts).
    ═══════════════════════════════════════════════════════════════ */
 
-import { MASTER_KEY, EXR_KEY } from '@/lib/ltx-gpu-tools';
+import { MASTER_KEY, EXR_KEY, MERGE_RECIPE_KEY } from '@/lib/ltx-gpu-tools';
+import type { MergeRecipe } from './merge-card-run';
 import JSZip from 'jszip';
 import type { Asset, TimelineClip, Track } from '@ltx-editor/types/project-model';
 import { selectClipPathFromAssets } from '@ltx-editor/views/editor/editor-selectors';
 import { liveMediaKeyFor } from './ltx-persist';
-import type { Segment } from '@/lib/segments';
+import { shownVersionNumber, type Segment } from '@/lib/segments';
 import { useSegments } from '@/stores/segment-store';
 import { shotLabelOf } from '@/lib/assistant-director/ad-plain-names';
 import type { FinishSequence } from '@/lib/finish/sequence-engine';
@@ -47,12 +48,20 @@ export interface PackageClip {
     kind: string;
     /** 1-based take, only when the shot has more than one take. */
     take?: number;
+    /** rehearsal 5 G8: the shot's SHOWN version (listClipVersions' number) — names the file `_v3` instead of `_take`. */
+    version?: number;
     /** The vault key (durable) — read first. */
     mediaKey: string | null;
     /** The clip's live path — read only when there is no vault key (its BYTES go in the zip, never the URL). */
     path: string | null;
     /** SDR to HDR: the vault key of the take's 16-bit EXR frame zip — unzipped into media/<name>_EXR/ next to the clip. */
     exrKey?: string | null;
+    /** merge-over: false = a layer the editor gets switched OFF (Timeline.xml enabled=FALSE, .fcpxml enabled="0"). */
+    enabled?: boolean;
+    /** merge-over: extra files shipped next to this clip's media (e.g. the grayscale matte) — `<base><suffix>.<ext>`. */
+    sideFiles?: Array<{ key: string; suffix: string }>;
+    /** merge-over: this clip is a merged green-screen shot — the export rebuilds it from these masters. */
+    merge?: MergeRecipe;
 }
 
 export interface MediaFacts { seconds: number | null; width?: number; height?: number }
@@ -81,15 +90,20 @@ const EXT: Record<string, string> = {
 /** A file-system-safe name piece (letters, digits, - and _ only). */
 export const safeName = (s: string, max = 40) =>
     s.normalize('NFKD').replace(/[^\w-]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '').slice(0, max) || 'clip';
-const extOf = (blob: Blob, clip: PackageClip) => {
+/** rehearsal 4: the extension ALWAYS matches the container in the bytes (a WebM is never named .mp4); MIME / path only
+ *  when the bytes are not a known container. */
+export const extOf = async (blob: Blob, clip: PackageClip): Promise<string> => {
+    const { containerExtFromBytes } = await import('@/lib/file-kind');
+    const byBytes = containerExtFromBytes(new Uint8Array(await blob.slice(0, 64).arrayBuffer()));
+    if (byBytes) return byBytes;
     const mime = blob.type.split(';')[0].trim().toLowerCase();
     if (EXT[mime]) return EXT[mime];
     const m = clip.path && !/^(blob|data):/.test(clip.path) ? /\.([a-z0-9]{2,5})(?:[?#]|$)/i.exec(clip.path) : null;
     return m ? m[1].toLowerCase() : clip.type === 'audio' ? 'wav' : clip.type === 'image' ? 'png' : 'mp4';
 };
-/** The editor's file name, no extension (H-RUN-111): S01_1A_V_take4. */
-export const editorName = (c: Pick<PackageClip, 'scene' | 'name' | 'kind' | 'take'>) =>
-    `S${String(c.scene ?? 1).padStart(2, '0')}_${safeName(c.name, 24)}_${c.kind}${c.take ? `_take${c.take}` : ''}`;
+/** The editor's file name, no extension (H-RUN-111): S01_1A_V_take4; a shot with versions: S01_1J_V_v3 (rehearsal 5 G8). */
+export const editorName = (c: Pick<PackageClip, 'scene' | 'name' | 'kind' | 'take' | 'version'>) =>
+    `S${String(c.scene ?? 1).padStart(2, '0')}_${safeName(c.name, 24)}_${c.kind}${c.version ? `_v${c.version}` : c.take ? `_take${c.take}` : ''}`;
 
 /** One clip whose media could not be read — the AD remakes them all from this list. */
 export interface MissingClip { clipId: string; shot: string; track: string; start: number; end: number; kind: string; why: string }
@@ -109,7 +123,7 @@ interface MediaFile { id: string; key: string; rel: string; name: string; base: 
 /** Build the package (zip + both editing files). Reads EVERY clip's media first; any missing → one MissingMediaError
  *  listing them all (H-RUN-111) — never a half package. */
 export async function buildEditPackage(
-    input: { projectName: string; timelineName: string; fps: number; width: number; height: number; clips: PackageClip[] },
+    input: { projectName: string; timelineName: string; fps: number; width: number; height: number; clips: PackageClip[]; notes?: string[] },
     deps: PackageDeps,
 ): Promise<EditPackage> {
     const { fps, width, height } = input;
@@ -131,6 +145,7 @@ export async function buildEditPackage(
     const read = new Map<string, { blob: Blob; facts: MediaFacts } | string>();
     const missing: MissingClip[] = [];
     const exrZips = new Map<string, Blob>();
+    const sideBlobs = new Map<string, Blob>();
     for (const clip of clips) {
         const key = clip.mediaKey ?? clip.path ?? '';
         let got = key ? read.get(key) : 'it has no media (relink it)';
@@ -141,6 +156,12 @@ export async function buildEditPackage(
             read.set(key, got);
         }
         if (typeof got === 'string') missing.push({ clipId: clip.id, shot: clip.name, track: clip.trackName, start: clip.startTime, end: clip.startTime + clip.duration, kind: clip.kind, why: got });
+        for (const sf of clip.sideFiles ?? []) {
+            if (sideBlobs.has(sf.key)) continue;
+            const b = await deps.readBytes({ ...clip, mediaKey: sf.key, path: null }).catch(() => null);
+            if (b?.size) sideBlobs.set(sf.key, b);
+            else missing.push({ clipId: clip.id, shot: clip.name, track: clip.trackName, start: clip.startTime, end: clip.startTime + clip.duration, kind: clip.kind, why: `its ${sf.suffix.replace(/^_/, '')} file is not in the media vault` });
+        }
         if (clip.exrKey && !exrZips.has(clip.exrKey)) {
             const z = await deps.readBytes({ ...clip, mediaKey: clip.exrKey, path: null }).catch(() => null);
             if (z?.size) exrZips.set(clip.exrKey, z);
@@ -158,7 +179,7 @@ export async function buildEditPackage(
             let base = editorName(clip);
             for (let n = 2; usedNames.has(base); n++) base = `${editorName(clip)}_${n}`;
             usedNames.add(base);
-            const name = `${base}.${extOf(blob, clip)}`;
+            const name = `${base}.${await extOf(blob, clip)}`;
             dir.file(`media/${name}`, blob);
             file = {
                 id: `file-${byKey.size + 1}`, key, name, base, rel: `./media/${name}`, still,
@@ -171,6 +192,10 @@ export async function buildEditPackage(
         }
         if (file.still) file.frames = Math.max(file.frames, f(clip.trimStart + clip.duration * clip.speed));
         clipFile.set(clip.id, file);
+        for (const sf of clip.sideFiles ?? []) {
+            const b = sideBlobs.get(sf.key)!;
+            if (!written.has(`side:${sf.key}`)) { written.add(`side:${sf.key}`); dir.file(`media/${file.base}${sf.suffix}.${await extOf(b, { ...clip, path: null })}`, b); }
+        }
         const exrZip = clip.exrKey ? exrZips.get(clip.exrKey) : undefined;
         if (exrZip && !written.has(`exr:${file.base}`)) { // the colour/VFX file: the EXR frames, unzipped, beside the clip
             written.add(`exr:${file.base}`);
@@ -203,7 +228,7 @@ export async function buildEditPackage(
     const trackXml = (kind: 'video' | 'audio') => {
         const idx = [...new Set(placed.filter((p) => (p.c.type === 'audio') === (kind === 'audio')).map((p) => p.c.trackIndex))].sort((a, b) => a - b);
         return idx.map((ti) => `<track>${placed.filter((p) => p.c.trackIndex === ti && (p.c.type === 'audio') === (kind === 'audio')).map((p) =>
-            `<clipitem id="${esc(p.c.id)}"><name>${esc(p.file.base)}</name><enabled>TRUE</enabled><duration>${p.file.frames}</duration>${rate}` +
+            `<clipitem id="${esc(p.c.id)}"><name>${esc(p.file.base)}</name><enabled>${p.c.enabled === false ? 'FALSE' : 'TRUE'}</enabled><duration>${p.file.frames}</duration>${rate}` +
             `<start>${p.start}</start><end>${p.end}</end><in>${p.srcIn}</in><out>${p.srcOut}</out>${fileXml(p.file)}` +
             (kind === 'audio' ? '<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>' : '') + '</clipitem>').join('')}</track>`).join('\n');
     };
@@ -235,7 +260,7 @@ ${trackXml('audio')}
     const soundUsed = new Set(placed.filter((p) => p.c.type === 'audio').map((p) => p.file.id));
     const enable = (p: (typeof placed)[number]) => p.c.type === 'audio' ? ' srcEnable="audio" audioRole="dialogue"' : p.file.hasAudio && soundUsed.has(p.file.id) ? ' srcEnable="video"' : '';
     const connected = placed.map((p) =>
-        `            <asset-clip ref="${p.file.id}" lane="${lane(p)}" name="${esc(p.file.base)}" offset="${t(p.start)}" start="${t(p.srcIn)}" duration="${t(p.len)}"${enable(p)}/>`).join('\n');
+        `            <asset-clip ref="${p.file.id}" lane="${lane(p)}" name="${esc(p.file.base)}" offset="${t(p.start)}" start="${t(p.srcIn)}" duration="${t(p.len)}"${enable(p)}${p.c.enabled === false ? ' enabled="0"' : ''}/>`).join('\n');
     const fcpxml = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE fcpxml>
 <fcpxml version="1.10">
@@ -261,6 +286,7 @@ ${connected}
     const tl = safeName(input.timelineName, 60);
     dir.file(`${tl}.xml`, xmeml);
     dir.file(`${tl}.fcpxml`, fcpxml);
+    if (input.notes?.length) dir.file('README.txt', `${input.notes.join('\n')}\n`); // rehearsal 4: the plain lines travel with the files
     const files = Object.keys(zip.files).filter((p) => !zip.files[p].dir).map((p) => p.slice(folder.length + 1));
     const pkg = { zipName: `${folder}.zip`, zip: await zip.generateAsync({ type: 'blob' }), files, xmeml, fcpxml };
     const problem = checkEditPackage(pkg);
@@ -311,7 +337,10 @@ export function packageClipsFrom(m: EditorPackageModel, segments: readonly Segme
             const master = settings?.[MASTER_KEY];
             const shot = segments.find((s) => s.clipId === c.id) ?? segments.find((s) => !!s.clipId && !!c.linkedClipIds?.includes(s.clipId));
             const label = shot ? shotLabelOf(shot.id, segments) : null;
+            let merge: MergeRecipe | undefined;
+            try { merge = settings?.[MERGE_RECIPE_KEY] ? JSON.parse(settings[MERGE_RECIPE_KEY]) as MergeRecipe : undefined; } catch { merge = undefined; }
             return {
+                ...(merge ? { merge } : {}),
                 id: c.id, type: c.type as PackageClip['type'], trackIndex: c.trackIndex, trackName: m.tracks[c.trackIndex]?.name ?? '',
                 startTime: c.startTime, duration: c.duration, trimStart: c.trimStart, speed: c.speed || 1,
                 // The shot's name as its card shows it; no shot → the imported file's own name; never the prompt.
@@ -319,16 +348,106 @@ export function packageClipsFrom(m: EditorPackageModel, segments: readonly Segme
                 scene: label ? sceneOf(label) : undefined,
                 kind: (shot && SOUND_KIND[shot.job]) ?? (c.type === 'audio' ? 'sound' : 'V'),
                 take,
+                // rehearsal 5 G8: the shot's own clip names its SHOWN version (listClipVersions' number), never the take slot.
+                ...(shot && shot.clipId === c.id && shownVersionNumber(shot) ? { version: shownVersionNumber(shot)!.n } : {}),
                 // The take's own path first, then the saved cut (take-aware) — never the asset id alone (take-blind).
                 mediaKey: master || liveMediaKeyFor(path ?? undefined, undefined, m.projectId, c.id),
                 path: master ? null : path,
+                // rehearsal 4: a clip switched OFF on the timeline ships switched off (Timeline.xml enabled=FALSE)
+                ...(c.enabled === false ? { enabled: false } : {}),
                 ...(settings?.[EXR_KEY] ? { exrKey: settings[EXR_KEY] } : {}),
             };
         });
     // ponytail: a shot named without a storyboard code (B, SB) plays in the scene of the last coded shot before it.
     const coded = out.filter((o) => o.scene != null).sort((a, b) => b.startTime - a.startTime);
     for (const c of out) c.scene ??= coded.find((o) => o.startTime <= c.startTime)?.scene ?? 1;
+    return withMergeLayers(out);
+}
+
+/** merge-over (owner 2026-11-27, "both"): a merged green-screen shot ships V1 = the merged shot (plays as is) and, right
+ *  above it and switched OFF, the background clip then the cut-out ProRes 4444 alpha master — same start, length and
+ *  source in-point, so turning them on in Resolve / Premiere rebuilds the composite. The matte rides along in media/.
+ *  ponytail: the layers sit on fractional track indexes (n + 0.1 / 0.2), so they get their own tracks right above. */
+export function withMergeLayers(clips: PackageClip[]): PackageClip[] {
+    const out: PackageClip[] = [];
+    for (const c of clips) {
+        if (!c.merge) { out.push(c); continue; }
+        out.push(c.merge.matte ? { ...c, sideFiles: [...(c.sideFiles ?? []), { key: c.merge.matte, suffix: '_MATTE' }] } : c);
+        const layer = (key: string, dt: number, kind: string): PackageClip => ({ ...c, id: `${c.id}-${kind.toLowerCase()}`, trackIndex: c.trackIndex + dt,
+            trackName: `${c.trackName} ${kind}`, kind: `V_${kind}`, take: undefined, version: undefined, mediaKey: key, path: null, exrKey: null, enabled: false, merge: undefined, sideFiles: undefined });
+        out.push(layer(c.merge.background, 0.1, 'BG'));
+        if (c.merge.cutout) out.push(layer(c.merge.cutout, 0.2, 'CUTOUT'));
+    }
     return out;
+}
+
+/** merge-over item 5: every merged shot is REBUILT from its masters at full quality (ProRes 422 HQ) for the package —
+ *  never the H.264 preview. Masters missing / the rebuild fails → the preview ships, with a plain "preview quality" line.
+ *  A layer whose file is not on this computer (e.g. the pro file stayed elsewhere) is left out, said in one line. */
+export async function applyMergeMasters(
+    clips: PackageClip[],
+    deps: Pick<PackageDeps, 'readBytes'> & { rebuild(recipe: MergeRecipe): Promise<string>;
+        /** rehearsal 4 (owner): the cut-out layer ships as ProRes 4444 with alpha (.mov) — its pro master key. */
+        cutoutMaster?(key: string): Promise<string> },
+): Promise<{ clips: PackageClip[]; notes: string[] }> {
+    const notes: string[] = [];
+    const out: PackageClip[] = [];
+    for (let c of clips) {
+        if (c.kind === 'V_CUTOUT' && c.mediaKey && deps.cutoutMaster) {
+            try { c = { ...c, mediaKey: await deps.cutoutMaster(c.mediaKey) }; }
+            catch (e) { notes.push(`"${c.name}": its cut-out layer is the WebM (VP9 with alpha) file, not ProRes 4444 — the ProRes copy could not be made (${e instanceof Error ? e.message : String(e)}). Resolve opens WebM; for Premiere, convert it to ProRes 4444 first.`); }
+        }
+        if (c.enabled === false && !(await deps.readBytes(c).catch(() => null))?.size) {
+            notes.push(`"${c.name}": its ${c.kind === 'V_CUTOUT' ? 'cut-out pro file' : 'background'} layer is not on this computer, so the package has no ${c.trackName} layer.`);
+            continue;
+        }
+        if (c.sideFiles?.length) {
+            const kept = [];
+            for (const sf of c.sideFiles) {
+                if ((await deps.readBytes({ ...c, mediaKey: sf.key, path: null }).catch(() => null))?.size) kept.push(sf);
+                else notes.push(`"${c.name}": its matte file is not on this computer, so it is not in media/.`);
+            }
+            c = { ...c, sideFiles: kept };
+        }
+        if (!c.merge) { out.push(c); continue; }
+        try {
+            const masterKey = await deps.rebuild(c.merge);
+            out.push({ ...c, mediaKey: masterKey, path: null });
+        } catch (e) {
+            notes.push(`"${c.name}" is in the package at preview quality — its full-quality masters could not be used (${e instanceof Error ? e.message : String(e)}).`);
+            out.push(c);
+        }
+    }
+    return { clips: out, notes };
+}
+
+/** The browser's rebuild: the SAME Merge engine (`mergeClips`), master = ProRes 422 HQ; made once per preview. */
+async function rebuildMergeMaster(recipe: MergeRecipe): Promise<string> {
+    const [{ mergeClips }, { getMedia }] = await Promise.all([import('@/lib/compose-merge/merge-clips'), import('@/lib/media-store')]);
+    // One master per recipe (inputs + settings): a djb2 hash of the recipe, so a changed Merge never reuses an old master.
+    let h = 5381;
+    for (const ch of JSON.stringify(recipe)) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
+    const id = h.toString(36);
+    const key = `merge-master:${id}`;
+    if ((await getMedia(key))?.size) return key;
+    // rehearsal 5: the SAME spill settings the preview ran with; a recipe made before spill removal existed stays without it.
+    const r = await mergeClips({ ...recipe.settings, despill: recipe.settings.despill ?? 'off', foreground: recipe.foreground, background: recipe.background, matte: recipe.matte, master: true }, { newId: () => id });
+    return r.mediaKey;
+}
+/** rehearsal 4: the cut-out's ProRes 4444 alpha master — the SAME `seeThroughFiles` the Matte card uses (a WebM VP9 alpha
+ *  gets its `:prores4444` copy made once with ffmpeg.wasm; an LTX ProRes IS the master). Verified ProRes-with-alpha. */
+async function cutoutMaster(key: string): Promise<string> {
+    const [{ seeThroughFiles, seeThroughKind }, { getMedia }, { proresHasAlpha }] = await Promise.all([import('./matte-alpha'), import('@/lib/media-store'), import('@/lib/ltx-gpu-tools')]);
+    const own = await getMedia(key);
+    if (!own?.size) throw new Error('the cut-out file is not on this computer');
+    const kind = seeThroughKind(new Uint8Array(await own.arrayBuffer()));
+    if (kind === 'prores-alpha') return key; // LTX Alpha Gen: the maker's file IS the ProRes 4444 master
+    if (kind !== 'webm-alpha') throw new Error('the cut-out file has no see-through picture');
+    const { masterKey } = await seeThroughFiles(key);
+    const b = await getMedia(masterKey);
+    // the whole file: a .mov's moov (where stsd says ap4h + alpha) can sit at the end
+    if (!b?.size || !proresHasAlpha(new Uint8Array(await b.arrayBuffer()))) throw new Error('the pro copy is missing or has no alpha');
+    return masterKey;
 }
 /** The scene number a shot code starts with ("1A" → 1, "2C-2" → 2); undefined for letter names. */
 const sceneOf = (code: string) => { const m = /^(\d+)/.exec(code); return m ? Number(m[1]) : undefined; };
@@ -389,18 +508,20 @@ export function packageClipsFromFinish(seq: FinishSequence): PackageClip[] {
     return out;
 }
 
-export interface EditPackageResult { fileName: string; savedTo: string; files: string[]; mediaCount: number; fps: number }
+export interface EditPackageResult { fileName: string; savedTo: string; files: string[]; mediaCount: number; fps: number;
+    /** merge-over: plain lines the director must hear (e.g. a merged shot at "preview quality"). */
+    notes?: string[] }
 type PackageInput = Parameters<typeof buildEditPackage>[0];
 
 /** THE export (Export window button, File menu, AD, Finish step): build the package, hand the zip to the browser's
  *  download, post the status. Throws loudly (and posts the error) — never a green state on a failed package. */
-export async function savePackage(input: PackageInput, deps: PackageDeps = browserDeps): Promise<EditPackageResult> {
+export async function savePackage(input: PackageInput, deps: PackageDeps = browserDeps, notes: string[] = []): Promise<EditPackageResult> {
     const { setExportStatus } = await import('./muybridge-handle');
     const post = (status: 'exporting' | 'done' | 'error', extra: { savedAs?: string; error?: string; step?: string } = {}) =>
         setExportStatus({ status, kind: 'package', progress: status === 'done' ? 100 : 0, step: extra.step ?? '', error: extra.error ?? null, savedAs: extra.savedAs ?? null, at: Date.now() });
     post('exporting', { step: 'Gathering the media' });
     try {
-        const pkg = await buildEditPackage(input, deps);
+        const pkg = await buildEditPackage({ ...input, notes }, deps);
         const href = URL.createObjectURL(pkg.zip);
         const a = document.createElement('a');
         a.href = href; a.download = pkg.zipName;
@@ -408,8 +529,8 @@ export async function savePackage(input: PackageInput, deps: PackageDeps = brows
         // Revoking in the same tick can cancel the download in Chromium (live 2026-11-08).
         setTimeout(() => URL.revokeObjectURL(href), 60_000);
         const mediaCount = pkg.files.filter((p) => p.startsWith('media/')).length;
-        post('done', { savedAs: pkg.zipName, step: `${mediaCount} media files + Premiere XML + FCPXML at ${input.fps} fps — unzip, then open the .xml in Premiere or DaVinci` });
-        return { fileName: pkg.zipName, savedTo: `the browser's Downloads folder (${pkg.zipName})`, files: pkg.files, mediaCount, fps: input.fps };
+        post('done', { savedAs: pkg.zipName, step: `${mediaCount} media files + Premiere XML + FCPXML at ${input.fps} fps — unzip, then open the .xml in Premiere or DaVinci${notes.length ? `. ${notes.join(' ')}` : ''}` });
+        return { fileName: pkg.zipName, savedTo: `the browser's Downloads folder (${pkg.zipName})`, files: pkg.files, mediaCount, fps: input.fps, ...(notes.length ? { notes } : {}) };
     } catch (e) {
         const error = e instanceof Error ? e.message : String(e);
         post('error', { error });
@@ -418,9 +539,10 @@ export async function savePackage(input: PackageInput, deps: PackageDeps = brows
 }
 
 /** Muybridge's doors (Export window Package, File menu, AD exportTimeline). */
-export function exportEditPackage(m: EditorPackageModel, deps?: PackageDeps): Promise<EditPackageResult> {
+export async function exportEditPackage(m: EditorPackageModel, deps?: PackageDeps, rebuild: (r: MergeRecipe) => Promise<string> = rebuildMergeMaster): Promise<EditPackageResult> {
+    const { clips, notes } = await applyMergeMasters(packageClipsFrom(m, useSegments.getState().segments), { readBytes: (deps ?? browserDeps).readBytes, rebuild, cutoutMaster });
     return savePackage({
         projectName: m.projectName, timelineName: m.timelineName, fps: m.fps ?? 24, width: m.width ?? 1920, height: m.height ?? 1080,
-        clips: packageClipsFrom(m, useSegments.getState().segments),
-    }, deps);
+        clips,
+    }, deps, notes);
 }

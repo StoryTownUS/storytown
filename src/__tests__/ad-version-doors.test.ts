@@ -24,9 +24,11 @@ vi.mock('@/components/vpb/ltx/muybridge-handle', async (orig) => ({
 }));
 vi.mock('@/components/vpb/ltx/finishing-card-run', () => ({
     sendFinishingCardToTimeline: h.sendFinishingCardToTimeline,
+    findSourceSegmentId: () => null,
 }));
 vi.mock('@/components/vpb/ltx/merge-card-run', () => ({
     sendMergeResultToTimeline: h.sendMergeResultToTimeline,
+    liveMergeSendExtras: async () => ({}),
 }));
 vi.mock('@/stores/segment-store', () => ({
     useSegments: { getState: () => ({ segments: h.segments }) },
@@ -81,10 +83,13 @@ describe('sendToolCardToTimeline — the SAME door the card\'s own Send button c
         expect(r.message).toMatch(/nothing made yet/);
     });
 
-    it('a Matte card → still refused, no Send button exists for Matte', async () => {
+    it('a Matte card → its OWN door (a layer above the shot, never a version); no shot wired → refused plainly', async () => {
+        // matte-to-timeline (owner 2026-11-27): Matte now has Send to timeline — sendMatteCardToTimeline, not a version.
         canvas([{ id: 'matte-1', type: 'matteNode', data: { resultMediaKey: 'vault:matted' } }]);
         const r = await sendToolCardToTimeline.run({ cardId: 'matte-1' });
         expect(r.ok).toBe(false);
+        expect(r.message).toMatch(/no shot is wired in/);
+        expect(h.addSegmentVersion).not.toHaveBeenCalled();
         expect(h.sendFinishingCardToTimeline).not.toHaveBeenCalled();
         expect(h.sendMergeResultToTimeline).not.toHaveBeenCalled();
     });

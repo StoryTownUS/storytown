@@ -1457,6 +1457,9 @@ export interface Project {
     /** leo-script-read: the words hash (tech-lines `scriptWordsHash`) of the screenplay the last WHOLE script read read —
      *  a typed / pasted / AD-written screenplay is read again only when its words differ (lib/technical-script/run). */
     scriptReadHash?: string;
+    /** script-read-on-need (owner 2026-11-27): each read scene's words hash, in script order — the automatic read
+     *  sends only the scenes whose hash changed (a new / deleted / renumbered scene = the whole read). */
+    scriptReadScenes?: Array<{ id: string; hash: string }>;
 
     // ── The 3 primitives ──
     scenes: Scene[];

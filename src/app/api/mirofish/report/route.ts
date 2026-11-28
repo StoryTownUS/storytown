@@ -5,6 +5,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { isMirofishSimulationId, BAD_SIMULATION_ID_LINE } from '@/lib/mirofish/simulation-id';
 
 const MIROFISH_URL = process.env.MIROFISH_URL || 'http://localhost:5001';
 
@@ -12,6 +13,9 @@ export async function GET(req: NextRequest) {
     const simulationId = req.nextUrl.searchParams.get('simulationId');
     if (!simulationId) {
         return NextResponse.json({ error: 'Missing simulationId' }, { status: 400 });
+    }
+    if (!isMirofishSimulationId(simulationId)) {
+        return NextResponse.json({ error: BAD_SIMULATION_ID_LINE }, { status: 400 });
     }
 
     try {

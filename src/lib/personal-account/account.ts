@@ -24,7 +24,7 @@ export interface AccountStatus {
 }
 
 const ACCOUNT_KEY = 'storytown-account';
-/** Stays after Sign out: the first-launch screen is shown only once, ever. */
+/** Set at sign-in, cleared at Sign out. The gate itself asks hasAccount() (an old leftover flag never lets anyone in). */
 const SEEN_KEY = 'storytown-account-seen';
 const VERIFIER_KEY = 'storytown_account_pkce_verifier';
 const STATE_KEY = 'storytown_account_pkce_state';
@@ -152,7 +152,11 @@ export function accountLine(s: AccountStatus): string {
 }
 
 /** Sign out: forgets the tokens on this computer. Local work is untouched; the app never asks for the first sign-in again. */
+/** Sign out = back to the welcome screen (owner 2026-11-27: one person, one account; a shared computer must never
+ *  leave the next person inside the last one's account). The next person ticks the licence and signs in themselves.
+ *  (Being OFFLINE is different: a signed-in copy still opens, "not connected".) */
 export function signOutAccount(): void {
     localStorage.removeItem(ACCOUNT_KEY);
-    localStorage.setItem(SEEN_KEY, '1');
+    localStorage.removeItem(SEEN_KEY);
+    localStorage.removeItem('storytown-licence'); // licence.ts KEY: the agreement is the person's, not the computer's
 }

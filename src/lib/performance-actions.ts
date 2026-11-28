@@ -17,6 +17,8 @@ function keyBag(): Record<string, string> {
 }
 
 export interface PerfResult { videoUrl: string; provider: string; raw: Record<string, unknown>;
+    /** The SAME model ran on another door than the card's — the plain line to say ("Replicate is out of credits — …"). */
+    doorLine?: string;
     /** GPU lip-sync: what REALLY ran (maker-readback) — settings + the words the encoder read. */
     madeWith?: import('@/lib/maker-readback').MadeWith }
 
@@ -200,8 +202,17 @@ export async function transferPerformance(o: {
         duration: o.cell.send.seconds, resolution: o.cell.send.resolution, task: o.task,
     }, o.cell.words);
     const { ranAnotherCell } = await import('@/components/vpb/ltx/video-cell');
-    const swap = ranAnotherCell(o.cell, typeof out.raw.providerId === 'string' ? out.raw.providerId : undefined);
+    // same-model-doors-tools: the SAME model on its other door (no key / no credits / maker down) comes back with its
+    // plain line (`doorLine`) — kept, and the line rides the result. Any other cell is still refused.
+    const { sameModelCells } = await import('@/lib/studio-bridge/same-model-doors');
+    const ranCell = typeof out.raw.cell === 'string' ? out.raw.cell : '';
+    const sameModel = ranCell !== o.cell.pick && typeof out.raw.doorLine === 'string' && sameModelCells(o.cell.pick).includes(ranCell);
+    const swap = sameModel ? '' : ranAnotherCell(o.cell, typeof out.raw.providerId === 'string' ? out.raw.providerId : undefined);
     if (swap) throw new Error(swap);
+    if (sameModel) {
+        (await import('@/stores/error-log-store')).bell(out.raw.doorLine as string, 'warning', undefined, 'perf-transfer'); // every door (panel, node, AD) says it
+        return { ...out, doorLine: out.raw.doorLine as string };
+    }
     if (out.raw.cell !== o.cell.pick) throw new Error(`The clip came back from ${String(out.raw.cell || 'an unnamed engine')}, not ${o.cell.words} as shown on the card, so it was not kept. That provider may still have charged for it — check Settings → Usage.`);
     return out;
 }

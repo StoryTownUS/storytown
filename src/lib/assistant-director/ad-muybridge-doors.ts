@@ -232,5 +232,34 @@ export const setPlayhead: ADTool = {
     },
 };
 
+/** rehearsal 5 G7 (live 2026-11-28: a version sent onto Shot A's switched-off clip showed nothing, said nowhere): the clip
+ *  menu's Enable / Disable (ClipContextMenu → timeline-edit-door setClipsEnabled — ONE Ctrl+Z step) for one clip, read back. */
+export const setClipOn: ADTool = {
+    key: 'setClipOn',
+    area: 'muybridge',
+    label: 'Turn a timeline clip on or off',
+    description: 'Turn a timeline clip ON or OFF — the SAME as the clip menu\'s Enable / Disable. A clip that is off stays where ' +
+        'it is but plays, sounds and exports nothing (readTimeline says each clip\'s on / off). Free, one Ctrl+Z takes it back.',
+    classification: 'reversible',
+    params: [
+        { id: 'clipId', type: 'string', required: true, description: 'The clip (an id from readTimeline, or a shot / clip in the director\'s words).' },
+        { id: 'on', type: 'boolean', required: true, description: 'true = turn it on (plays again), false = turn it off.' },
+    ],
+    run: async (args) => {
+        const door = getTimelineEditDoor();
+        if (!door) return fail('Muybridge is not open, so there is no timeline clip to turn on or off. Open it first (openSection muybridge). Nothing changed.');
+        const id = String(args.clipId ?? '').trim();
+        const on = !(args.on === false || String(args.on).toLowerCase() === 'false');
+        const c = door.read().clips.find((x) => x.id === id);
+        if (!c) return fail(`There is no clip "${id}" on the open timeline — readTimeline lists the clips. Nothing changed.`, 'wrong-target');
+        if (c.locked) return fail(`That clip is on ${c.trackName ?? 'a track'}, which is locked — unlock the track first. Nothing changed.`, 'bad-params');
+        const name = (await clipNamer())(c);
+        if (c.on === on) return { ok: true, message: `${name} is already ${on ? 'on' : 'off'} — nothing changed.`, data: { clipId: id, on } };
+        door.setClipsEnabled([id], on);
+        if (door.read().clips.find((x) => x.id === id)?.on !== on) return fail(`I asked the timeline to turn ${name} ${on ? 'on' : 'off'}, but it did not change. Nothing else changed — tell the director plainly.`);
+        return { ok: true, message: on ? `Turned ${name} ON — it plays again.` : `Turned ${name} OFF — it stays put but plays nothing.`, data: { clipId: id, on } };
+    },
+};
+
 /** In registry order (appended LAST in AD_TOOLS so the cached tool prefix stays byte-identical). */
 export const AD_MUYBRIDGE_DOOR_TOOLS: ADTool[] = [addDraftShot, addCardToTimeline, setPlayhead];

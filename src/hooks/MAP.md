@@ -56,8 +56,10 @@ also loaded by the headless AD MCP server (plain Node ESM).
 - `use-shot-sync.ts` — `projectDerivedShots` = THE Storyboard / Muybridge shot feed from project shotRows; Job 3: shots of a
   `Scene.loose` scene (Muybridge Coverage & Blocking) are left out until "Attach to scene".
 
-- `use-auto-script-read.ts` — leo-script-read: mounted once in the pipeline layout; a screenplay store change → 20 s
-  idle (`AUTO_READ_IDLE_MS`) or leaving the Write tab → `readIfScriptChanged` (lib/technical-script/run). No UI.
+- `use-auto-script-read.ts` — script-read-on-need: `readScriptNow(trigger)` (`AutoReadTrigger` = save · leave-write ·
+  open-result-page · ad-job-end) → `readIfScriptChanged` (lib/technical-script/run, changed scenes only, middle tier).
+  The hook (pipeline layout) fires the two page triggers; ScreenplayEditor's save + use-assistant-director's loop end
+  fire the others. NO timer, no store subscription (lock script-read-on-need.test.ts). No UI.
 - `use-authorship-capture.ts` — mounted once in the pipeline layout: project / screenplay / AD-message / Muybridge changes →
   KR-1: `setLastAsk(seq, pid)` + `cause: (pid) => … lastAskSeq(pid)` — an ask is a cause only in its own project.
   `Capture` (src/lib/authorship/app/capture.ts) → the record keeper; seals on session end; cloud sync, witness, Bitcoin.

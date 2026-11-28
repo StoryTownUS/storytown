@@ -67,12 +67,12 @@ export interface PixelChoice { w: number; h: number; label: string }
 /** Real pixels for the project's aspect (owner: "3840 × 2160 ▾", never "4K").
  *  Three targets on the SHORT edge 2160 / 1440 / 1080; the long edge follows the ratio,
  *  rounded to an even number (video encoders need even sizes). Biggest first. */
-export function finishingSizes(aspect: string | null | undefined): PixelChoice[] {
+export function finishingSizes(aspect: string | null | undefined, shorts: readonly number[] = [2160, 1440, 1080]): PixelChoice[] {
     const m = /^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec((aspect ?? '').trim());
     const rw = m ? Number(m[1]) : 16;
     const rh = m ? Number(m[2]) : 9;
     const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
-    return [2160, 1440, 1080].map(short => {
+    return shorts.map(short => {
         const [w, h] = rw >= rh ? [even(short * rw / rh), short] : [short, even(short * rh / rw)];
         return { w, h, label: `${w} × ${h}` };
     });
@@ -81,4 +81,27 @@ export function finishingSizes(aspect: string | null | undefined): PixelChoice[]
 /** `${w}x${h}` — the id a Size pick is stored/compared under. */
 export function sizeId(p: { w: number; h: number }): string {
     return `${p.w}x${p.h}`;
+}
+
+/** rehearsal 3 G9 (2026-11-28): the Upscale card's sizes reach down to 720 on the short side — SeedVR2's smallest
+ *  wire size (fal: target_resolution 720p | 1080p | 1440p | 2160p) and what Kling O3 Edit needs (sourceMinPx 720). */
+export const UPSCALE_SHORT_EDGES: readonly number[] = [2160, 1440, 1080, 720];
+
+/** The Upscale card's default Size: the SMALLEST one bigger than the clip (an upscale costs by the output's pixels —
+ *  never 4K unasked; a 1536×672 clip → 720 short side, just what "Upscale first" for Kling needs). Clip size unknown,
+ *  or already as big as the biggest → the biggest (the old default). */
+export function defaultUpscaleSize(sizes: readonly PixelChoice[], source?: { w?: number; h?: number }): PixelChoice {
+    const short = source?.w && source?.h ? Math.min(source.w, source.h) : 0;
+    if (!short) return sizes[0];
+    const bigger = sizes.filter(s => Math.min(s.w, s.h) > short);
+    return bigger.length ? bigger.reduce((a, b) => (Math.min(a.w, a.h) <= Math.min(b.w, b.h) ? a : b)) : sizes[0];
+}
+
+/** The Size a card SENDS when nobody picked one — the card's shown default, the run's (card button AND the AD) and the
+ *  pay card's price all read THIS, so the price is for the size that runs. Upscale = `defaultUpscaleSize`; others = the
+ *  biggest. undefined = this card has no Size row. */
+export function cardDefaultSize(kind: FinishingKind, aspect: string | null | undefined, source?: { w?: number; h?: number }): PixelChoice | undefined {
+    if (!FINISHING_CARDS[kind].size) return undefined;
+    if (kind === 'upscale') return defaultUpscaleSize(finishingSizes(aspect, UPSCALE_SHORT_EDGES), source);
+    return finishingSizes(aspect)[0];
 }

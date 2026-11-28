@@ -45,7 +45,13 @@ export type RateLimitedRoute =
     | 'condense-screenplay'
     | 'claim-sign'
     | 'report-bug'
-    | 'report-error';
+    | 'report-error'
+    | 'studio-bridge'
+    | 'transcribe'
+    | 'extract'
+    | 'tts'
+    | 'worldlabs'
+    | 'proxy-media';
 
 const ROUTE_LIMITS: Record<RateLimitedRoute, { requests: number; window: `${number}${'s' | 'm' | 'h' | 'd'}` }> = {
     'generate-video':      { requests: 10,  window: '1m' },   // most expensive
@@ -59,6 +65,13 @@ const ROUTE_LIMITS: Record<RateLimitedRoute, { requests: number; window: `${numb
     'claim-sign':          { requests: 120, window: '1m' },   // Content Credentials: one per exported file (batch downloads)
     'report-bug':          { requests: 5,   window: '10m' },  // REPORTS-A: a user filing the same bug repeatedly is abuse, not help
     'report-error':        { requests: 30,  window: '1m' },   // REPORTS-A: automatic error reports can fire in a loop (retry storms)
+    // Security hardening 2026-11-27 — GENEROUS per-user ceilings (abuse only; normal work never gets near them).
+    'studio-bridge':       { requests: 120, window: '1m' },   // every bridge job (AD batches fan out)
+    'transcribe':          { requests: 30,  window: '1m' },   // Whisper: mic + imports
+    'extract':             { requests: 60,  window: '1m' },   // extract-bibles / -document / -entities-v2 / -pdf-text share one bucket
+    'tts':                 { requests: 60,  window: '1m' },   // voice lines (a scene read-through)
+    'worldlabs':           { requests: 30,  window: '1m' },   // Marble submit + resume polls
+    'proxy-media':         { requests: 1200, window: '1m' },  // media playback: thumbnails + Range seeks on a busy timeline
 };
 
 /* ── Redis + Limiter singletons (module-scoped, survives warm instances) ── */
@@ -133,6 +146,20 @@ export function getClientIp(req: Request): string {
     }
 
     return '0.0.0.0';  // unknown — all share one bucket (rare on Vercel)
+}
+
+/** The signed-in user's id (`sub`) from the Bearer token, for per-user limits — or null (rateLimit then keys on IP).
+ *  Decoded, not verified: middleware.ts already verified this token on the live site; here it only names a bucket. */
+export function requestUserKey(req: Request): string | null {
+    const auth = req.headers.get('authorization');
+    if (!auth?.startsWith('Bearer ')) return null;
+    try {
+        const part = auth.slice(7).split('.')[1];
+        const sub = JSON.parse(Buffer.from(part.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'))?.sub;
+        return typeof sub === 'string' && sub ? `user:${sub}` : null;
+    } catch {
+        return null;
+    }
 }
 
 export interface RateLimitResult {

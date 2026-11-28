@@ -9,7 +9,7 @@
    Inputs in the graph: [0:v] = foreground, [1:v] = background, [2:v] = matte.
 
    Graph shape (every mode):
-     fg (+ matte → alphamerge, or fg's own alpha) → edge grow/shrink + soften
+     fg (→ despill on a green/blue screen) (+ matte → alphamerge, or fg's own alpha) → edge grow/shrink + soften
        on the alpha → scale → opacity            = [fgl]
      fg placed on a see-through copy of bg        = [layer]  (bg size, alpha = fg's)
      Over:   bg ⊕ layer by overlay
@@ -54,6 +54,18 @@ export const MAX_EDGE_GROW = 64;
 /** Largest edge soften (blur sigma, pixels). */
 export const MAX_EDGE_SOFTEN = 100;
 
+/* rehearsal 5 (2026-11-28): "Remove green spill" = FFmpeg's OWN `despill` filter on the foreground's colour before the
+   overlay, at FFmpeg's own defaults (type green, mix 0.5, expand 0). Source: https://ffmpeg.org/ffmpeg-filters.html#despill
+   (FFmpeg, LGPL-2.1+; runs inside @ffmpeg/core). 'auto' = Merge looks at the foreground's background colour first
+   (`screenColour`) and picks green / blue / off. The "Screen edge shrink" = FFmpeg's `erosion` on the matte (0–3 px),
+   only while spill removal is on (https://ffmpeg.org/ffmpeg-filters.html#erosion). */
+export const DESPILL_TYPES = ['auto', 'green', 'blue', 'off'] as const;
+export type DespillType = typeof DESPILL_TYPES[number];
+export const DESPILL_LABELS: Record<DespillType, string> = { auto: 'Auto (green / blue screen)', green: 'Green', blue: 'Blue', off: 'Off' };
+/** FFmpeg despill's own defaults (`ffmpeg -h filter=despill`): mix 0.5, expand 0. */
+export const DESPILL_MAKER_DEFAULTS = { mix: 0.5, expand: 0 } as const;
+export const MAX_SCREEN_SHRINK = 3;
+
 export interface MergeSize { width: number; height: number }
 
 /** The settings on the Merge card (everything except the three inputs). */
@@ -72,11 +84,35 @@ export interface MergeSettings {
     scale: number;
     /** Output size; defaults to the background's size. */
     size?: MergeSize;
+    /** rehearsal 5: Remove green spill (FFmpeg despill). Absent = off (a recipe made before it). 'auto' is resolved by mergeClips. */
+    despill?: DespillType;
+    /** despill `mix` 0..1 (FFmpeg default 0.5). */
+    despillMix?: number;
+    /** despill `expand` 0..1 (FFmpeg default 0). */
+    despillExpand?: number;
+    /** Screen edge shrink, whole pixels 0..3 — matte erosion, only while spill removal is on. */
+    screenShrink?: number;
 }
 
 export const DEFAULT_MERGE_SETTINGS: MergeSettings = {
     mode: 'over', opacity: 1, edgeSoften: 0, edgeGrow: 0, x: 0, y: 0, scale: 1,
+    despill: 'auto', despillMix: DESPILL_MAKER_DEFAULTS.mix, despillExpand: DESPILL_MAKER_DEFAULTS.expand, screenShrink: 1,
 };
+
+/** rehearsal 5: the screen colour behind the subject — tiny first frames of the foreground (RGB24) and its matte (GRAY8),
+ *  same pixel count. The pixels the matte calls background (dark) are averaged; green / blue when that channel clearly
+ *  leads, else null (no screen → no despill). Pure. */
+export function screenColour(rgb: Uint8Array, gray: Uint8Array): 'green' | 'blue' | null {
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let i = 0; i < gray.length && i * 3 + 2 < rgb.length; i++) {
+        if (gray[i] > 40) continue;
+        r += rgb[i * 3]; g += rgb[i * 3 + 1]; b += rgb[i * 3 + 2]; n++;
+    }
+    if (n < gray.length * 0.05) return null; // ponytail: under 5% background = no screen to read
+    if (g > 1.25 * r && g > 1.25 * b) return 'green';
+    if (b > 1.25 * r && b > 1.1 * g) return 'blue';
+    return null;
+}
 
 function finite(n: unknown): n is number { return typeof n === 'number' && Number.isFinite(n); }
 
@@ -90,6 +126,11 @@ export function validateMergeSettings(s: MergeSettings): void {
     if (!finite(s.edgeGrow) || !Number.isInteger(s.edgeGrow) || Math.abs(s.edgeGrow) > MAX_EDGE_GROW) throw new Error(`Merge: edge grow/shrink must be a whole number from −${MAX_EDGE_GROW} to ${MAX_EDGE_GROW} pixels (got ${s.edgeGrow}).`);
     if (!finite(s.x) || !finite(s.y)) throw new Error('Merge: the foreground position must be numbers.');
     if (!finite(s.scale) || s.scale <= 0 || s.scale > 16) throw new Error(`Merge: scale must be above 0 and at most 16 (got ${s.scale}).`);
+    if (s.despill !== undefined && !(DESPILL_TYPES as readonly string[]).includes(s.despill)) throw new Error(`Merge: Remove green spill must be one of ${DESPILL_TYPES.join(', ')} (got ${String(s.despill)}).`);
+    for (const [k, v] of [['spill mix', s.despillMix], ['spill expand', s.despillExpand]] as const) {
+        if (v !== undefined && (!finite(v) || v < 0 || v > 1)) throw new Error(`Merge: ${k} must be between 0 and 1 (got ${v}).`);
+    }
+    if (s.screenShrink !== undefined && (!finite(s.screenShrink) || !Number.isInteger(s.screenShrink) || s.screenShrink < 0 || s.screenShrink > MAX_SCREEN_SHRINK)) throw new Error(`Merge: screen edge shrink must be a whole number from 0 to ${MAX_SCREEN_SHRINK} pixels (got ${s.screenShrink}).`);
     if (s.size) assertSize(s.size, 'output size');
 }
 
@@ -151,23 +192,28 @@ export function buildMergeFilterGraph(input: MergeGraphInput): string {
     const bgScale = (W !== background.width || H !== background.height) ? `,scale=${W}:${H}` : '';
     parts.push(`[1:v]format=rgba${bgScale},setsar=1[bg]`);
 
+    // ── rehearsal 5: Remove green spill (FFmpeg despill, colour only — alpha untouched) + its screen edge shrink ──
+    const screen = s.despill === 'green' || s.despill === 'blue' ? s.despill : null;
+    const spill = screen ? `,despill=type=${screen}:mix=${num(s.despillMix ?? DESPILL_MAKER_DEFAULTS.mix)}:expand=${num(s.despillExpand ?? DESPILL_MAKER_DEFAULTS.expand)}` : '';
+
     // ── Foreground alpha: the matte, else the foreground's own alpha ──
     const edgeOps: string[] = [];
+    if (screen && s.screenShrink) edgeOps.push(...Array(s.screenShrink).fill('erosion'));
     if (s.edgeGrow > 0) edgeOps.push(...Array(s.edgeGrow).fill('dilation'));
     if (s.edgeGrow < 0) edgeOps.push(...Array(-s.edgeGrow).fill('erosion'));
     if (s.edgeSoften > 0) edgeOps.push(`gblur=sigma=${num(s.edgeSoften)}`);
     const edge = edgeOps.length ? ',' + edgeOps.join(',') : '';
 
     if (hasMatte) {
-        parts.push(`[0:v]format=rgba${hold}[fgc]`);
+        parts.push(`[0:v]format=rgba${hold}${spill}[fgc]`);
         parts.push(`[2:v]format=gray${hold}${edge}[mat]`);
         parts.push(`[fgc][mat]alphamerge[fga]`);
     } else if (edge) {
-        parts.push(`[0:v]format=rgba${hold},split[fgc][fgs]`);
+        parts.push(`[0:v]format=rgba${hold}${spill},split[fgc][fgs]`);
         parts.push(`[fgs]alphaextract${edge}[mat]`);
         parts.push(`[fgc][mat]alphamerge[fga]`);
     } else {
-        parts.push(`[0:v]format=rgba${hold}[fga]`);
+        parts.push(`[0:v]format=rgba${hold}${spill}[fga]`);
     }
 
     // ── Scale + opacity ──
@@ -208,6 +254,8 @@ export interface MergeArgsInput extends MergeGraphInput {
     matteStill: boolean;
     fgExt: string; bgExt: string; matteExt: string;
     outName: string;
+    /** merge-over: build the full-quality EXPORT master (ProRes 422 HQ .mov) instead of the H.264 preview. */
+    master?: boolean;
 }
 
 /** Full ffmpeg argument list (pure). */
@@ -222,7 +270,11 @@ export function buildMergeArgs(a: MergeArgsInput): string[] {
         args.push('-i', `${MERGE_FILES.matte}.${a.matteExt}`);
     }
     args.push('-filter_complex', buildMergeFilterGraph(a), '-map', '[out]');
-    if (a.video) {
+    if (a.video && a.master) {
+        // merge-over (owner 2026-11-27): the EXPORT master = ProRes 422 HQ (prores_ks profile 3, 10-bit 4:2:2), sound kept as PCM.
+        // https://ffmpeg.org/ffmpeg-codecs.html#ProRes ; profile numbers = prores-export.ts PRORES_PROFILE_HQ.
+        args.push('-map', '1:a?', '-c:a', 'pcm_s16le', '-c:v', 'prores_ks', '-profile:v', '3', '-pix_fmt', 'yuv422p10le');
+    } else if (a.video) {
         // Keep the background's sound, if it has any.
         args.push('-map', '1:a?', '-c:a', 'aac', '-c:v', 'libx264', '-crf', '18', '-preset', 'fast', '-movflags', '+faststart');
     } else {

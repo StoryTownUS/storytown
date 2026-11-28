@@ -14,9 +14,11 @@
   saves through the SAME `saveProviderConfig` the manual key paste uses, runs the one honest `validateKey` check
   and records it, then `router.replace`s back to where the user started with `?orConnect=ok|err` for the
   `(pipeline)` layout to pick up. NOT in PUBLIC_PAGES (middleware.ts) — auth-gated like other app pages.
-- `account/callback/page.tsx` (personal copy, 2026-11-24) — the Story Town sign-in return: `finishSignIn` → `recordLicence` → "/", or the
-  reason + Try again. `oauth/consent/page.tsx` (LIVE site) — the OAuth 2.1 Server's Authorization Path: Supabase's
-  consent block (`components/oauth-consent`), signed-out → "/" sign-in → back here. `api/personal-account/route.ts` —
+- `account/callback/page.tsx` (personal copy, 2026-11-24) — the Story Town sign-in return (horse "Signing you in…"): `finishSignIn` → `recordLicence` → "/", or the
+  reason + Try again. `account/new/page.tsx` (LIVE site) — the "Create a free account" checkpoint: signed in → "You're
+  signed in as <email>" + That's me / Not you? (sign out); signed out → "/" sign-up (?next= back); never opens the app.
+  `oauth/consent/page.tsx` (LIVE site) — the OAuth 2.1 Server's Authorization Path: Supabase's
+  consent block (`components/oauth-consent`) in the welcome room, signed-out → "/" sign-in → back here. `api/personal-account/route.ts` —
   personal only (else 404): token exchange / refresh + userinfo; `api/personal-account/licence/route.ts` — the licence
   tick (personal: GET text, POST forwarded; LIVE: POST → the account's user_metadata); `api/personal-account/check-in/route.ts`
   — the update check (personal: POST forwarded; LIVE: POST → `user_metadata.personal_copy` + answers `latest`; GET 404). `api/authorship/{log,witness}`: personal → forwarded to

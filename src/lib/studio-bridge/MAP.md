@@ -60,6 +60,13 @@ Never call the maker from a route/component: `npm run check:bridge` fails "unkno
   moves to the next verified LLM door; the caller's `modelFor` picks the model there; returns `switched.line`. Named /
   nothing left → `OutOfCreditsError` (`.said` plain line, `.message` the maker's words). Remembers an empty Auto door
   10 min per instance (door + SHA-256 of the key, never the key) and skips it when another door exists — logged.
+  ai-out-of-credits (2026-11-27): `deadReason(e)` = credits | key (auth_failed / "invalid api key") | access ("does not
+  exist or you do not have access", not_found_error, permission_denied) — all three switch on Auto, each said in its words
+  (ad-brain-down `deadLine`). Named → `OutOfCreditsError` with `.reason` + `.offers` (other unremembered doors, the caller's
+  model). `doing` = "none of your other keys can <doing>". Busy 429 (not credits) → one wait (Retry-After ≤ 8 s, else 2 s) +
+  one retry on the same door, then `.said` "<maker> is busy …" on the thrown error. Callers: bridgeText, AD chat,
+  ad-chat-summary, /api/technical-script.
+  useful-error-popups (2026-11-27): `fixFor(reason, door, model)` = the pop-up's WHY + maker + `billingUrl` from the door's manifest; rides on `OutOfCreditsError.fix` and the busy error's `fix`. The text-AI manifests' `billingUrl` = each maker's own add-credits page (source in a comment).
 - `guest-pass-providers.ts` (KEY-G1d Part A, `src/lib/`) — the ONE `GUEST_PROVIDERS`
   list (`{id, name, env, field, llmField?}`), covering EVERY key Settings → Access
   offers (~21) plus `openrouter`. `guest-pass.ts`'s `GUEST_PROVIDER_TO_ENV`/
@@ -336,6 +343,11 @@ Never call the maker from a route/component: `npm run check:bridge` fails "unkno
   imports `GRID` back — a two-value cycle crashes module load with a TDZ error; see `../MAP.md`
   Traps) — only `./types`, `./registry`, `./same-model-doors`, `'../menu-models-builder'` (the
   cycle-free `buildMenuModels`), `'../capability-map'`/`.data`.
+- same-model-doors-tools (owner 2026-11-27): the EDIT tools use the same table. Row `fal-wan-animate-replace` = Wan 2.2 Animate
+  Replace on fal + Replicate (ONE grid row, `DOOR_TABLE_ROW_NAME`; one Recast pill). `sameModelCells(cell)` = the cell + its
+  same-model doors, `sameModelName(cell)`. `videoCell` (ability set) moves a keyless door to a keyed one + a card note;
+  `runPerfTransferCell` moves on a vendor failure (`vendorWhy`: credits/key/access/down) → `doorLine`. Lock
+  `same-model-doors-tools-lock.test.ts`.
 - `same-model-doors.ts` (BRIDGE GRID 4c review fix, t_784b9eab, 2026-11-07) — plain data, no
   node/router/index-barrel imports: `VideoDoor`, `VIDEO_SAME_MODEL_DOORS` (the cross-door
   routing table `resolveVideoDoor` reads), `OR_FRAMES_CAPS`/`GROK_CAPS` (cap lists),
@@ -614,7 +626,12 @@ Genuinely UNVERIFIED (no number invented, documented in the test + commits):
 
 - `manifests/fal-seedance-2.5.ts` (2026-11-14): capabilities + text-to-video (`bytedance/seedance-2.5/text-to-video`, fal docs) + video-to-video → reference-to-video Mode 2 with video_urls / image_urls (`providerOptions.refImageUrls`) / audio_urls; Mode 2 now sets `_endpoint` (the async submit read it; without it a reference run went to image-to-video).
 
+- REHEARSAL 3 (2026-11-28): `finishing-tool.ts` `cardCannotRun(job, cell)` = the run's own capability check; `toolEngines` greys a card cell it refuses (G5: router-only `post-processing-router:topaz-fal`). `manifests/fal-seedvr.ts` `seedvrFactorPlan` / `seedvrJobUsd` = factor mode when Size + clip size are known; quote = ledger on the REAL output W×H (G9).
+
 ## Traps
+- fal SeedVR2 `target` mode's output size is NOT documented (1536×672 at 1080p came back 4368×1920) — never price a target-mode run as if it made the named 16:9 size; use factor mode (rehearsal 3 G9).
+- routing.ts executeManifest: a `local: true` manifest's sync URL (Ollama) is checked with net-guard assertFetchableUrl
+  before the fetch — refused on Vercel for a private address, allowed on a personal / local install (2026-11-27).
 - `default-picture-model.ts` (model-names-1) = THE one default picture model with no pick (Nano Banana Pro, per door id). Readers: manifests/fal-nano-banana `falModelFor`, manifests/nano-banana `resolveRequestedModel`, components/image-editor-providers `resolveEnginePick`, api/bible-auto-roll (`defaultModelOn`). Never `models[0]` or a literal id as a default.
 - Removing a model from a manifest WITHOUT a `retired-models.ts` row = a saved pick silently falls to another default (resolveEnginePick → Nano Banana Pro; brain → stale id sent). Retire = manifest + row + menu alias + docs row together (retired-models-swap 2026-11-24).
 - Out of credits: never write a second switch in a route — call `routeWithCreditSwitch` (the Composer had none and said "HTTP 502" ×3, live v2.15.1).
@@ -1452,6 +1469,7 @@ Owner: "what we see on the grid is what we have in the app." ONE rule, four door
   Words: `KEY_HELD` "key in this browser" / `KEY_MISSING` "no key in this browser", `KEY_TOOLTIP` "Keys stay in each browser — Settings → Keys",
   "proven · add your <door> key to use", `GPU_NOT_CONNECTED`, `GPU_PRICE_LABEL` "your GPU time", `GPU_GROUP` "Your GPU (ComfyUI)". `usd` lives here only.
 - `cell-facts.ts` — `cellBaseFacts(cell)` (registry + proofs, NO price: safe for menus + run gate), `hasProof`, `isGpuCell`, `gridCellsFor`, `gridCellRunTruth`.
+- `cell-price.ts` — (G8) `video-matte` is a per-second VIDEO_JOB (Alpha Gen listed $0.10/s, not "$0.80 per run").
 - `cell-price.ts` — `cellPrice(cell, job)` = THE Bridge price (door costEstimator at the smallest declared size → listed price → null). `cellFacts(cell, job)` = base facts + price.
 - `model-maker.ts` — `makerOf`, `MAKER_ORDER`, `compareMakers` (grid.ts has no maker field yet).
 - `browser-truth.ts` — `browserTruthContext()` (sync, cached GPU answer + kicks a probe), `browserTruthContextNow(today, { gpu })` (the GPU answer via `comfy-reachability` `probeComfyReachableSoon`: cached ~10 s, ONE shared probe, waited on ≤ 2 s — KR-8 owner rule "never wait on the GPU"; `gpu: false` = a non-GPU job (fal speech, line-reads-run) → no probe at all), `browserGpuAnswers(cfg)`. No window → no keys, GPU false (never a false yes). `probeComfyReachableNow` (Models page) still waits the full probe.

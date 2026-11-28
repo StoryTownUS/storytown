@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { TimelineClip } from '../../types/project-model'
+import { clipIsOn } from '../../types/project-model'
 import { pathToFileUrl } from '../../lib/file-url'
 import {
   selectAssets,
@@ -92,7 +93,7 @@ export function usePlaybackAudioSync(params: UsePlaybackAudioSyncParams) {
 
       for (const clip of allClips) {
         if (!isAudioSourceClip(clip)) continue
-        if (currentTracks[clip.trackIndex]?.enabled === false) continue
+        if (!clipIsOn(clip, currentTracks)) continue
         const audioPath = selectClipPathFromAssets(currentAssets, clip)
         if (!audioPath) continue
         if (clipOverlapsWindow(clip, atTime, PLAYING_LOOKBEHIND_SECONDS, PLAYING_LOOKAHEAD_SECONDS)) {
@@ -264,7 +265,7 @@ export function usePlaybackAudioSync(params: UsePlaybackAudioSyncParams) {
 
     const retainedAudioClips = clips.filter(clip => {
       if (!isAudioSourceClip(clip)) return false
-      if (tracks[clip.trackIndex]?.enabled === false) return false
+      if (!clipIsOn(clip, tracks)) return false
       if (!selectClipPathFromAssets(assets, clip)) return false
       return clipOverlapsWindow(clip, currentTime, PAUSED_LOOKBEHIND_SECONDS, PAUSED_LOOKAHEAD_SECONDS)
     })
