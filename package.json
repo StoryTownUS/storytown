@@ -67,7 +67,7 @@
     "eventemitter3": "^5.0.4",
     "fountain-js": "^1.2.4",
     "framer-motion": "^12.38.0",
-    "google-auth-library": "^10.6.2",
+    "google-auth-library": "^11.3.4",
     "jose": "^6.2.3",
     "jspdf": "4.2.1",
     "jszip": "^3.10.1",
