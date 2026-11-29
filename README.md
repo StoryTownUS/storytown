@@ -32,7 +32,7 @@ the people making the work.
 | **From script to screen** (films, ads, vertical videos, series as episodes in one script) | Utopai PAI, invideo, Martini, M Studio, Katalist, Saga, Dreamina, ImagineArt, Figma Weave | Write → Story Bible → Coverage → storyboard → timeline, with your Assistant Director |
 | **Cast, places and directing each shot** | Artlist Studio, Higgsfield | Story Bible picture versions, shot-by-shot directing |
 | **Many models on one canvas** | Krea, Freepik Spaces, FLORA, Morphic, Luma | The Muybridge canvas, 120+ models under their makers' names |
-| **One maker's own video app** | Runway, Kling, Google Flow, Moonvalley | The same makers (Runway, Kling, Google's Gemini and Veo), on your own keys, side by side (Moonvalley coming) |
+| **One maker's own video app** | Runway, Kling, Google Flow, Moonvalley | The same makers (Runway, Kling, Google's Gemini and Veo), on your own keys, side by side |
 | **Music videos and motion** | Kaiber, OpenArt | Audio-to-video models that move to your music, plus beat-synced shots |
 | **Voices, sound and music** | ElevenLabs | ElevenLabs, on your own key |
 | **Finishing** | Adobe Firefly → Premiere | Premiere-style keys and a hand-off package for Premiere or DaVinci Resolve |
