@@ -11,7 +11,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { approvalModeNow } from './ad-approval-mode';
-import { classifyFailure, failureNoteLine, plainFailure } from './ad-errors';
+import { classifyFailure, failureNoteLine, plainFailure, askDirectorSay } from './ad-errors';
 import { jobOf, unfinishedLine, jobLine } from './ad-job';
 import { currentADMove } from '@/lib/undo/ad-step-undo';
 import { stopMessage, stopNote, type DoneStep } from './ad-stop';
@@ -33,6 +33,7 @@ import { splitThinking } from './ad-thinking';
 import { gateStoryQuestions, mannersStep, isDirectJob } from './ad-manners';
 import { unprovenClaim, unprovenShown, proofReadShown, countFromRead, notDoneFor, pictureCardMiss, pictureCardLine, PICTURE_CARD_NOTE, type ClaimMiss } from './ad-claim-proof';
 import { READ_ONLY } from './ad-change-check';
+import { mayNameAShot } from './ad-shot-frames';
 import { gatherAppFacts, wordsVsArgs, staleShotClaim, plainToolKeys, plainStepTalk, dropIdTalk, dropAdInstructions, shotEnginesNow, isCurrentEngineClaim, checkGrounded } from './ad-honesty-grounded';
 import { LINE_READ_PAID } from './ad-voice-tools';
 import { startFromAskedIn } from './ad-muybridge-tools';
@@ -156,7 +157,8 @@ export function sameFailureKey(call: ADToolCall, message: string): string {
     return `${call.tool}\u0000${JSON.stringify(stable(call.args ?? {}))}\u0000${message}`;
 }
 /** Failure counts for the current director message (keyed by the AD move; an approved card resumes the same move). */
-let sameFailures: { move: number | null; counts: Map<string, number> } = { move: null, counts: new Map() };
+/** ad-ask-not-retry FIX 1: `asked` = tool → the question its "ask the director" stop gave in this message (limit 1 per tool). */
+let sameFailures: { move: number | null; counts: Map<string, number>; asked: Map<string, string> } = { move: null, counts: new Map(), asked: new Map() };
 
 /** The short "working" line the director sees for a step. */
 export function stepLine(tool: string, res: ADToolResult): string {
@@ -260,6 +262,9 @@ export function appStateReads(words: string): ADToolCall[] {
     if (/\bhow many (?:[\w-]+\s+){0,2}?(?:clips?|shots?|timelines?|tracks?)\b/i.test(w)) calls.push({ tool: 'readTimeline', args: {} });
     if (/\b(?:in|on) the bin\b|\bbin items?\b/i.test(w) && many.test(w)) calls.push({ tool: 'listBin', args: {} });
     if (!pictureNeed && /\bhow many (?:[\w-]+\s+){0,2}?(?:characters?|locations?|props?)\b/i.test(w)) calls.push({ tool: 'bibleStatus', args: {} });
+    // shot plan Step 8: who is in a shot ("Is everyone in 1A?") → the lined script of its scene (who each shot holds).
+    const whoIn = shot && (/\b(?:who|whom|everyone|everybody|anyone|nobody|no one|all (?:of them|two|three|four|five|six)|first frame|off[- ]?frame|in (?:the )?(?:frame|cast))\b/i.test(w) || new RegExp(`\\b(?:is|are)\\b.*\\bin (?:shot )?${shot}\\b`, 'i').test(w));
+    if (whoIn) calls.push({ tool: 'readCoverage', args: { scene: /^\d+/.exec(shot)![0] } });
     return calls.filter((c, i) => calls.findIndex((x) => x.tool === c.tool) === i); // one read per tool
 }
 
@@ -457,6 +462,41 @@ export async function offerNextRedo(io: Pick<ADLoopIO, 'onApproval'>): Promise<b
     return false;
 }
 
+/** Shot plan Step 8: words that say who is in a shot are checked against the shot before they are shown. Nothing this turn
+ *  says it → the app runs its own free read (appStateReads), then judges. A false sentence is held and the app's own line
+ *  takes its place (a step row + the record say so). No AI call; a true sentence is untouched. */
+export async function holdShotFrames(
+    text: string, director: string, receipts: () => readonly ADReceipt[],
+    io: Pick<ADLoopIO, 'addTurn' | 'onResult' | 'currentPage'>,
+): Promise<string> {
+    if (!mayNameAShot(text)) return text;
+    const app = await gatherAppFacts(director, '');
+    if (!app.shotFrames) return text;
+    const readShots = new Set<string>(), tried = new Set<string>();
+    for (let n = 0; n < 30; n++) {
+        const miss = unprovenClaim(text, receipts(), { cardOpen: true, director, frames: app.shotFrames, people: Object.keys(app.cardVoices ?? {}), readShots });
+        if (miss?.kind !== 'shot-frame' || !miss.shot || !miss.line) break;
+        if (miss.unread && !tried.has(miss.shot)) {
+            tried.add(miss.shot);
+            for (const call of appStateReads(`Who is in shot ${miss.shot}?`)) {
+                const out = await executeADTool(call, io.currentPage ? { onPage: { page: io.currentPage() } } : {});
+                if (out.status === 'done') recordStep(io, call, out.result);
+                if (out.status === 'done' && out.result.ok) readShots.add(miss.shot);
+                else console.error('[AD] the app\'s own read of the shot did not run', miss.shot, out.status === 'done' ? out.result.message : out.status);
+            }
+            continue;
+        }
+        const reason = `The reply ${miss.what}.`;
+        recordAD('honesty-catch', { kind: 'no-proof', sentence: miss.sentence, reason, shot: miss.shot, appLine: miss.line, reply: text, receipts: [...receipts()], attempt: 1, gaveUp: false });
+        const held: HonestyVerdict = { ok: false, kind: 'no-proof', proof: miss, sentence: miss.sentence, receipts: [...receipts()], reason };
+        io.addTurn({ role: 'assistant', content: '', step: verdictStep(held), stepDetail: verdictDetail(held, text) });
+        const line = text.includes(miss.line) ? '' : miss.line, before = text;   // one line per shot, however many sentences it replaces
+        text = text.replace(miss.sentence, () => line).replace(/[ \t]{2,}/g, ' ').trim();
+        if (text === before) return `${miss.line}`;   // the sentence could not be cut out whole: only the app's line is shown
+    }
+    return text;
+}
+
 export async function runADLoop(io: ADLoopIO): Promise<ADLoopStop> {
     // A redo the app offered is still waiting (the director just answered the one before) → offer it first.
     if (redoOffers.length && await offerNextRedo(io)) return 'needs-approval';
@@ -520,6 +560,7 @@ export async function runADLoop(io: ADLoopIO): Promise<ADLoopStop> {
         const read = !kind || COUNT_GIVE_UP_KINDS.has(kind) ? countFromRead(lastDirector, receiptsSinceDirector(thread())) : undefined;
         return read ?? (line === NOT_DONE_LINE ? notDoneFor(lastDirector) : line);
     };
+    const holdFrames = (words: string): Promise<string> => holdShotFrames(words, lastDirector, () => receiptsSinceDirector(thread()), { addTurn: add, onResult: io.onResult, ...(io.currentPage ? { currentPage: io.currentPage } : {}) });
     let mannersAsked = false;
     let emptyAsked = false; // AD-FIX H2: the brain sent nothing → asked once
     let jobAsked = false;   // AD-FIX H2: the asked job was not started → asked once
@@ -546,7 +587,7 @@ export async function runADLoop(io: ADLoopIO): Promise<ADLoopStop> {
     // AD-S1 C: a new director message (a new move) starts the same-failure count fresh; a null move
     // (no move open, e.g. a test or the live harness) counts per run.
     const move = currentADMove();
-    if (move === null || move !== sameFailures.move) sameFailures = { move, counts: new Map() };
+    if (move === null || move !== sameFailures.move) sameFailures = { move, counts: new Map(), asked: new Map() };
     // AD-S1 B: garbled calls already sent back since the director spoke (one send-back per message).
     const garbledSinceDirector = (): number => {
         const ts = thread();
@@ -589,7 +630,7 @@ export async function runADLoop(io: ADLoopIO): Promise<ADLoopStop> {
             recordAD('honesty-catch', { kind: first.kind ?? 'not-in-app', sentence: heldBack[0], reply: lead, receipts: [], attempt: 0, gaveUp: false });
             add({ role: 'assistant', content: '', step: 'Honesty check · held back words beside the card that said it was under way or that the app doesn\'t back — waiting for your OK, nothing has run yet', stepDetail: `Held back (never shown):\n${heldBack.join('\n')}` });
         }
-        return kept;
+        return kept.trim() ? holdFrames(kept) : kept;
     };
     for (let step = 0; step < MAX_STEPS; step++) {
         if (io.shouldStop?.()) return halt();
@@ -674,6 +715,8 @@ export async function runADLoop(io: ADLoopIO): Promise<ADLoopStop> {
                 }
                 return 'talked';
             }
+            // shot plan Step 8: who is in a shot is judged first, against the shot itself (the app's line replaces a false sentence).
+            if (text && !fakes.length) text = await holdFrames(text);
             // ── The honesty check: the reply is HELD until it matches this message's tool results.
             const receipts = receiptsSinceDirector(thread());
             let verdict: HonestyVerdict = fakes.length
@@ -771,7 +814,7 @@ export async function runADLoop(io: ADLoopIO): Promise<ADLoopStop> {
                     recordAD('honesty-catch', { kind: 'named-not-run', sentence: text.slice(0, 200), reason: `the director named ${named}; it did not run`, reply: text, receipts: verdict.receipts, attempt: 1, gaveUp: false });
                     add({ role: 'assistant', content: '', step: `Job check · the director asked for "${namedLabel(named)}" and it did not run → sent back to the AD` });
                     add({ role: 'assistant', hidden: true, content: text });
-                    add({ role: 'user', hidden: true, content: namedNotRunNote(named, verdict.receipts) });
+                    add({ role: 'user', hidden: true, content: namedNotRunNote(named, verdict.receipts, lastDirector) });
                     continue;
                 }
                 if (verdict.receipts.length || verdict.claims.length || verdict.grounded?.length) {
@@ -902,6 +945,16 @@ export async function runADLoop(io: ADLoopIO): Promise<ADLoopStop> {
         }
         // AD-FIX H2 (KR4-8: after "Pick take 2." the AD went on to the paid WAND picture): a PAID step of a kind the
         // director's message never asked for is not run — sent back once to OFFER it in words; again → dropped, said plainly.
+        if (parsed.call.tool === 'planJob' && Array.isArray(parsed.call.args?.steps)) {
+            const plan = askedPlanSteps(parsed.call.args.steps, askedWords(thread()));
+            if (plan.dropped.length) {
+                if (!plan.kept.length) add({ role: 'assistant', hidden: true, content: reply });
+                parsed.call = { ...parsed.call, args: { ...parsed.call.args, steps: plan.kept } };
+                add({ role: 'assistant', content: '', step: `Job check · left out of the plan — you didn't ask for it: ${plan.dropped.join(', ')}` });
+                add({ role: 'user', hidden: true, content: `[studio:spend] Left out of your plan — the director did not ask for it in this message: ${plan.dropped.join(', ')}. Finish what they asked; then you may OFFER it in words.` });
+            }
+            if (plan.dropped.length && !plan.kept.length) continue; // only unasked paid steps: no plan to make
+        }
         const unasked = asCalled(getADTool(parsed.call.tool), parsed.call.args ?? {})?.classification === 'costly'
             ? unaskedSpend(parsed.call.tool, askedWords(thread())) : null;
         if (unasked) {
@@ -956,17 +1009,27 @@ export async function runADLoop(io: ADLoopIO): Promise<ADLoopStop> {
             // AD-T2: the page is re-read at EVERY step (an openSection mid-job moves the director).
             ...(io.currentPage ? { onPage: { page: io.currentPage() } } : {}),
         };
+        // ad-ask-not-retry FIX 1 (live: makeBiblePicture {card:"wand"} asked 3×, seeShotInRoom {shot:"1A"} 3×): after the
+        // app's "ask the director" stop, the SAME tool never runs again in this message — the turn ends with that question.
+        const askedAlready = sameFailures.asked.get(parsed.call.tool);
+        if (askedAlready !== undefined) {
+            recordAD('honesty-catch', { kind: 'same-failure', sentence: parsed.call.tool, reason: `called again after its "ask the director" stop: ${askedAlready}`, reply, receipts: [], attempt: 2, gaveUp: true });
+            add({ role: 'assistant', content: '', step: `Repeat check · ${label(parsed.call.tool)} is waiting for your choice → not run again` });
+            add({ role: 'assistant', content: askedAlready });
+            return 'talked';
+        }
         // KR-9: a call the model wrote is checked for settings the tool doesn't have (refused, never dropped).
+        const calledAs = asCalled(getADTool(parsed.call.tool), parsed.call.args ?? {}); // before it runs: a free retry (P-2) is free only while its picture waits
         const outcome = await executeADTool(parsed.call, { ...opts, fromModel: true });
+        if (outcome.status === 'error' && outcome.result.errorKind === 'ask-director') sameFailures.asked.set(parsed.call.tool, outcome.result.say ?? askDirectorSay(outcome.result.message));
         xrayDone('assistant-director', 'Tool ran', { tool: parsed.call.tool, status: outcome.status });
         // A caught reply the AD then fixed by really acting is forgiven: "caught again" means twice IN A ROW, not twice
         // in a 25-step job (Maya coverage: one slip at step 3 + one at step 12 ended the whole job).
         if (outcome.status === 'done') { caught = 0; planNudges = 0; nextNudges = 0; }
         if (outcome.status === 'done' && outcome.result.ok) {
-            const def = asCalled(getADTool(parsed.call.tool), parsed.call.args ?? {});
             done.push({
                 line: `${label(parsed.call.tool)} — ${outcome.result.message}`,
-                kind: LOOK_ONLY_TOOLS.has(parsed.call.tool) ? 'look' : def?.classification === 'costly' ? 'spend' : 'change',
+                kind: LOOK_ONLY_TOOLS.has(parsed.call.tool) ? 'look' : calledAs?.classification === 'costly' ? 'spend' : 'change',
             });
         }
         if (outcome.status === 'needs-approval') {
@@ -998,6 +1061,7 @@ export async function runADLoop(io: ADLoopIO): Promise<ADLoopStop> {
                 lead = '';
             }
         }
+        if (lead) lead = await holdFrames(lead);
         if (lead) add({ role: 'assistant', content: lead });
         // Carry the cap's money line onto the step when the budget pre-approved this call.
         const within = outcome.status === 'done' ? outcome.withinBudget : undefined;
@@ -1102,14 +1166,28 @@ export function asksForJob(words: string): boolean {
     if (!w || /\?\s*$/.test(w)) return false;
     return isDirectJob(w) || /^\s*(?:(?:ok(?:ay)?|now|then|and|next)[,!.]?\s+)+(?:shot|scene|line|the)\b/i.test(w);
 }
+const CAMERA_STEPS: ReadonlySet<string> = new Set(['moveCoverageCamera', 'aimCoverageCamera', 'addCoverageCamera', 'giveShotACamera', 'setShotCamera']);
+type NamedReceipt = { tool: string; ok?: boolean; message?: string; full?: string };
+/** ad-diner-slips D-2: "lens 18 mm" / "an 18mm lens" (never a question about it). */
+const LENS_ASKED = /\blens(?:es)?\b(?:\s+(?:to|at|of|is|=|:|a|an))*\s*[:=]?\s*(\d{2,3})\s*mm\b|\b(\d{2,3})\s*mm\s+lens\b/i;
+const lensAsked = (words: string): string | null => { const m = LENS_ASKED.exec(words); return m ? m[1] ?? m[2] : null; };
 /** leo-script-read (owner 2026-11-23): an action the director NAMES in words → the ONE tool that is it. Pure (tested).
  *  ponytail: word rules — a new named action = a line here + a test line. */
-const NAMED_ACTIONS: readonly { tool: string; words: RegExp }[] = [
+const NAMED_ACTIONS: readonly { tool: string; words: RegExp; ran?: (words: string, receipts: readonly NamedReceipt[]) => boolean }[] = [
     { tool: 'readScriptAgain', words: /\b(?:re-?read|read)\b[^.?!]{0,40}\b(?:script|screenplay)\b[^.?!]{0,20}\bagain\b|\bre-?read (?:the |my )?(?:whole )?(?:script|screenplay)\b|\bred button\b|\brefresh\b[^.?!]{0,40}\b(?:characters?|story bible|bible)\b[^.?!]{0,40}\b(?:script|screenplay)\b/i },
+    // D-2 (paid run 2026-12-02): moving / aiming a camera never sets its lens; only a step whose receipt says "18mm" (or a tool
+    // that took a lens itself, or a failed try) does. Only when a camera tool ran this message — a "50mm lens look" in a picture
+    // ask is words for the picture.
+    { tool: 'setShotCamera', words: new RegExp(`(?:${LENS_ASKED.source})(?![^.!?]*\\?)`, 'i'), ran: (words, receipts) => {
+        const mm = lensAsked(words);
+        return !mm || !receipts.some((r) => CAMERA_STEPS.has(r.tool)) || receipts.some((r) =>
+            r.tool === 'setShotCamera' ? r.ok === false || new RegExp(`\\b${mm}\\s*mm\\b`, 'i').test(`${r.message ?? ''} ${r.full ?? ''}`)
+                : getADTool(r.tool)?.params.some((p) => p.id === 'lens'));
+    } },
 ];
 /** The tool the director named that no step of this message ran (a failed or declined run counts as run), else null. */
-export function namedActionNotRun(directorWords: string, receipts: readonly { tool: string }[]): string | null {
-    for (const a of NAMED_ACTIONS) if (a.words.test(directorWords) && !receipts.some((r) => r.tool === a.tool)) return a.tool;
+export function namedActionNotRun(directorWords: string, receipts: readonly NamedReceipt[]): string | null {
+    for (const a of NAMED_ACTIONS) if (a.words.test(directorWords) && !(a.ran ? a.ran(directorWords, receipts) : receipts.some((r) => r.tool === a.tool))) return a.tool;
     return null;
 }
 const namedLabel = (tool: string) => getADTool(tool)?.label ?? tool;
@@ -1136,7 +1214,10 @@ export function cardFromDirector(directorWords: string): ADToolCall | null {
 export const CARD_FROM_WORDS_LINE = 'The AD said it would do that but never started, so the app put the card up from your words. Nothing runs until you press it.';
 /** What the director reads when the named action still did not run. */
 export const didntRunLine = (tool: string) => `I didn't run "${namedLabel(tool)}".`;
-function namedNotRunNote(tool: string, receipts: readonly { tool: string }[]): string {
+function namedNotRunNote(tool: string, receipts: readonly { tool: string }[], words = ''): string {
+    const mm = tool === 'setShotCamera' ? lensAsked(words) : null;
+    if (mm) return `[studio:named] The director asked for lens ${mm} mm and no step of this message set it (moving or aiming a camera never changes its lens). ` +
+        `Call setShotCamera with that shot and lens "${mm}" now, also when you think it is already ${mm} mm — then answer the rest of what they asked. Or say plainly the lens was not set, and why.`;
     const ran = [...new Set(receipts.map((r) => r.tool))].join(', ') || 'no tool';
     return `[studio:named] The director asked for "${namedLabel(tool)}" (${tool}). This message ran ${ran} — not ${tool}. ` +
         `Run ${tool} now (ONE ad-action block; a paid step shows its card), or say plainly "I didn't run ${namedLabel(tool)}" and why.`;
@@ -1163,11 +1244,24 @@ export function notesSinceDirector(turns: readonly ADLoopTurn[]): string {
     return out.join('\n');
 }
 /* KR4-8: the kind of thing a paid tool makes, in the director's words. A tool with no kind here is never held. */
-const KIND_WORDS: readonly [ReadonlySet<string>, RegExp][] = [
-    [IMAGE_TOOLS, /\b(?:pictures?|images?|stills?|frames?|storyboards?|photos?|portraits?|draw\w*|paint\w*|looks?|redo|remake|again|retry|another)\b/i],
-    [VIDEO_TOOLS, /\b(?:videos?|clips?|animat\w*|motion|movie|render\w*|segments?|shots?|redo|remake|again|retry|another)\b/i],
+// ad-diner-slips D-3 (paid run 2026-12-02: "half the FRAME is the street … describe what the SHOT sees" → a paid picture card): the
+// third column = words that also just describe a shot; they ask for the paid thing only with a make word beside them.
+const PICTURE_EDIT_TOOLS: ReadonlySet<string> = new Set(['editPicture', 'expandPicture', 'upscalePicture', 'anglePicture', 'enhanceFace', 'composeShotPicture']);
+const SOUND_MAKE_TOOLS: ReadonlySet<string> = new Set(['generateVoice', 'generateSfx', 'generateMusic', 'lipsync']);
+const KIND_WORDS: readonly [ReadonlySet<string>, RegExp, RegExp?][] = [
+    [IMAGE_TOOLS, /\b(?:pictures?|images?|stills?|(?:first|last|start|end)[- ]frames?|storyboards?|photos?|portraits?|draw\w*|paint\w*|redo|remake|again|retry|another)\b/i,
+        /\bframes?\b|\blooks?\b(?!\s+(?:at|to|towards?|into|out|up|down|left|right|past|over|through|north|south|east|west)\b)/i],
+    [VIDEO_TOOLS, /\b(?:videos?|clips?|animat\w*|motion|movie|render\w*|segments?|redo|remake|again|retry|another)\b/i, /\bshots?\b/i],
     [LINE_READ_PAID, /\b(?:reads?|takes?|voices?|lines?|says?|speak\w*|samples?|preview\w*|narrat\w*|dialogue|redo|again|another)\b/i],
+    [PICTURE_EDIT_TOOLS, /\b(?:pictures?|images?|stills?|photos?|portraits?|storyboards?|edit\w*|fix\w*|chang\w*|expand\w*|extend\w*|widen\w*|outpaint\w*|upscal\w*|bigger|larger|sharp\w*|enhanc\w*|4k|8k|resolution|faces?|angles?|turn\w*|rotat\w*|remov\w*|replac\w*|clean\w*|compos\w*|layers?|redo|remake|again|retry|another)\b/i],
+    [SOUND_MAKE_TOOLS, /\b(?:voices?|say\w*|speak\w*|spoken|reads?|narrat\w*|talk\w*|dialogue|lines?|clone\w*|sounds?|sfx|effects?|noises?|audio|music\w*|scores?|songs?|themes?|ambien\w*|tracks?|lips?|lip-?sync\w*|clips?|redo|again|retry|another)\b/i],
 ];
+const WEAK_ASKED = /\b(?:run|start|shoot|film|roll|do|try|finish)\b|^\s*(?:(?:ok(?:ay)?|now|then|and|next)[,!.]?\s+)+shot\b/i;
+/** The words name this kind of paid thing: a sure word, or a describing word ("frame", "shot") with a make word. */
+const namesKind = ([, sure, weak]: (typeof KIND_WORDS)[number], words: string): boolean =>
+    sure.test(words) || (!!weak && weak.test(words) && (MAKE_ASKED.test(words) || WEAK_ASKED.test(words)));
+const kindName = (set: ReadonlySet<string>): string => set === IMAGE_TOOLS ? 'a picture' : set === VIDEO_TOOLS ? 'a video'
+    : set === LINE_READ_PAID ? 'a voice read' : set === PICTURE_EDIT_TOOLS ? 'a picture edit' : 'a sound';
 const BARE_YES = /^\s*(?:yes|yep|yeah|sure|ok(?:ay)?|go(?: ahead)?|do it|please|make it|sounds good|great|perfect)\b/i;
 /** The words that count as the director's ask for this message: their message; a bare "yes" also takes the AD's offer
  *  it answers and the message before; a short answer ("16:9") takes the message before. */
@@ -1178,7 +1272,7 @@ export function askedWords(turns: readonly ADLoopTurn[]): string {
     // AD-FIX K2 (MT-3): "First frame." / "Ingredients." answering the AD's "First frame or Ingredients?" = the go-ahead
     // for the make the director asked one message before (its tool is now named) — no second "Yes." needed.
     if (answersStartQuestion(now, lastShownReply(turns))) return `${now}\n${before}`;
-    const short = now.trim().split(/\s+/).length <= 4 && !KIND_WORDS.some(([, re]) => re.test(now)) && asksDirector(lastShownReply(turns));
+    const short = now.trim().split(/\s+/).length <= 4 && !KIND_WORDS.slice(0, 3).some(([, re, weak]) => re.test(now) || weak?.test(now)) && asksDirector(lastShownReply(turns));
     return short ? `${now}\n${before}` : now;
 }
 /** MT-3: the director's message is a short Start from answer ("First frame.", "Ingredients please") to the AD's own
@@ -1205,10 +1299,21 @@ const MAKE_ASKED = /\b(?:make|makes|making|create|generate|draw|paint|render|red
 export function unaskedSpend(tool: string, asked: string): string | null {
     const row = KIND_WORDS.find(([set]) => set.has(tool));
     const now = asked.trim().split('\n')[0];
-    const kind = row?.[0] === IMAGE_TOOLS ? 'a picture' : row?.[0] === VIDEO_TOOLS ? 'a video' : 'a voice read';
-    if (row && QUESTION_ASK.test(now) && !MAKE_ASKED.test(asked)) return kind;
-    if (!row || !asked.trim() || row[1].test(asked)) return null;
-    return row[0] === IMAGE_TOOLS ? 'a picture' : row[0] === VIDEO_TOOLS ? 'a video' : 'a voice read';
+    if (row && QUESTION_ASK.test(now) && !MAKE_ASKED.test(asked)) return kindName(row[0]);
+    if (!row || !asked.trim() || namesKind(row, asked)) return null;
+    return kindName(row[0]);
+}
+/** ad-diner-slips D-4 ("Job · 3 of 4 steps done — not done: Make a shot's picture" — nobody asked for that picture): a plan's
+ *  paid steps the director's words did not ask for are left out of the job. Pure (tested). */
+export function askedPlanSteps(steps: readonly unknown[], asked: string): { kept: unknown[]; dropped: string[] } {
+    const dropped: string[] = [];
+    const kept = steps.filter((s) => {
+        const tool = String((s as { tool?: unknown } | null)?.tool ?? '');
+        const out = asCalled(getADTool(tool), ((s as { args?: Record<string, unknown> } | null)?.args) ?? {})?.classification === 'costly' && !!unaskedSpend(tool, asked);
+        if (out) dropped.push(namedLabel(tool));
+        return !out;
+    });
+    return { kept, dropped };
 }
 
 /** KR3-13: the longest lead line kept before a picture/video card; anything else is the AD's own picture paragraph. */

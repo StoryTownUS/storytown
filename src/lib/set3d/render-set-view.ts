@@ -96,7 +96,7 @@ export function assertSetViewNotBlank(rgba: ArrayLike<number>): void {
 }
 
 /** Browser: draw the rendered canvas down to 32×32 and read its pixels (a 2D canvas, so it works for WebGL too). */
-function samplePixels(src: HTMLCanvasElement): Uint8ClampedArray {
+export function samplePixels(src: HTMLCanvasElement): Uint8ClampedArray {
     const c = document.createElement('canvas');
     c.width = BLANK_SAMPLE; c.height = BLANK_SAMPLE;
     const ctx = c.getContext('2d', { willReadFrequently: true });
@@ -124,7 +124,7 @@ async function loadSet(req: SetViewRequest): Promise<LoadedSet> {
     const bytes = await getMedia(req.worldRef);
     if (!bytes) throw new Error('The 3D set file is not in the Bin any more — build the 3D set again in the Story Bible.');
     const THREE = await import('three');
-    const { SparkRenderer, SplatMesh } = await import('@sparkjsdev/spark');
+    const { addSpark, makeSplat } = await import('./set-scene');
 
     const canvas = document.createElement('canvas');
     canvas.width = req.width; canvas.height = req.height;
@@ -137,15 +137,11 @@ async function loadSet(req: SetViewRequest): Promise<LoadedSet> {
     renderer.setSize(req.width, req.height, false);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(req.camera.vFovDeg, req.width / req.height, SET_VIEW_NEAR_M, SET_VIEW_FAR_M);
-    const spark = new SparkRenderer({ renderer });
-    scene.add(spark);
+    const spark = await addSpark(renderer, scene);
 
     const fileBytes = new Uint8Array(await bytes.arrayBuffer());
-    const mesh = new SplatMesh({ fileBytes, fileName: 'set.spz' });
-    // §6: SPZ is OpenCV (y down, z forward) → 180° about X; then metres; then floor at y = 0
-    mesh.quaternion.set(1, 0, 0, 0);
-    mesh.scale.setScalar(req.set.metricScaleFactor ?? 1);
-    mesh.position.y = req.set.groundPlaneOffset ?? 0;
+    // §6: SPZ is OpenCV (y down, z forward) → 180° about X; then metres; then floor at y = 0 (the ONE setup: set-scene.ts)
+    const mesh = await makeSplat({ fileBytes }, req.set);
     scene.add(mesh);
     await mesh.initialized;
 
@@ -169,7 +165,8 @@ export const renderSetViewInBrowser: RenderSetView = (req) => {
     return run;
 };
 
-async function renderOne(req: SetViewRequest): Promise<Blob> {
+/** The loaded set for `req` (the cache), sized to req.width × req.height. Loud like renderOne. */
+async function loadedFor(req: SetViewRequest): Promise<LoadedSet> {
     if (typeof document === 'undefined' || typeof requestAnimationFrame === 'undefined') {
         throw new Error('The 3D set view can only be rendered in the app (no canvas here).');
     }
@@ -189,6 +186,24 @@ async function renderOne(req: SetViewRequest): Promise<Blob> {
     if (s.canvas.width !== req.width || s.canvas.height !== req.height) {
         s.renderer.setSize(req.width, req.height, false);
     }
+    return s;
+}
+
+export type LoadedSetView = LoadedSet;
+/** previs-3-print: run `use` on the loaded set (its own offscreen renderer — never the room's), in the SAME one-at-a-time
+ *  line as the pictures. A lost context after `use` is not kept (the next call builds a new renderer). */
+export function withLoadedSet<T>(req: SetViewRequest, use: (s: LoadedSet) => Promise<T>): Promise<T> {
+    const go = async () => {
+        const s = await loadedFor(req);
+        try { return await use(s); } finally { if (s.renderer.getContext().isContextLost()) loaded.delete(req.worldRef); }
+    };
+    const run = queue.then(go, go);
+    queue = run.catch(() => undefined); // the queue goes on; the error goes to THIS caller
+    return run;
+}
+
+async function renderOne(req: SetViewRequest): Promise<Blob> {
+    const s = await loadedFor(req);
     applySetViewCamera(s.camera, req);
     for (let i = 0; i < SETTLE_FRAMES; i++) {
         s.renderer.render(s.scene, s.camera);

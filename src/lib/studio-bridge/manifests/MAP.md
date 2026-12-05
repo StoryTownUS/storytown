@@ -10,6 +10,10 @@ Register every manifest in `../registry.ts` `PROVIDERS`. Import through `../inde
 - `fal-minimax-h3.ts` — MiniMax H3 (base, non-Max); t2v/i2v; 480P/768P/2K/4K.
 - `fal-minimax-h3-max.ts` — MiniMax H3 Max; t2v/i2v; wire enum 480P/768P/1080P.
 - `fal-minimax-h3-max-extras.ts` — every other H3 Max endpoint as its own manifest:
+- `fal-marey.ts` (2026-11-29) — **MOVED OUT 2026-11-29 to `../off-models/fal-marey.ts` (OFF: fal sunsets Marey Nov 30, 2026).** Moonvalley Marey Realism V1.5 (licensed footage only), two manifests: `fal-marey`
+  (t2v `moonvalley/marey/t2v` / i2v `.../i2v`, image_url = first frame; shape → exact `dimensions` string, 9:16 = i2v only;
+  5s|10s; negative_prompt = fal's default unless Avoid; seed; guidance_scale 0–20) and `fal-marey-transfer`
+  (performance-transfer: `motion-transfer` / `pose-transfer`, video_url + reference_image_url, $2.00 flat). wireVerified false.
   `-turbo` (t2v/i2v), `-ref` (video-conditioning), `-extend` (extend-video),
   `-relight`, `-camera` (character-angle), `-3d` (video-to-video). Shared helpers
   `falQueueLifecycle()` + `makeResponseTransformer()` + `mapFalError`.
@@ -293,7 +297,10 @@ from `fal-clarity-upscale.ts` (the two endpoints' schemas differ; never mix thei
   and flips it; until then `image-router.ts`'s legacy `flux-kontext`/`flux-inpaint` entries stay
   as the fallback for an explicit `preferredProvider` naming either of them.
 
+- previs-4-card (2026-11-30): `kling.ts` kling-v3 (Motion Control) capabilities + 'motion-control' (its own supportedFeatures already said it; adds no shot job — CAPABILITY_TO_JOB null). `video-conditioning` / `motion-control` = "reads a movement video" for the Muybridge Movement row (vpb/previs-card movementReader).
+
 ## Traps
+- Marey motion-transfer: fal's schema DEFAULTS `first_frame_image_url` to a sample picture on fal's S3 — always send it (null when none), or the clip starts on fal's example.
 - An async manifest's submit error never reaches its `errorMapper` (route() sees only the words): a door that must say
   "out of credits" / "bad key" for the same-model switch needs words `vendorWhy` (perf-transfer-router) reads.
 - comfyui.ts `guardComfyUrl` (submit / poll / validate): on a Vercel server the user's ComfyUI address goes through
@@ -379,6 +386,7 @@ from `fal-clarity-upscale.ts` (the two endpoints' schemas differ; never mix thei
   (5.04 s → 6 s). Never quote a "per-second range ceiling" as the 1080p price; read the page.
 - SHIP-FAL-C (2026-11-13, `__tests__/ship-fal-c-lock.test.ts`): fal-ltx-hdr sends `resolution: 'auto'` (`HDR_WIRE_RESOLUTION`; fal's field is ImageSize | auto/square_hd/…/landscape_16_9 — "720p" was a 422) and prices at the 720p output cap. Colorization / Decompression really take '480p'|'720p' (their llms.txt), Detailer sends no resolution. fal-minimax-h3-max / -turbo `videoControls.pictureSetsShape: true` (i2v has no aspect_ratio).
 - S25 SIZE TRUTH (2026-11-16, fal openapi read per endpoint): `ModelSpec.i2vShapeFromImage` — TRUE (i2v has no aspect_ratio; the first frame sets the shape, none sent): Kling v2.6 Pro, Kling 3.0 Pro, Kling 4.0 / 4.0 Flash, MiniMax H3, H3 Max, H3 Max Turbo, Grok Imagine 1.5, Seedance 2.5 (only "auto"). FALSE (i2v takes aspect_ratio, sent): Wan 3.0, Seedance 2.0, Veo 3.1, LTX 2.5 Fast / Pro. fal-kling / -v3 / -minimax-h3 / -h3-max drop aspect_ratio on i2v; seedance-2.5 sends 'auto'. Lock: `__tests__/s25-video-shape-truth.test.ts`.
+- previs-5-true-price (2026-11-30): `fal-seedance-2.5.ts` `seedance25Usd(req)` = THE price (costEstimator + responseTransformer cost): video-to-video / video-conditioning with `providerOptions.sourceSeconds` → `seedance-2.5-video-ref` on ceil(out)+ceil(in) s, else the normal `seedance-2.5` rate.
 - Trap: a NEW video model must carry `i2vShapeFromImage` read from its real schema (`curl https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=<i2v endpoint>`) — absent falls back to the door's `pictureSetsShape`.
 - comfyui `buildRecipeInputs`: an `audio-to-video` shot → `a2vRecipeInputs` (lib/ai/a2v-recipe-inputs.ts, the lip-sync door's reader too):
   the sound was never mapped to `driving_audio` before 2026-11-19. The Style LoRA stays ONE mapping here (roles style_lora + lora_strength).

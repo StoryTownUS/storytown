@@ -145,7 +145,7 @@ export async function routeWithCreditSwitch(job: CreditSwitchJob): Promise<Credi
         }
     };
     const firstKey = job.firstDoor ? doorKey(job.firstDoor, job.keyBag) : undefined;
-    const others = getVerifiedProvidersForCapability('llm-chat', job.keyBag).filter((x) => x.id !== job.firstDoor);
+    const others = getVerifiedProvidersForCapability(job.req.capability, job.keyBag).filter((x) => x.id !== job.firstDoor); // a picture job only switches to brains that see
     const firstModel = MODEL_LABELS[job.req.model ?? ''] ?? job.req.model;
     const none = (line: string) => `${line}, and none of your other keys can ${job.doing ?? 'do this'}. Add a key in Settings → AI keys.`;
     let firstErr: unknown;

@@ -142,6 +142,9 @@ export function seenBy(cov: { setups: readonly CameraSetup[]; actorPositions: Re
     return hits.sort((p, q) => p.d - q.d || (p.id < q.id ? -1 : p.id > q.id ? 1 : 0)).map((h) => h.id);
 }
 
+/** t_f7da2c22: a dot this close to the frame's left/right side (share of the width) is "(edge)" — half cut off. */
+export const FRAME_EDGE = 0.1;
+
 /** Thirds of the frame, cut at 0.36 / 0.64. */
 export function frameThird(x: number): FrameThird {
     return x < 0.36 ? 'left' : x > 0.64 ? 'right' : 'centre';

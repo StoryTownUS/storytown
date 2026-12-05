@@ -1,0 +1,16 @@
+/* previs-3-print: the storyboard shot card's "Previs" mark (bottom-left of the picture; theme vars, dark + light). */
+.vpb-previs-mark {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    font-size: 10px;
+}
+.vpb-previs-mark__play { background: transparent; border: 0; color: inherit; font: inherit; font-weight: 600; cursor: pointer; padding: 1px 2px; }
+.vpb-previs-mark__play:hover { color: var(--accent, #e8833a); }

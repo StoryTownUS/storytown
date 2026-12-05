@@ -57,7 +57,7 @@ const STEP_LABELS = ['Anchor', 'Constraints', 'Creative', 'Concepts', 'Story', '
 
 export default function HistoryPanel({ projects, onLoadProject, onRefresh, onLoadDiskProject }: HistoryPanelProps) {
     const [diskProjects, setDiskProjects] = useState<DiskProject[]>([]);
-    const [loadingDisk, setLoadingDisk] = useState(false);
+    const [loadingDisk, setLoadingDisk] = useState(true); // the read starts at mount: no "empty" flash before it
 
     const handleDelete = (e: React.MouseEvent, id: string) => {
         e.stopPropagation();

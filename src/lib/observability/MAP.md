@@ -2,7 +2,8 @@
 
 - `owner.ts` — SERVER ONLY. `OBSERVABILITY_OWNERS` (= `ADMIN_EMAILS` in `src/lib/admin-accounts.ts`, the app's one admin list), `isOwnerRequest(req)` (verifies
   the Bearer token with the anon key + `auth.getUser`, then checks the email; any doubt → false),
-  `notFoundResponse()` (the plain 404 every non-owner gets), `ownerServiceClient()` (service-role client; call
+  `notFoundResponse(req)` (the plain 404 every non-owner gets; rec-never-silent: if THIS request's sign-in check could
+  not reach the cloud AND its unverified token email claim is an admin / X-Ray viewer → 503 plain words, wording only), `ownerServiceClient()` (service-role client; call
   ONLY after the owner check; missing key → a plain reason, never the key).
 - `ad-report.ts` — PURE. `aggregateADReport(rows, {range, page, now, truncated})` turns `ad_metrics` rows into the
   AD report: size (prompt tokens per call, by part, by page), cost (per call/job/day, full price vs after cache,
@@ -108,6 +109,34 @@
 - `run-map-code-gen.ts` — NODE ONLY (fs + typescript parser), never imported by the app. `buildToolCodeMap(root, keys)`
   → AD tool key → file + function, from the source. Writes `run-map-tool-code.json` via
   `RUN_MAP_WRITE=1 npx vitest run src/__tests__/run-map-record-lock.test.ts` (the lock fails while it is stale).
+  xray-link: `buildToolPartMap(root, code, systems)` adds each tool's X-Ray part to the SAME json (`part`, `partName`,
+  `partFile`, `partSymbol`): from the tool's `run` it follows same-file helpers, other AD files and `await import()`
+  to the nearest app calls outside the AD; tier 0 app function > 1 store (`src/stores/`) > 2 app shell; most-called
+  part wins; nothing outside → `assistant-director`. Ownership = systems.json longest path (`partOfFile`).
+- run-map.ts xray-link: `toolPart(key)` → `{id, name}`; tool steps carry `part`. `partUsage(events, ctx)` (PURE) = per part
+  used / failed (level error) / asked (level question) + top 3 reasons (research-off → `reason: <kind>`), each with the
+  newest turn — computed from `buildTurnSteps` (one truth with the run map). `listPartUsage(days, owner)` shares
+  `readTurnRows` with `listTurns`. Route: `?days=&parts=1`. Lock: `xray-link-lock.test.tsx`.
+  Trap: a part of a tool the AD no longer has = `unknown` (the X-Ray tab says how many steps); the part pick is a
+  heuristic (nearest call), so a tool that mostly reads a store can name that store's part — check the json when adding a tool.
+
+- obs-honest-counts (2026-12-01): a tool step recorded `status: 'needs-approval'` (`isApprovalQuestion`, ad-struggles-shape)
+  is the app asking the director's yes. Run map: level `'question'` (graph `DEBUG`, words "Asked you", gray), as is an
+  `approval` wait the director answered no/dropped; `isProblemLevel` (run-map-graph) = error only (owner 2026-12-02) — "Failed
+  only" + `adTurnCounts` use it; `RunTurnLine.asked` = its questions. AD tab: never a line/bucket, `report.asked`.
+  Label `ASKED_LABEL` = "Asked you to approve". "Asked again": `differentTarget` (shot codes via the AD's
+  `boardLabelsIn`, quoted names, word after shot/card/…/for) — same words, other target = a new request.
+  Lock: `approval-never-failure-lock.test.ts` (+ `approval-asked-pages.test.tsx` for the pages).
+
+- `app-events-read.ts` (xray-app-events, X-Ray step 2b) — SERVER ONLY. `listAppUse(days, ownerId)` reads `public.app_events`
+  (never the whole `detail`: only `error` / `more`) → PURE `appUse(rows, ctx)` = per X-Ray part pages / AI calls / failed /
+  errors + the rows behind them (`TROUBLE_MAX` = 50 per kind; counts are the real totals); `partOfRow` = the row's part, else
+  the page's section (`SECTIONS`); no part → `noPart` (never dropped). People = `whoLabel`; words for the owner, guests and
+  research-on people. `action` rows = shot warnings (A2 = `movesSaid`, a note — owner 2026-12-03): `shotWarnings` / `shotFixed` (ok) / `shotWentAhead` (question), listed in
+  `trouble` (fixed ends in " · fixed"). Route: `GET /api/observability/app-events?days=` (owner 404 first). Lock: `xray-app-events-lock.test.tsx`.
+- run-map.ts `adTurnCounts(lines)` (X-1) — the AD part's own numbers, counted from `listTurnLines` (failed = "Failed only"
+  = `isProblemLevel`); `listPartUsage` returns it as `turns`. `readAll` / `READ_MAX` are shared with app-events-read.
+  Trap: a read that reaches READ_MAX must say so in a note. Never count AD turns anywhere else.
 
 ## How it connects
 Models tab (BRIDGE-S10 → GRID 4f): `GET /api/observability/models` → `{grid, matrix, grades, gradesReady}`; table
@@ -128,6 +157,8 @@ Conversations tab (AD-O1c): `ConversationsTab.tsx` (fetch + state) → `GET /api
 018. Test: `src/__tests__/ad-observability-conversations.test.ts`.
 
 ## Traps
+- Always pass `req` to `notFoundResponse(req)`: without it a can't-reach-sign-in shows the owner a bare 404 (H4). The
+  token claim only picks the WORDS — never read data on it.
 - run-map-graph: `RULE_WORDS` is `Record<HonestyRuleId, string>` — a new honesty rule id fails the type-check until it
   gets plain words. Box names must stay stable (no time/cost in them) or the Grouped view stops folding repeats.
 - run-map: a new AD tool (or a moved one) → regenerate `run-map-tool-code.json` (RUN_MAP_WRITE=1, above); never hand-edit
@@ -181,6 +212,9 @@ Conversations tab (AD-O1c): `ConversationsTab.tsx` (fetch + state) → `GET /api
 - OBS-4 `classifyToolFailure`: check `PROVIDER_FAILED_RE` BEFORE `HONEST_NO_RE` — "took too long" contains "too
   long" and would otherwise land in the honest-no bucket instead of provider-failed. An unmatched untyped
   failure stays `'app-crash'` (a real problem), never silently downgraded to `'honest-no'` by default.
+
+- A question is not a problem: never test `level !== 'ok'` for "failed" — use `isProblemLevel` (a 'question' turn
+  would count). Never read the question's words to find it: the step's `status` is the signal (recorded since day one).
 
 ## GRID-HONEST (t_3d319bb2, 2026-11-07)
 - `model-matrix.ts` sends FACTS (`MatrixCell.facts: CellFacts[]`, `priceSizeLabels`, row `gpu`); the browser words them with `matrixCellTruth(cell, ctx)` → `bestTruth` → `cellTruth` (studio-bridge/cell-truth). Prices = `cell-price` `cellPrice` only.

@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveLLMKeyBag, guestErrorResponse } from '@/lib/studio-bridge/guest-pass';
 import { llmKeysFromBody } from '@/lib/llm/llm-keys-server';
-import { bridgeText, aiErrorKind } from '@/lib/llm/bridge-text';
+import { bridgeText, aiErrorKind, aiSwitchFailure } from '@/lib/llm/bridge-text';
 import { buildKeyBag } from '@/lib/ai/key-bag';
 import { withGuestTag } from '@/lib/technical-script/server';
 import { route, type GenerationRequest } from '@/lib/studio-bridge';
@@ -89,16 +89,21 @@ export async function POST(req: NextRequest) {
 
         // ─── Step 1: Vision — describe each person in the group ───
         let visionText = '';
+        let switched: string | undefined;
         try {
             const ask = `Look at this group photo labeled "${groupName}". Count the people and briefly describe each one. Return ONLY a JSON array:\n[{"index":1,"description":"Teen boy, gray hoodie, dark jeans, black sneakers"},...]\nNo markdown, no explanation, just the JSON array.`;
-            visionText = (await bridgeText(req, body, {
-                task: 'vision-analyzer', system: 'You describe the people in a photo, as asked.', prompt: ask, maxTokens: 2000,
+            const seen = await bridgeText(req, body, {
+                task: 'vision-analyzer', brain: body.brain, system: 'You describe the people in a photo, as asked.', prompt: ask, maxTokens: 2000,
                 content: [{ type: 'text', text: ask }, { type: 'image_url', image_url: { url: `data:${imgMime};base64,${imgBase64}` } }],
-            })).text;
+            });
+            visionText = seen.text;
+            switched = seen.switched;
             console.log('[extract-individuals] Vision response:', visionText.slice(0, 300));
         } catch (err) {
             const g = guestErrorResponse(err);
             if (g) return g;
+            const ai = aiSwitchFailure(err, 'extract-individuals');
+            if (ai) return ai;
             console.error('[extract-individuals] Vision failed:', err);
             return NextResponse.json({ error: `Vision analysis failed: ${err instanceof Error ? err.message : String(err)}`, ...aiErrorKind(err) }, { status: 500 });
         }
@@ -146,7 +151,7 @@ ${worldContext ? `Visual style context: ${worldContext}` : ''}`;
             return respondWithUsage({ error: `No portrait could be made: ${missed[0]?.error ?? 'no answer'}`, missed }, usage, req, 500);
         }
         // `missed` = the people whose portrait failed, with the reason (never dropped quietly).
-        return respondWithUsage({ individuals: successful, ...(missed.length ? { missed } : {}) }, usage, req);
+        return respondWithUsage({ individuals: successful, ...(missed.length ? { missed } : {}), ...(switched ? { switched } : {}) }, usage, req);
     } catch (err) {
         const g = guestErrorResponse(err);
         if (g) return g;

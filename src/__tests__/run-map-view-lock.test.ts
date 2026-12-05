@@ -241,7 +241,7 @@ describe('run-map-4 — the Run map wears X-Ray\'s look (owner 2026-11-25: "look
         expect(glowFor('e1', 'TOOL', 'ERROR')).toBe('var(--st-err)'); // the app's danger red
         expect(glowFor('__start__', 'SPAN', 'DEFAULT')).toBe(STATUS_COLORS.gray.color);
         expect(glowFor('e1', 'AGENT', 'DEFAULT')).toBe(STATUS_COLORS.blue.color);
-        expect(LEVEL_GLOW).toEqual({ ok: STATUS_COLORS.green.color, warning: STATUS_COLORS.yellow.color, error: 'var(--st-err)' });
+        expect(LEVEL_GLOW).toEqual({ ok: STATUS_COLORS.green.color, question: STATUS_COLORS.gray.color, warning: STATUS_COLORS.yellow.color, error: 'var(--st-err)' });
         for (const f of ['src/vendor/langfuse/trace-graph-view/components/GraphNode.tsx', 'src/app/observability/RunMapView.tsx', 'src/components/xray/XRayMap.tsx']) {
             const src = read(f);
             for (const { color } of Object.values(STATUS_COLORS)) expect(src, f).not.toContain(color);

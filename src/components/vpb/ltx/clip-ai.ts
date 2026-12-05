@@ -364,6 +364,8 @@ export async function animate(opts: {
     sourceVideo?: Blob | null;
     refImages?: string[];
     shotMode?: 'video-to-video';
+    /** previs-5-true-price: the riding source video's seconds — the maker bills them (Seedance 2.5 video reference). */
+    sourceSeconds?: number;
     /** Your GPU: the shot's maker-setting choices for its recipe (sent as providerOptions.makerSettings). */
     makerSettings?: import('@/lib/maker-settings').MakerChoices;
 }): Promise<AnimateResult | AnimatePending> {
@@ -382,6 +384,7 @@ export async function animate(opts: {
             ...(opts.sourceVideo ? { sourceVideoBase64: await blobToBase64(opts.sourceVideo), sourceVideoMimeType: opts.sourceVideo.type || 'video/mp4' } : {}),
             ...(opts.refImages?.length ? { shotRefImages: opts.refImages } : {}),
             ...(opts.shotMode ? { shotMode: opts.shotMode } : {}),
+            ...(opts.sourceVideo && opts.sourceSeconds ? { sourceSeconds: opts.sourceSeconds } : {}),
             ...(opts.makerSettings && Object.keys(opts.makerSettings).length ? { makerSettings: opts.makerSettings } : {}),
             prompt, durationSeconds: duration, aspectRatio: opts.aspectRatio ?? '16:9',
             provider: provider.id, providerKeys: providerKeys(),

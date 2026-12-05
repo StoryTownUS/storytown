@@ -22,6 +22,7 @@ import ScreenplayEditor from '@/components/ScreenplayEditor';
 import GeneratePage from '@/components/pipeline/GeneratePage';
 import ReviewPage from '@/components/pipeline/ReviewPage';
 import { useProjectStore } from '@/stores/project-store';
+import { goToPage } from '@/components/ui/page-loader';
 
 function DevelopContent() {
   const searchParams = useSearchParams();
@@ -38,14 +39,14 @@ function DevelopContent() {
   // Rule 7 (Sacred Input): use the route wrapper so ScreenplayEditor receives the
   // real concept from project-store, not the EMPTY_CONCEPT default that would
   // clobber the stored screenplay on close.
-  if (tab === 'write') return <ScreenplayEditorRouteWrapper onClose={() => router.push('/develop?tab=story')} />;
+  if (tab === 'write') return <ScreenplayEditorRouteWrapper onClose={() => goToPage(router, '/develop?tab=story')} />;
   if (tab === 'console') return <GeneratePage />;
   // 'concepts' is a legacy alias for 'story' after tab merge (Phase 2.1 Fix 5)
   if (tab === 'concepts' || tab === 'story') return <ReviewPage />;
   // The old centre chat (StoryChat) is RETIRED (owner, 2026-10-23): the AD is the
   // one assistant. Any other tab (legacy 'chat', typos like ?tab=muybridge) lands
   // in the Writer's Room instead of the old chat.
-  return <ScreenplayEditorRouteWrapper onClose={() => router.push('/develop?tab=story')} />;
+  return <ScreenplayEditorRouteWrapper onClose={() => goToPage(router, '/develop?tab=story')} />;
 }
 
 /**

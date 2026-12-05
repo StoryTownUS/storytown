@@ -82,7 +82,7 @@ describe('1 · one action, two doors', () => {
 
     it('checked: each new tool has a CONFIRMS read-back, a lookup row, its area, sits last', () => {
         const keys = ['setWriteFormat', 'setBeatAct', 'moveTreatmentSection', 'deleteTreatmentSection'];
-        expect(AD_TOOLS.slice(-11, -7).map((t) => t.key)).toEqual(keys); // coat-versions +1 2026-11-26 (setBiblePictureVersion); leftovers-ad +1 2026-11-26 (keepShotTake); muybridge-playhead +1 2026-11-26 (setPlayhead); muybridge-page +2 2026-11-26 (addDraftShot, addCardToTimeline); rehearsal-5 +1 2026-11-28 (setClipOn)
+        expect(AD_TOOLS.slice(-27, -23).map((t) => t.key)).toEqual(keys); // shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2-play +2 2026-11-30 (playShotInRoom, playSceneInRoom); coat-versions +1 2026-11-26 (setBiblePictureVersion); leftovers-ad +1 2026-11-26 (keepShotTake); muybridge-playhead +1 2026-11-26 (setPlayhead); muybridge-page +2 2026-11-26 (addDraftShot, addCardToTimeline); rehearsal-5 +1 2026-11-28 (setClipOn); set-viewer +2 2026-11-29 (openLocationSet, takeSetPicture); previs-1 +1 2026-11-30 (setPersonAction)
         for (const k of keys) expect(k in CONFIRMS, k).toBe(true);
         expect(getADTool('setWriteFormat')!.area).toBe('write');
         for (const k of keys.slice(1)) expect(getADTool(k)!.area, k).toBe('story');

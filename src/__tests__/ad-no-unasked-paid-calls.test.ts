@@ -8,11 +8,13 @@ import { readFileSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
 
 const routeSpy = vi.fn();
-vi.mock('@/lib/studio-bridge', () => ({ route: (...a: unknown[]) => routeSpy(...a) }));
-vi.mock('@/lib/studio-bridge/registry', () => ({
+// ai-switch-offer: the route goes through the ONE switch (credit-switch.ts), which needs the real AllProvidersFailedError.
+vi.mock('@/lib/studio-bridge', async (orig) => ({ ...(await orig<typeof import('@/lib/studio-bridge')>()), route: (...a: unknown[]) => routeSpy(...a) }));
+vi.mock('@/lib/studio-bridge/registry', async (orig) => ({
+    ...(await orig<typeof import('@/lib/studio-bridge/registry')>()),
     getVerifiedProvidersForCapability: (cap: string, keys: Record<string, string>) =>
         cap === 'llm-vision' ? [...(keys.OPENAI_API_KEY ? [{ id: 'openai-llm' }] : []), ...(keys.GOOGLE_AI_API_KEY ? [{ id: 'google-llm' }] : [])] : [],
-    getProviderById: (id: string) => ({ organization: id === 'openai-llm' ? 'OpenAI' : 'Google' }),
+    getProviderById: (id: string) => ({ organization: id === 'openai-llm' ? 'OpenAI' : 'Google', auth: { envVar: id === 'openai-llm' ? 'OPENAI_API_KEY' : 'GOOGLE_AI_API_KEY' } }),
 }));
 const usage = vi.fn();
 vi.mock('@/lib/usage-recorder', () => ({ recordTextUsage: (...a: unknown[]) => usage(...a) }));
@@ -99,5 +101,5 @@ describe('H-RT-16: the automatic continuity check is off unless the director tur
         expect(routeSpy.mock.calls[0][2]).toEqual({ preferredProvider: 'google-llm' });
         expect(usage).toHaveBeenCalledTimes(1);
         expect(usage.mock.calls[0][1]).toMatchObject({ task: 'continuity-eye', provider: 'google-llm' });
-    });
+    }, 30_000); // first load of the real Studio Bridge package (the switch's errors)
 });

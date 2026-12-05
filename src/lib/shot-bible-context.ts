@@ -23,14 +23,15 @@
 import type { BibleEntity, Project, Scene, ShotRow } from '@/lib/schema';
 import type { ScreenplayLine } from '@/lib/screenplay-model';
 import { segmentIntoScenes } from '@/lib/screenplay-model';
-import { shotInFrame } from '@/lib/coverage/prompt-bridge';
 import { mentions } from '@/lib/character-breakdown';
-import { isUnseenVoice, voiceOnlyIds } from '@/lib/character-kind';
-import { techLinesOfShot, castOfLines } from '@/lib/technical-script/tech-lines';
+import { isUnseenVoice } from '@/lib/character-kind';
+import { lineIdsOfShot, readShotRow, type ShotReadRow } from '@/lib/shot-read';
 import {
     DEPT_LABEL, type DeptBoard, type DeptColumn, type DeptKind,
     keysOfScene, lookAt, slotKey, slotLetter,
 } from '@/lib/department-board';
+
+export { lineIdsOfShot, shotScriptText } from '@/lib/shot-read';
 
 /** The Bible's scene key for a scene index (0-based) — same as the continuity strip. */
 export const bibleSceneKey = (sceneIdx: number) => `sc${sceneIdx + 1}`;
@@ -40,12 +41,6 @@ export function sceneIndexByLine(lines: ScreenplayLine[]): Map<string, number> {
     const out = new Map<string, number>();
     segmentIntoScenes(lines).forEach((sc, i) => sc.lines.forEach((l) => { if (l.id) out.set(l.id, i); }));
     return out;
-}
-
-/** The script lines a shot covers: its exact-word links (v1.9), else the older line ids it was made from. */
-export function lineIdsOfShot(shot: Pick<ShotRow, 'scriptSpans' | 'sourceLineIds'>): string[] {
-    const fromSpans = (shot.scriptSpans ?? []).map((sp) => sp.lineId);
-    return fromSpans.length ? fromSpans : (shot.sourceLineIds ?? []);
 }
 
 /** The scene a shot belongs to = the scene of the FIRST script line it covers. */
@@ -189,7 +184,7 @@ export function wearKeyForShot(board: DeptBoard, place: ShotPlace): { key: strin
 }
 
 export interface ShotCast {
-    /** linked by hand (ShotRow.characterIds / locationId / propIds) */
+    /** linked by hand (ShotRow.castAddIds / characterIds / locationId / propIds). On technical lines: never the lines' own people. */
     linked: string[];
     /** found by the script: @Name in the shot text, or the name in the script lines it covers */
     fromScript: string[];
@@ -205,6 +200,15 @@ export interface ShotCast {
     /** t_f7da2c22: the scene's people (Bible scene tags + everyone placed in its Blocking) not in frame, Bible order.
      *  [] when the project/scene is not known. */
     offFrame: string[];
+    /** The shot is on technical lines (its row says "First frame" / "In the shot"). */
+    onLines: boolean;
+    /** Who the FIRST frame really sees (`inFrame` without people added by hand whom the camera misses). */
+    firstFrame: string[];
+    /** IN THE SHOT: `inFrame` + who is seen at its end or crosses the lens during it. The row and the card's Cast. */
+    inShot: string[];
+    /** Of `inShot`: who comes in / goes out during it. */
+    comesIn: string[];
+    goesOut: string[];
 }
 
 /** t_f7da2c22: what shotCast needs to ask the camera (optional: absent = names only, as before). */
@@ -214,7 +218,8 @@ export type ShotCastProject = {
     shotRows?: readonly ShotRow[];
 };
 
-/** Who and what is in a shot. The script proposes, the user decides: hand links always count,
+/** An ADAPTER over the one reader (lib/shot-read.ts): no rule of its own.
+    Who and what is in a shot. The script proposes, the user decides: hand links always count,
     script finds count unless the user removed them from this shot. Groups (crowds) are skipped
     unless @mentioned or linked. Identity by id.
     TRAP (t_f7da2c22, Maya #44): with a placed camera, the CHARACTERS come from the camera (shotInFrame), not from
@@ -222,83 +227,89 @@ export type ShotCastProject = {
     fallback when there is no camera yet (`byCamera` false, the UI says "from the script"). Every caller that feeds
     the picture (render, card, Sent: line, AD brief) must pass `project`, or the faces fall back to names. */
 export function shotCast(
-    shot: Pick<ShotRow, 'characterIds' | 'locationId' | 'propIds' | 'castExcludeIds' | 'scriptSpans' | 'sourceLineIds' | 'action' | 'prompt'> & Partial<Pick<ShotRow, 'id' | 'sceneId' | 'techLineId' | 'techLineIds'>>,
+    shot: ShotReadRow,
     lines: ScreenplayLine[],
     entities: BibleEntity[],
     project?: ShotCastProject,
 ): ShotCast {
-    const byId = new Map(entities.map((e) => [e.id, e]));
-    const isChar = (id: string) => byId.get(id)?.type === 'character';
-    // Step 4b (owner 2026-11-16, Josh-in-the-photo): a shot on TECH LINES takes its people from the lines' presence —
-    // present (+ the speaker unless 'voice'); photo / mentioned / memory / voice are never cast, not even as a hand link.
-    // Names in the words are only the fallback for a shot with no tech lines.
-    const tls = techLinesOfShot(shot, project?.scenes?.find((s) => s.id === shot.sceneId)?.techLines ?? []).filter((t) => t.kind !== 'divider');
-    const onLines = tls.length > 0;
-    const lineCast = onLines ? castOfLines(tls) : [];
-    const notHere = new Set(tls.flatMap((t) => Object.entries(t.presence).filter(([, st]) => st !== 'present').map(([id]) => id)));
-    for (const id of lineCast) notHere.delete(id);
-    const linked = [...(shot.characterIds ?? []).filter((id) => !notHere.has(id)), ...(shot.locationId ? [shot.locationId] : []), ...(shot.propIds ?? [])];
-    const shotText = `${shot.action ?? ''} ${shot.prompt ?? ''}`;
-    const covered = new Set(lineIdsOfShot(shot));
-    const scriptText = lines.filter((l) => l.id && covered.has(l.id)).map((l) => l.text).join('\n');
-    const fromScript: string[] = [];
-    for (const e of entities) {
-        if (e.type === 'lora' || !e.name?.trim() || linked.includes(e.id)) continue;
-        const at = new RegExp(`@${e.name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(shotText);
-        const named = e.type === 'character' && !e.isGroup && (onLines ? lineCast.includes(e.id) : mentions(scriptText, e.name));
-        if ((at && !(isChar(e.id) && notHere.has(e.id))) || named) fromScript.push(e.id);
-    }
-    const out = new Set(shot.castExcludeIds ?? []);
-    const camera = project && shot.id ? shotInFrame(project, shot.id, lines) : null;
-    const want = new Set([...linked, ...fromScript.filter((id) => !out.has(id) && !(camera && isChar(id)))]);
-    if (camera) for (const id of camera.ids) if (isChar(id) && !out.has(id) && !notHere.has(id)) want.add(id);
-    // KLOTHO-A: THE voice-only rule — a narrator / V.O. is never in frame, whatever the blocking or a hand link says
-    const offScreen = voiceOnlyIds(entities, project?.scenes);
-    for (const id of offScreen) want.delete(id);
-    const all = entities.filter((e) => want.has(e.id)).map((e) => e.id);
-    const inFrame = all.filter(isChar);
-    const edgeSet = new Set(camera?.edge ?? []);
-    const edge = inFrame.filter((id) => edgeSet.has(id));
-    // the scene's people: its Bible tags + everyone placed in its Blocking (extras count — owner 10-30)
-    const sceneId = camera?.sceneId ?? shot.sceneId;
-    const scene = sceneId ? project?.scenes?.find((s) => s.id === sceneId) : undefined;
-    const inScene = new Set([...(scene?.characterIds ?? []), ...Object.keys((sceneId && project?.coverage?.[sceneId]?.actorPositions) || {})]);
-    const inFrameSet = new Set(inFrame);
-    // AD-FIX F4 (KR-15): a voice / off-screen person is "Off frame" only on shots whose lines carry them (his cue),
-    // never on every shot of the scene. A shot with no tech lines keeps the scene's list (nothing to go on).
-    const onTheseLines = new Set(tls.flatMap((t) => [...Object.keys(t.presence), ...(t.speaker ? [t.speaker] : [])]));
-    const offFrame = entities.filter((e) => e.type === 'character' && inScene.has(e.id) && !inFrameSet.has(e.id)
-        && (!onLines || !offScreen.has(e.id) || onTheseLines.has(e.id))).map((e) => e.id);
-    return { linked, fromScript, all, byCamera: !!camera, inFrame, edge, offFrame };
+    return readShotRow(shot, lines, entities, project).cast;
 }
 
-/** t_f7da2c22: the shot row's two dim lines, plain names, Bible order (`cast` already is):
+export interface ShotFrameNames { inFrame: string; /** null = the row has only `inFrame`. */ inShot: string | null; offFrame: string | null }
+
+/** The card's Cast: everyone in the shot (the row's "In the shot"), then its place and props. */
+export const cardCastIds = (cast: ShotCast): string[] => [...new Set([...cast.inShot, ...cast.all])];
+
+/** " (comes in)" / " (goes out)" / "" — beside a name, on the row and on the card. */
+export function castTag(cast: Pick<ShotCast, 'comesIn' | 'goesOut'>, id: string): string {
+    const t = [...(cast.comesIn.includes(id) ? ['comes in'] : []), ...(cast.goesOut.includes(id) ? ['goes out'] : [])];
+    return t.length ? ` (${t.join(', ')})` : '';
+}
+
+/** On technical lines with a camera: "First frame: Leo" / "In the shot: Leo, Witch (comes in)" (+ "Off frame: …" for the
+ *  scene's people who are in neither). Otherwise as before —
+ *  t_f7da2c22: the shot row's two dim lines, plain names, Bible order (`cast` already is):
  *  "In frame: Maya, Walt, Deke (edge)" / "Off frame: Sal". No camera yet → "In frame (from the script): …".
  *  A camera that sees nobody → "In frame: nobody" (loud, never empty); props in the cast stand in for an Insert.
  *  `offFrame` null = nobody else in the scene. */
-export function shotFrameNames(cast: ShotCast, entities: BibleEntity[]): { inFrame: string; offFrame: string | null } {
+export function shotFrameNames(cast: ShotCast, entities: BibleEntity[]): ShotFrameNames {
     const byId = new Map(entities.map((e) => [e.id, e]));
     const edge = new Set(cast.edge);
-    const names = cast.inFrame.map((id) => `${byId.get(id)?.name ?? 'someone'}${edge.has(id) ? ' (edge)' : ''}`);
+    const twoLines = cast.byCamera && cast.onLines;
+    const names = (twoLines ? cast.firstFrame : cast.inFrame).map((id) => `${byId.get(id)?.name ?? 'someone'}${edge.has(id) ? ' (edge)' : ''}`);
     const things = cast.all.filter((id) => byId.get(id)?.type === 'object').map((id) => byId.get(id)!.name);
-    const lead = cast.byCamera ? 'In frame' : 'In frame (from the script)';
+    const lead = twoLines ? 'First frame' : cast.byCamera ? 'In frame' : 'In frame (from the script)';
     const shown = names.length ? names : things;
     const inFrame = `${lead}: ${shown.length ? shown.join(', ') : 'nobody'}`;
     const off = cast.offFrame.map((id) => byId.get(id)?.name ?? 'someone');
-    return { inFrame, offFrame: off.length ? `Off frame: ${off.join(', ')}` : null };
+    const all = cast.inShot.length ? cast.inShot.map((id) => `${byId.get(id)?.name ?? 'someone'}${castTag(cast, id)}`) : things;
+    const inShot = twoLines ? `In the shot: ${all.length ? all.join(', ') : 'nobody'}` : null;
+    return { inFrame, inShot, offFrame: off.length ? `Off frame: ${off.join(', ')}` : null };
 }
 
-/** v1.19 The script's own words for a shot, right now — the source the "Used for the picture"
-    tab compares the description box against. Same line coverage as shotCast()/lineIdsOfShot();
-    joined with a space so multi-line coverage reads as one sentence. Empty when unlinked. */
-export function shotScriptText(
-    shot: Pick<ShotRow, 'scriptSpans' | 'sourceLineIds'>,
-    lines: ScreenplayLine[],
-): string {
-    const covered = new Set(lineIdsOfShot(shot));
-    if (!covered.size) return '';
-    return lines.filter((l) => l.id && covered.has(l.id)).map((l) => l.text.trim()).filter(Boolean).join(' ');
+/** A name as a row writes it: the Story Bible's, never ALL CAPS ("DEKE" → "Deke"). Display only. */
+export function rowName(name: string): string {
+    return name.split(/(\s+)/).map((w) => (/\p{Ll}/u.test(w) || (w.match(/\p{L}/gu) ?? []).length < 2 ? w
+        : w.toLowerCase().replace(/(?<![\p{L}\p{N}'’])\p{L}|(?<=(?<!\p{L})\p{L}['’])\p{L}/gu, (c) => c.toUpperCase()))).join('');
 }
+
+/** Words for a row: the Story Bible's people written in ALL CAPS read as names ("MAYA stares at SAL." → "Maya stares at Sal."). */
+export function rowWords(text: string, entities: readonly Pick<BibleEntity, 'name' | 'type'>[]): string {
+    const names = new Map<string, string>();
+    for (const e of entities) {
+        if (e.type !== 'character' || !e.name?.trim()) continue;
+        const shown = rowName(e.name.trim());
+        for (const n of [shown, ...shown.split(/\s+/)]) if (n.length > 1 && !/^(the|a|an|of|and)$/i.test(n)) names.set(n.toUpperCase(), n);
+    }
+    if (!names.size) return text;
+    const any = [...names.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    return text.replace(new RegExp(`(?<![\\p{L}\\p{N}])(?:${any})(?![\\p{L}\\p{N}])`, 'gu'), (m) => names.get(m) ?? m);
+}
+
+/** The shot row's ONE people line: the first frame, then who comes in or is seen later, each name once:
+ *  "In frame: Sal, Walt (edge), Leo (leaves), Witch (comes in)". Someone out of frame only when `words` name them.
+ *  No camera yet = the same "In frame:" (the source is the hover: peopleLineSource). */
+export function shotPeopleLine(cast: ShotCast, entities: readonly BibleEntity[], words: string): string {
+    const byId = new Map(entities.map((e) => [e.id, e]));
+    const nameOf = (id: string) => rowName(byId.get(id)?.name ?? 'someone');
+    const first = new Set(cast.byCamera && cast.onLines ? cast.firstFrame : cast.inFrame);
+    const people = [...first, ...cast.inShot.filter((id) => !first.has(id) && byId.get(id)?.type === 'character')].map((id) => {
+        const tags = [
+            ...(first.has(id) && cast.edge.includes(id) ? ['edge'] : []),
+            ...(cast.comesIn.includes(id) ? ['comes in'] : first.has(id) ? [] : [cast.inFrame.includes(id) ? 'added' : 'later']),
+            ...(cast.goesOut.includes(id) ? ['leaves'] : []),
+        ];
+        return `${nameOf(id)}${tags.length ? ` (${tags.join(', ')})` : ''}`;
+    });
+    const shown = people.length ? people : cast.all.filter((id) => byId.get(id)?.type === 'object').map(nameOf);
+    const off = cast.offFrame.filter((id) => mentions(words, byId.get(id)?.name ?? '')).map(nameOf);
+    // owner 2026-12-04: always "In frame:" — where the names come from is the hover (peopleLineSource)
+    return `In frame: ${shown.length ? shown.join(', ') : 'nobody'}${off.length ? ` · Not in frame: ${off.join(', ')}` : ''}`;
+}
+
+/** The people line's hover: where its names come from. */
+export const peopleLineSource = (cast: Pick<ShotCast, 'byCamera'>): string =>
+    (cast.byCamera ? 'Who the camera sees' : 'From the script — no camera placed yet');
 
 /** Everything the Bible knows about the characters in one shot. */
 export function shotBibleContext(

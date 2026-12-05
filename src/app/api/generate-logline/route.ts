@@ -1,4 +1,5 @@
 /* ─── Story Town — API Route: /api/generate-logline ─── */
+import { aiSwitchFailure } from '@/lib/llm/bridge-text';
 import { canRun } from '@/lib/studio-bridge/key-access';
 import { buildKeyBag } from '@/lib/ai/key-bag';
 /* Writes a single-sentence logline FROM the user's screenplay (faithful — no
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest) {
             + 'the screenplay provided. Do NOT invent characters or events not in the text. '
             + '25-40 words, present tense, no title, no preamble — return ONLY the logline sentence.';
 
-        const { text, _usage } = await generateText({
+        const { text, _usage, switched } = await generateText({
             task: 'logline-writer',
             llmKeys,
             brain,
@@ -79,8 +80,10 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        return NextResponse.json({ logline, _usage });
+        return NextResponse.json({ logline, _usage, ...(switched ? { switched } : {}) });
     } catch (err) {
+        const ai = aiSwitchFailure(err, 'generate-logline');
+        if (ai) return ai;
         const guestResp = guestErrorResponse(err);
         if (guestResp) return guestResp;
         const message = err instanceof Error ? err.message : 'Logline generation failed';

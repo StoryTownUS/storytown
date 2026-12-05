@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { isPersonalMode } from '@/lib/personal-mode';
 import { forwardToAccount } from '@/lib/personal-account/forward';
 import { createClient } from '@supabase/supabase-js';
+import { checkSignIn, cloudUnreachableResponse } from '@/lib/sign-in-check';
 import { cleanStepRow } from '@/lib/authorship/app/step-row';
 import type { StepRow } from '@/lib/authorship/app/step-row';
 
@@ -57,8 +58,11 @@ export async function POST(request: NextRequest) {
     if (!url || !anon) return NextResponse.json({ error: 'The cloud is not set up on this server' }, { status: 503 });
 
     const db = createClient(url, anon, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
-    const { data: { user }, error: authErr } = await db.auth.getUser(token);
-    if (authErr || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // rec-never-silent: could not reach sign-in → 503 offline (the sender keeps its outbox), never "Unauthorized".
+    const who = await checkSignIn(token, db);
+    if ('unreachable' in who) return cloudUnreachableResponse(who.detail);
+    if ('no' in who) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const user = who.user;
 
     const list = items as Item[];
     const plain = list.map(i => ({ chain: i.chain, seq: i.seq, hash: i.hash, project_id: i.projectId }));

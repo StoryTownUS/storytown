@@ -17,10 +17,11 @@
 import * as THREE from 'three';
 import type { CameraKeyframe } from './types';
 import type { MovementId } from '@/lib/camera-vocabulary';
+// previs-2-play: easeInOut lives in lib/set3d/previs.ts now (one copy — the 3D room's Play uses it too)
+import { easeInOut } from '@/lib/set3d/previs';
 
 /* ─── Easing ─── */
 const linear = (t: number) => t;
-const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const easeInOutPow = (t: number, p: number) =>
     t < 0.5 ? Math.pow(2, p - 1) * Math.pow(t, p) : 1 - Math.pow(-2 * t + 2, p) / 2;
 const easeWhip = (t: number) => easeInOutPow(t, 4); // slow → very fast → slow

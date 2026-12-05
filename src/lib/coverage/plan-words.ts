@@ -111,4 +111,5 @@ export function pathWords(plan: FloorPlan, start: Point, end: Point, place = 'ro
     return `from ${bare(spotWords(plan, start, place))} to ${bare(spotWords(plan, end, place))}, across ${band} of the ${place}`;
 }
 
-const bare = (s: string) => (s.startsWith('by ') ? s.slice(3) : s);
+/** A spot's words after "toward" / "from" / "to": "by the South side" → "the South side". */
+export const bare = (s: string) => s.replace(/^(?:by|at|on|in) /, '');

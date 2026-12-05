@@ -26,8 +26,8 @@ Playback-time readers, and which one each uses:
 | `VideoEditorTimelineEditingPanel.tsx` | sink → playhead + timecode; `currentTime` frozen | 3,584 lines — must never re-render on time |
 | `VideoEditor.tsx` | `currentTime` frozen; `playbackTimeRef` in callbacks | parent of everything |
 | `usePlaybackAudioSync.ts` | `playbackTimeRef.current` in its loop; `currentTime` frozen | audio driven from the loop |
-| `buildMenuDefinitions.ts` | `currentTime` frozen; live time at click via `getState()` | menu is in VideoEditor's render path |
-| `useEditorKeyboard.ts` | `playbackTimeRef` | imperative commands (J/K/L, step) |
+| `buildMenuDefinitions.ts` | never time: items with a key run the key (`runKey`) | menu is in VideoEditor's render path |
+| `useEditorKeyboard.ts` | `playbackTimeRef` (prev/next edit, Add Edit while playing) | imperative commands (J/K/L, step) |
 
 ## Files (one line each)
 
@@ -88,7 +88,13 @@ Playback-time readers, and which one each uses:
 - `ClipContextMenu.tsx` / `AssetContextMenu.tsx` / `TakeContextMenu.tsx` / `TrackRulerMenu.tsx` — right-click menus (all announce on `menu-bus`); `buildMenuDefinitions.ts` — top menu bar.
   `TrackRulerMenu`'s `st-sel-item` row is the ONE menu look; a KF-4 marker right-click hands the menu a
   `keyframeKey` (same `kind:'segment'` state) and the menu then reads THAT picture — "Remove this keyframe".
-- `useEditorKeyboard.ts` — keyboard command routing.
+- `useEditorKeyboard.ts` — keyboard command routing. MENUS = KEYS (2026-11-29): the switch is `run(action, e | null)` and the hook
+  RETURNS `(action) => run(action, null)` (`RunEditorKey`); VideoEditor hands it to `buildMenuDefinitions` as `runKey`. Every top-menu
+  item that shows a key calls `p.runKey('<that id>')` — one body, two doors. `e === null` = the menu: Undo with a newer canvas step →
+  `undoNewest()` (no canvas key listener answers a click). Speed (no key) = `clipAtSpeed`; Link Audio = `premiere-edits`
+  `audioLinkCandidates` + `linkAudioPartners` (the right-click's, lifted). Lock `menus-one-action-lock.test.tsx`.
+- "Add to Timeline" in the Assets / take menus = `VideoEditorAssetsPanel` `addClipToTimeline(asset)` → `overwriteAtPlayhead`
+  (components/vpb/ltx — the Bin's / a card's door: V1 / A1 at the playhead, toast says where).
 - `timeline-delete.ts` — `deleteTimelineItems(getState, actions, {clipIds, shotIds, keepLinks})`: THE timeline delete (Premiere link rule: linked shot + sound go together, `keepLinks` = Alt; locked tracks skipped; leaves the gap) + the shot-undo stack (`pushShotUndo(segs, depth, pushed, marked?)` / `popShotUndo(depth)`; `marked` = a shot-only step that marked 'timeline' itself — undo unmarks it, clip-relink). ONE action, TWO doors: the Delete key (useEditorKeyboard) and the AD (`deleteFromTimeline`, via muybridge-handle `registerTimelineDeleter`). Never copy its body back into the key handler. Also `rippleDeleteTimelineItems(getState, actions, ids)` → `{deletedClipIds, lockedClipIds}`: THE Ripple Delete (`rippleDeleteClips`, one `setTimelineClips` step) — `edit.rippleDelete` key + AD `rippleDelete`.
 - `VideoEditorTimelineEditingPanel.tsx` also registers the AD's gap door (`registerGapCloser` → its own `closeGap`).
 - `close-gap.ts` — the PURE Delete-gap planner `planCloseGap(clips, segments, gap, linkedOf)` → `{ok:true, clips, segmentMoves}` | `{ok:false, reason}` (t_c11f8c70). Slides only clips ON the gap's track at/after `gap.endTime`, drags each slid clip's LINKED partner (any track: a shot's own sound, or its video), moves the shot boxes (`segmentMoves`, by id), and REFUSES with a reason if a slide would land on a clip that stays put. No `@/…` import (vendor fork). `closeGap` feeds it the links and applies the result; a refusal toasts (`useToastStore`) — never a silent no-op.
@@ -107,6 +113,9 @@ Playback-time readers, and which one each uses:
 - Ctrl+wheel zoom anchors the time under the mouse; scroll is applied in `useLayoutEffect` (before paint).
 
 ## Traps
+- A top-menu item NEVER calls a store action its key doesn't (menus-one-action 2026-11-29): Undo was `actions.undo()` (skipped the
+  shot undo + the one undo order), Delete skipped linked sound + shot boxes, Speed ran past the file. Give it the key: `runKey(id)`.
+- No `confirm()` / `prompt()` in the editor — `askConfirm` / `askText` (components/ui/confirm-host); the grey box freezes the page.
 - Story Town rehearsal 4 (2026-11-28): a clip can be switched OFF (`clip.enabled === false`, clip menu Enable / Disable) — every "does this clip play" check uses `clipIsOn(clip, tracks)` (`types/project-model.ts`), never the track flag alone.
 - StoryTown merge-over (2026-11-27): `VideoEditorTimelineEditingPanel` shows a "Preview" tag (`data-preview-tag`) on a clip whose SHOWN take `isPreviewTake` (MASTER_KEY or MERGE_RECIPE_KEY, ltx-gpu-tools) — the export ships its master.
 - StoryTown cutout-as-take: see-through is per TAKE (`AssetTake.hasAlpha`); `clipShowsAlpha(assets, clip)` (editor-selectors) reads the SHOWN take of the LIVE asset; `getCompositingStack` takes `assets` (the monitor passes `cache.assets`).

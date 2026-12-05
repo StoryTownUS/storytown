@@ -8,6 +8,8 @@ import { COMFY_KEY_HEADER, parseComfyKey } from '@/lib/studio-bridge/comfy-auth'
 
 export async function GET(request: NextRequest) {
     try {
+        // BYOK (ai-switch-offer 2026-11-29): a GET carries no keys, so nothing is "available" here (the server's env never
+        // counts). The live reader (use-vpb-generation) reads only `comfyui`; the engine lists come from the Bridge grid.
         const providers = getAvailableProviders();
 
         // Directive #68: honor the user-configured ComfyUI URL (?url=...) over env.

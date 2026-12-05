@@ -20,13 +20,17 @@
 
 import type { Framing } from '@/lib/schema';
 import type { Actor, CameraSetup, FloorPlan, Point, RoomLight, RoomOpening, RoomPiece } from './types';
-import type { CoverageLine, SceneCoverage } from './model';
+import type { CoverageLine, SceneCoverage, StagedAt } from './model';
 import { bearing, wrapDeg, horizontalFov, lensMm, frameThird, THIRD_WORDS } from './geometry';
 import { hasSpot, insideRoom, roomBounds } from './blocking';
+import { distToPiece, insidePiece } from './piece-rect';
 import { comesThroughWindow, isLightKind, isWindow, lightSourceOf, openingCompass } from './room-apply';
 import { bankShape, inBankBeam, presetOfLight, spreadOfLight, type LightPreset } from './light-library';
-import { lightSpotProblem, openingMid, standsOutside, windowsLitBy } from './light-outside';
+import { lightSpotProblem, openingMid, ringPointOnSide, standsOutside, windowsLitBy } from './light-outside';
 import { LIGHT_KINDS } from './types';
+import { headNoun, namesIn, roomThing } from './script-staging';
+import { placeWordsOf, POSTURE } from '@/lib/technical-script/staging';
+import { movementOf } from '@/lib/set3d/movements';
 import { sizeInfo, fillSizeWords } from './lining';
 import { isMoveTerm, type MoveTerm } from './move-terms';
 import { moveDirection, isWalkShape, curveControl, type Vertical, type WalkShape } from './move-direction';
@@ -46,8 +50,12 @@ export const isPathShape = (v: unknown): v is PathShape => PATH_SHAPES.some((p) 
 /** Where a camera stands and what it looks at. */
 export interface CameraPose { x: number; y: number; aim: Point }
 /** Where an actor stands and which way they face. On a walk's END only: `path` = the walk's shape (cov-walks;
- *  absent = straight — old saves load unchanged). */
-export interface ActorSpot { x: number; y: number; facingDeg: number; path?: WalkShape }
+ *  absent = straight — old saves load unchanged), `byHand` = the director made this walk (setActorMoveByHandOp). */
+export interface ActorSpot { x: number; y: number; facingDeg: number; path?: WalkShape; byHand?: true }
+
+/** shot-agrees-words: one person's mark in one shot. `off` true = not in the room when it starts; false = in the room
+ *  (+ `openingId` = they come in through that door / window as it starts). `by` 'hand' always wins over 'script'. */
+export interface OffSetMark { off: boolean; by: 'script' | 'hand'; openingId?: string }
 
 /** One shot's camera move. `start` is absent when chained (the start IS the chained shot's end). */
 export interface CameraMove {
@@ -113,11 +121,16 @@ export function timeSpan(line: Pick<CoverageLine, 'start' | 'end'>, scriptLineId
     return [Math.min(a, b), Math.max(a, b)];
 }
 
+/** A shot's place in time AS READ: on the scene clock (`ticks`, laid on by arrivals.withScript), else on the script lines. */
+function spanIn(cov: SceneCoverage, line: CoverageLine, idx: ScriptLineIndex): [number, number] | null {
+    return cov.ticks ? cov.ticks[line.id] ?? null : timeSpan(line, idx);
+}
+
 /** Shots in time order: by where they start on the script, then sentence, then where they end, then id.
  *  Shots not on the script come last (by id). Each line's span is worked out once, before the sort. */
 export function timeOrder(cov: SceneCoverage, scriptLineIds: readonly string[] | ScriptLineIndex): string[] {
     const idx = scriptLineIndex(scriptLineIds);
-    const keys = new Map(cov.lines.map((l) => [l, timeSpan(l, idx)] as const));
+    const keys = new Map(cov.lines.map((l) => [l, spanIn(cov, l, idx)] as const));
     return [...cov.lines].sort((a, b) => {
         const ka = keys.get(a)!, kb = keys.get(b)!;
         if (!ka || !kb) return ka ? -1 : kb ? 1 : a.id < b.id ? -1 : 1;
@@ -361,12 +374,17 @@ export function setActorMoveOp(cov: SceneCoverage, lineId: string, actorId: stri
         if (!finite(to.x) || !finite(to.y) || !finite(to.facingDeg)) throw new Error('An actor move needs an end spot (x, y) and a facing.');
         if (cov.floorPlan.walls.length && !insideRoom(cov.floorPlan, to)) throw new Error(`${a.name} can't go outside the room.`);
         if (to.path !== undefined && !isWalkShape(to.path)) throw new Error(`"${String(to.path)}" is not a way to walk — straight, curve or zigzag.`);
-        mine[actorId] = { x: r3(to.x), y: r3(to.y), facingDeg: r3(((to.facingDeg % 360) + 360) % 360), ...(to.path && to.path !== 'straight' ? { path: to.path } : {}) };
+        mine[actorId] = { x: r3(to.x), y: r3(to.y), facingDeg: r3(((to.facingDeg % 360) + 360) % 360), ...(to.path && to.path !== 'straight' ? { path: to.path } : {}), ...(to.byHand ? { byHand: true as const } : {}) };
     }
     const all = { ...(cov.actorMoves ?? {}) };
     if (Object.keys(mine).length) all[lineId] = mine; else delete all[lineId];
     return { ...cov, actorMoves: all };
 }
+
+/** The director's door (the store's): in a scene that still holds old script marks the walk is labelled theirs, so it is
+ *  never taken for an old script walk (arrivals.ts isSavedScriptWalk). Any other scene saves a walk as before. */
+export const setActorMoveByHandOp = (cov: SceneCoverage, lineId: string, actorId: string, to: ActorSpot | null): SceneCoverage =>
+    setActorMoveOp(cov, lineId, actorId, to && hasScriptMarks(cov) ? { ...to, byHand: true } : to);
 
 /** STEP 6: where an actor STARTS in one shot, set by hand (the orange dot) — it wins over continuity.
  *  null = back to continuity (where the previous shot left them). */
@@ -382,10 +400,64 @@ export function setActorStartOp(cov: SceneCoverage, lineId: string, actorId: str
         if (!finite(at.x) || !finite(at.y) || !finite(at.facingDeg)) throw new Error('A start spot needs x, y and a facing.');
         if (cov.floorPlan.walls.length && !insideRoom(cov.floorPlan, at)) throw new Error(`${a.name} can't start outside the room.`);
         mine[actorId] = { x: r3(at.x), y: r3(at.y), facingDeg: r3(((at.facingDeg % 360) + 360) % 360) };
+        // a hand start puts them in the room: it takes off a hand "not in the room" (a script mark just loses to it)
+        if (cov.offSet?.[lineId]?.[actorId]?.by === 'hand') cov = setActorOffOp(cov, lineId, actorId, null);
     }
     const all = { ...(cov.actorStarts ?? {}) };
     if (Object.keys(mine).length) all[lineId] = mine; else delete all[lineId];
     return { ...cov, actorStarts: all };
+}
+
+const hasScriptMarks = (cov: SceneCoverage) => Object.values(cov.offSet ?? {}).some((per) => Object.values(per).some((m) => m.by === 'script'));
+/** Does this scene take who comes in and goes out from the script? Its own word, or (an old save) any script mark it holds. */
+export const followsScript = (cov: SceneCoverage): boolean => !!cov.followsScript || hasScriptMarks(cov);
+/** The last old script mark goes → the scene keeps following the script by its own word. */
+const keepFollowing = (before: SceneCoverage, next: SceneCoverage): SceneCoverage => (followsScript(before) && !followsScript(next) ? { ...next, followsScript: true } : next);
+/** "Stage comings and goings from the script": the scene reads them live from now on. Nothing else is written. */
+export const followScriptOp = (cov: SceneCoverage): SceneCoverage => (cov.followsScript ? cov : { ...cov, followsScript: true });
+
+/** shot-agrees-words: is a person in the room when this shot starts? A mark, or null = no mark (continuity).
+ *  "Not in the room" by hand takes off their hand start in this shot (the newest hand change wins). */
+export function setActorOffOp(cov: SceneCoverage, lineId: string, actorId: string, mark: OffSetMark | null): SceneCoverage {
+    lineOf(cov, lineId);
+    const a = cov.actorPositions[actorId];
+    if (!a) throw new Error('That character has no spot in this scene yet.');
+    const mine = { ...(cov.offSet?.[lineId] ?? {}) };
+    if (mark) mine[actorId] = mark; else delete mine[actorId];
+    const all = { ...(cov.offSet ?? {}) };
+    if (Object.keys(mine).length) all[lineId] = mine; else delete all[lineId];
+    const next = keepFollowing(cov, { ...cov, offSet: all });
+    if (!mark?.off || mark.by !== 'hand' || !cov.actorStarts?.[lineId]?.[actorId]) return next;
+    const starts = { ...cov.actorStarts };
+    const { [actorId]: _gone, ...rest } = starts[lineId];
+    void _gone;
+    if (Object.keys(rest).length) starts[lineId] = rest; else delete starts[lineId];
+    return { ...next, actorStarts: starts };
+}
+
+/** A door / window: `at` = IN the opening itself (where someone coming in starts: owner 2026-12-02, decision 7, frame one is
+ *  mid-climb / mid-entry), `spot` = just inside it (where someone going out ends), both facing into the room. */
+export function openingEntry(plan: FloorPlan, openingId: string | undefined): { at: ActorSpot; spot: ActorSpot; outside: Point; opening: RoomOpening } | null {
+    const o = openingId && plan.walls.length ? (plan.openings ?? []).find((x) => x.id === openingId) : undefined;
+    if (!o) return null;
+    const mid = openingMid(plan, o), outside = ringPointOnSide(plan, o.side, mid);
+    const dx = Math.sign(r3(mid.x - outside.x)), dy = Math.sign(r3(mid.y - outside.y));
+    const facingDeg = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+    return { opening: o, outside, at: { x: r3(mid.x), y: r3(mid.y), facingDeg }, spot: { x: r3(mid.x + dx * 0.3), y: r3(mid.y + dy * 0.3), facingDeg } };
+}
+
+/** previs-1-movements: a person's Action in one shot (a movement id from lib/set3d/movements). null = back to the
+ *  automatic default (walks → Walk, else Stand). */
+export function setActorActionOp(cov: SceneCoverage, lineId: string, actorId: string, movementId: string | null): SceneCoverage {
+    lineOf(cov, lineId);
+    const a = cov.actorPositions[actorId];
+    if (!a) throw new Error('That character has no spot in this scene yet.');
+    if (movementId !== null && !movementOf(movementId)) throw new Error(`"${movementId}" is not a movement in the library.`);
+    const mine = { ...(cov.actorActions?.[lineId] ?? {}) };
+    if (movementId === null) delete mine[actorId]; else mine[actorId] = movementId;
+    const all = { ...(cov.actorActions ?? {}) };
+    if (Object.keys(mine).length) all[lineId] = mine; else delete all[lineId];
+    return { ...cov, actorActions: all };
 }
 
 /** A removed shot takes its moves (and hand starts) with it; a shot chained from it keeps its start (continuity). */
@@ -397,6 +469,10 @@ export function dropShotMoves(cov: SceneCoverage, lineId: string): SceneCoverage
     }
     if (next.actorMoves?.[lineId]) next = { ...next, actorMoves: Object.fromEntries(Object.entries(next.actorMoves).filter(([k]) => k !== lineId)) };
     if (next.actorStarts?.[lineId]) next = { ...next, actorStarts: Object.fromEntries(Object.entries(next.actorStarts).filter(([k]) => k !== lineId)) };
+    if (next.offSet?.[lineId]) next = keepFollowing(next, { ...next, offSet: Object.fromEntries(Object.entries(next.offSet).filter(([k]) => k !== lineId)) });
+    if (next.actorActions?.[lineId]) next = { ...next, actorActions: Object.fromEntries(Object.entries(next.actorActions).filter(([k]) => k !== lineId)) };
+    if (next.actorSteps?.[lineId]) next = { ...next, actorSteps: Object.fromEntries(Object.entries(next.actorSteps).filter(([k]) => k !== lineId)) };
+    if (next.cameraKeys?.[lineId]) next = { ...next, cameraKeys: Object.fromEntries(Object.entries(next.cameraKeys).filter(([k]) => k !== lineId)) };
     return next;
 }
 
@@ -462,6 +538,19 @@ export interface DanceActor {
     byHand?: true;
     /** STEP 6: the hand start disagrees with where `from` left them → "jumps from 1B" (never silent). */
     jumpFrom?: string;
+    /** shot-agrees-words: they come in through this door / window as the shot starts (its plain name). */
+    comesInBy?: string;
+}
+/** shot-agrees-words: someone who is NOT in the room when the shot starts. Never in `actors`, so every reader skips them.
+ *  `start` = in their door / window (their scene spot when no opening is known); `end` = they come in DURING it. */
+export interface DanceOff {
+    id: string; name: string; start: ActorSpot; end?: ActorSpot;
+    /** Where the diagram draws them: outside the opening. Absent = no opening known. */
+    outside?: Point;
+    opening?: string;
+    by: OffSetMark['by'];
+    /** The shot (line id) they come in during — this one, or a later one. Absent = they don't come back. */
+    comesIn?: string;
 }
 export interface DanceCamera {
     setupId: string;
@@ -483,6 +572,8 @@ export interface DanceCamera {
 export interface ShotStartState {
     lineId: string;
     actors: DanceActor[];
+    /** Who is NOT in the room when it starts. */
+    offSet: DanceOff[];
     cameras: DanceCamera[];
     lights: RoomLight[];
 }
@@ -492,31 +583,65 @@ export interface ShotStartState {
 export function shotStartState(cov: SceneCoverage, lineId: string, scriptLineIds: readonly string[]): ShotStartState {
     const idx = scriptLineIndex(scriptLineIds);
     const line = lineOf(cov, lineId);
-    const span = timeSpan(line, idx);
+    const span = spanIn(cov, line, idx);
     // STEP 6 continuity: their scene spot, then every shot FINISHED before this one starts (ends on an earlier
     // script line), in time: its hand start (orange dot) at its start, then its walk at its end.
     const at: Record<string, ActorSpot> = {};
     for (const a of Object.values(cov.actorPositions)) at[a.id] = { x: a.x, y: a.y, facingDeg: a.facingDeg };
     let from: string | undefined;
+    // shot-agrees-words: who the earlier shots left outside, and who the director put in the room by hand
+    const away = new Map<string, OffSetMark>();
+    const handIn = new Set<string>();
     if (span) {
         const done = cov.lines
             .filter((l) => l.id !== lineId)
-            .map((l) => ({ l, s: timeSpan(l, idx) }))
+            .map((l) => ({ l, s: spanIn(cov, l, idx) }))
             .filter((x): x is { l: CoverageLine; s: [number, number] } => !!x.s && x.s[1] < span[0]);
         const lastDone = [...done].sort((a, b) => b.s[1] - a.s[1] || b.s[0] - a.s[0] || (a.l.id < b.l.id ? -1 : 1))[0];
         from = lastDone?.l.id;
-        const events: { t: number; id: string; spots: Record<string, ActorSpot> }[] = [];
+        const events: { t: number; id: string; spots: Record<string, ActorSpot>; marks?: Record<string, OffSetMark>; hand?: true }[] = [];
         for (const { l, s } of done) {
-            if (cov.actorStarts?.[l.id]) events.push({ t: s[0] - 0.5, id: l.id, spots: cov.actorStarts[l.id] });
+            if (cov.offSet?.[l.id]) events.push({ t: s[0] - 0.6, id: l.id, spots: {}, marks: cov.offSet[l.id] });
+            if (cov.actorStarts?.[l.id]) events.push({ t: s[0] - 0.5, id: l.id, spots: cov.actorStarts[l.id], hand: true });
             if (cov.actorMoves?.[l.id]) events.push({ t: s[1], id: l.id, spots: cov.actorMoves[l.id] });
         }
         events.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
         // a walk's END becomes the next start — its spot only (the walk's shape belongs to that shot)
-        for (const e of events) for (const [aid, to] of Object.entries(e.spots)) if (at[aid]) at[aid] = { x: to.x, y: to.y, facingDeg: to.facingDeg };
+        for (const e of events) {
+            for (const [aid, m] of Object.entries(e.marks ?? {})) { if (m.off) away.set(aid, m); else away.delete(aid); if (!m.off && m.by === 'hand') handIn.add(aid); }
+            for (const [aid, to] of Object.entries(e.spots)) {
+                if (!at[aid]) continue;
+                at[aid] = { x: to.x, y: to.y, facingDeg: to.facingDeg };
+                // a hand start while the script had them outside = the director already has them in the room
+                if (away.delete(aid) && e.hand) handIn.add(aid);
+            }
+        }
     }
     const own = cov.actorMoves?.[lineId] ?? {};
     const hand = cov.actorStarts?.[lineId] ?? {};
+    const marks = cov.offSet?.[lineId] ?? {};
+    const offSet: DanceOff[] = [];
+    const comesInBy = new Map<string, string>();
+    for (const a of Object.values(cov.actorPositions).sort((x, y) => (x.id < y.id ? -1 : 1))) {
+        const own0 = marks[a.id], mark = own0 ?? away.get(a.id);
+        if (hand[a.id] || !mark) continue;                                   // a hand start wins (orange dot)
+        const entry = openingEntry(cov.floorPlan as FloorPlan, mark.openingId);
+        if (mark.off && !(own0?.by === 'script' && handIn.has(a.id))) {
+            const order = timeOrder(cov, idx);
+            const later = order.slice(order.indexOf(lineId) + 1).find((id) => {
+                const m = cov.offSet?.[id]?.[a.id];
+                return (m && !m.off) || !!cov.actorMoves?.[id]?.[a.id] || !!cov.actorStarts?.[id]?.[a.id];
+            });
+            offSet.push({
+                id: a.id, name: a.name, start: entry?.at ?? at[a.id], by: mark.by,
+                ...(own[a.id] ? { end: own[a.id], comesIn: lineId } : later ? { comesIn: later } : {}),
+                ...(entry ? { outside: entry.outside, opening: entry.opening.name } : {}),
+            });
+        } else if (!mark.off && entry && !handIn.has(a.id)) { at[a.id] = entry.at; comesInBy.set(a.id, entry.opening.name); }
+    }
+    const gone = new Set(offSet.map((o) => o.id));
     const actors: DanceActor[] = Object.values(cov.actorPositions)
+        .filter((a) => !gone.has(a.id))
         .sort((a, b) => (a.id < b.id ? -1 : 1))
         .map((a: Actor) => {
             const h = hand[a.id];
@@ -524,9 +649,10 @@ export function shotStartState(cov: SceneCoverage, lineId: string, scriptLineIds
             return {
                 id: a.id, name: a.name, start: h ? { ...h } : at[a.id],
                 ...(own[a.id] ? { end: own[a.id] } : {}),
-                ...(from ? { from, was: at[a.id] } : {}),
+                ...(from ? { from, ...(comesInBy.has(a.id) ? {} : { was: at[a.id] }) } : {}),
                 ...(h ? { byHand: true as const } : {}),
                 ...(jump ? { jumpFrom: from } : {}),
+                ...(comesInBy.has(a.id) ? { comesInBy: comesInBy.get(a.id)! } : {}),
             };
         });
 
@@ -534,7 +660,7 @@ export function shotStartState(cov: SceneCoverage, lineId: string, scriptLineIds
     const pos = positions(timeOrder(cov, idx));
     const overlapping = cov.lines.filter((l) => {
         if (l.id === lineId) return true;
-        const s = timeSpan(l, idx);
+        const s = spanIn(cov, l, idx);
         return !!span && !!s && s[0] <= span[1] && s[1] >= span[0];
     }).sort((a, b) => pos(a.id) - pos(b.id));
     const cameras: DanceCamera[] = [];
@@ -552,7 +678,7 @@ export function shotStartState(cov: SceneCoverage, lineId: string, scriptLineIds
             selected: l.id === lineId,
         });
     }
-    return { lineId, actors, cameras, lights: [...(cov.floorPlan.lights ?? [])].sort((a, b) => (a.id < b.id ? -1 : 1)) };
+    return { lineId, actors, offSet, cameras, lights: [...(cov.floorPlan.lights ?? [])].sort((a, b) => (a.id < b.id ? -1 : 1)) };
 }
 
 /** Same spot within a centimetre and a degree (hand starts are rounded; a facing of -90 = 270). */
@@ -613,6 +739,8 @@ export interface TogetherState {
     cameras: TogetherCamera[];
     /** Shared people: where they are when the FIRST shot starts; `end` = where the last walk inside the block leaves them. */
     actors: DanceActor[];
+    /** Not in the room when the FIRST shot starts (`end` = they come in inside the block). */
+    offSet?: DanceOff[];
     lights: RoomLight[];
 }
 
@@ -639,7 +767,8 @@ export function blockTogetherState(cov: SceneCoverage, lineIds: readonly string[
         const { end: _end, ...rest } = a;
         return ends[a.id] ? { ...rest, end: ends[a.id] } : rest;
     });
-    return { lineIds: ids, cameras, actors, lights: first.lights };
+    const offSet = first.offSet.map((o) => (ends[o.id] ? { ...o, end: ends[o.id] } : o));
+    return { lineIds: ids, cameras, actors, ...(offSet.length ? { offSet } : {}), lights: first.lights };
 }
 
 /** STEP 6 item 6: ONE camera move that runs across several shots (next to each other in time), cut into shots
@@ -965,19 +1094,31 @@ function thingWords(t: Thing, cov: SceneCoverage): string {
     return theName(t.name);
 }
 
+/** Step 5: pieces a person can be ON (any other: by it). */
+const CAN_BE_ON = /^(?:bed|bunk|cot|mattress|hammock|sofa|couch|armchair|chair|throne|stool|bench|pew|booth|seat|banquette|stage|podium|platform|dais|altar|rug|mat|carpet|blanket|towel|step|stair|staircase|ladder|deck|dock|pier|bridge|swing|raft|boat)$/;
+const canBeOn = (piece: { name: string }) => CAN_BE_ON.test(headNoun(piece.name));
+/** Step 5: "by the window" / "at the door" = this close to it (metres). */
+const AT_OPENING_M = 1.0;
+
 /** STEP 4: a spot as a PLACE, for the AD and the walk words — never numbers:
  *  ON a piece → "the podium"; by a piece → "by the piano"; by another person → "by the horn section";
  *  else the part of the room: "the front left of the room", "the middle of the room" (back = top of the plan).
  *  cov-walks: the middle of a SIDE wall is named by the compass side the plan shows there, "the East side" — the
  *  word only NAMES a place (as the window's "on the East side"); a walk's way is always a frame word. */
+/** `notActorId` = the person whose spot it is (Step 5): never named by another PERSON. */
 export function placeWords(cov: SceneCoverage, p: Point, notActorId?: string): string {
     const near = <T,>(xs: readonly T[], at: (t: T) => Point, id: (t: T) => string) => xs
         .map((t) => ({ t, d: Math.hypot(at(t).x - p.x, at(t).y - p.y) }))
         .sort((a, b) => a.d - b.d || (id(a.t) < id(b.t) ? -1 : 1))[0] ?? null;
     const piece = near(cov.floorPlan.pieces ?? [], (x) => x, (x) => x.id);
     if (piece && piece.d <= ON_PIECE_M) return theName(piece.t.name);
+    if (notActorId && cov.floorPlan.walls.length) {
+        const plan = cov.floorPlan as FloorPlan;
+        const o = near(plan.openings ?? [], (x) => openingMid(plan, x), (x) => x.id);
+        if (o && o.d <= AT_OPENING_M) return `${openingKindWord(o.t.kind) === 'window' ? 'by' : 'at'} ${theName(o.t.name || openingKindWord(o.t.kind))}`;
+    }
     if (piece && piece.d <= BY_PIECE_M) return `by ${theName(piece.t.name)}`;
-    const person = near(Object.values(cov.actorPositions).filter((a) => a.id !== notActorId && Number.isFinite(a.x) && Number.isFinite(a.y)), (x) => x, (x) => x.id);
+    const person = notActorId ? null : near(Object.values(cov.actorPositions).filter((a) => Number.isFinite(a.x) && Number.isFinite(a.y)), (x) => x, (x) => x.id);
     if (person && person.d <= BY_PIECE_M) return `by ${theName(person.t.name)}`;
     if (!cov.floorPlan.walls.length) return 'that spot';
     const r = roomBounds(cov.floorPlan as FloorPlan);
@@ -989,10 +1130,61 @@ export function placeWords(cov: SceneCoverage, p: Point, notActorId?: string): s
     return `the ${depth}${side ? ` ${side}` : ''} of the room`;
 }
 
-/** STEP 4: "on the podium" / "by the piano" / "in the middle of the room" — where someone stands, for the AD. */
+/** STEP 4: "on the podium" / "by the piano" / "in the middle of the room" — where someone stands, for the AD
+ *  (Step 5: "on" only where a person can be). */
 export function atPlaceWords(cov: SceneCoverage, p: Point, actorId?: string): string {
     const w = placeWords(cov, p, actorId);
-    return w.startsWith('by ') || w === 'that spot' ? w : w.endsWith(' room') ? `in ${w}` : `on ${w}`;
+    if (actorId && (cov.floorPlan.pieces ?? []).some((x) => w === theName(x.name) && !canBeOn(x))) return `by ${w}`;
+    return /^(?:by|at) /.test(w) || w === 'that spot' ? w : w.endsWith(' room') ? `in ${w}` : `on ${w}`;
+}
+
+/** A door / window this close (metres) is where a spot "just inside the door" is. */
+export const DOOR_M = 1.5;
+/** THE words of a saved spot (the tool's reply AND its Checked line): the piece they are on / at first ("on the bed, by
+ *  the window"); "just inside the door" only when no piece is there; else the plan's place words. Never an empty name. */
+export function standWords(cov: SceneCoverage, p: Point, actorId?: string): string {
+    const plan = cov.floorPlan as FloorPlan;
+    const o = plan.walls.length ? (plan.openings ?? []).map((x) => ({ x, d: Math.hypot(openingMid(plan, x).x - p.x, openingMid(plan, x).y - p.y) })).sort((a, b) => a.d - b.d || (a.x.id < b.x.id ? -1 : 1))[0] : undefined;
+    const by = o && o.d <= DOOR_M ? theName(o.x.name || o.x.kind) : null;
+    const under = (plan.pieces ?? []).find((x) => x.name.trim() && x.w !== undefined && x.d !== undefined && insidePiece(x, p));
+    if (under) return `${actorId && !canBeOn(under) ? 'by' : 'on'} ${theName(under.name)}${by ? `, by ${by}` : ''}`;
+    const at = atPlaceWords(cov, p, actorId);
+    if (!by) return at;
+    // an old piece with no size: "on" it by distance; a sized one: right against it
+    if ((plan.pieces ?? []).some((x) => x.name.trim() && at === `on ${theName(x.name)}`)) return `${at}, by ${by}`;
+    const against = (plan.pieces ?? []).find((x) => x.name.trim() && x.w !== undefined && x.d !== undefined && distToPiece(x, p) <= 0.35);
+    return against ? `by ${theName(against.name)}, by ${by}` : `just inside ${by}`;
+}
+
+/** Step 5: how the script's lines have this person as the shot starts ("lies in the bed"), and only while their spot is
+ *  still there — a hand move always wins. null = the lines say nothing that still holds. */
+function stagedNow(cov: SceneCoverage, p: Point, actorId: string, lineId?: string): Pick<StagedAt, 'does' | 'place'> | null {
+    const at = (lineId ? cov.ticks?.[lineId]?.[0] : undefined) ?? 0;
+    let now = null as Pick<StagedAt, 'does' | 'place'> | null;
+    for (const s of cov.scriptStaging ?? []) {
+        if (s.who !== actorId || s.tick > at) continue;
+        if (s.does === 'moves' || s.does === 'leaves' || s.does === 'enters' || (!s.does && !s.place)) now = null;
+        else if (s.does !== 'stays' || s.place) now = { does: s.does, place: s.place ?? now?.place };
+    }
+    if (!now) return null;
+    if (!now.place) return now;
+    const plan = cov.floorPlan as FloorPlan, rel = now.place.relation, t = roomThing(plan, now.place.noun);
+    const there = t?.pieces ? t.pieces.some((x) => (rel === 'in' || rel === 'on' || rel === 'under' ? insidePiece(x, p) : distToPiece(x, p) <= BY_PIECE_M / 2))
+        : t?.opening ? Math.hypot(openingMid(plan, t.opening).x - p.x, openingMid(plan, t.opening).y - p.y) <= DOOR_M : !!t;
+    return there ? now : null;
+}
+
+/** Step 5: the small word on a person's marker of the plan ("lying"), or null. */
+export function postureLabel(cov: SceneCoverage, p: Point, actorId: string, lineId?: string): string | null {
+    const does = stagedNow(cov, p, actorId, lineId)?.does;
+    return (does && POSTURE[does]) ?? null;
+}
+
+/** Step 5: how and where a person is at a shot's start: "lies in the bed" · "stands on the rug, by the window". */
+export function personWords(cov: SceneCoverage, p: Point, actorId: string, lineId?: string): string {
+    const s = stagedNow(cov, p, actorId, lineId);
+    const verb = s?.does === 'lies' || s?.does === 'sits' ? s.does : 'stands';
+    return `${verb} ${s?.place && !roomThing(cov.floorPlan as FloorPlan, s.place.noun)?.floor ? placeWordsOf(s.place) : standWords(cov, p, actorId)}`;
 }
 
 /** STEP 4: a person's walk in a shot, in places: "walks from the podium to the piano". "by the piano" as an
@@ -1001,9 +1193,9 @@ export function atPlaceWords(cov: SceneCoverage, p: Point, actorId?: string): st
  *  frame left/right — that is the model's side, later. */
 export function walkWords(cov: SceneCoverage, from: Point, to: Point, actorId?: string, opts: { path?: WalkShape } = {}): string {
     const a = placeWords(cov, from, actorId), b = placeWords(cov, to, actorId);
-    const fromW = a.startsWith('by ') ? `beside ${a.slice(3)}` : a;
-    const toW = b.startsWith('by ') ? b.slice(3) : b;
-    if (fromW === toW || a === b) return `moves a few steps ${a.startsWith('by ') ? a : a.endsWith(' room') ? `in ${a}` : `on ${a}`}`;
+    const fromW = a.startsWith('by ') ? `beside ${a.slice(3)}` : a.replace(/^at /, '');
+    const toW = b.replace(/^(?:by|at) /, '');
+    if (fromW === toW || a === b) return `moves a few steps ${atPlaceWords(cov, from, actorId)}`;
     const verb = opts.path === 'curve' ? 'arcs' : opts.path === 'zigzag' ? 'zigzags' : 'walks';
     return `${verb} from ${fromW} to ${toW}`;
 }
@@ -1082,7 +1274,7 @@ export function shotFrameWords(cov: SceneCoverage, lineId: string, scriptLineIds
         // STEP 7: one frame — the walks only (who is where = the staging's words, not said twice)
         const mm = shot.lensMm ?? lensMm(cam.lens);
         const look = cam.end ?? cam.start;
-        for (const a of st.actors) {
+        for (const a of [...st.actors, ...st.offSet]) {   // + whoever comes in during it
             if (!a.end || !walkSeen(cam.start, look, mm, a.start, a.end)) continue;
             const w = actorWalkWords(cov, a);
             const said = shot.still === 'start' ? `then ${w}` : walkedWords(w);
@@ -1094,7 +1286,7 @@ export function shotFrameWords(cov: SceneCoverage, lineId: string, scriptLineIds
         // STEP 4: who walks during the shot, in places (seen at the start OR the end of the walk)
         const mm = shot.lensMm ?? lensMm(cam.lens);
         const look = cam.end ?? cam.start;
-        for (const a of st.actors) {
+        for (const a of [...st.actors, ...st.offSet]) {   // + whoever comes in during it
             if (!a.end || !walkSeen(cam.start, look, mm, a.start, a.end)) continue;
             text += ` ${theName(a.name).replace(/^./, (c) => c.toUpperCase())} ${actorWalkWords(cov, a)}.`;
         }
@@ -1190,19 +1382,21 @@ export function openingOfWords(plan: Pick<FloorPlan, 'openings'>, words: string)
 
 /** A place on the plan from plain words: a character or group by name, a light by name, "front" / "back" /
  *  "middle" of the room, or "x,y" in metres. "Where it is now" = `here` (the camera's own spot) — with no
- *  `here` that is a loud error, never a guess. Throws with the places it knows. */
-export function placeOnPlan(cov: SceneCoverage, words: string, groupNames: Readonly<Record<string, string>> = {}, here?: PlaceHit): PlaceHit {
+ *  `here` that is a loud error, never a guess. Throws with the places it knows. Step 5: `mover` 'person' = a place FOR A
+ *  PERSON: another person is never one (a camera, a light or a thing may go by them). */
+export function placeOnPlan(cov: SceneCoverage, words: string, groupNames: Readonly<Record<string, string>> = {}, here?: PlaceHit, mover: 'camera' | 'person' = 'camera'): PlaceHit {
     if (isHereWords(words)) {
         if (!here) throw new Error('That camera has no spot on the floor plan yet, so "where it is now" is not a place. Say where it starts.');
         return here;
     }
-    const w = String(words ?? '').trim().toLowerCase().replace(/^(on|at|by|to|toward|towards|from|in)\s+/, '').replace(/^(the|a)\s+/, '');
+    const w = String(words ?? '').trim().toLowerCase().replace(/^(on|at|by|to|toward|towards|from|in|under|behind|beside|near|next to)\s+/, '').replace(/^(the|a)\s+/, '');
     if (!w) throw new Error('Say a place (a character, the front, the back, the middle).');
     const xy = w.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
     if (xy) return { point: { x: Number(xy[1]), y: Number(xy[2]) }, name: 'that spot' };
     const actors = Object.values(cov.actorPositions).sort((a, b) => (a.id < b.id ? -1 : 1));
-    const a = actors.find((x) => w.includes(x.name.toLowerCase()));
-    if (a) return { point: { x: a.x, y: a.y }, name: a.name, actorId: a.id };
+    const places = [...(cov.floorPlan.pieces ?? []).map((p) => `the ${p.name}`), ...(cov.floorPlan.openings ?? []).map((o) => `the ${openingName(o)}`), ...Object.keys(cov.groupAreas ?? {}).map((g) => groupNames[g]).filter(Boolean), ...(cov.floorPlan.lights ?? []).map((l) => l.name), 'the front', 'the back', 'the middle', 'the North / East / South / West side'];
+    const a = actors.find((x) => (mover === 'camera' ? w.includes(x.name.toLowerCase()) : namesIn(w, [x]).length > 0));
+    if (a && mover === 'camera') return { point: { x: a.x, y: a.y }, name: a.name, actorId: a.id };
     for (const [gid, area] of Object.entries(cov.groupAreas ?? {}).sort(([x], [y]) => (x < y ? -1 : 1))) {
         const n = groupNames[gid];
         if (n && w.includes(n.toLowerCase())) {
@@ -1221,6 +1415,7 @@ export function placeOnPlan(cov: SceneCoverage, words: string, groupNames: Reado
             const m = openingMid(cov.floorPlan, door), [ix, iy] = INTO_ROOM[door.side];
             return { point: { x: r3(m.x + ix * OPENING_IN_M), y: r3(m.y + iy * OPENING_IN_M) }, name: `the ${openingName(door)}` };
         }
+        if (a) throw new Error(`${a.name} is a person, not a place — a person is never put by another person. Places: ${places.join(', ')}.`);
         const r = roomBounds(cov.floorPlan as FloorPlan);
         const cx = (r.minX + r.maxX) / 2, inset = Math.min(1, (r.maxY - r.minY) / 6);
         // Back = wall 1 (top of the plan), front = wall 3 (bottom) — plan-words.ts.
@@ -1237,7 +1432,8 @@ export function placeOnPlan(cov: SceneCoverage, words: string, groupNames: Reado
             if (i >= 0) return { point: spots[i], name: `the ${want} side` };
         }
     }
-    const known = [...actors.map((x) => x.name), ...(cov.floorPlan.pieces ?? []).map((p) => `the ${p.name}`), ...Object.keys(cov.groupAreas ?? {}).map((g) => groupNames[g]).filter(Boolean), ...(cov.floorPlan.lights ?? []).map((l) => l.name), 'the front', 'the back', 'the middle', 'the North / East / South / West side'];
+    if (a) throw new Error(`${a.name} is a person, not a place. Places: ${places.join(', ')}.`);
+    const known = mover === 'person' ? places : [...actors.map((x) => x.name), ...places];
     throw new Error(`"${words}" is not a place on this floor plan. Places: ${known.join(', ')}.`);
 }
 

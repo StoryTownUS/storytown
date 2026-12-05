@@ -28,7 +28,8 @@ also loaded by the headless AD MCP server (plain Node ESM).
   Settings→Usage and the AD project cap BOTH read — one implementation, so the two never drift.
   `brainAlarm(events, alarmUsd, now?)` = today's `AD_BRAIN_TASK` ('assistant-director') rows past the daily alarm →
   the banner line ("The AD has used $X today (alarm $Y) — mostly <model>."), else null. Never blocks work.
-- `useUsageData.ts` — the React hook the Usage panel uses. It **re-exports**
+- `useUsageData.ts` — on load also fires (background) `usage-outbox` pull + send of cost rows the server couldn't save, re-reading once if any landed. The React hook the Usage panel uses. It **re-exports**
+  A failed read sets `error` = `USAGE_READ_ERROR_LINE` (stats null, detail → console.error); Settings → Usage shows it (`usage-read-error`), never "no calls".
   `loadUsageEvents` / `sumProjectSpend` from `usage-events.ts`; it does not define them. External
   callers may import from either name and get the same function.
 - `vpb-scene-clear-door.ts` — **the scene image clearer door** (task t_40d0f0dc). Plain `.ts`
@@ -57,16 +58,20 @@ also loaded by the headless AD MCP server (plain Node ESM).
   `Scene.loose` scene (Muybridge Coverage & Blocking) are left out until "Attach to scene".
 
 - `use-auto-script-read.ts` — script-read-on-need: `readScriptNow(trigger)` (`AutoReadTrigger` = save · leave-write ·
-  open-result-page · ad-job-end) → `readIfScriptChanged` (lib/technical-script/run, changed scenes only, middle tier).
-  The hook (pipeline layout) fires the two page triggers; ScreenplayEditor's save + use-assistant-director's loop end
-  fire the others. NO timer, no store subscription (lock script-read-on-need.test.ts). No UI.
+  ad-job-end) → `readIfScriptChanged` (lib/technical-script/run, really-changed scenes only, middle tier, asks first).
+  The hook (pipeline layout) fires leave-write; ScreenplayEditor's save + use-assistant-director's loop end fire the
+  others. script-read-locks (2026-11-30): opening Storyboard / Bible / Coverage is NEVER a trigger (lock 3). NO timer, no store subscription (lock script-read-on-need.test.ts). No UI.
 - `use-authorship-capture.ts` — mounted once in the pipeline layout: project / screenplay / AD-message / Muybridge changes →
   KR-1: `setLastAsk(seq, pid)` + `cause: (pid) => … lastAskSeq(pid)` — an ask is a cause only in its own project.
   `Capture` (src/lib/authorship/app/capture.ts) → the record keeper; seals on session end; cloud sync, witness, Bitcoin.
   `runDiff` calls `projectChanged`, `muybridgeChanged(pid, project.muybridgeCut, isOwnMuybridgeWrite(...))` and
   `scriptChanged`; window event `st:muybridge-opened` (LtxEditorMount) → `muybridgeOpened` = baseline.
 
+- `use-pipeline-nav.ts` / `use-navigation.ts` push through `goToPage(router, href)` (page-loader.tsx), the ONE page-go door.
+
+- ai-switch-offer (2026-11-29): `use-generation-actions`, `use-concept-pipeline`, `use-campaign-actions`, `screenplay/use-condense`, `screenplay/use-story-identity` — an AI that can't answer shows the shared pop-up via `lib/llm/brain-offer.ts` `offerFromBody` / `offerFromError` ([Use X] = setSelectedBrain + the same action again), a good answer's `switched` line via `saySwitched`. Inventory: `docs/ai/credit-switch-doors.md`.
 ## Traps
+- Step 9 trap: every paid picture / video door (`generateShotImage`, `generateAllShots`, `generateShotVideo`, `generateAllVideos`) asks `goAheadAnyway` before any send; "all" asks once (`findingsAsked`). `madeFrom` is read at make time, saved by `landShotPicture` only.
 - use-authorship-capture: personal mode skips cloudSync always; sendNow (server log) + witnessSeals run only with the
   Story Town account (`serverReachable`, token = `accountToken()`, lib/personal-account) — the local record and the Bitcoin stamp always run. usage-events: personal mode reads the local usageStore, never `usage_events`.
 - (Step 3b) The rules' extractor only sees speakers / cued names: never prune by "the rules can't see it" alone — a card
@@ -138,3 +143,8 @@ also loaded by the headless AD MCP server (plain Node ESM).
   — never picks from which key boxes are filled. Pinned by `bridge-s5d-vpb-gen.test.ts`.
 - `use-directing-capture.ts` — NOT mounted anywhere (its only host, the Studio, was deleted 2026-11-08; kept for a live room to mount); records the creator's decisions into their own authorship record (`lib/directing-signals.ts`, author-only RLS). Research sharing is opt-in, off by default (Plan tab, migration 010). Never call it silent or training capture.
 - `use-fountain-io.ts` — screenplay import + the File menu's PDF/FDX/Fountain buttons; the exports call `lib/screenplay-export` `exportScreenplay(format)` (the AD's door too) and toast the REAL error on failure (AD-E1).
+- **use-vpb-generation `landShotPicture(rowId, made)`** (2026-12-02) is the ONE door that lands a made Storyboard picture (new, orbit, Try again):
+  `downloadResult` → trim to the exact shape → `putMediaToBin` → the take, all by shot id. `vpb-video-generation` downloads clips the same way.
+  A failure is loud (card, red Bell, job list, `storytown:shot-picture-result` ok:false) and the made result waits in
+  `components/vpb/made-pending.ts`. `generateShotImage` lands a waiting picture first (no second paid call) unless the director typed a prompt.
+- Trap: a late hydration must not wipe `status: 'error'` or `'generating'`. Lock for all of this: `picture-persist-loud.test.tsx`.

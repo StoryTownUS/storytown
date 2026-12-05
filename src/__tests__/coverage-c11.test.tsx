@@ -252,7 +252,8 @@ describe('autoPlaceCameras spreads setups (no pile-up on one wall)', () => {
     });
     it('wides farther back than closes (by size)', () => {
         const dist = (c: (typeof placed)[number]) => Math.hypot(c.x - c.aim.x, c.y - c.aim.y);
-        const avg = (f: Framing) => { const xs = placed.filter((c) => c.framing === f).map(dist); return xs.reduce((a, b) => a + b, 0) / xs.length; };
+        // singles: a Close / Extreme close of TWO people 1.6 m apart stands back far enough to hold both (shot plan Step 6)
+        const avg = (f: Framing) => { const xs = placed.filter((c) => c.framing === f && c.subjectIds.length === 1).map(dist); return xs.reduce((a, b) => a + b, 0) / xs.length; };
         expect(avg('WS')).toBeGreaterThan(avg('MS'));
         expect(avg('MS')).toBeGreaterThan(avg('CU'));
         expect(avg('CU')).toBeGreaterThan(avg('ECU'));

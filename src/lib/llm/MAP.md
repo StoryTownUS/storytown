@@ -44,7 +44,17 @@
   The ✕ is the Toaster's (ui/sonner.tsx). Lock `useful-error-popups-lock.test.tsx`. Trap: Sonner draws `cancel` LEFT of `action` — the main fix goes in `action`.
 - `brain-name.ts` (G-31, 2026-11-24) — `brainManifest(manifests, provider)` = THE brain → manifest lookup (llmClient `resolveManifestLLM` + the brain picker); `brainName(saved)` = the model's own name, else its real id, never another model's; "Auto" when none. BrainPicker reads `getSelectedBrain()` every render (useSyncExternalStore). Test `brain-name-g31.test.tsx`.
 
+## ai-switch-offer (owner GO 2026-11-29) — every AI task offers "switch to another AI"
+- `generateText` sends through `routeWithCreditSwitch` (its `send` = the same `executeManifest`; a maker error with a
+  `category` is wrapped as `AllProvidersFailedError` so the switch reads the kind). Named = `brain`/`model`/`provider`
+  given → never switches (OutOfCreditsError + offers, thrown as-is, never retried); Auto → `NormalizedLLMResponse.switched`.
+- `bridge-text.ts aiSwitchFailure(err, tag)` — every generateText route's catch asks it first (402 + offers + fix / 429 busy).
+- `brain-offer.ts offerFromBody(body, what, retry)` / `offerFromError(err, …)` / `aiBodyError(body, fallback)` /
+  `saySwitched(body)` — THE client door; inventory + callers: `docs/ai/credit-switch-doors.md`.
+
 ## Traps
+- A new LLM route must answer its catch with `aiSwitchFailure` / `bridgeTextFailure` and be listed in
+  `docs/ai/credit-switch-doors.md` (lock `ai-switch-offer-lock.test.ts`); never its own `isOutOfCredits` loop.
 - no-price-pick (owner 2026-11-27): no text-model chooser ranks makers by price, most expensive first. Auto order = `PROVIDER_PRIORITY` (model-tiers.ts) = manifest priority; tier = TASK_TIERS. Only the economy chat summary ranks cheapest-first (`cheapestSummaryModel`). Lock: `__tests__/no-price-pick-lock.test.ts` (getLLMPricing importers = a pinned list).
 - G-31: never keep a copy of the saved brain in component state from mount — the call re-reads `getSelectedBrain()` each send, so a copy names the wrong brain (live: "Gemini 3.6 Flash" over a whole Inkling 2 Small run).
 - A route on `check:bridge`'s ROUTE_ONLY list (Composer, Film Check, technical-script, ad-chat-summary, bridge-text) may never call `generateText` / `executeManifest` / `fetch` — `generateText` skips route() (no guest routing; S21 "OpenRouter not authenticated" on a fal guest).

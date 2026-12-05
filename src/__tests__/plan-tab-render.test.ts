@@ -17,7 +17,7 @@ let mockGb: number | null = null;
 let mockGbError: string | null = null;
 let mockSignedOut = false;
 vi.mock('@/lib/auth', () => ({
-    useAuth: () => ({
+    useAuth: () => ({ planKnown: true,
         user: mockSignedOut ? null : { id: 'u1', email: 'a@b.c', user_metadata: {} },
         tier: mockTier, proStorageGb: mockGb, proStorageError: mockGbError,
         refreshTier: async () => mockTier,

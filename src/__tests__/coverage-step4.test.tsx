@@ -128,7 +128,7 @@ describe('1 · who a shot is on: from the Bible, on the row, saved by id, into t
         expect(c.find((x) => x.id === 'oskar')).toMatchObject({ inScene: false });
         expect(c.some((x) => x.id === 'loc-hall')).toBe(false);
     });
-    it('button: 1B is on the conductor and the orchestra — saved on 1B\'s own setup, shown on its row, in "Model gets"', () => {
+    it('button: 1B is on the conductor and the orchestra — saved on 1B\'s own setup, in "Model gets"', () => {
         setSetupSubjects('scene-1', 's1b', ['conductor', 'grp-orch']);
         expect(cov().setups.find((s) => s.id === 's1b')!.subjectIds).toEqual(['conductor', 'grp-orch']);
         expect(cov().setups.find((s) => s.id === 's1a')!.subjectIds).toEqual(['conductor']); // other shots untouched
@@ -141,7 +141,9 @@ describe('1 · who a shot is on: from the Bible, on the row, saved by id, into t
             h = renderToStaticMarkup(<CoverageWorkspace initialSceneId="scene-1" project={useProjectStore.getState().project}
                 lines={LINES} isHydrated hoveredShotId={null} shotSpans={new Map()} />);
         } finally { Object.assign(init, { project: was }); }
-        expect(h).toMatch(/data-shot-row="shot-2"[\s\S]*?data-shot-on="">on Conductor \+ Orchestra</);
+        // owner 2026-12-03: the row names people once, in its one people line; who a shot is on lives in the camera card
+        expect(h).toContain('data-shot-row="shot-2"');
+        expect(h).not.toContain('data-shot-on=');
         expect(modelGetsOf('scene-1', 'l2')).toMatch(/on the conductor and the orchestra/i);
         expect(undoCoverage().ok).toBe(true);
         expect(cov().setups.find((s) => s.id === 's1b')!.subjectIds).toEqual(['conductor']);

@@ -117,7 +117,7 @@ describe('one loader, every page switch', () => {
         for (const f of [
             'src/hooks/use-navigation.ts', 'src/hooks/use-pipeline-nav.ts',
             'src/components/AppHeader.tsx', 'src/lib/assistant-director/use-assistant-director.ts',
-        ]) expect(read(f), f).toContain('beginPageSwitch(');
+        ]) expect(read(f), f).toMatch(/beginPageSwitch\(|goToPage\(/); // goToPage = beginPageSwitch + router.push (page-door-lock)
     });
 });
 

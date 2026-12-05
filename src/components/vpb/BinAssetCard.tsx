@@ -18,13 +18,68 @@
 
 'use client';
 
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Clapperboard, Rotate3d } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import type { BinAsset } from '@/lib/schema';
 import { mediaRole, activeTakeIndexOf } from '@/lib/bin-grouping';
 import { getCachedMimeType } from '@/lib/media-url-cache';
 import ResolutionBadge, { type ResolutionFixMode } from './ResolutionBadge';
 import { withoutIds } from '@/lib/assistant-director/ad-plain-names';
+import { useProjectStore } from '@/stores/project-store';
+import { PROVIDERS } from '@/lib/studio-bridge/registry';
+import { isSet3dCard, isSetPicture, set3dBytes, set3dCardLine, set3dPartsOf } from '@/lib/bin-set3d';
+import { isPrevisCard, previsCardLine, previsSiblingKey } from '@/lib/bin-previs';
+import { resolveMediaUrl } from '@/lib/media-url-cache';
+import './bin-previs.css';
+
+/** bin-3d-sets: the engine's words from the saved model id ("World Labs Marble 1.1") — read from the Studio Bridge
+ *  manifests, never a hard-wired engine name. Unknown id → the id itself; none → "". */
+export function set3dEngineWord(model: string | undefined): string {
+    if (!model) return '';
+    for (const m of PROVIDERS) {
+        const hit = m.models?.find((x) => x.id === model);
+        if (hit) return `${m.organization ?? ''} ${hit.name}`.trim();
+    }
+    return model;
+}
+
+/** "360 + walk-in · World Labs Marble 1.1 · 42 MB" under a 3D set card's name. */
+function Set3dLine({ asset }: { asset: BinAsset }) {
+    const model = useProjectStore((s) => s.project?.bibleEntities.find((e) => e.id === asset.entityId)?.set3d?.model);
+    const partKeys = useProjectStore((s) => set3dPartsOf(s.project?.binAssets ?? [], asset).map((a) => a.mediaKey).join('|'));
+    const [bytes, setBytes] = useState<number | null>(null);
+    useEffect(() => {
+        let live = true;
+        void set3dBytes(partKeys.split('|').filter(Boolean)).then((b) => { if (live) setBytes(b); });
+        return () => { live = false; };
+    }, [partKeys]);
+    return <div className="bin-asset-card__set3d-line">{set3dCardLine(set3dEngineWord(model), bytes)}</div>;
+}
+
+/** previs-3-print: "4.0 s · 1280×704 · 24 fps" — read from the take saved on its shot (by the file's MediaKey). */
+function PrevisLine({ asset }: { asset: BinAsset }) {
+    const line = useProjectStore((s) => {
+        const t = s.project?.shotRows.find((r) => r.id === asset.shotRowId)?.previsTakes?.find((x) => x.previsKey === asset.mediaKey);
+        return t ? previsCardLine(t) : '';
+    });
+    return line ? <div className="bin-asset-card__set3d-line" data-previs-line="">{line}</div> : null;
+}
+
+/** previs-3-print: the Motion guide (depth) of the take, playing in the card (display only — never saved). */
+function PrevisGuideVideo({ previsKey }: { previsKey: string }) {
+    const [url, setUrl] = useState<string | null>(null);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+        let live = true;
+        const key = previsSiblingKey(previsKey);
+        if (!key) { setFailed(true); return; }
+        resolveMediaUrl(key).then((u) => { if (live) { setUrl(u); setFailed(!u); } }, () => { if (live) setFailed(true); });
+        return () => { live = false; };
+    }, [previsKey]);
+    if (failed) return <div className="bin-asset-card__placeholder" data-previs-guide-missing="">Motion guide not found</div>;
+    return url ? <video src={url} className="bin-asset-card__img" muted loop playsInline autoPlay data-previs-guide="" /> : null;
+}
 
 export interface BinAssetCardProps {
     asset: BinAsset;
@@ -132,6 +187,10 @@ function BinAssetCard({
     const [isDragging, setIsDragging] = useState(false);
 
     const hasTakes = takes && takes.length > 1;
+    const isSet = isSet3dCard(asset);
+    const fromSet = !isSet && isSetPicture(asset);
+    /* previs-3-print: a printed previs take — the Previs file is the card, its Motion guide shows on the switch */
+    const [previsView, setPrevisView] = useState<'previs' | 'guide'>('previs');
 
     /* #34: the chosen take is persisted on the group's primary, so it survives a reload,
        a filter change and a remount. Stale or unset id → newest take. */
@@ -153,6 +212,7 @@ function BinAssetCard({
     // <img> (no video decoder per card). Only a raw clip URL mounts a <video>.
     const displayIsStill = !isVideo
         || (getCachedMimeType(`thumb:${displayAsset.mediaKey}`) || '').startsWith('image/');
+    const isPrevis = isPrevisCard(displayAsset);
 
     const handleClick = useCallback((e: React.MouseEvent) => onClick?.(displayAsset, e), [onClick, displayAsset]);
     const handleDblClick = useCallback(() => onDoubleClick?.(displayAsset), [onDoubleClick, displayAsset]);
@@ -199,7 +259,7 @@ function BinAssetCard({
 
     return (
         <div
-            className={`bin-asset-card ${selected ? 'bin-asset-card--selected' : ''} ${isDragging ? 'bin-asset-card--dragging' : ''}`}
+            className={`bin-asset-card ${isSet ? 'bin-asset-card--set3d' : ''} ${selected ? 'bin-asset-card--selected' : ''} ${isDragging ? 'bin-asset-card--dragging' : ''}`}
             data-asset-id={displayAsset.id}
             onClick={(e) => handleClick(e)}
             onDoubleClick={handleDblClick}
@@ -213,7 +273,9 @@ function BinAssetCard({
         >
             {/* Thumbnail area */}
             <div className="bin-asset-card__thumb">
-                {isAudio ? (
+                {isPrevis && previsView === 'guide' ? (
+                    <PrevisGuideVideo previsKey={displayAsset.mediaKey} />
+                ) : isAudio ? (
                     <div className="bin-asset-card__audio-icon">♪</div>
                 ) : displayUrl && !imgError ? (
                     isVideo && !displayIsStill ? (
@@ -245,8 +307,36 @@ function BinAssetCard({
                     </div>
                 )}
 
+                {/* bin-3d-sets: its own mark — a 3D set card / a picture taken inside a 3D set */}
+                {isSet && (
+                    <span className="bin-asset-card__set3d-badge" title="3D set — 360° + walk-in">
+                        <Rotate3d size={12} aria-hidden /> 3D set
+                    </span>
+                )}
+                {isPrevis && (
+                    <span className="bin-asset-card__set3d-badge" title="A printed previs take (the 3D room's Print)" data-previs-badge="">
+                        <Clapperboard size={12} aria-hidden /> Previs
+                    </span>
+                )}
+                {isPrevis && (
+                    <span className="bin-previs-switch" role="group" aria-label="Previs or Motion guide" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+                        {(['previs', 'guide'] as const).map((v) => (
+                            <button key={v} type="button" className={`bin-previs-switch__opt${previsView === v ? ' is-on' : ''}`} aria-pressed={previsView === v}
+                                title={v === 'previs' ? 'The room + coloured mannequins' : 'Motion guide — depth of the same frames (near = light)'}
+                                onClick={() => setPrevisView(v)} data-previs-view={v}>
+                                {v === 'previs' ? 'Previs' : 'Guide'}
+                            </button>
+                        ))}
+                    </span>
+                )}
+                {fromSet && (
+                    <span className="bin-asset-card__set3d-badge bin-asset-card__set3d-badge--from" title="A picture taken inside the 3D set">
+                        <Rotate3d size={11} aria-hidden /> from the 3D set
+                    </span>
+                )}
+
                 {/* Resolution-floor warning (stills only; quiet when at/above the output floor) */}
-                {!isVideo && !isAudio && dims && (
+                {!isVideo && !isAudio && !isSet && dims && (
                     <span className="bin-asset-card__res">
                         <ResolutionBadge
                             w={dims.w}
@@ -326,6 +416,8 @@ function BinAssetCard({
                     {binCardName(asset)}
                 </div>
             )}
+            {isSet && <Set3dLine asset={asset} />}
+            {isPrevis && <PrevisLine asset={displayAsset} />}
         </div>
     );
 }

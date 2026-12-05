@@ -8,6 +8,7 @@ import { useADSettingsStore } from '@/stores/ad-settings-store';
 import { syncPersonaDirectingStyle } from '@/lib/assistant-director/ad-persona-presets';
 import { installApiAuthFetch } from '@/lib/api-auth-fetch';
 import { installErrorReporter } from '@/lib/reports/auto-errors';
+import AppEventsHost from '@/lib/app-events/AppEventsHost';
 import ProGiftNotice from '@/components/ProGiftNotice';
 import PersonalAccountGate from '@/components/personal-account/PersonalAccountGate';
 
@@ -69,6 +70,8 @@ export default function Providers({ children }: { children: React.ReactNode }) {
                 <PersonalAccountGate>{children}</PersonalAccountGate>
                 {/* GIVE PRO: the one-time "Storytown gave you Pro" notice (once per gift, after sign-in). */}
                 <ProGiftNotice />
+                {/* app-events: what the app does, for recorded accounts only (the server decides who). Draws nothing. */}
+                <AppEventsHost />
             </AuthProvider>
         </I18nProvider>
     );

@@ -31,7 +31,7 @@ export const PANEL_KIND_WORD: Record<keyof typeof nodeTypes, string> = {
     promptNode: 'Prompt', emotionNode: 'Emotion', fxNode: 'FX', transitionNode: 'Transition', reframeNode: 'Reframe',
     stickyNote: 'Sticky note', groupNode: 'Group', sceneAudioNode: 'Scene sound', soundNode: 'Sound',
     segmentNode: 'Shot', mergeNode: 'Merge', matteNode: 'Matte', refineNode: 'Refine', upscaleNode: 'Upscale',
-    decompressNode: 'Fix compression', gradeNode: 'Grade', bibleNode: 'Story Bible', coverageNode: 'Coverage',
+    decompressNode: 'Fix compression', gradeNode: 'Grade', bibleNode: 'Story Bible', coverageNode: 'Coverage', previsNode: 'Previs',
 };
 
 /** ToolCardShell kinds — their panel is ToolCardShell's panel layout; the rest show their own card controls. */

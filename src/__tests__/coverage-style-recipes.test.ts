@@ -30,7 +30,7 @@ vi.mock('@/components/coverage/coverage-actions', async (orig) => {
 import type { ScreenplayLine } from '@/lib/screenplay-model';
 import { createProject, createScene, type Project } from '@/lib/schema';
 import {
-    emptySceneCoverage, proposeCoverage, simpleSizeOf, whyThisShot, checkTurnLine, NO_TURN_NOTE, insertWordIn,
+    emptySceneCoverage, proposeCoverage, simpleSizeOf, whyThisShot, checkTurnLine, NO_TURN_NOTE, NO_WIDE_NOTE, insertWordIn,
     type CoverageLine, type SceneCharacter, type SceneScript,
 } from '@/lib/coverage';
 import { useProjectStore } from '@/stores/project-store';
@@ -87,7 +87,7 @@ describe('four directors, four coverages (pure)', () => {
 
     it('classical (Walt): today\'s recipe + a Close on the turn\'s speaker from the turn to the end', () => {
         expect(sets.classical).toContainEqual({ size: 'close', who: ['maya'], from: 'd2', to: 'a8' });
-        expect(sets.classical[0]).toMatchObject({ size: 'wide', from: 'a1', to: 'a8' });
+        for (const s of STYLES) expect(sets[s].some((x) => x.size === 'wide'), s).toBe(false);   // decision 4: never by itself
         expect(sets.classical.filter((x) => x.size === 'medium').map((x) => x.who[0]).sort()).toEqual(['maya', 'sal']);
     });
 
@@ -128,11 +128,11 @@ describe('four directors, four coverages (pure)', () => {
         const p = propose('wong-kar-wai');
         expect(p.notes).toContain('Wong Kar Wai has no coverage recipe yet; used Classical.');
         expect(described(p)).toEqual(sets.classical);
-        expect(propose('classical').notes).toEqual([]);
+        expect(propose('classical').notes).toEqual([NO_WIDE_NOTE]);
     });
 
     it('no turn set: never silent — the result says "No turn set; tell me where the scene turns."', () => {
-        for (const st of STYLES) expect(propose(st, null).notes).toEqual([NO_TURN_NOTE]);
+        for (const st of STYLES) expect(propose(st, null).notes).toEqual([NO_TURN_NOTE, NO_WIDE_NOTE]);
         expect(NO_TURN_NOTE).toBe('No turn set; tell me where the scene turns.');
     });
 
@@ -156,7 +156,7 @@ describe('whyThisShot: the dim why line from the margin line', () => {
     })!;
 
     it('Wide → "Wide: shows the room and everyone in it."', () => {
-        expect(why(p.lines[0])).toBe('Wide: shows the room and everyone in it.');
+        expect(whyThisShot(cov, p.lines[0].id, MAYA_SCENE, (id) => names.get(id), 'WS')).toBe('Wide: shows the room and everyone in it.');
     });
     it('Close on the turn → "Close on the turn."', () => {
         expect(why(lineOf('close', 'maya', 'd2'))).toBe('Close-Up on the turn.');
@@ -239,7 +239,7 @@ describe('coverScene: style defaults to the shot list\'s directing style; the AD
         usePipelineUIStore.setState({ preferredDirectingStyle: 'french-new-wave' } as never);
         const out = actions.coverScene('sc1');
         expect(out.style).toBe('french-new-wave');
-        expect(out.notes).toEqual([]);
+        expect(out.notes.slice(0, 1)).toEqual([NO_WIDE_NOTE]);
         const cov = actions.readSceneCoverage('sc1')!;
         const mediums = cov.lines.filter((l) => simpleSizeOf(l.size) === 'medium');
         expect(mediums.map((l) => [l.start.lineId, l.end.lineId])).toEqual([['a1', 'a8']]);
@@ -257,7 +257,7 @@ describe('coverScene: style defaults to the shot list\'s directing style; the AD
         const d = r.data as { turn: { lineId: string }; lines: { why: string | null; inFrame: string | null; covers: string[] }[] };
         expect(d.turn.lineId).toBe(TURN);
         const whys = d.lines.map((l) => l.why);
-        expect(whys).toContain('Wide: shows the room and everyone in it.');
+        expect(whys).not.toContain('Wide: shows the room and everyone in it.');
         expect(whys).toContain('Close-Up on the turn.');
         expect(whys).toContain('Medium: Sal speaks.');
         expect(d.lines.every((l) => typeof l.inFrame === 'string')).toBe(true);

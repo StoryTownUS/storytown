@@ -2,1611 +2,3043 @@
   "addBackgroundSeats": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "addBackgroundSeats",
-    "line": 1280
+    "line": 1285,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/background-actions.ts",
+    "partSymbol": "background-actions"
   },
   "addBeat": {
     "file": "src/lib/assistant-director/ad-story-tools.ts",
     "symbol": "addBeatTool",
-    "line": 100
+    "line": 100,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/stores/story-store.ts",
+    "partSymbol": "useStoryStore"
   },
   "addBibleCards": {
     "file": "src/lib/assistant-director/ad-bible-tools.ts",
     "symbol": "addBibleCards",
-    "line": 224
+    "line": 224,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/ensure-story-concept.ts",
+    "partSymbol": "ensureStoryConcept"
+  },
+  "addCameraKey": {
+    "file": "src/lib/assistant-director/ad-previs-steps-tools.ts",
+    "symbol": "addCameraKey",
+    "line": 90,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/blocking-3d-actions.ts",
+    "partSymbol": "addRoomCameraKey"
   },
   "addCanvasCard": {
     "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
     "symbol": "addCanvasCard",
-    "line": 85
+    "line": 85,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/canvas-card-door.ts",
+    "partSymbol": "checkCardValues"
   },
   "addCardToTimeline": {
     "file": "src/lib/assistant-director/ad-muybridge-doors.ts",
     "symbol": "addCardToTimeline",
-    "line": 85
+    "line": 85,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasCardDoors"
   },
   "addCoverageCamera": {
     "file": "src/lib/assistant-director/ad-bible-canvas-tools.ts",
     "symbol": "addCoverageCamera",
-    "line": 201
+    "line": 201,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/coverage-card.ts",
+    "partSymbol": "addCoverageCamera"
   },
   "addCoverageLine": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "addCoverageLine",
-    "line": 206
+    "line": 206,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "addDraftShot": {
     "file": "src/lib/assistant-director/ad-muybridge-doors.ts",
     "symbol": "addDraftShot",
-    "line": 62
+    "line": 62,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasCardDoors"
   },
   "addGroupWalkPath": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "addGroupWalkPath",
-    "line": 1618
+    "line": 1623,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/background-actions.ts",
+    "partSymbol": "background-actions"
   },
   "addGuestBudget": {
     "file": "src/lib/assistant-director/ad-guest-tools.ts",
     "symbol": "addGuestBudget",
-    "line": 35
+    "line": 35,
+    "part": "owner-observability",
+    "partName": "Owner dashboard (/observability)",
+    "partFile": "src/lib/observability/guests-actions.ts",
+    "partSymbol": "guests-actions"
   },
   "addInsertOnLine": {
     "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
     "symbol": "addInsertOnLine",
-    "line": 85
+    "line": 85,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/tech-line-actions.ts",
+    "partSymbol": "tech-line-actions"
   },
   "addLibraryLight": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "addLibraryLightTool",
-    "line": 2177
+    "line": 2186,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/dance-actions.ts",
+    "partSymbol": "dance-actions"
+  },
+  "addPersonStep": {
+    "file": "src/lib/assistant-director/ad-previs-steps-tools.ts",
+    "symbol": "addPersonStep",
+    "line": 27,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/lib/coverage/index.ts",
+    "partSymbol": "index"
   },
   "addPictureToolCard": {
     "file": "src/lib/assistant-director/ad-media-export-tools.ts",
     "symbol": "addPictureToolCard",
-    "line": 424
+    "line": 424,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getPictureToolDoor"
   },
   "addScene": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "addScene",
-    "line": 208
+    "line": 211,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/story-steps.ts",
+    "partSymbol": "insertSceneIntoScript"
   },
   "addShot": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "addShot",
-    "line": 1127
+    "line": 1130,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "readCanvasShotPictures"
   },
   "addStickyNote": {
     "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
     "symbol": "addStickyNote",
-    "line": 373
+    "line": 373,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasCardDoors"
   },
   "addToSceneCast": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "addToSceneCast",
-    "line": 1004
+    "line": 1009,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "addToolCard": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "addToolCard",
-    "line": 3986
+    "line": 3995,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/matte-card-run.ts",
+    "partSymbol": "mergeOverFromMatte"
   },
   "addTrack": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "addTrack",
-    "line": 294
+    "line": 294,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "addTreatmentSection": {
     "file": "src/lib/assistant-director/ad-story-tools.ts",
     "symbol": "addTreatmentSectionTool",
-    "line": 222
+    "line": 222,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/stores/story-store.ts",
+    "partSymbol": "useStoryStore"
   },
   "aimCoverageCamera": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "aimCoverageCamera",
-    "line": 723
+    "line": 727,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "aimCoverageLight": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "aimCoverageLight",
-    "line": 2316
+    "line": 2325,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/blocking-actions.ts",
+    "partSymbol": "blocking-actions"
   },
   "anglePicture": {
     "file": "src/lib/assistant-director/ad-picture-tools.ts",
     "symbol": "anglePictureTool",
-    "line": 436
+    "line": 436,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/lib/image-tools/picture-actions.ts",
+    "partSymbol": "anglePicture"
   },
   "approveAllCoverageLines": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "approveAllCoverageLines",
-    "line": 1026
+    "line": 1031,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "approveCoverageLine": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "approveCoverageLine",
-    "line": 190
+    "line": 190,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "arrangeCanvas": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "arrangeCanvasTool",
-    "line": 1380
+    "line": 1383,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasArranger"
   },
   "askCinematographer": {
     "file": "src/lib/assistant-director/ad-coverage-doors.ts",
     "symbol": "askCinematographer",
-    "line": 57
+    "line": 57,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/lib/cinematographer.ts",
+    "partSymbol": "SIZE_WORD"
   },
   "attachCoverageToScene": {
     "file": "src/lib/assistant-director/ad-bible-canvas-tools.ts",
     "symbol": "attachCoverageToScene",
-    "line": 222
+    "line": 222,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/coverage-card.ts",
+    "partSymbol": "coverage-card"
   },
   "authorshipStatus": {
     "file": "src/lib/assistant-director/ad-authorship-tools.ts",
     "symbol": "authorshipStatus",
-    "line": 19
+    "line": 19,
+    "part": "accounts",
+    "partName": "Accounts, keys & billing",
+    "partFile": "src/lib/personal-mode.ts",
+    "partSymbol": "isPersonalMode"
   },
   "beatToScene": {
     "file": "src/lib/assistant-director/ad-story-tools.ts",
     "symbol": "beatToScene",
-    "line": 298
+    "line": 298,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/story-steps.ts",
+    "partSymbol": "convertBeatToSceneInScript"
   },
   "beatsToTreatment": {
     "file": "src/lib/assistant-director/ad-story-tools.ts",
     "symbol": "beatsToTreatment",
-    "line": 196
+    "line": 196,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/stores/story-store.ts",
+    "partSymbol": "useStoryStore"
   },
   "bibleStatus": {
     "file": "src/lib/assistant-director/ad-bible-tools.ts",
     "symbol": "bibleStatus",
-    "line": 393
+    "line": 393,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/lib/project-lora.ts",
+    "partSymbol": "projectLoras"
   },
   "blockShotsTogether": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "blockShotsTogether",
-    "line": 1885
+    "line": 1890,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/sequence-actions.ts",
+    "partSymbol": "sequence-actions"
   },
   "breakApartGroupSection": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "breakApartGroupSection",
-    "line": 1356
+    "line": 1361,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/background-actions.ts",
+    "partSymbol": "background-actions"
   },
   "bringSoundToTimeline": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "bringSoundToTimeline",
-    "line": 3917
+    "line": 3926,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getSoundTimelinePlacer"
   },
   "buildLocationSet3D": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "buildLocationSet3D",
-    "line": 1460
+    "line": 1465,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/location-set-actions.ts",
+    "partSymbol": "location-set-actions"
+  },
+  "cablePrevisToShot": {
+    "file": "src/lib/assistant-director/ad-previs-print-tools.ts",
+    "symbol": "cablePrevisToShot",
+    "line": 63,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/previs-card.ts",
+    "partSymbol": "cablePrevisToShot"
   },
   "cancelGpuJob": {
     "file": "src/lib/assistant-director/ad-cloud-gpu-tools.ts",
     "symbol": "cancelGpuJobTool",
-    "line": 198
+    "line": 198,
+    "part": "gpu-render",
+    "partName": "GPU render server (ComfyUI / local AI)",
+    "partFile": "src/lib/job-status/gpu-cancel.ts",
+    "partSymbol": "cancelGpuJob"
   },
   "captionTrainingClips": {
     "file": "src/lib/assistant-director/ad-training-tools.ts",
     "symbol": "captionTrainingClipsTool",
-    "line": 118
+    "line": 118,
+    "part": "lab",
+    "partName": "Lab, Look & 3D sets",
+    "partFile": "src/lib/training/training-captions.ts",
+    "partSymbol": "training-captions"
   },
   "chainCameraMoves": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "chainCameraMoves",
-    "line": 1814
+    "line": 1819,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/dance-actions.ts",
+    "partSymbol": "dance-actions"
   },
   "changeClip": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "changeClip",
-    "line": 2813
+    "line": 2816,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "madeSizeWords"
   },
   "characterStaysPut": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "characterStaysPut",
-    "line": 2475
+    "line": 2484,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/blocking-actions.ts",
+    "partSymbol": "blocking-actions"
   },
   "checkClipTakes": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "checkClipTakes",
-    "line": 1683
+    "line": 1686,
+    "part": "gpu-render",
+    "partName": "GPU render server (ComfyUI / local AI)",
+    "partFile": "src/lib/ltx-gpu-tools.ts",
+    "partSymbol": "MASTER_KEY"
   },
   "checkCoverageRules": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "checkCoverageRules",
-    "line": 1069
+    "line": 1074,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "classifyDocument": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "classifyDocument",
-    "line": 704
+    "line": 707,
+    "part": "assistant-director",
+    "partName": "Assistant Director (AD) & AI chats",
+    "partFile": "src/lib/assistant-director/ad-tools.ts",
+    "partSymbol": "classifyDocument"
   },
   "clearInOut": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "clearInOut",
-    "line": 425
+    "line": 425,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "clearScenePictures": {
     "file": "src/lib/assistant-director/ad-delete-tools.ts",
     "symbol": "clearScenePictures",
-    "line": 243
+    "line": 243,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/hooks/vpb-scene-clear-door.ts",
+    "partSymbol": "getSceneImageClearer"
   },
   "cloudGpuStatus": {
     "file": "src/lib/assistant-director/ad-cloud-gpu-tools.ts",
     "symbol": "cloudGpuStatusTool",
-    "line": 120
+    "line": 120,
+    "part": "gpu-render",
+    "partName": "GPU render server (ComfyUI / local AI)",
+    "partFile": "src/lib/cloud-gpu/cloud-gpu.ts",
+    "partSymbol": "cloud-gpu"
   },
   "composeShotPicture": {
     "file": "src/lib/assistant-director/ad-compose.ts",
     "symbol": "composeShotPicture",
-    "line": 187
+    "line": 187,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/lib/compose-doc.ts",
+    "partSymbol": "createComposeDoc"
   },
   "connectNodes": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "connectNodes",
-    "line": 3628
+    "line": 3637,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasConnector"
   },
   "continueTraining": {
     "file": "src/lib/assistant-director/ad-training-tools.ts",
     "symbol": "continueTrainingTool",
-    "line": 147
+    "line": 147,
+    "part": "lab",
+    "partName": "Lab, Look & 3D sets",
+    "partFile": "src/lib/training/training-gate.ts",
+    "partSymbol": "TrainError"
   },
   "copyClips": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "copyClips",
-    "line": 444
+    "line": 444,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "coverScene": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "coverScene",
-    "line": 901
+    "line": 906,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "createBackgroundGroup": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "createBackgroundGroup",
-    "line": 1262
+    "line": 1267,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/background-actions.ts",
+    "partSymbol": "background-actions"
   },
   "createProject": {
     "file": "src/lib/assistant-director/ad-project-tools.ts",
     "symbol": "createProject",
-    "line": 155
+    "line": 156,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/lib/project-open.ts",
+    "partSymbol": "startNewProject"
   },
   "cropOnCanvas": {
     "file": "src/lib/assistant-director/ad-media-export-tools.ts",
     "symbol": "cropOnCanvas",
-    "line": 287
+    "line": 287,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/media-export-door.ts",
+    "partSymbol": "mediaCardType"
   },
   "cropPicture": {
     "file": "src/lib/assistant-director/ad-media-export-tools.ts",
     "symbol": "cropPicture",
-    "line": 226
+    "line": 226,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/lib/image-local-ops.ts",
+    "partSymbol": "cropImage"
   },
   "cutClips": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "cutClips",
-    "line": 461
+    "line": 461,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "cutMusicIntoShots": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "cutMusicIntoShots",
-    "line": 3115
+    "line": 3124,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/lib/segments.ts",
+    "partSymbol": "nameShots"
   },
   "deleteBeat": {
     "file": "src/lib/assistant-director/ad-story-tools.ts",
     "symbol": "deleteBeatTool",
-    "line": 170
+    "line": 170,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/stores/story-store.ts",
+    "partSymbol": "useStoryStore"
   },
   "deleteBibleCard": {
     "file": "src/lib/assistant-director/ad-delete-tools.ts",
     "symbol": "deleteBibleCard",
-    "line": 138
+    "line": 138,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/stores/project-store.ts",
+    "partSymbol": "useProjectStore"
   },
   "deleteBinItem": {
     "file": "src/lib/assistant-director/ad-bin-tools.ts",
     "symbol": "deleteBinItem",
-    "line": 116
+    "line": 116,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/stores/project-store.ts",
+    "partSymbol": "useProjectStore"
   },
   "deleteCanvasCard": {
     "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
     "symbol": "deleteCanvasCard",
-    "line": 271
+    "line": 271,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasCardDoors"
   },
   "deleteFromTimeline": {
     "file": "src/lib/assistant-director/ad-delete-tools.ts",
     "symbol": "deleteFromTimeline",
-    "line": 50
+    "line": 50,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineDeleter"
   },
   "deleteGap": {
     "file": "src/lib/assistant-director/ad-delete-tools.ts",
     "symbol": "deleteGap",
-    "line": 203
+    "line": 203,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getGapCloser"
   },
   "deleteScene": {
     "file": "src/lib/assistant-director/ad-scene-delete-tool.ts",
     "symbol": "deleteScene",
-    "line": 131
+    "line": 131,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/lib/materialize-scenes.ts",
+    "partSymbol": "materializeScenesFromScreenplay"
   },
   "deleteShot": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "deleteShot",
-    "line": 1693
+    "line": 1698,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/camera-actions.ts",
+    "partSymbol": "camera-actions"
   },
   "deleteStoryboardShot": {
     "file": "src/lib/assistant-director/ad-delete-tools.ts",
     "symbol": "deleteStoryboardShot",
-    "line": 113
+    "line": 113,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/lib/shot-letters.ts",
+    "partSymbol": "shotLetterOf"
   },
   "deleteTrack": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "deleteTrack",
-    "line": 334
+    "line": 334,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "deleteTreatmentSection": {
     "file": "src/lib/assistant-director/ad-write-doors.ts",
     "symbol": "deleteTreatmentSection",
-    "line": 94
+    "line": 94,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/stores/story-store.ts",
+    "partSymbol": "useStoryStore"
   },
   "describeFloorPlanSide": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "describeFloorPlanSide",
-    "line": 854
+    "line": 859,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "describeShotPlacement": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "describeShotPlacement",
-    "line": 1162
+    "line": 1167,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "disconnectNodes": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "disconnectNodes",
-    "line": 3675
+    "line": 3684,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasDisconnector"
   },
   "duplicateCanvasCard": {
     "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
     "symbol": "duplicateCanvasCard",
-    "line": 296
+    "line": 296,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasCardDoors"
   },
   "duplicateClips": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "duplicateClips",
-    "line": 520
+    "line": 520,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "duplicateCoverageLight": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "duplicateCoverageLight",
-    "line": 2388
+    "line": 2397,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/blocking-actions.ts",
+    "partSymbol": "blocking-actions"
   },
   "duplicateShot": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "duplicateShot",
-    "line": 1718
+    "line": 1723,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/camera-actions.ts",
+    "partSymbol": "camera-actions"
   },
   "editBeat": {
     "file": "src/lib/assistant-director/ad-story-tools.ts",
     "symbol": "editBeat",
-    "line": 133
+    "line": 133,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/stores/story-store.ts",
+    "partSymbol": "useStoryStore"
   },
   "editPicture": {
     "file": "src/lib/assistant-director/ad-picture-tools.ts",
     "symbol": "editPictureTool",
-    "line": 389
+    "line": 389,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/lib/image-tools/picture-actions.ts",
+    "partSymbol": "picture-actions"
   },
   "editSceneNotes": {
     "file": "src/lib/assistant-director/ad-storyboard-doors.ts",
     "symbol": "editSceneNotesTool",
-    "line": 62
+    "line": 62,
+    "part": "storyboard",
+    "partName": "Storyboard & Visualize",
+    "partFile": "src/lib/storyboard-doors.ts",
+    "partSymbol": "sceneNotesOf"
   },
   "editShotPictureArea": {
     "file": "src/lib/assistant-director/ad-shot-picture.ts",
     "symbol": "editShotPictureArea",
-    "line": 328
+    "line": 354,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/lib/shot-picture-edit.ts",
+    "partSymbol": "editShotPictureArea"
   },
   "editTechLine": {
     "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
     "symbol": "editTechLine",
-    "line": 139
+    "line": 139,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/tech-line-actions.ts",
+    "partSymbol": "tech-line-actions"
   },
   "editTreatmentSection": {
     "file": "src/lib/assistant-director/ad-story-tools.ts",
     "symbol": "editTreatmentSection",
-    "line": 242
+    "line": 242,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/stores/story-store.ts",
+    "partSymbol": "useStoryStore"
   },
   "enhanceFace": {
     "file": "src/lib/assistant-director/ad-picture-tools.ts",
     "symbol": "enhanceFaceTool",
-    "line": 498
+    "line": 498,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/lib/image-tools/picture-actions.ts",
+    "partSymbol": "facePicture"
   },
   "expandPicture": {
     "file": "src/lib/assistant-director/ad-picture-tools.ts",
     "symbol": "expandPictureTool",
-    "line": 238
+    "line": 238,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/lib/image-tools/picture-actions.ts",
+    "partSymbol": "expandPicture"
   },
   "explainFilmRule": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "explainFilmRule",
-    "line": 1094
+    "line": 1099,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/lib/coverage/index.ts",
+    "partSymbol": "index"
   },
   "explainTrainingSetting": {
     "file": "src/lib/assistant-director/ad-training-tools.ts",
     "symbol": "explainTrainingSettingTool",
-    "line": 62
+    "line": 62,
+    "part": "lab",
+    "partName": "Lab, Look & 3D sets",
+    "partFile": "src/lib/training/training-choices.ts",
+    "partSymbol": "HELP"
   },
   "exportProject": {
     "file": "src/lib/assistant-director/ad-export-tools.ts",
     "symbol": "exportProject",
-    "line": 59
+    "line": 59,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/lib/storytown-project.ts",
+    "partSymbol": "exportProjectFile"
   },
   "exportScreenplay": {
     "file": "src/lib/assistant-director/ad-export-tools.ts",
     "symbol": "exportScreenplay",
-    "line": 113
+    "line": 113,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/screenplay-export.ts",
+    "partSymbol": "exportScreenplay"
   },
   "exportShotAudio": {
     "file": "src/lib/assistant-director/ad-media-export-tools.ts",
     "symbol": "exportShotAudio",
-    "line": 350
+    "line": 350,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getShotAudioExporter"
   },
   "exportShotFrame": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "exportShotFrameTool",
-    "line": 2680
+    "line": 2683,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "exportShotFrame"
   },
   "exportTimeline": {
     "file": "src/lib/assistant-director/ad-media-export-tools.ts",
     "symbol": "exportTimeline",
-    "line": 121
+    "line": 121,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getMediaExportDoor"
   },
   "extendCloudGpu": {
     "file": "src/lib/assistant-director/ad-cloud-gpu-tools.ts",
     "symbol": "extendCloudGpuTool",
-    "line": 171
+    "line": 171,
+    "part": "gpu-render",
+    "partName": "GPU render server (ComfyUI / local AI)",
+    "partFile": "src/lib/cloud-gpu/cloud-gpu.ts",
+    "partSymbol": "cloud-gpu"
   },
   "extractCharactersFromPicture": {
     "file": "src/lib/assistant-director/ad-storyboard-doors.ts",
     "symbol": "extractCharactersFromPictureTool",
-    "line": 154
+    "line": 154,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/lib/image-utils.ts",
+    "partSymbol": "imageUrlToDataUrlForApi"
   },
   "faceCoverageCharacter": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "faceCoverageCharacter",
-    "line": 2432
+    "line": 2441,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/blocking-actions.ts",
+    "partSymbol": "blocking-actions"
   },
   "featureFromGroup": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "featureFromGroup",
-    "line": 1304
+    "line": 1309,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/background-actions.ts",
+    "partSymbol": "background-actions"
   },
   "featureFromPersonCard": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "featureFromPersonCard",
-    "line": 1396
+    "line": 1401,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/background-actions.ts",
+    "partSymbol": "background-actions"
   },
   "fillMakeBox": {
     "file": "src/lib/assistant-director/ad-make-box-tools.ts",
     "symbol": "fillMakeBox",
-    "line": 33
+    "line": 33,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/lib/make-box/make-fill.ts",
+    "partSymbol": "make-fill"
   },
   "findInScript": {
     "file": "src/lib/assistant-director/ad-reading-tools.ts",
     "symbol": "findInScriptTool",
-    "line": 150
+    "line": 150,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/stores/screenplay-store.ts",
+    "partSymbol": "useScreenplayStore"
   },
   "finishFilm": {
     "file": "src/lib/assistant-director/ad-finish-film-tool.ts",
     "symbol": "finishFilm",
-    "line": 80
+    "line": 80,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/finish-film.ts",
+    "partSymbol": "getFinishFilmDoor"
   },
   "flipCameraMove": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "flipCameraMove",
-    "line": 1778
+    "line": 1783,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/dance-actions.ts",
+    "partSymbol": "dance-actions"
   },
   "forgetLine": {
     "file": "src/lib/assistant-director/ad-notebook-tools.ts",
     "symbol": "forgetLine",
-    "line": 136
+    "line": 136,
+    "part": "assistant-director",
+    "partName": "Assistant Director (AD) & AI chats",
+    "partFile": "src/lib/assistant-director/ad-notebook-tools.ts",
+    "partSymbol": "forgetLine"
   },
   "generateConcepts": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "generateConcepts",
-    "line": 649
+    "line": 652,
+    "part": "storyboard",
+    "partName": "Storyboard & Visualize",
+    "partFile": "src/hooks/use-generation-actions.ts",
+    "partSymbol": "generateStoryConcepts"
   },
   "generateImage": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "generateImage",
-    "line": 305
+    "line": 308,
+    "part": "gpu-render",
+    "partName": "GPU render server (ComfyUI / local AI)",
+    "partFile": "src/lib/maker-readback.ts",
+    "partSymbol": "maker-readback"
   },
   "generateMusic": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "generateMusic",
-    "line": 510
+    "line": 513,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/lib/performance-actions.ts",
+    "partSymbol": "performance-actions"
   },
   "generateSfx": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "generateSfx",
-    "line": 483
+    "line": 486,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/lib/performance-actions.ts",
+    "partSymbol": "performance-actions"
   },
   "generateVideo": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "generateVideo",
-    "line": 363
+    "line": 366,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getMuybridgeReader"
   },
   "generateVoice": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "generateVoice",
-    "line": 411
+    "line": 414,
+    "part": "ai-hub",
+    "partName": "AI hub (Studio Bridge)",
+    "partFile": "src/lib/menu-models.ts",
+    "partSymbol": "MENU_MODELS"
   },
   "giveShotACamera": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "giveShotACamera",
-    "line": 876
+    "line": 881,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "groupCanvasCards": {
     "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
     "symbol": "groupCanvasCards",
-    "line": 320
+    "line": 320,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasCardDoors"
   },
   "importMediaFromDisk": {
     "file": "src/lib/assistant-director/ad-media-export-tools.ts",
     "symbol": "importMediaFromDisk",
-    "line": 532
+    "line": 532,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getMediaExportDoor"
   },
   "importScreenplay": {
     "file": "src/lib/assistant-director/ad-script-tools.ts",
     "symbol": "importScreenplay",
-    "line": 306
+    "line": 306,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/screenplay-import.ts",
+    "partSymbol": "importScreenplayFile"
   },
   "importTimeline": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "importTimeline",
-    "line": 218
+    "line": 221,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getImportOpener"
   },
   "ingestBeatsheet": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "ingestBeatsheet",
-    "line": 736
+    "line": 739,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/stores/story-store.ts",
+    "partSymbol": "useWritingStore"
   },
   "ingestDocument": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "ingestStoryDocument",
-    "line": 832
+    "line": 835,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/screenplay-import.ts",
+    "partSymbol": "importScreenplayFile"
   },
   "ingestVisualBible": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "ingestVisualBible",
-    "line": 911
+    "line": 914,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/stores/project-store.ts",
+    "partSymbol": "useProjectStore"
   },
   "insertStoryboardShot": {
     "file": "src/lib/assistant-director/ad-storyboard-doors.ts",
     "symbol": "insertStoryboardShotTool",
-    "line": 105
+    "line": 105,
+    "part": "storyboard",
+    "partName": "Storyboard & Visualize",
+    "partFile": "src/lib/storyboard-doors.ts",
+    "partSymbol": "insertStoryboardShot"
   },
   "joinTechLines": {
     "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
     "symbol": "joinTechLines",
-    "line": 179
+    "line": 179,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/tech-line-actions.ts",
+    "partSymbol": "tech-line-actions"
   },
   "keepShotTake": {
     "file": "src/lib/assistant-director/ad-shot-picture.ts",
     "symbol": "keepShotTakeTool",
-    "line": 480
+    "line": 506,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/lib/shot-picture-edit.ts",
+    "partSymbol": "keepShotTake"
   },
   "landTreatment": {
     "file": "src/lib/assistant-director/ad-treatment-tool.ts",
     "symbol": "landTreatment",
-    "line": 50
+    "line": 50,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/story-treatment.ts",
+    "partSymbol": "proposeTreatmentFromText"
   },
   "linkShotToNextShot": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "linkShotToNextShot",
-    "line": 1851
+    "line": 1856,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/dance-actions.ts",
+    "partSymbol": "dance-actions"
   },
   "lipsync": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "lipsync",
-    "line": 541
+    "line": 544,
+    "part": "ai-hub",
+    "partName": "AI hub (Studio Bridge)",
+    "partFile": "src/lib/studio-bridge/sound-cell.ts",
+    "partSymbol": "sound-cell"
   },
   "listBin": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "listBin",
-    "line": 135
+    "line": 135,
+    "part": "media-vault",
+    "partName": "Media vault (Bin)",
+    "partFile": "src/lib/bin-store.ts",
+    "partSymbol": "listBinAssets"
   },
   "listClipVersions": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "listClipVersions",
-    "line": 4557
+    "line": 4566,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/lib/segments.ts",
+    "partSymbol": "segmentVersionsNewestFirst"
   },
   "listConcepts": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "listConcepts",
-    "line": 620
+    "line": 623,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/stores/project-store.ts",
+    "partSymbol": "useProjectStore"
   },
   "listFilmLooks": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "listFilmLooks",
-    "line": 191
+    "line": 194,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/stores/look-store.ts",
+    "partSymbol": "useLookStore"
   },
   "listGpuTools": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "listGpuTools",
-    "line": 1655
+    "line": 1658,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getClipKeyReader"
   },
   "listLineReads": {
     "file": "src/lib/assistant-director/ad-voice-tools.ts",
     "symbol": "listLineReads",
-    "line": 389
+    "line": 389,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/line-reads.ts",
+    "partSymbol": "line-reads"
   },
   "listModels": {
     "file": "src/lib/assistant-director/ad-model-tools.ts",
     "symbol": "listModels",
-    "line": 20
+    "line": 20,
+    "part": "ai-hub",
+    "partName": "AI hub (Studio Bridge)",
+    "partFile": "src/lib/studio-bridge/browser-truth.ts",
+    "partSymbol": "browser-truth"
   },
   "listMoreTools": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "listMoreTools",
-    "line": 1012
+    "line": 1015,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/made-pending.ts",
+    "partSymbol": "dropPending"
   },
   "listPictureModels": {
     "file": "src/lib/assistant-director/ad-picture-models.ts",
     "symbol": "listPictureModels",
-    "line": 30
+    "line": 30,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ImageEngineSelect.tsx",
+    "partSymbol": "resolveImageEngine"
+  },
+  "listPrevisTakes": {
+    "file": "src/lib/assistant-director/ad-previs-print-tools.ts",
+    "symbol": "listPrevisTakes",
+    "line": 46,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/previs-print-actions.ts",
+    "partSymbol": "listPrevisTakes"
   },
   "listProjects": {
     "file": "src/lib/assistant-director/ad-project-tools.ts",
     "symbol": "listProjects",
-    "line": 66
+    "line": 67,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/lib/project-open.ts",
+    "partSymbol": "listProjectsForMenu"
   },
   "listVideoEngines": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "listVideoEngines",
-    "line": 2141
+    "line": 2144,
+    "part": "ai-hub",
+    "partName": "AI hub (Studio Bridge)",
+    "partFile": "src/lib/menu-models.ts",
+    "partSymbol": "CAPABILITY_MAP"
   },
   "lookAtPicture": {
     "file": "src/lib/assistant-director/ad-look-tool.ts",
     "symbol": "lookAtPicture",
-    "line": 27
+    "line": 27,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getClipKeyReader"
   },
   "lookAtTimelineFrame": {
     "file": "src/lib/assistant-director/ad-look-tool.ts",
     "symbol": "lookAtTimelineFrame",
-    "line": 126
+    "line": 126,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getMuybridgeReader"
   },
   "lookUpPrice": {
     "file": "src/lib/assistant-director/ad-price-tool.ts",
     "symbol": "lookUpPrice",
-    "line": 398
+    "line": 398,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/lib/image-tools/picture-cell.ts",
+    "partSymbol": "pictureUsd"
   },
   "makeBackgroundSeatPicture": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "makeBackgroundSeatPicture",
-    "line": 1418
+    "line": 1423,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/background-actions.ts",
+    "partSymbol": "background-actions"
   },
   "makeBiblePicture": {
     "file": "src/lib/assistant-director/ad-bible-tools.ts",
     "symbol": "makeBiblePicture",
-    "line": 330
+    "line": 330,
+    "part": "story-bible",
+    "partName": "Story Bible",
+    "partFile": "src/lib/bible-picture.ts",
+    "partSymbol": "makeBibleCardPicture"
   },
   "makeIt4k": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "makeIt4k",
-    "line": 1473
+    "line": 1476,
+    "part": "gpu-render",
+    "partName": "GPU render server (ComfyUI / local AI)",
+    "partFile": "src/lib/job-status/segment-jobs.ts",
+    "partSymbol": "shotJobId"
   },
   "makeLineRead": {
     "file": "src/lib/assistant-director/ad-voice-tools.ts",
     "symbol": "makeLineRead",
-    "line": 279
+    "line": 279,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/line-reads.ts",
+    "partSymbol": "readsOfLine"
   },
   "makeSceneReads": {
     "file": "src/lib/assistant-director/ad-voice-tools.ts",
     "symbol": "makeSceneReads",
-    "line": 328
+    "line": 328,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/lib/coverage/lost-loose.ts",
+    "partSymbol": "lost-loose"
   },
   "makeSegment": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "makeSegment",
-    "line": 475
+    "line": 478,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/video-cell.ts",
+    "partSymbol": "videoSizeSetting"
   },
   "makeShotBackgroundCrop": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "makeShotBackgroundCrop",
-    "line": 1556
+    "line": 1561,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/dance-actions.ts",
+    "partSymbol": "dance-actions"
   },
   "makeShotPicture": {
     "file": "src/lib/assistant-director/ad-shot-picture.ts",
     "symbol": "makeShotPicture",
-    "line": 201
+    "line": 216,
+    "part": "prompt-engine",
+    "partName": "Prompt engine (context assembly)",
+    "partFile": "src/lib/shot-description/write.ts",
+    "partSymbol": "composeForPicture"
   },
   "makeToolCard": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "makeToolCard",
-    "line": 4095
+    "line": 4104,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/matte-card-run.ts",
+    "partSymbol": "remakeMattePreview"
   },
   "markCoverageRuleOnPurpose": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "markCoverageRuleOnPurpose",
-    "line": 1111
+    "line": 1116,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "mergeShotWithNext": {
     "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
     "symbol": "mergeShotWithNext",
-    "line": 103
+    "line": 103,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/tech-line-actions.ts",
+    "partSymbol": "tech-line-actions"
   },
   "moveBeat": {
     "file": "src/lib/assistant-director/ad-story-tools.ts",
     "symbol": "moveBeat",
-    "line": 151
+    "line": 151,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/stores/story-store.ts",
+    "partSymbol": "useStoryStore"
   },
   "moveCameraAcrossShots": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "moveCameraAcrossShots",
-    "line": 1913
+    "line": 1918,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/sequence-actions.ts",
+    "partSymbol": "sequence-actions"
   },
   "moveCameraDuringShot": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "moveCameraDuringShot",
-    "line": 1740
+    "line": 1745,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/camera-actions.ts",
+    "partSymbol": "camera-actions"
   },
   "moveCharacterDuringShot": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "moveCharacterDuringShot",
-    "line": 1971
+    "line": 1978,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/dance-actions.ts",
+    "partSymbol": "dance-actions"
   },
   "moveClips": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "moveClips",
-    "line": 553
+    "line": 553,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "moveCoverageCamera": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "moveCoverageCamera",
-    "line": 707
+    "line": 711,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "moveCoverageCharacter": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "moveCoverageCharacter",
-    "line": 751
+    "line": 755,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "moveCoverageLight": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "moveCoverageLight",
-    "line": 2286
+    "line": 2295,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/blocking-actions.ts",
+    "partSymbol": "blocking-actions"
   },
   "moveDoorOrWindow": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "moveDoorOrWindow",
-    "line": 2085
+    "line": 2094,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/dance-actions.ts",
+    "partSymbol": "dance-actions"
   },
   "moveTreatmentSection": {
     "file": "src/lib/assistant-director/ad-write-doors.ts",
     "symbol": "moveTreatmentSection",
-    "line": 70
+    "line": 70,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/stores/story-store.ts",
+    "partSymbol": "useStoryStore"
   },
   "newBibleOnCanvas": {
     "file": "src/lib/assistant-director/ad-bible-canvas-tools.ts",
     "symbol": "newBibleOnCanvas",
-    "line": 84
+    "line": 84,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasCardDoors"
   },
   "newProjectLora": {
     "file": "src/lib/assistant-director/ad-lora-tools.ts",
     "symbol": "newProjectLora",
-    "line": 33
+    "line": 33,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/lib/project-lora.ts",
+    "partSymbol": "createProjectLora"
   },
   "newShotOverLines": {
     "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
     "symbol": "newShotOverLines",
-    "line": 66
+    "line": 66,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/tech-line-actions.ts",
+    "partSymbol": "tech-line-actions"
   },
   "openBibleCard": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "openBibleCard",
-    "line": 1485
+    "line": 1490,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/location-set-actions.ts",
+    "partSymbol": "location-set-actions"
+  },
+  "openLocationSet": {
+    "file": "src/lib/assistant-director/ad-set-viewer-tools.ts",
+    "symbol": "openLocationSet",
+    "line": 19,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/set-viewer-actions.ts",
+    "partSymbol": "set-viewer-actions"
   },
   "openProject": {
     "file": "src/lib/assistant-director/ad-project-tools.ts",
     "symbol": "openProject",
-    "line": 196
+    "line": 197,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/lib/project-open.ts",
+    "partSymbol": "listProjectsForMenu"
   },
   "openSection": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "openSection",
-    "line": 118
+    "line": 121,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getMuybridgeReader"
   },
   "openSkill": {
     "file": "src/lib/assistant-director/ad-skill-tools.ts",
     "symbol": "openSkill",
-    "line": 13
+    "line": 13,
+    "part": "ai-hub",
+    "partName": "AI hub (Studio Bridge)",
+    "partFile": "src/lib/house-voices.ts",
+    "partSymbol": "OPENAI_VOICES"
   },
   "openTraining": {
     "file": "src/lib/assistant-director/ad-lora-tools.ts",
     "symbol": "openTraining",
-    "line": 101
+    "line": 101,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/lib/project-lora.ts",
+    "partSymbol": "trainingHref"
   },
   "pasteClips": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "pasteClips",
-    "line": 491
+    "line": 491,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "perfTransfer": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "perfTransfer",
-    "line": 581
+    "line": 584,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/video-cell.ts",
+    "partSymbol": "videoCell"
   },
   "pickCharacterVoice": {
     "file": "src/lib/assistant-director/ad-voice-tools.ts",
     "symbol": "pickCharacterVoice",
-    "line": 232
+    "line": 232,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/line-reads-run.ts",
+    "partSymbol": "line-reads-run"
   },
   "pickLineRead": {
     "file": "src/lib/assistant-director/ad-voice-tools.ts",
     "symbol": "pickLineRead",
-    "line": 349
+    "line": 349,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/line-reads.ts",
+    "partSymbol": "line-reads"
   },
   "pickLocationRoom": {
     "file": "src/lib/assistant-director/ad-bible-canvas-tools.ts",
     "symbol": "pickLocationRoom",
-    "line": 112
+    "line": 112,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/location-set-actions.ts",
+    "partSymbol": "location-set-actions"
   },
   "pickRoom": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "pickRoom",
-    "line": 326
+    "line": 326,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/lib/coverage/room-library.ts",
+    "partSymbol": "ROOM_LIBRARY"
   },
   "placeCharacterOnFloorPlan": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "placeCharacterOnFloorPlan",
-    "line": 2227
+    "line": 2236,
+    "part": "story-bible",
+    "partName": "Story Bible",
+    "partFile": "src/lib/character-kind.ts",
+    "partSymbol": "offScreenKind"
   },
   "placeFloorPlanThing": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "placeFloorPlanThing",
-    "line": 2035
+    "line": 2044,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/lib/coverage/types.ts",
+    "partSymbol": "LIGHT_KINDS"
   },
   "placeGroupOnFloorPlan": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "placeGroupOnFloorPlan",
-    "line": 1577
+    "line": 1582,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/background-actions.ts",
+    "partSymbol": "background-actions"
   },
   "placeMediaOnTimeline": {
     "file": "src/lib/assistant-director/ad-media-export-tools.ts",
     "symbol": "placeMediaOnTimeline",
-    "line": 597
+    "line": 597,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getMediaExportDoor"
   },
   "planJob": {
     "file": "src/lib/assistant-director/ad-job.ts",
     "symbol": "planJob",
-    "line": 204
+    "line": 204,
+    "part": "app-shell",
+    "partName": "App shell, navigation & shared helpers",
+    "partFile": "src/lib/undo/ad-step-undo.ts",
+    "partSymbol": "currentADMove"
+  },
+  "playSceneInRoom": {
+    "file": "src/lib/assistant-director/ad-set-viewer-tools.ts",
+    "symbol": "playSceneInRoom",
+    "line": 109,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/previs-play-actions.ts",
+    "partSymbol": "previs-play-actions"
+  },
+  "playShotInRoom": {
+    "file": "src/lib/assistant-director/ad-set-viewer-tools.ts",
+    "symbol": "playShotInRoom",
+    "line": 95,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/previs-play-actions.ts",
+    "partSymbol": "playShotInRoom"
   },
   "previewVoice": {
     "file": "src/lib/assistant-director/ad-voice-tools.ts",
     "symbol": "previewVoice",
-    "line": 258
+    "line": 258,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/line-reads-run.ts",
+    "partSymbol": "line-reads-run"
+  },
+  "printShotPrevis": {
+    "file": "src/lib/assistant-director/ad-previs-print-tools.ts",
+    "symbol": "printShotPrevis",
+    "line": 19,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/previs-print-actions.ts",
+    "partSymbol": "previs-print-actions"
   },
   "proposeForDirectorSheet": {
     "file": "src/lib/assistant-director/ad-notebook-tools.ts",
     "symbol": "proposeForDirectorSheet",
-    "line": 119
+    "line": 119,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/stores/project-store.ts",
+    "partSymbol": "project-store"
   },
   "putBibleOnCanvas": {
     "file": "src/lib/assistant-director/ad-bible-canvas-tools.ts",
     "symbol": "putBibleOnCanvas",
-    "line": 53
+    "line": 53,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasCardDoors"
   },
   "putClipVersionAbove": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "putClipVersionAbove",
-    "line": 4627
+    "line": 4636,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "putSegmentVersionOnTrackAbove"
   },
   "putCoverageCardOnCanvas": {
     "file": "src/lib/assistant-director/ad-bible-canvas-tools.ts",
     "symbol": "putCoverageCardOnCanvas",
-    "line": 159
+    "line": 159,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/coverage-card.ts",
+    "partSymbol": "coverage-card"
   },
   "putOnCanvas": {
     "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
     "symbol": "putOnCanvas",
-    "line": 227
+    "line": 227,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasCardDoors"
   },
   "readActionLog": {
     "file": "src/lib/assistant-director/ad-action-log.ts",
     "symbol": "readActionLog",
-    "line": 98
+    "line": 98,
+    "part": "assistant-director",
+    "partName": "Assistant Director (AD) & AI chats",
+    "partFile": "src/lib/assistant-director/ad-action-log.ts",
+    "partSymbol": "readActionLog"
   },
   "readBackgroundCast": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "readBackgroundCast",
-    "line": 1246
+    "line": 1251,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/background-actions.ts",
+    "partSymbol": "background-actions"
   },
   "readCanvas": {
     "file": "src/lib/assistant-director/ad-canvas-read.ts",
     "symbol": "readCanvas",
-    "line": 188
+    "line": 200,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasCardDoors"
   },
   "readCoverage": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "readCoverage",
-    "line": 132
+    "line": 132,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "readExport": {
     "file": "src/lib/assistant-director/ad-media-export-tools.ts",
     "symbol": "readExport",
-    "line": 188
+    "line": 188,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getExportStatus"
   },
   "readFilmCheck": {
     "file": "src/lib/assistant-director/ad-script-tools.ts",
     "symbol": "readFilmCheck",
-    "line": 259
+    "line": 259,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/film-check-run.ts",
+    "partSymbol": "film-check-run"
   },
   "readFloorPlan": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "readFloorPlan",
-    "line": 622
+    "line": 625,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/lib/coverage/script-staging.ts",
+    "partSymbol": "onScript"
   },
   "readLocationSet3D": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "readLocationSet3D",
-    "line": 1444
+    "line": 1449,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/location-set-actions.ts",
+    "partSymbol": "location-set-actions"
   },
   "readMakeBox": {
     "file": "src/lib/assistant-director/ad-make-box-tools.ts",
     "symbol": "readMakeBox",
-    "line": 81
+    "line": 81,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/lib/make-box/make-fill.ts",
+    "partSymbol": "make-fill"
   },
   "readMediaAssets": {
     "file": "src/lib/assistant-director/ad-media-export-tools.ts",
     "symbol": "readMediaAssets",
-    "line": 510
+    "line": 510,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getMediaExportDoor"
   },
   "readPlayOrder": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "readPlayOrder",
-    "line": 3519
+    "line": 3528,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getPlayOrderReader"
   },
   "readProject": {
     "file": "src/lib/assistant-director/ad-script-tools.ts",
     "symbol": "readProject",
-    "line": 65
+    "line": 65,
+    "part": "story-bible",
+    "partName": "Story Bible",
+    "partFile": "src/lib/background-cast.ts",
+    "partSymbol": "castTierOf"
   },
   "readProjectBudget": {
     "file": "src/lib/assistant-director/ad-budget-tools.ts",
     "symbol": "readProjectBudget",
-    "line": 116
+    "line": 116,
+    "part": "accounts",
+    "partName": "Accounts, keys & billing",
+    "partFile": "src/hooks/usage-events.ts",
+    "partSymbol": "loadUsageEvents"
   },
   "readRecipeSettings": {
     "file": "src/lib/assistant-director/ad-maker-tools.ts",
     "symbol": "readRecipeSettings",
-    "line": 79
+    "line": 79,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasCardDoors"
   },
   "readRoom": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "readRoom",
-    "line": 374
+    "line": 374,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "readScene": {
     "file": "src/lib/assistant-director/ad-reading-tools.ts",
     "symbol": "readScene",
-    "line": 113
+    "line": 113,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/stores/screenplay-store.ts",
+    "partSymbol": "useScreenplayStore"
   },
   "readScriptAgain": {
     "file": "src/lib/assistant-director/ad-script-tools.ts",
     "symbol": "readScriptAgain",
-    "line": 393
+    "line": 393,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/technical-script/run.ts",
+    "partSymbol": "readTechnicalScript"
   },
   "readShotBackgroundCrop": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "readShotBackgroundCrop",
-    "line": 1536
+    "line": 1541,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/dance-actions.ts",
+    "partSymbol": "dance-actions"
   },
   "readStoryboard": {
     "file": "src/lib/assistant-director/ad-storyboard-read.ts",
     "symbol": "readStoryboard",
-    "line": 7
+    "line": 7,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ImageEngineSelect.tsx",
+    "partSymbol": "resolveImageEngine"
   },
   "readTakeWords": {
     "file": "src/lib/assistant-director/ad-maker-tools.ts",
     "symbol": "readTakeWords",
-    "line": 146
+    "line": 146,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getClipKeyReader"
   },
   "readTechScript": {
     "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
     "symbol": "readTechScript",
-    "line": 34
+    "line": 34,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "currentShotNames"
   },
   "readTimeline": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "readTimeline",
-    "line": 72
+    "line": 72,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getMuybridgeReader"
   },
   "readToolCards": {
     "file": "src/lib/assistant-director/ad-tool-card-read.ts",
     "symbol": "readToolCards",
-    "line": 257
+    "line": 257,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/finishing-card-run.ts",
+    "partSymbol": "findSourceSegmentId"
   },
   "readToolEngines": {
     "file": "src/lib/assistant-director/ad-model-tools.ts",
     "symbol": "readToolEngines",
-    "line": 138
+    "line": 138,
+    "part": "ai-hub",
+    "partName": "AI hub (Studio Bridge)",
+    "partFile": "src/lib/studio-bridge/browser-truth.ts",
+    "partSymbol": "browser-truth"
   },
   "readTrainingStudio": {
     "file": "src/lib/assistant-director/ad-training-tools.ts",
     "symbol": "readTrainingStudioTool",
-    "line": 36
+    "line": 36,
+    "part": "lab",
+    "partName": "Lab, Look & 3D sets",
+    "partFile": "src/lib/training/training-report.ts",
+    "partSymbol": "trainingLines"
   },
   "reblockFromScript": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "reblockFromScript",
-    "line": 410
+    "line": 410,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "rebuildShotList": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "rebuildShotList",
-    "line": 931
+    "line": 936,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "recreatePicture": {
     "file": "src/lib/assistant-director/ad-media-export-tools.ts",
     "symbol": "recreatePictureTool",
-    "line": 372
+    "line": 372,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/lib/image-tools/picture-actions.ts",
+    "partSymbol": "recreatePicture"
   },
   "redoEdit": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "redoEdit",
-    "line": 274
+    "line": 274,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "relinkShotClip": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "relinkShotClipTool",
-    "line": 1292
+    "line": 1295,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "relinkShotClip"
   },
   "rememberInMyNotes": {
     "file": "src/lib/assistant-director/ad-notebook-tools.ts",
     "symbol": "rememberInMyNotes",
-    "line": 104
+    "line": 104,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/stores/project-store.ts",
+    "partSymbol": "project-store"
   },
   "rememberInProductionBook": {
     "file": "src/lib/assistant-director/ad-notebook-tools.ts",
     "symbol": "rememberInProductionBook",
-    "line": 82
+    "line": 82,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/stores/project-store.ts",
+    "partSymbol": "project-store"
+  },
+  "removeCameraKey": {
+    "file": "src/lib/assistant-director/ad-previs-steps-tools.ts",
+    "symbol": "removeCameraKey",
+    "line": 106,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/dance-actions.ts",
+    "partSymbol": "dance-actions"
   },
   "removeCoverageLine": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "removeCoverageLine",
-    "line": 447
+    "line": 447,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "removeFloorPlanThing": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "removeFloorPlanThing",
-    "line": 2404
+    "line": 2413,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/blocking-actions.ts",
+    "partSymbol": "blocking-actions"
   },
   "removeGroupArea": {
     "file": "src/lib/assistant-director/ad-coverage-doors.ts",
     "symbol": "removeGroupArea",
-    "line": 148
+    "line": 148,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/background-actions.ts",
+    "partSymbol": "background-actions"
   },
   "removeGroupWalk": {
     "file": "src/lib/assistant-director/ad-coverage-doors.ts",
     "symbol": "removeGroupWalk",
-    "line": 170
+    "line": 170,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/background-actions.ts",
+    "partSymbol": "background-actions"
+  },
+  "removePersonStep": {
+    "file": "src/lib/assistant-director/ad-previs-steps-tools.ts",
+    "symbol": "removePersonStep",
+    "line": 73,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/dance-actions.ts",
+    "partSymbol": "dance-actions"
   },
   "removeTechLine": {
     "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
     "symbol": "removeTechLine",
-    "line": 227
+    "line": 227,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/tech-line-actions.ts",
+    "partSymbol": "tech-line-actions"
   },
   "renameBibleCard": {
     "file": "src/lib/assistant-director/ad-bible-doors.ts",
     "symbol": "renameBibleCard",
-    "line": 30
+    "line": 31,
+    "part": "story-bible",
+    "partName": "Story Bible",
+    "partFile": "src/lib/entity-name-key.ts",
+    "partSymbol": "entityNameKey"
   },
   "renameBinItem": {
     "file": "src/lib/assistant-director/ad-bin-tools.ts",
     "symbol": "renameBinItem",
-    "line": 83
+    "line": 83,
+    "part": "media-vault",
+    "partName": "Media vault (Bin)",
+    "partFile": "src/lib/bin-store.ts",
+    "partSymbol": "renameBinAsset"
   },
   "renameProject": {
     "file": "src/lib/assistant-director/ad-script-tools.ts",
     "symbol": "renameProject",
-    "line": 426
+    "line": 426,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/lib/project-actions.ts",
+    "partSymbol": "renameOpenProject"
   },
   "renameTrack": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "renameTrack",
-    "line": 312
+    "line": 312,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "rentCloudGpu": {
     "file": "src/lib/assistant-director/ad-cloud-gpu-tools.ts",
     "symbol": "rentCloudGpuTool",
-    "line": 75
+    "line": 75,
+    "part": "gpu-render",
+    "partName": "GPU render server (ComfyUI / local AI)",
+    "partFile": "src/lib/cloud-gpu/cloud-gpu.ts",
+    "partSymbol": "cloud-gpu"
   },
   "replaceClipFromDisk": {
     "file": "src/lib/assistant-director/ad-media-export-tools.ts",
     "symbol": "replaceClipFromDisk",
-    "line": 550
+    "line": 550,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getMediaExportDoor"
   },
   "reportBug": {
     "file": "src/lib/assistant-director/ad-project-tools.ts",
     "symbol": "reportBug",
-    "line": 289
+    "line": 291,
+    "part": "app-shell",
+    "partName": "App shell, navigation & shared helpers",
+    "partFile": "src/lib/reports/capture.ts",
+    "partSymbol": "captureScreen"
   },
   "rereadScene": {
     "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
     "symbol": "rereadScene",
-    "line": 249
+    "line": 249,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/tech-line-actions.ts",
+    "partSymbol": "tech-line-actions"
   },
   "resizeCoverageLine": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "resizeCoverageLine",
-    "line": 508
+    "line": 508,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "rippleDelete": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "rippleDelete",
-    "line": 155
+    "line": 155,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "runFilmCheck": {
     "file": "src/lib/assistant-director/ad-script-tools.ts",
     "symbol": "runFilmCheck",
-    "line": 217
+    "line": 217,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/film-check-run.ts",
+    "partSymbol": "film-check-run"
   },
   "runGpuTool": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "runGpuTool",
-    "line": 1539
+    "line": 1542,
+    "part": "gpu-render",
+    "partName": "GPU render server (ComfyUI / local AI)",
+    "partFile": "src/lib/ltx-gpu-tools.ts",
+    "partSymbol": "LTX_GPU_TOOLS"
   },
   "runPictureToolCard": {
     "file": "src/lib/assistant-director/ad-media-export-tools.ts",
     "symbol": "runPictureToolCard",
-    "line": 463
+    "line": 463,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/tool-manifest.ts",
+    "partSymbol": "TOOL_BY_KEY"
   },
   "saveProjectToCloud": {
     "file": "src/lib/assistant-director/ad-project-tools.ts",
     "symbol": "saveProjectToCloudTool",
-    "line": 254
+    "line": 256,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/lib/project-cloud-save.ts",
+    "partSymbol": "saveProjectToCloud"
   },
   "scriptMap": {
     "file": "src/lib/assistant-director/ad-reading-tools.ts",
     "symbol": "scriptMap",
-    "line": 80
+    "line": 80,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/stores/screenplay-store.ts",
+    "partSymbol": "useScreenplayStore"
+  },
+  "seeShotInRoom": {
+    "file": "src/lib/assistant-director/ad-set-viewer-tools.ts",
+    "symbol": "seeShotInRoom",
+    "line": 76,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/blocking-3d-actions.ts",
+    "partSymbol": "seeShotInRoom"
   },
   "selectConcept": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "selectConcept",
-    "line": 676
+    "line": 679,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/stores/project-store.ts",
+    "partSymbol": "useProjectStore"
   },
   "sendShotsToTimeline": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "sendShotsToTimeline",
-    "line": 3731
+    "line": 3740,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/send-to-timeline-door.ts",
+    "partSymbol": "storyboardCardToSend"
   },
   "sendSoundToCanvas": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "sendSoundToCanvas",
-    "line": 3890
+    "line": 3899,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getSoundClipSender"
   },
   "sendToolCardToTimeline": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "sendToolCardToTimeline",
-    "line": 4424
+    "line": 4433,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/send-result-to-shot.ts",
+    "partSymbol": "sendBinResultToShot"
   },
   "setApproval": {
     "file": "src/lib/assistant-director/ad-approval-mode.ts",
     "symbol": "setApproval",
-    "line": 50
+    "line": 50,
+    "part": "assistant-director",
+    "partName": "Assistant Director (AD) & AI chats",
+    "partFile": "src/lib/assistant-director/ad-approval-mode.ts",
+    "partSymbol": "setApproval"
   },
   "setBackgroundSeatLook": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "setBackgroundSeatLook",
-    "line": 1376
+    "line": 1381,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/background-actions.ts",
+    "partSymbol": "background-actions"
   },
   "setBeatAct": {
     "file": "src/lib/assistant-director/ad-write-doors.ts",
     "symbol": "setBeatAct",
-    "line": 46
+    "line": 46,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/stores/story-store.ts",
+    "partSymbol": "useStoryStore"
   },
   "setBiblePictureVersion": {
     "file": "src/lib/assistant-director/ad-bible-doors.ts",
     "symbol": "setBiblePictureVersion",
-    "line": 172
+    "line": 173,
+    "part": "story-bible",
+    "partName": "Story Bible",
+    "partFile": "src/lib/bible-media.ts",
+    "partSymbol": "setBibleCardVersion"
   },
   "setCanvasCard": {
     "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
     "symbol": "setCanvasCard",
-    "line": 138
+    "line": 138,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasCardDoors"
   },
   "setCastTier": {
     "file": "src/lib/assistant-director/ad-bible-tools.ts",
     "symbol": "setCastTier",
-    "line": 118
+    "line": 118,
+    "part": "story-bible",
+    "partName": "Story Bible",
+    "partFile": "src/lib/background-cast.ts",
+    "partSymbol": "CAST_TIER_WORDS"
   },
   "setCharacterStartInShot": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "setCharacterStartInShot",
-    "line": 1938
+    "line": 1943,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/dance-actions.ts",
+    "partSymbol": "dance-actions"
   },
   "setCharacterWalkShape": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "setCharacterWalkShape",
-    "line": 2456
+    "line": 2465,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/blocking-actions.ts",
+    "partSymbol": "blocking-actions"
   },
   "setClipOn": {
     "file": "src/lib/assistant-director/ad-muybridge-doors.ts",
     "symbol": "setClipOn",
-    "line": 238
+    "line": 238,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "setClipSpeed": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "setClipSpeed",
-    "line": 185
+    "line": 185,
+    "part": "editing-timeline",
+    "partName": "Video editor (LTX) & finishing",
+    "partFile": "src/vendor/ltx-editor/frontend/views/editor/premiere-edits.ts",
+    "partSymbol": "CLIP_SPEEDS"
   },
   "setClipVersion": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setClipVersion",
-    "line": 4593
+    "line": 4602,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "setSegmentVersion"
   },
   "setCoverageLight": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "setCoverageLight",
-    "line": 2334
+    "line": 2343,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/blocking-actions.ts",
+    "partSymbol": "blocking-actions"
   },
   "setCoverageLineSize": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "setCoverageLineSize",
-    "line": 480
+    "line": 480,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "setDirectorStyle": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "setDirectorStyle",
-    "line": 280
+    "line": 283,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/beat-extractor.ts",
+    "partSymbol": "STYLE_ALIAS_MAP"
   },
   "setFilmLook": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "setFilmLook",
-    "line": 161
+    "line": 164,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/stores/look-store.ts",
+    "partSymbol": "useLookStore"
   },
   "setFloorPlanRoomSize": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "setFloorPlanRoomSize",
-    "line": 298
+    "line": 298,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "setFloorPlanSetting": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "setFloorPlanSetting",
-    "line": 816
+    "line": 821,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "setFrameShape": {
     "file": "src/lib/assistant-director/ad-bible-tools.ts",
     "symbol": "setFrameShape",
-    "line": 94
+    "line": 94,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/lib/aspect-options.ts",
+    "partSymbol": "ASPECTS"
   },
   "setGuestOn": {
     "file": "src/lib/assistant-director/ad-guest-tools.ts",
     "symbol": "setGuestOn",
-    "line": 63
+    "line": 63,
+    "part": "owner-observability",
+    "partName": "Owner dashboard (/observability)",
+    "partFile": "src/lib/observability/guests-actions.ts",
+    "partSymbol": "guests-actions"
   },
   "setInOut": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "setInOut",
-    "line": 395
+    "line": 395,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "setLocationDetails": {
     "file": "src/lib/assistant-director/ad-bible-doors.ts",
     "symbol": "setLocationDetails",
-    "line": 86
+    "line": 87,
+    "part": "story-bible",
+    "partName": "Story Bible",
+    "partFile": "src/lib/entity-name-key.ts",
+    "partSymbol": "findBibleCard"
   },
   "setLogline": {
     "file": "src/lib/assistant-director/ad-story-tools.ts",
     "symbol": "setLogline",
-    "line": 74
+    "line": 74,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/story-steps.ts",
+    "partSymbol": "readStoryLogline"
   },
   "setLookPreset": {
     "file": "src/lib/assistant-director/ad-bible-tools.ts",
     "symbol": "setLookPreset",
-    "line": 198
+    "line": 198,
+    "part": "ai-hub",
+    "partName": "AI hub (Studio Bridge)",
+    "partFile": "src/lib/imageTypes.ts",
+    "partSymbol": "LOOK_PRESETS"
   },
   "setLookRows": {
     "file": "src/lib/assistant-director/ad-bible-doors.ts",
     "symbol": "setLookRows",
-    "line": 133
+    "line": 134,
+    "part": "story-bible",
+    "partName": "Story Bible",
+    "partFile": "src/lib/bible-look.ts",
+    "partSymbol": "LOOK_CLEAR"
+  },
+  "setPersonAction": {
+    "file": "src/lib/assistant-director/ad-coverage-tools.ts",
+    "symbol": "setPersonAction",
+    "line": 2516,
+    "part": "lab",
+    "partName": "Lab, Look & 3D sets",
+    "partFile": "src/lib/set3d/movements.ts",
+    "partSymbol": "movements"
+  },
+  "setPersonBody": {
+    "file": "src/lib/assistant-director/ad-bible-doors.ts",
+    "symbol": "setPersonBody",
+    "line": 208,
+    "part": "lab",
+    "partName": "Lab, Look & 3D sets",
+    "partFile": "src/lib/set3d/bodies.ts",
+    "partSymbol": "BODY_KINDS"
   },
   "setPersonOnScreen": {
     "file": "src/lib/assistant-director/ad-bible-doors.ts",
     "symbol": "setPersonOnScreen",
-    "line": 59
+    "line": 60,
+    "part": "story-bible",
+    "partName": "Story Bible",
+    "partFile": "src/lib/background-cast.ts",
+    "partSymbol": "isBackgroundGroup"
   },
   "setPictureModel": {
     "file": "src/lib/assistant-director/ad-picture-models.ts",
     "symbol": "setPictureModel",
-    "line": 57
+    "line": 57,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/components/image-editor-providers.ts",
+    "partSymbol": "getEditorProviderOptions"
   },
   "setPictureSettings": {
     "file": "src/lib/assistant-director/ad-picture-models.ts",
     "symbol": "setPictureSettings",
-    "line": 88
+    "line": 88,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/lib/picture-settings/index.ts",
+    "partSymbol": "PICTURE_SPECS"
   },
   "setPlayhead": {
     "file": "src/lib/assistant-director/ad-muybridge-doors.ts",
     "symbol": "setPlayhead",
-    "line": 184
+    "line": 184,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
+  },
+  "setPrevisLength": {
+    "file": "src/lib/assistant-director/ad-previs-print-tools.ts",
+    "symbol": "setPrevisLength",
+    "line": 88,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/shot-length-actions.ts",
+    "partSymbol": "setPrevisLength"
   },
   "setProjectBudget": {
     "file": "src/lib/assistant-director/ad-budget-tools.ts",
     "symbol": "setProjectBudget",
-    "line": 66
+    "line": 66,
+    "part": "assistant-director",
+    "partName": "Assistant Director (AD) & AI chats",
+    "partFile": "src/lib/assistant-director/ad-budget-tools.ts",
+    "partSymbol": "setProjectBudget"
   },
   "setProjectLora": {
     "file": "src/lib/assistant-director/ad-lora-tools.ts",
     "symbol": "setProjectLora",
-    "line": 57
+    "line": 57,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/lib/project-lora.ts",
+    "partSymbol": "loraOf"
   },
   "setRecipeSetting": {
     "file": "src/lib/assistant-director/ad-maker-tools.ts",
     "symbol": "setRecipeSetting",
-    "line": 108
+    "line": 108,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasCardDoors"
   },
   "setSceneColor": {
     "file": "src/lib/assistant-director/ad-storyboard-doors.ts",
     "symbol": "setSceneColorTool",
-    "line": 30
+    "line": 30,
+    "part": "storyboard",
+    "partName": "Storyboard & Visualize",
+    "partFile": "src/lib/storyboard-doors.ts",
+    "partSymbol": "sceneColorNamed"
   },
   "setSceneTurn": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "setSceneTurn",
-    "line": 966
+    "line": 971,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "setSegmentPicture": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setSegmentPicture",
-    "line": 2466
+    "line": 2469,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "setShotPicture"
   },
   "setShotCamera": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "setShotCamera",
-    "line": 1650
+    "line": 1655,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/camera-actions.ts",
+    "partSymbol": "camera-actions"
+  },
+  "setShotCameraInRoom": {
+    "file": "src/lib/assistant-director/ad-set-viewer-tools.ts",
+    "symbol": "setShotCameraInRoom",
+    "line": 127,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/blocking-3d-actions.ts",
+    "partSymbol": "setRoomCameraKey"
   },
   "setShotFormat": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setShotFormat",
-    "line": 2950
+    "line": 2953,
+    "part": "storyboard",
+    "partName": "Storyboard & Visualize",
+    "partFile": "src/lib/shot-choices.ts",
+    "partSymbol": "shotChoices"
   },
   "setShotIngredient": {
     "file": "src/lib/assistant-director/ad-shot-ingredients.ts",
     "symbol": "setShotIngredientTool",
-    "line": 14
+    "line": 14,
+    "part": "prompt-engine",
+    "partName": "Prompt engine (context assembly)",
+    "partFile": "src/lib/shot-ingredients.ts",
+    "partSymbol": "setShotIngredient"
   },
   "setShotInput": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setShotInputTool",
-    "line": 2622
+    "line": 2625,
+    "part": "media-vault",
+    "partName": "Media vault (Bin)",
+    "partFile": "src/lib/media-store.ts",
+    "partSymbol": "getMedia"
   },
   "setShotPrompt": {
     "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
     "symbol": "setShotPrompt",
-    "line": 181
+    "line": 181,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/lib/segments.ts",
+    "partSymbol": "nameShots"
   },
   "setShotSettings": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setShotSettings",
-    "line": 3332
+    "line": 3341,
+    "part": "storyboard",
+    "partName": "Storyboard & Visualize",
+    "partFile": "src/lib/shot-choices.ts",
+    "partSymbol": "shotChoices"
   },
   "setShotShape": {
     "file": "src/lib/assistant-director/ad-storyboard-doors.ts",
     "symbol": "setShotShapeTool",
-    "line": 130
+    "line": 130,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/lib/aspect-options.ts",
+    "partSymbol": "ASPECTS"
   },
   "setShotSubjects": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "setShotSubjects",
-    "line": 267
+    "line": 267,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "setShotTake": {
     "file": "src/lib/assistant-director/ad-shot-picture.ts",
     "symbol": "setShotTake",
-    "line": 415
+    "line": 441,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/lib/shot-picture-edit.ts",
+    "partSymbol": "setShotCurrentTake"
   },
   "setStartFrom": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setStartFrom",
-    "line": 708
+    "line": 711,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/shot-video-plan-now.ts",
+    "partSymbol": "shot-video-plan-now"
   },
   "setStoryWorld": {
     "file": "src/lib/assistant-director/ad-story-tools.ts",
     "symbol": "setStoryWorld",
-    "line": 82
+    "line": 82,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/story-steps.ts",
+    "partSymbol": "readStoryWorld"
   },
   "setSummary": {
     "file": "src/lib/assistant-director/ad-story-tools.ts",
     "symbol": "setSummary",
-    "line": 78
+    "line": 78,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/story-steps.ts",
+    "partSymbol": "readStoryNarrative"
   },
   "setTimelineOrder": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setTimelineOrder",
-    "line": 3539
+    "line": 3548,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineOrderSetter"
   },
   "setToolCard": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setToolCard",
-    "line": 4314
+    "line": 4323,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/finishing-card-run.ts",
+    "partSymbol": "findSourceSegmentId"
   },
   "setTrackLock": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "setTrackLock",
-    "line": 390
+    "line": 390,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "setTrackMute": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "setTrackMute",
-    "line": 389
+    "line": 389,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "setUpFloorPlan": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "setUpFloorPlan",
-    "line": 690
+    "line": 694,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/lib/coverage/lost-loose.ts",
+    "partSymbol": "lost-loose"
   },
   "setVideoEngine": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setVideoEngine",
-    "line": 2437
+    "line": 2440,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/video-cell.ts",
+    "partSymbol": "video-cell"
   },
   "setWhoIsOnLine": {
     "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
     "symbol": "setWhoIsOnLine",
-    "line": 199
+    "line": 199,
+    "part": "story-bible",
+    "partName": "Story Bible",
+    "partFile": "src/lib/entity-name-key.ts",
+    "partSymbol": "findEntryByName"
   },
   "setWriteFormat": {
     "file": "src/lib/assistant-director/ad-write-doors.ts",
     "symbol": "setWriteFormat",
-    "line": 25
+    "line": 25,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/write-format.ts",
+    "partSymbol": "getWriteFormat"
   },
   "showBinItem": {
     "file": "src/lib/assistant-director/ad-bin-tools.ts",
     "symbol": "showBinItem",
-    "line": 50
+    "line": 50,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/bin-quicklook-handle.ts",
+    "partSymbol": "openBinQuickLook"
   },
   "showCastTiers": {
     "file": "src/lib/assistant-director/ad-bible-tools.ts",
     "symbol": "showCastTiers",
-    "line": 161
+    "line": 161,
+    "part": "story-bible",
+    "partName": "Story Bible",
+    "partFile": "src/lib/background-cast.ts",
+    "partSymbol": "CAST_TIERS"
   },
   "showInBlocking": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "showInBlocking",
-    "line": 2152
+    "line": 2161,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/lib/coverage/index.ts",
+    "partSymbol": "index"
   },
   "showShot": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "showShot",
-    "line": 1340
+    "line": 1343,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getMuybridgeReader"
   },
   "showTakesDrawer": {
     "file": "src/lib/assistant-director/ad-bin-tools.ts",
     "symbol": "showTakesDrawer",
-    "line": 162
+    "line": 162,
+    "part": "media-vault",
+    "partName": "Media vault (Bin)",
+    "partFile": "src/lib/bin-store.ts",
+    "partSymbol": "readBinAssets"
   },
   "splitClip": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "splitClip",
-    "line": 90
+    "line": 90,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "splitShotAtLine": {
     "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
     "symbol": "splitShotAtLine",
-    "line": 121
+    "line": 121,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/tech-line-actions.ts",
+    "partSymbol": "tech-line-actions"
   },
   "splitTechLine": {
     "file": "src/lib/assistant-director/ad-tech-line-tools.ts",
     "symbol": "splitTechLine",
-    "line": 157
+    "line": 157,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/tech-line-actions.ts",
+    "partSymbol": "tech-line-actions"
   },
   "startTraining": {
     "file": "src/lib/assistant-director/ad-training-tools.ts",
     "symbol": "startTrainingTool",
-    "line": 75
+    "line": 75,
+    "part": "lab",
+    "partName": "Lab, Look & 3D sets",
+    "partFile": "src/lib/training/training-gate.ts",
+    "partSymbol": "TrainError"
   },
   "stopCameraMove": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "stopCameraMove",
-    "line": 1795
+    "line": 1800,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/dance-actions.ts",
+    "partSymbol": "dance-actions"
   },
   "stopCloudGpu": {
     "file": "src/lib/assistant-director/ad-cloud-gpu-tools.ts",
     "symbol": "stopCloudGpuTool",
-    "line": 153
+    "line": 153,
+    "part": "gpu-render",
+    "partName": "GPU render server (ComfyUI / local AI)",
+    "partFile": "src/lib/cloud-gpu/cloud-gpu.ts",
+    "partSymbol": "cloud-gpu"
   },
   "stopTraining": {
     "file": "src/lib/assistant-director/ad-training-tools.ts",
     "symbol": "stopTrainingTool",
-    "line": 99
+    "line": 99,
+    "part": "lab",
+    "partName": "Lab, Look & 3D sets",
+    "partFile": "src/lib/training/training-gate.ts",
+    "partSymbol": "TrainError"
   },
   "storyboardQuickPiece": {
     "file": "src/lib/assistant-director/ad-quick-piece.ts",
     "symbol": "storyboardQuickPiece",
-    "line": 130
+    "line": 130,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/ensure-story-concept.ts",
+    "partSymbol": "ensureStoryConcept"
   },
   "surpriseMe": {
     "file": "src/lib/assistant-director/ad-spark-tool.ts",
     "symbol": "surpriseMe",
-    "line": 27
+    "line": 27,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/story-spark.ts",
+    "partSymbol": "fetchSpark"
   },
   "swapCoverageLight": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "swapCoverageLight",
-    "line": 2369
+    "line": 2378,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/blocking-actions.ts",
+    "partSymbol": "blocking-actions"
   },
   "switchPersonality": {
     "file": "src/lib/assistant-director/ad-persona-tools.ts",
     "symbol": "switchPersonality",
-    "line": 18
+    "line": 18,
+    "part": "accounts",
+    "partName": "Accounts, keys & billing",
+    "partFile": "src/lib/plans.ts",
+    "partSymbol": "planFor"
   },
   "switchTimeline": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "switchTimeline",
-    "line": 619
+    "line": 619,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
+  },
+  "takeSetPicture": {
+    "file": "src/lib/assistant-director/ad-set-viewer-tools.ts",
+    "symbol": "takeSetPicture",
+    "line": 38,
+    "part": "lab",
+    "partName": "Lab, Look & 3D sets",
+    "partFile": "src/lib/set3d/set-files.ts",
+    "partSymbol": "startPose"
   },
   "treatmentToScene": {
     "file": "src/lib/assistant-director/ad-story-tools.ts",
     "symbol": "treatmentToScene",
-    "line": 275
+    "line": 275,
+    "part": "writing",
+    "partName": "Story & script (Write)",
+    "partFile": "src/lib/story-steps.ts",
+    "partSymbol": "convertTreatmentSectionToScene"
   },
   "trimClip": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "trimClip",
-    "line": 119
+    "line": 119,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "turnCoverageCharacter": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "turnCoverageCharacter",
-    "line": 773
+    "line": 778,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "turnFloorPlanCompass": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "turnFloorPlanCompass",
-    "line": 836
+    "line": 841,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "undoCoverageRuleOnPurpose": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "undoCoverageRuleOnPurpose",
-    "line": 1138
+    "line": 1143,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/coverage-actions.ts",
+    "partSymbol": "coverage-actions"
   },
   "undoEdit": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "undoEdit",
-    "line": 239
+    "line": 239,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getTimelineEditDoor"
   },
   "unfeatureToGroup": {
     "file": "src/lib/assistant-director/ad-coverage-tools.ts",
     "symbol": "unfeatureToGroup",
-    "line": 1326
+    "line": 1331,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/coverage/background-actions.ts",
+    "partSymbol": "background-actions"
   },
   "ungroupCanvasCards": {
     "file": "src/lib/assistant-director/ad-canvas-card-tools.ts",
     "symbol": "ungroupCanvasCards",
-    "line": 352
+    "line": 352,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "getCanvasCardDoors"
   },
   "unlinkShot": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "unlinkShot",
-    "line": 1195
+    "line": 1198,
+    "part": "muybridge",
+    "partName": "Muybridge canvas",
+    "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
+    "partSymbol": "unlinkPictureOfShot"
   },
   "updateShotAction": {
     "file": "src/lib/assistant-director/ad-tools.ts",
     "symbol": "updateShotAction",
-    "line": 243
+    "line": 246,
+    "part": "projects",
+    "partName": "Projects & saving",
+    "partFile": "src/stores/project-store.ts",
+    "partSymbol": "useProjectStore"
   },
   "upscalePicture": {
     "file": "src/lib/assistant-director/ad-picture-tools.ts",
     "symbol": "upscalePictureTool",
-    "line": 349
+    "line": 349,
+    "part": "image-tools",
+    "partName": "Image workbench",
+    "partFile": "src/lib/image-tools/picture-actions.ts",
+    "partSymbol": "upscalePicture"
   },
   "useCinematographerPicks": {
     "file": "src/lib/assistant-director/ad-coverage-doors.ts",
     "symbol": "useCinematographerPicksTool",
-    "line": 86
+    "line": 86,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/components/cinematographer/cinematographer-actions.ts",
+    "partSymbol": "applyCinematographerPicks"
   },
   "writeSceneLines": {
     "file": "src/lib/assistant-director/ad-scene-write-tool.ts",
     "symbol": "writeSceneLines",
-    "line": 71
+    "line": 71,
+    "part": "coverage",
+    "partName": "Coverage & shot planning",
+    "partFile": "src/lib/materialize-scenes.ts",
+    "partSymbol": "materializeScenesFromScreenplay"
   },
   "writeShotDescription": {
     "file": "src/lib/assistant-director/ad-shot-description.ts",
     "symbol": "writeShotDescription",
-    "line": 32
+    "line": 32,
+    "part": "prompt-engine",
+    "partName": "Prompt engine (context assembly)",
+    "partFile": "src/lib/shot-description/write.ts",
+    "partSymbol": "write"
   }
 }

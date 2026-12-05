@@ -8,6 +8,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { useGenerationState } from '@/hooks/use-generation-state';
 import ReactDOM from 'react-dom';
+import { useMadePending, dropPending } from './made-pending';
 import { ShotCompareOverlay } from './ShotCompareOverlay';
 import GenerationProgress from '@/components/shared/GenerationProgress';
 
@@ -28,16 +29,19 @@ import { useOutputAspect } from '@/stores/output-aspect-store';
 import { filmPixels, madeSizeLabel } from '@/lib/image-tools/picture-cell';
 import { setShotShape } from '@/lib/storyboard-doors'; // storyboard-doors-3: ONE shape writer (also the AD's setShotShape)
 import SafeLines from './SafeLines';
+import ShotPrevisMark from './ShotPrevisMark'; // previs-3-print
 import { backfillMediaShapes } from '@/lib/media-shape';
 import { useImageEngine } from '@/stores/image-engine-store';
 import { SHOT_ASPECTS, aspectLabel } from '@/lib/aspect-options';
 import { appToast } from '@/hooks/use-app-toast';
 import { takeDisplayLabel } from '@/lib/transition-naming';
 import ImageEngineSelect from './ImageEngineSelect';
-import { placeShots, shotBibleContext, chipSummary, shotCast, shotScriptText, type CharacterShotContext, type ShotCast } from '@/lib/shot-bible-context';
+import { placeShots, shotBibleContext, chipSummary, shotCast, cardCastIds, castTag, shotScriptText, type CharacterShotContext, type ShotCast } from '@/lib/shot-bible-context';
 import type { ScreenplayLine } from '@/lib/screenplay-model';
 import type { ShotRow } from '@/lib/schema';
 import CharacterVersionPopover from './CharacterVersionPopover';
+import ShotAgreementLine from '@/components/coverage/ShotAgreementLine';
+import ShotPictureCheck from './ShotPictureCheck';
 import ShotBlockingWords, { useShotBlocking } from '@/components/coverage/ShotBlockingWords';
 import CardFold from './CardFold';
 import ShotCardName from './ShotCardName';
@@ -55,7 +59,7 @@ import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/component
 
 const EMPTY_LINES: ScreenplayLine[] = [];
 const EMPTY_ROWS: ShotRow[] = [];
-const NO_CAST: ShotCast = { linked: [], fromScript: [], all: [], byCamera: false, inFrame: [], edge: [], offFrame: [] };
+const NO_CAST: ShotCast = { linked: [], fromScript: [], all: [], byCamera: false, inFrame: [], edge: [], offFrame: [], onLines: false, firstFrame: [], inShot: [], comesIn: [], goesOut: [] };
 const EMPTY_SCENES: Array<{ id: string; heading?: string; order?: number }> = [];
 import {
     DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
@@ -236,6 +240,7 @@ function VpbShotCardInner({
     // storyboard-cleanup: Keep selected = the approval (old approved projects still count) — ✓ on the picture
     const isKept = isShotKept(shotRow);
     const isGenerating = state.status === 'generating';
+    const madePending = useMadePending((s) => (shot.shotId ? s.pictures[shot.shotId] : undefined));
 
     const historyCount = (state.imageHistory || []).length;
     // TAKES RULE: the picker shows visible takes; "Keep selected" hides the rest (never deletes).
@@ -453,7 +458,7 @@ function VpbShotCardInner({
         [shotRow, screenplayLines, bibleEntities, projectCoverage, projectScenes, allShotRows],
     );
     const TYPE_ORDER: Record<string, number> = { character: 0, location: 1, object: 2 };
-    const castEntities: BibleEntity[] = cast.all
+    const castEntities: BibleEntity[] = cardCastIds(cast)
         .map(id => bibleEntities.find(e => e.id === id))
         .filter((e): e is BibleEntity => !!e && e.type in TYPE_ORDER)
         .sort((a, b) => TYPE_ORDER[a.type] - TYPE_ORDER[b.type]);
@@ -500,8 +505,8 @@ function VpbShotCardInner({
     );
     const projectId = useProjectStore(s => s.project?.id);
     const bibleCtx = React.useMemo(
-        () => shotRow ? shotBibleContext(shotRow, shotPlace, bibleEntities, cast.all, projectId) : null,
-        [shotRow, shotPlace, bibleEntities, cast.all, projectId],
+        () => shotRow ? shotBibleContext(shotRow, shotPlace, bibleEntities, cardCastIds(cast), projectId) : null,
+        [shotRow, shotPlace, bibleEntities, cast, projectId],
     );
     const bibleCharByEntityId = React.useMemo(() => {
         const m = new Map<string, CharacterShotContext>();
@@ -643,7 +648,7 @@ function VpbShotCardInner({
                     const bc = entity.type === 'character' ? bibleCharByEntityId.get(entity.id) : undefined;
                     const lookColor = bc?.looks[0]?.color;
                     const fromScript = !cast.linked.includes(entity.id);
-                    const chipTitle = (bc ? chipSummary(bc, bibleCtx!) : entity.name) + (fromScript ? (cast.byCamera && entity.type === 'character' ? ' · in frame (the camera sees them)' : ' · found in the script') : '');
+                    const chipTitle = (bc ? chipSummary(bc, bibleCtx!) : entity.name) + (fromScript ? (cast.byCamera && entity.type === 'character' ? (cast.inFrame.includes(entity.id) ? ' · in frame (the camera sees them)' : ' · in the shot, not in its first frame (not sent with the start picture)') : ' · found in the script') : '');
                     // v1.19: characters only (bc is set) get the "which version" popover.
                     const hasOwnChoice = !!bc && (bc.lookOverride || bc.refsCustom);
                     return (
@@ -667,7 +672,7 @@ function VpbShotCardInner({
                                             style={{ width: 7, height: 7, borderRadius: '50%', background: lookColor, flex: '0 0 auto', display: 'inline-block' }}
                                         />
                                     )}
-                                    <span className="vpb-cast-chip-label" style={{ color }}>{entity.name}</span>
+                                    <span className="vpb-cast-chip-label" style={{ color }}>{entity.name}{castTag(cast, entity.id)}</span>
                                     {hasOwnChoice && <span className="vpb-cast-chip-own" title="This shot overrides the scene's default" />}
                                 </button>
                             ) : (
@@ -675,7 +680,7 @@ function VpbShotCardInner({
                                     {entity.imageUrl
                                         ? <img src={entity.imageUrl} alt={entity.name} className="vpb-cast-chip-img" />
                                         : <span className="vpb-cast-chip-img vpb-cast-chip-img--empty" style={{ color }} />}
-                                    <span className="vpb-cast-chip-label" style={{ color }}>{entity.name}</span>
+                                    <span className="vpb-cast-chip-label" style={{ color }}>{entity.name}{castTag(cast, entity.id)}</span>
                                 </>
                             )}
                             {bc && openCharPopover?.entityId === entity.id && shotRow && typeof window !== 'undefined' && ReactDOM.createPortal(
@@ -707,6 +712,10 @@ function VpbShotCardInner({
                     change in Coverage / Story Bible
                 </span>
             </div>
+
+            {/* shot-agrees-words: the words ↔ the first frame (read only) */}
+            <ShotAgreementLine shotId={shotId} />
+            {hasImage && shotId && <ShotPictureCheck shotId={shotId} />}
 
             {/* Version thumbnails — shown when the badge is clicked */}
             {
@@ -850,6 +859,7 @@ function VpbShotCardInner({
                             <span className="vpb-img-status-badge vpb-img-status-approved" data-shot-kept title="Kept (Keep selected)">✓</span>
                         )}
                         <SafeLines aspect={cssAspect} />
+                        {shotId && <ShotPrevisMark shotId={shotId} />}
                     </div>
                 );
             })()}
@@ -1025,10 +1035,25 @@ function VpbShotCardInner({
                 </DropdownMenu>
             </div>
 
-            {state.error && <div className="vpb-shot-error">{state.error}</div>}
+            {!isGenerating && (state.error || madePending) && <div className="vpb-shot-error" role="alert">{state.error || madePending?.error}</div>}
+            {/* Made but not landed: get THAT picture (no new one), or let it go and make a new one. */}
+            {madePending && !isGenerating && (
+                <div className="vpb-bottom-actions">
+                    <button className="vpb-action-btn" onClick={() => onGenerateImage(i)} disabled={generatingAll}>
+                        <span className="vpb-action-text">{t('shot.tryAgain')}</span>
+                    </button>
+                    <button className="vpb-action-btn" disabled={generatingAll} onClick={() => {
+                        // No engine to make a new one → keep the made picture and try to get it again.
+                        if (hasActiveProvider) dropPending('pictures', shot.shotId!);
+                        onGenerateImage(i);
+                    }}>
+                        <span className="vpb-action-text">Make a new one instead</span>
+                    </button>
+                </div>
+            )}
 
             {/* ─── ONE action area: before an image → Generate; after → Try again · Edit ↗ (Keep selected = the approval) ─── */}
-            {!hasImage && !isGenerating ? (
+            {madePending && !isGenerating ? null : !hasImage && !isGenerating ? (
                 <div className="vpb-bottom-actions">
                     <button
                         className="vpb-action-btn vpb-action-generate-full"

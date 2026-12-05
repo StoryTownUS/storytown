@@ -1,7 +1,7 @@
 /* Coverage C13: Coverage looks and feels like the Writer's Room.
    - pure: side panel layout, which coverage line a script line belongs to, reveal scroll math
    - page: top strip = 4 controls + Edit in Write; tabs SHOTS · FLOOR PLAN · RULES · FILM RULES
-   - shot list: Write's row markup + ShotListPanel.css classes; suggested = dashed rail
+   - shot list: Write's row markup + ShotListPanel.css classes; every rail solid (owner 2026-12-04)
    - hover both ways through the shared shot-link store */
 
 import 'fake-indexeddb/auto';
@@ -38,7 +38,7 @@ import { CoverageWorkspace } from '@/components/coverage/CoveragePage';
 import CoverageShotList from '@/components/coverage/CoverageShotList';
 import SidePanelButton from '@/components/coverage/SidePanelButton';
 import { hoverScriptLine } from '@/components/coverage/coverage-hover';
-import { approveLine, blockScene, drawLine, openSceneCoverage, readSceneCoverage } from '@/components/coverage/coverage-actions';
+import { blockScene, drawLine, openSceneCoverage, readSceneCoverage } from '@/components/coverage/coverage-actions';
 
 const LINES: ScreenplayLine[] = [
     { id: 'h1', type: 'scene-heading', text: 'INT. CONCERT HALL - NIGHT' },
@@ -155,18 +155,17 @@ describe('pure: scroll only when off-screen, to the middle', () => {
 });
 
 describe('page: Write\'s shell', () => {
-    it('STEP 2b: no top strip — Cover this scene · Rebuild shot list · count · Approve all · ↶ ↷ sit in the bottom bar\'s tools, nothing else', () => {
+    it('STEP 2b: no top strip — Cover this scene · Rebuild shot list sit in the bottom bar\'s tools (no decided count, no Approve all), nothing else', () => {
         openSceneCoverage('scene-1');
         const h = page();
         expect(h).not.toContain('data-coverage-strip');
         const tools = h.match(/<span[^>]*data-coverage-bar-tools=""[^>]*>([\s\S]*?)<\/span><\/div><div class="spe-statusbar-right"/)![1];
         expect(tools).toContain('Cover this scene');
-        expect(tools).toContain('0 of 2 decided');
-        expect(tools).toContain('Approve all');
+        expect(tools).not.toMatch(/decided|Approve/);   // owner 2026-12-04: the approve step is gone
         expect(tools).not.toContain('Edit in Write');
         expect(h).not.toContain('data-coverage-status');
         for (const gone of ['Film Rules', 'Simple', 'Advanced', 'Floor plan', 'Hide shots', 'rule note']) expect(tools).not.toContain(gone);
-        expect(count(tools, /<button/g)).toBe(5); // Cover this scene · Rebuild shot list (Job 14) · Approve all · ↶ · ↷ (the scene picker sits left of them)
+        expect(count(tools, /<button/g)).toBe(2); // Cover this scene · Rebuild shot list (Job 14); no ↶ ↷ (owner 2026-12-04: Ctrl+Z keys) — the scene picker sits left of them
     });
     it('the side panel uses Write\'s tab strip: SHOTS · FLOOR PLAN · FILM RULES', () => {
         openSceneCoverage('scene-1');
@@ -225,14 +224,13 @@ describe('SHOTS tab = Write\'s shot list look (one stylesheet)', () => {
         for (const l of states()) expect(h).toContain(`data-shot-line="${l.id}"`);
         expect(h).toContain('Wide of the hall');
     });
-    it('suggested = dashed rail + "suggested"; decided = solid; colour = the size colour', () => {
+    it('every rail is solid, never "suggested" (an old \'proposed\' line too); colour = the size colour', () => {
         openSceneCoverage('scene-1');
         const close = states().find((l) => l.shotId === 'shot-b')!;
-        approveLine('scene-1', close.id);
+        useProjectStore.getState().updateCoverageLine('scene-1', close.id, { status: 'proposed' });   // an old save
         const h = list();
-        expect(h).toMatch(new RegExp(`data-shot-line="${close.id}"[^>]*data-status="approved"[\\s\\S]*?shot-tl-rail is-sized is-decided`));
-        expect(h).toMatch(/shot-tl-rail is-sized is-suggested/);
-        expect(count(h, />suggested</g)).toBe(1);
+        expect(h).toMatch(new RegExp(`data-shot-line="${close.id}"[\\s\\S]*?shot-tl-rail is-sized"`));
+        expect(h).not.toMatch(/is-suggested|is-decided|suggested|data-status/);
         expect(h).toContain('--shot-rail-color');
     });
     it('a line not on the script yet stays visible, said plainly', () => {
@@ -275,11 +273,12 @@ describe('hover both ways, through the shared shot-link store', () => {
             const h = page({ project: p, hoveredShotId: 'shot-b' });
             expect(h).toContain('shot-list-panel shot-list-panel--embedded');
             expect(h).toMatch(/data-coverage-shots-tab=""/);
-            expect(h).toMatch(/class="shot-timeline-item is-hover-linked"[^>]*data-shot-id="shot-b"[^>]*data-status="proposed"/);
+            expect(h).toMatch(/class="shot-timeline-item is-hover-linked"[^>]*data-shot-id="shot-b"/);
             expect(count(h, /is-hover-linked/g)).toBe(1);
             expect(h).toMatch(/data-shot-id="shot-a"/);
             expect(h).not.toContain('data-shot-id="shot-c"'); // the other scene is not listed
-            expect(h).toMatch(/shot-tl-rail is-sized is-suggested/);
+            expect(h).toMatch(/shot-tl-rail is-sized/);
+            expect(h).not.toMatch(/is-suggested|>suggested</);
         } finally {
             Object.assign(useProjectStore.getInitialState(), { project: null });
             Object.assign(useShotLinkStore.getInitialState(), { hoveredShotId: null });

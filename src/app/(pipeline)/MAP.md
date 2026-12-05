@@ -20,7 +20,10 @@ Writer's Room.
 
 - `/training` (2026-11-12) — Training Studio (Pro): `training/page.tsx` → `components/training/TrainingStudio.tsx`. NOT in the Visualize menu any more (owner 2026-11-19): opened from Settings → Training, a project LoRA's Train / Train more, a character's "Train this actor", or the AD's `openTraining`; `deriveActiveSection('/training')` = no film stage lit. The AD knows it as page/area `training`.
 
+- `layout.tsx`: page doors call `goToPage(router, href)` (page-loader.tsx); while the project hydrates it draws `PageWaiting` ("Opening your project…"), never a grey text. `develop/page.tsx` onClose → `goToPage`. `/training` is a CONTENT_READY page (TrainingStudio signals itself).
+
 ## Traps
+- A page door that calls `router.push` bare (or a `<Link>` without `beginPageSwitch` in onClick) never shows the horse: lock `page-door-lock.test.ts`.
 - The ready signal is not rendered while the project is hydrating ("Loading project..."): the page
   hasn't drawn yet, so a pending switch keeps waiting (and may show the horse) until it has.
 - `pageKey` must use `pageKeyOf()` (the same function `beginPageSwitch` uses), or a switch never

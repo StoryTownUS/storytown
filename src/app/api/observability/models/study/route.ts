@@ -21,7 +21,7 @@ import { resolveKeyBag, guestErrorResponse } from '@/lib/studio-bridge/guest-pas
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function POST(req: NextRequest) {
-    if (!(await isOwnerRequest(req))) return notFoundResponse();
+    if (!(await isOwnerRequest(req))) return notFoundResponse(req);
     try {
         let body: Record<string, unknown> = {};
         try { body = (await req.json()) as Record<string, unknown>; } catch { /* no body -> keyless, fine */ }

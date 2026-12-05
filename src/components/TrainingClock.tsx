@@ -14,6 +14,7 @@ import { askConfirm } from '@/components/ui/confirm-host';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import './cloud-gpu-clock.css';
+import { goToPage } from '@/components/ui/page-loader';
 
 const TICK_MS = 30_000;
 
@@ -72,7 +73,7 @@ export default function TrainingClock() {
         </div>
         <DropdownMenuSeparator />
         <div className="cloud-gpu-menu__actions" data-section="actions">
-          <Button size="sm" variant="outline" onClick={() => router.push(target ? `/training?entity=${encodeURIComponent(target.entityId)}&kind=${target.kind}` : '/training')}>Open the studio</Button>
+          <Button size="sm" variant="outline" onClick={() => goToPage(router, target ? `/training?entity=${encodeURIComponent(target.entityId)}&kind=${target.kind}` : '/training')}>Open the studio</Button>
           <Button size="sm" variant="destructive-foreground" className="cloud-gpu-menu__stop" onClick={() => void stop()}>Stop</Button>
         </div>
       </DropdownMenuContent>

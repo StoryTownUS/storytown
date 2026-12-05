@@ -10,6 +10,8 @@ import { useThumbUrl } from '@/hooks/use-media-url';
 import { appToast } from '@/hooks/use-app-toast';
 import type { BibleEntity } from '@/lib/schema';
 import { BIBLE_DRAG_MIME, BIBLE_KINDS, putBibleEntryOnCanvas, type BibleCardKind } from './bible-canvas';
+import { LoadingLine } from '@/components/ui/loading-line';
+import { useProjectStillLoading } from '@/hooks/use-project-hydration';
 
 const HEAD: Record<BibleCardKind, string> = { character: 'Characters', location: 'Locations', object: 'Props' };
 
@@ -46,9 +48,11 @@ export default function BibleShelf() {
     const entities = useProjectStore((s) => s.project?.bibleEntities);
     const lists = useMemo(() => shelfLists(entities), [entities]);
     const empty = BIBLE_KINDS.every((k) => lists[k].length === 0);
+    const projectLoading = useProjectStillLoading();
     return (
         <div className="bible-shelf">
-            {empty && <div className="bible-shelf__empty">The Story Bible is empty. Right-click the canvas → New character, New location or New prop to start one.</div>}
+            {projectLoading && <div className="bible-shelf__empty"><LoadingLine text="Opening your project…" /></div>}
+            {empty && !projectLoading && <div className="bible-shelf__empty">The Story Bible is empty. Right-click the canvas → New character, New location or New prop to start one.</div>}
             {BIBLE_KINDS.map((k) => lists[k].length > 0 && (
                 <section key={k} className="bible-shelf__group">
                     <div className="bible-shelf__head">{HEAD[k]} · {lists[k].length}</div>

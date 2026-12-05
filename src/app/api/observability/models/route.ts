@@ -47,7 +47,7 @@ async function readGrades(sb: SupabaseClient) {
 }
 
 export async function GET(req: NextRequest) {
-    if (!(await isOwnerRequest(req))) return notFoundResponse();
+    if (!(await isOwnerRequest(req))) return notFoundResponse(req);
     const grid = buildModelGrid();
     const matrix = buildModelMatrix();
 
@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
     const ownerId = await ownerRequestUserId(req);
-    if (!ownerId) return notFoundResponse();
+    if (!ownerId) return notFoundResponse(req);
 
     let body: Record<string, unknown>;
     try {

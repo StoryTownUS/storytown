@@ -35,6 +35,7 @@ import {
 } from '@/lib/studio-bridge/cell-truth';
 import { probeComfyReachableNow } from '@/lib/studio-bridge/comfy-reachability';
 import { buildKeyBag, resolveKey } from '@/lib/ai/key-bag';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** '2026-11-06' → '6 Nov' (no time zone shift: the date is a plain day). */
@@ -467,7 +468,7 @@ export function ModelsView() {
     return (
         <div>
             {error && <p className="mb-3 text-[13px] text-[#f3a3a3]">{error}</p>}
-            {!data && !error && <p className="text-[13px] text-muted-foreground">Loading…</p>}
+            {!data && !error && <p className="text-[13px] text-muted-foreground"><LoadingLine /></p>}
             {data && (
                 <ModelsMatrix
                     data={data}

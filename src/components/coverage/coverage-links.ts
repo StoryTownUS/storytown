@@ -13,3 +13,7 @@ export function coverageHrefForLine(scenes: Scene[], lines: ScreenplayLine[], li
     const hit = (lineId ? scripts.find((s) => s.lines.some((l) => l.id === lineId)) : undefined) ?? scripts[0];
     return hit ? `/coverage?scene=${encodeURIComponent(hit.sceneId)}` : '/coverage';
 }
+
+/** shot-agrees-words "Show me": /coverage on this shot's scene with the shot picked (CoveragePage reads `shot`). */
+export const coverageHrefForShot = (sceneId: string, shotId: string): string =>
+    `/coverage?scene=${encodeURIComponent(sceneId)}&shot=${encodeURIComponent(shotId)}`;

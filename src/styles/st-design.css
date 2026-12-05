@@ -562,6 +562,9 @@ html:not([data-theme="light"]) .spe-element-option:hover,
 /* a destructive row (Stop / Delete): the error colour, readable on the menu (DESIGN-SYSTEM soft red on dark) */
 .st-ctx-item--danger { color: #f3a3a3 !important; }
 [data-theme="light"] .st-ctx-item--danger { color: #b91c1c !important; }
+/* previs-2b: the type-to-search box (ui/command = cmdk) inside .st-ctx — its keyboard / hover row = the action-menu fill */
+.st-ctx [cmdk-item][data-selected='true'] { background: var(--st-sel); color: var(--st-menu-tx); }
+.st-ctx [cmdk-input] { color: var(--st-menu-tx); }
 .st-ctx-sep { height: 1px; margin: 4px 8px; background: rgba(var(--tint-rgb), 0.1); }
 /* drop-down rows: hover = soft fill; the chosen one = the orange underline */
 .st-ctx [role='option'][data-highlighted]:not([data-state='checked']) { background: var(--st-sel-bg) !important; }
@@ -757,6 +760,7 @@ html:not([data-theme="light"]) .spe-element-option:hover,
 .trs-card { border-radius: 6px; background: var(--trs-panel2); overflow: hidden; border: 1px solid var(--trs-line); }
 .trs-card--warn { border-color: var(--trs-warn); }
 .trs-card--sel { box-shadow: 0 0 0 1px var(--trs-blue); }
+.trs-card--pick { border-color: var(--trs-char); box-shadow: 0 0 16px rgba(251,146,60,.14); } /* the step picked in Result → Pick a version */
 .trs-thumb { aspect-ratio: 16 / 9; background: var(--trs-rail); position: relative; display: flex; align-items: center; justify-content: center; color: var(--trs-dim2); font-size: 11px; }
 .trs-thumb video { width: 100%; height: 100%; object-fit: contain; background: #000; }
 .trs-chip { position: absolute; font-family: 'JetBrains Mono', monospace; font-size: 10px; background: var(--trs-sec); color: var(--trs-tx); padding: 1px 4px; border-radius: 3px; }

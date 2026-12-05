@@ -56,6 +56,8 @@ export interface JobQuote {
     noSize?: boolean;
     /** MONEY-GRID: a per-token TEXT run has no single price — the honest range (usd = the high end). */
     range?: { lo: number; hi: number };
+    /** previs-5-true-price: the riding input video's seconds this price includes (the maker's estimator said so). */
+    videoInputSeconds?: number;
 }
 
 /** H-RUN-88: the footer on every list that shows RATES (listModels, listVideoEngines, readToolEngines) — a job's price is
@@ -115,7 +117,7 @@ interface LooseManifest {
     name?: string;
     local?: boolean;
     models?: Array<{ id: string }>;
-    costEstimator?: (req: never) => { min?: number; max?: number; sizeText?: string } | undefined;
+    costEstimator?: (req: never) => { min?: number; max?: number; sizeText?: string; videoInputSeconds?: number } | undefined;
 }
 
 export interface VideoJobInput {
@@ -134,17 +136,20 @@ export interface VideoJobInput {
     /** A clip job's source pixels — an engine that makes the clip at its source's size prices + names these. */
     sourceWidth?: number;
     sourceHeight?: number;
+    /** previs-5-true-price: a video that RIDES as the input (a shot's Movement) — its seconds; the maker bills them too. */
+    sourceSeconds?: number;
 }
 
 /**
  * Price ONE video job at one size through the Bridge price door. null = no honest number
  * (no estimator and no table row, a throw such as "no 4k tier", or a paid engine saying $0).
  */
-async function priceAt(manifest: LooseManifest, modelId: string | undefined, input: VideoJobInput, resolution: string | undefined): Promise<{ usd: number; sizeText?: string } | null> {
+async function priceAt(manifest: LooseManifest, modelId: string | undefined, input: VideoJobInput, resolution: string | undefined): Promise<{ usd: number; sizeText?: string; videoInputSeconds?: number } | null> {
     try {
         if (typeof manifest.costEstimator === 'function') {
             const src = input.sourceWidth && input.sourceHeight
-                ? { sourceWidth: input.sourceWidth, sourceHeight: input.sourceHeight, sourceSeconds: input.seconds } : {};
+                ? { sourceWidth: input.sourceWidth, sourceHeight: input.sourceHeight, sourceSeconds: input.seconds }
+                : input.sourceSeconds ? { sourceSeconds: input.sourceSeconds } : {};
             const opts = { ...(input.modelId ? { model: input.modelId } : {}), ...src };
             const est = manifest.costEstimator({
                 capability: input.capability ?? 'text-to-video',
@@ -157,7 +162,7 @@ async function priceAt(manifest: LooseManifest, modelId: string | undefined, inp
                 ...(Object.keys(opts).length ? { providerOptions: opts } : {}),
             } as never);
             const cost = Number(est?.min ?? est?.max);
-            if (Number.isFinite(cost) && (cost > 0 || manifest.local)) return { usd: cost, ...(est?.sizeText ? { sizeText: est.sizeText } : {}) };
+            if (Number.isFinite(cost) && (cost > 0 || manifest.local)) return { usd: cost, ...(est?.sizeText ? { sizeText: est.sizeText } : {}), ...(est?.videoInputSeconds ? { videoInputSeconds: est.videoInputSeconds } : {}) };
         }
         const { VIDEO_PRICING, videoCostUsd } = await import('@/lib/studio-bridge/video-pricing');
         if (modelId && VIDEO_PRICING[modelId]) {
@@ -256,5 +261,6 @@ export async function quoteVideoJob(asked: VideoJobInput): Promise<JobQuote | nu
         ...(input.resolution ? { setting: input.resolution } : {}),
         cheaper,
         ...(lengthNote ? { lengthNote } : {}),
+        ...(priced.videoInputSeconds ? { videoInputSeconds: priced.videoInputSeconds } : {}),
     };
 }

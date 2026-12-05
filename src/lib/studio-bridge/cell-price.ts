@@ -106,6 +106,7 @@ export function cellPrice(cell: GridCell, job: GridJob): CellPrice {
     for (const s of sizes.length ? sizes : [undefined]) {
         const total = priceThroughBridge(manifest, cell.doorModelId, job, s);
         if (total == null) continue;
+        if (manifest?.models.find((m) => m.id === cell.doorModelId)?.pricedPerRun) return { price: total, priceUnit: 'run', priceListed: false, size: s ?? null };
         return { price: unit === 's' ? +(total / EXAMPLE_SECONDS).toFixed(4) : total, priceUnit: unit, priceListed: false, size: s ?? null };
     }
     // VIDEO-GRID: a router cell (no Bridge manifest — "perf-transfer-router:…", "post-processing-router:…") is priced

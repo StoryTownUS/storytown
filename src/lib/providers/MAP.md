@@ -15,6 +15,8 @@ surface; each provider module builds the wire call. The Studio Bridge
   SHUT DOWN (2025-11-10) — this file is outside the 2026-10-22 fix's lane; see the task.
 
 ## Traps
+- BYOK (ai-switch-offer 2026-11-29): `getAvailableProviders(keyBag)` / `getCapabilityStatus(keyBag)` = the USER's key bag, never
+  `process.env` (no bag → nothing available). Lock: `__tests__/ai-switch-offer-lock.test.ts` §4.
 - `checkComfyAvailability(url, token)`: the token rides on `/system_stats`; a public address with no token is never probed.
 - Prices must come from the maker's page: Google https://ai.google.dev/gemini-api/docs/pricing,
   OpenAI https://developers.openai.com/api/docs/deprecations. Never invent a number.

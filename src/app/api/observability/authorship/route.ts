@@ -71,7 +71,7 @@ async function lastServerCheck(sb: SupabaseClient): Promise<ServerCheck> {
 
 export async function GET(req: NextRequest) {
     const ownerId = await ownerRequestUserId(req);
-    if (!ownerId) return notFoundResponse();
+    if (!ownerId) return notFoundResponse(req);
     const svc = ownerServiceClient();
     if ('error' in svc) return answer(500, { ok: false, error: svc.error });
     const sb = svc.sb;

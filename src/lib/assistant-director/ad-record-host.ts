@@ -16,6 +16,13 @@
         and records them linked by id (research §9.1 guard 1). Edits
         made while the AD itself is working are not counted as the
         director's.
+     4. NEVER SILENT (rec-never-silent, owner GO 2026-12-01): when the
+        status check can't reach the cloud (503 / network error) the
+        host installs ANYWAY in "holding" mode — steps go to the local
+        queue, nothing is sent — and re-asks with backoff (cap 60 s) for
+        the page's life. ONE loud line per outage, ONE green Bell line
+        when it's back. While on, the status is re-asked every 60 s and
+        its `health` (what the server couldn't save) is said out loud.
    See docs/design/ad-recorder-and-reading.md.
    ═══════════════════════════════════════════════════════════════ */
 
@@ -23,6 +30,8 @@ import { useProjectStore } from '@/stores/project-store';
 import type { ProjectEvent } from '@/stores/project-store';
 import { useADSettingsStore } from '@/stores/ad-settings-store';
 import { APP_VERSION } from '@/lib/version';
+import { bell } from '@/stores/error-log-store';
+import { isRecordedAccount } from './recorded-accounts';
 import {
     setADRecordSink, setADRecordContext, recordAD, isADWorking, systemWorkActor,
     type ADRecordEvent,
@@ -44,6 +53,23 @@ let sending = false;
 let failures = 0;
 let warned = false;
 let unsubscribe: (() => void) | null = null;
+/** One install at a time (OpenThoughtProvider + research-consent can both call it): the second call awaits the first. */
+let installing: Promise<boolean> | null = null;
+/** Can't reach the cloud: steps are kept in the queue, NOT sent, until the status check answers again. */
+let holding = false;
+/** The outage line was said (once per outage). */
+let outageSaid = false;
+let statusTimer: ReturnType<typeof setTimeout> | null = null;
+let statusFails = 0;
+/** Record kinds whose "not being saved" line was said (cleared when the kind is fine again). */
+const healthSaid = new Set<string>();
+const STATUS_EVERY_MS = 60_000;
+const OUTAGE_TITLE = "Your AD steps aren't being saved — StoryTown can't reach the cloud. They'll be kept and sent when it's back.";
+/** Server record health kinds the director must hear about (the AD events are already loud through the send path). */
+const HEALTH_WORDS: Record<string, string> = {
+    'ad-model-calls': 'the brain calls of the AD record (the Run map)',
+    usage: 'the cost records for Settings → Usage',
+};
 
 /** Shots / Bible cards the AD made, by `madeKey(projectId, id)` → which session + tool made them. KR3-11: keyed BY PROJECT —
  *  script-made ids repeat across projects ('auto-voice-over'), so a bare id borrowed another project's maker. */
@@ -60,11 +86,12 @@ function saveJSON(key: string, value: unknown): void {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { loud(`The AD record couldn't be kept on this computer: ${String(e)}`); }
 }
 
-async function loud(message: string): Promise<void> {
-    console.error('[ad-record]', message);
+/** ONE loud notice: the toast (sonner-logger turns it into the Bell line, so no second bell() here) + console.error. */
+async function loud(message: string, title = 'The AD record is not being saved'): Promise<void> {
+    console.error('[ad-record]', title, message);
     try {
         const { appToast } = await import('@/hooks/use-app-toast');
-        appToast.error('The AD record is not being saved', message, 'ad-record');
+        appToast.error(title, message, 'ad-record');
     } catch { /* toast module missing — the console line above is the fallback */ }
 }
 
@@ -74,22 +101,32 @@ async function authHeaders(): Promise<Record<string, string>> {
 }
 
 function schedule(): void {
-    if (timer) return;
+    if (timer || holding) return;
     timer = setTimeout(() => { timer = null; void flush(); }, FLUSH_MS);
 }
 
 /** Send what's queued. Exported so a page unload / test can force it. */
 export async function flushADRecord(): Promise<{ sent: number; left: number }> {
-    if (sending || queue.length === 0) return { sent: 0, left: queue.length };
+    if (sending || holding || queue.length === 0) return { sent: 0, left: queue.length };
     sending = true;
     const batch = queue.slice(0, BATCH);
     try {
-        const res = await fetch('/api/ad-record', {
-            method: 'POST',
-            headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
-            body: JSON.stringify({ events: batch }),
-        });
-        const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; stored?: number };
+        let res: Response;
+        try {
+            res = await fetch('/api/ad-record', {
+                method: 'POST',
+                headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
+                body: JSON.stringify({ events: batch }),
+            });
+        } catch (e) {
+            enterHolding(errText(e)); // the browser couldn't reach StoryTown: hold, the status poll brings it back
+            return { sent: 0, left: queue.length };
+        }
+        const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; stored?: number; offline?: boolean; detail?: string };
+        if (res.status === 503 && body.offline) {
+            enterHolding(body.detail ?? body.error ?? 'HTTP 503'); // the SERVER couldn't reach the cloud: hold, batch kept
+            return { sent: 0, left: queue.length };
+        }
         if (!res.ok || !body.ok) throw new Error(body.error || `HTTP ${res.status}`);
         queue = queue.slice(batch.length);
         saveJSON(QUEUE_KEY, queue);
@@ -115,7 +152,7 @@ const flush = flushADRecord;
 
 function sink(event: ADRecordEvent): void {
     queue.push(event);
-    if (queue.length > QUEUE_MAX) {
+    if (queue.length === QUEUE_MAX + 1) { // said once as the cap is crossed (not on every step past it)
         void loud(`More than ${QUEUE_MAX} AD steps are waiting to be saved — the cloud has been unreachable for a long time. Nothing has been thrown away yet; check your connection.`);
     }
     saveJSON(QUEUE_KEY, queue);
@@ -209,27 +246,146 @@ function onProjectEvent(ev: ProjectEvent): void {
     recordAD('director-edit', { item: id, itemKind: info.kind, change: 'edited', fields: changed, madeBy: info });
 }
 
+/* ─── Status: on / off / unknown (rec-never-silent) ─── */
+
+const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+interface HealthRow { kind: string; failing: number }
+type Status = { state: 'on' | 'off' | 'unknown'; reason: string; health: HealthRow[] };
+
+/** Ask the server. 'off' ONLY when it really said no (recording:false, or 401/403 = signed out — trap 4: an
+ *  expired sign-in is "not signed in", never "can't reach"); a 5xx / network error / odd answer = 'unknown'. */
+async function askStatus(): Promise<Status> {
+    let res: Response;
+    try {
+        res = await fetch('/api/ad-record?status=1', { headers: await authHeaders(), cache: 'no-store' });
+    } catch (e) {
+        return { state: 'unknown', reason: errText(e), health: [] };
+    }
+    const body = (await res.json().catch(() => ({}))) as { recording?: boolean | null; reason?: string; error?: string; detail?: string; health?: unknown };
+    const health = Array.isArray(body.health) ? (body.health as HealthRow[]) : [];
+    if (res.ok && body.recording === true) return { state: 'on', reason: body.reason ?? '', health };
+    if ((res.ok && body.recording === false) || res.status === 401 || res.status === 403) {
+        return { state: 'off', reason: body.reason ?? body.error ?? 'not signed in', health };
+    }
+    return { state: 'unknown', reason: body.detail ?? body.error ?? `HTTP ${res.status}`, health };
+}
+
+/** Is the signed-in session the owner's? Reads the sign-in token's email claim on this computer — it only decides
+ *  whether HELD steps are kept; the server still decides what is recorded. Never logged or shown. */
+async function signedInIsOwner(): Promise<boolean> {
+    const auth = (await authHeaders()).Authorization ?? '';
+    try {
+        const part = auth.slice(7).split('.')[1] ?? '';
+        const claim = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))) as { email?: unknown };
+        return isRecordedAccount(typeof claim.email === 'string' ? claim.email : null);
+    } catch {
+        return false; // no readable sign-in → not the owner (the held queue follows the server's answer)
+    }
+}
+
+function enterHolding(reason: string): void {
+    holding = true;
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (!outageSaid) {
+        outageSaid = true;
+        void loud(`${queue.length} step(s) are waiting on this computer. (${reason})`, OUTAGE_TITLE);
+    }
+    scheduleStatus();
+}
+
+/** The cloud answered "on" again: send everything held, then ONE green line. */
+async function comeBack(): Promise<void> {
+    holding = false;
+    let sent = 0;
+    for (let i = 0; i < 200 && queue.length; i++) {
+        const r = await flushADRecord();
+        sent += r.sent;
+        if (!r.sent) break;
+    }
+    if (holding || !outageSaid) return; // went down again mid-send (still said), or there was no outage line
+    outageSaid = false;
+    bell(`The AD record is saved again — ${sent} kept step${sent === 1 ? ' was' : 's were'} sent.`, 'success', undefined, 'ad-record');
+}
+
+/** A server record kind failing (the brain calls, the cost rows) → ONE loud line per kind until it is fine again. */
+function sayHealth(health: HealthRow[]): void {
+    for (const h of health) {
+        const words = HEALTH_WORDS[h.kind];
+        if (!words) continue;
+        if (h.failing > 0 && !healthSaid.has(h.kind)) {
+            healthSaid.add(h.kind);
+            void loud(`StoryTown could not save ${words} (${h.failing} time${h.failing === 1 ? '' : 's'} in a row). It keeps trying with each new one.`, `Not being saved: ${words}`);
+        } else if (h.failing === 0) {
+            healthSaid.delete(h.kind);
+        }
+    }
+}
+
+function scheduleStatus(): void {
+    if (statusTimer) clearTimeout(statusTimer);
+    const ms = holding ? Math.min(STATUS_EVERY_MS, FLUSH_MS * 2 ** statusFails) : STATUS_EVERY_MS;
+    statusTimer = setTimeout(() => { statusTimer = null; void pollADRecordStatus(); }, ms);
+}
+
+/** Re-ask the status (every 60 s while on; with backoff while holding). Exported for tests. */
+export async function pollADRecordStatus(): Promise<void> {
+    const st = await askStatus();
+    if (!installed) return; // uninstalled meanwhile
+    sayHealth(st.health);
+    // Cost rows the server is holding (text / AD-brain calls send no x-usage-waiting header): collect them here too,
+    // so they reach Settings → Usage over this browser's own connection without the Usage panel being opened.
+    if (st.health.some((h) => h.kind === 'usage' && h.failing > 0)) {
+        void import('@/lib/usage-outbox').then((m) => m.pullWaitingUsage()).catch((e: unknown) => {
+            void loud(`Waiting cost records could not be collected: ${errText(e)}`, 'Not being saved: the cost records for Settings → Usage');
+        });
+    }
+    if (st.state === 'unknown') {
+        statusFails += 1;
+        if (!holding) enterHolding(st.reason);
+    } else if (st.state === 'on') {
+        statusFails = 0;
+        if (holding) await comeBack();
+    } else if (holding && !(await signedInIsOwner())) {
+        // Supabase really said NO (signed out, or the research switch is off) for an account that is not the owner:
+        // this person never consented to these held steps being kept, so throwing them away is CORRECT, not a loss
+        // (owner decision 2026-12-01). The owner's held steps are always kept until the cloud says yes.
+        console.error(`[ad-record] not recording this account (${st.reason}) — ${queue.length} held step(s) not kept.`);
+        queue = [];
+        saveJSON(QUEUE_KEY, queue);
+        uninstallADRecordHost();
+        return;
+    } else {
+        statusFails = 0;
+    }
+    scheduleStatus();
+}
+
 /* ─── Install ─── */
 
 /**
- * Turn the record on for this signed-in director, if their account is recorded.
- * Safe to call more than once. Returns whether recording is on.
+ * Turn the record on for this signed-in director, if their account is recorded — or HOLD (record locally, keep
+ * re-asking) when the server can't say. Safe to call more than once (one install, one flush loop).
+ * Returns whether steps are being recorded (sent or held).
  */
-export async function installADRecordHost(): Promise<boolean> {
-    if (installed) return true;
-    if (typeof window === 'undefined') return false;
-    let on: boolean;
-    try {
-        const res = await fetch('/api/ad-record?status=1', { headers: await authHeaders() });
-        const body = (await res.json().catch(() => ({}))) as { recording?: boolean };
-        on = body.recording === true;
-    } catch (e) {
-        console.warn('[ad-record] could not check whether this account is recorded — not recording', e);
-        return false;
-    }
-    if (!on || installed) return false;
-    installed = true;
+export function installADRecordHost(): Promise<boolean> {
+    if (installed) return Promise.resolve(true);
+    if (typeof window === 'undefined') return Promise.resolve(false);
+    installing ??= (async () => {
+        const st = await askStatus();
+        if (st.state === 'off' || installed) return installed;
+        installed = true;
+        setUp();
+        sayHealth(st.health);
+        if (st.state === 'unknown') enterHolding(st.reason);
+        else scheduleStatus();
+        if (queue.length) schedule();
+        return true;
+    })().finally(() => { installing = null; });
+    return installing;
+}
 
+function setUp(): void {
     queue = loadJSON<ADRecordEvent[]>(QUEUE_KEY, []);
     made = loadJSON(MADE_KEY, {});
     setADRecordContext({
@@ -254,8 +410,6 @@ export async function installADRecordHost(): Promise<boolean> {
     snapshotMade();
     unsubscribe = useProjectStore.getState().subscribe(onProjectEvent);
     window.addEventListener('pagehide', () => { void flush(); });
-    if (queue.length) schedule();
-    return true;
 }
 
 /** Test helper. */
@@ -282,4 +436,10 @@ export function uninstallADRecordHost(): void {
     warned = false;
     if (timer) clearTimeout(timer);
     timer = null;
+    holding = false;
+    outageSaid = false;
+    healthSaid.clear();
+    statusFails = 0;
+    if (statusTimer) clearTimeout(statusTimer);
+    statusTimer = null;
 }

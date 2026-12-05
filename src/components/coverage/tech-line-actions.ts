@@ -15,14 +15,15 @@
 
 import { useProjectStore } from '@/stores/project-store';
 import { useScreenplayStore } from '@/stores/screenplay-store';
-import { createShotRow, type Framing, type Scene, type ShotRow, type TechLine, type TechPresence } from '@/lib/schema';
+import { createShotRow, type Framing, type Scene, type ShotRow, type TechLine, type TechPresence, type TechStaging } from '@/lib/schema';
 import { coverageStep } from '@/lib/undo/coverage-undo';
 import { sentenceRangeOf } from '@/lib/shot-script-link';
 import { newTechId, reattachRow, shotFieldsOfLines } from '@/lib/technical-script/apply';
 import {
-    PRESENCE_CHOICES, coverFields, linesOfShot, scriptOrder, shootable, sourceHash, splitAtSentence, techLinesOfShot,
+    PRESENCE_CHOICES, castOfLines, coverFields, linesOfShot, scriptOrder, shootable, sourceHash, splitAtSentence, techLinesOfShot,
     techNumbers, techRange, wholeRun, changedTechLines,
 } from '@/lib/technical-script/tech-lines';
+import { fitStaging, stagingWordsProblem, withStaging } from '@/lib/technical-script/staging';
 import { currentShotNames } from './coverage-actions';
 import { deleteShot } from './shot-row-actions';
 
@@ -220,7 +221,7 @@ export function editTechLine(sceneId: string, lineId: string, text: string): Tec
         if (!words) throw new Error('A line cannot be empty — to take it out, use "Remove this line".');
         const old = lineOf(sc, lineId);
         if (old.text === words) return old;
-        const after = sc.techLines.map((t) => (t.id === lineId ? { ...t, text: words } : t));
+        const after = sc.techLines.map((t) => (t.id === lineId ? { ...withStaging(t, fitStaging(t.staging, words)), text: words } : t));
         const { rows, touched } = reattachAll(sceneId, sc.techLines, after, (id) => [id]);
         writeScene(sceneId, after, rows, touched);
         const back = lineOf(techSceneOf(sceneId), lineId);
@@ -237,8 +238,8 @@ export function splitTechLine(sceneId: string, lineId: string, at: number): { fi
         if (old.kind === 'divider') throw new Error('A divider is not split.');
         const cut = splitAtSentence(old.text, at);
         if (!cut.ok) throw new Error(cut.why);
-        const second: TechLine = { ...old, id: newTechId(), text: cut.parts[1], presence: { ...old.presence }, sourceLineIds: [...old.sourceLineIds] };
-        const after = sc.techLines.flatMap((t) => (t.id === lineId ? [{ ...t, text: cut.parts[0] }, second] : [t]));
+        const second: TechLine = { ...withStaging(old, fitStaging(old.staging, cut.parts[1])), id: newTechId(), text: cut.parts[1], presence: { ...old.presence }, sourceLineIds: [...old.sourceLineIds] };
+        const after = sc.techLines.flatMap((t) => (t.id === lineId ? [{ ...withStaging(t, fitStaging(t.staging, cut.parts[0])), text: cut.parts[0] }, second] : [t]));
         const { rows, touched } = reattachAll(sceneId, sc.techLines, after, (id) => (id === lineId ? [id, second.id] : [id]));
         writeScene(sceneId, after, rows, touched);
         const back = techSceneOf(sceneId);
@@ -261,6 +262,8 @@ export function joinTechLineWithNext(sceneId: string, lineId: string): TechLine 
         const clean = !changedTechLines([a, b], lines).length;
         const joined: TechLine = {
             ...a, text: `${a.text.trim()} ${b.text.trim()}`, sourceLineIds: sources, presence: { ...a.presence, ...b.presence },
+            ...(a.staging || b.staging ? { staging: [...(a.staging ?? []), ...(b.staging ?? [])] } : {}),
+            ...(a.presenceByHand || b.presenceByHand ? { presenceByHand: { ...a.presenceByHand, ...b.presenceByHand } } : {}),
             // a change in either half stays visible after the join
             ...(a.sourceHash || b.sourceHash ? { sourceHash: clean ? sourceHash(lines, sources) : `${a.sourceHash ?? ''}|${b.sourceHash ?? ''}` } : {}),
         };
@@ -282,11 +285,35 @@ export function setWhoIsOnLine(sceneId: string, lineId: string, personId: string
         if (!project().bibleEntities.some((e) => e.id === personId && e.type === 'character')) throw new Error('That person is not a character in the Story Bible.');
         const presence = { ...old.presence };
         if (state) presence[personId] = state; else delete presence[personId];
-        const after = sc.techLines.map((t) => (t.id === lineId ? { ...t, presence } : t));
+        const after = sc.techLines.map((t) => (t.id === lineId ? { ...t, presence, presenceByHand: { ...t.presenceByHand, [personId]: state } } : t));
         const { rows, touched } = reattachAll(sceneId, sc.techLines, after, (id) => [id]);
         writeScene(sceneId, after, rows, touched);
         const back = lineOf(techSceneOf(sceneId), lineId);
         if ((back.presence[personId] ?? null) !== state) throw new Error('Who is on the line did not save.');
+        return back;
+    });
+}
+
+/** Where a person is on a line and how (Step 5): the director's own — a re-read keeps it. null = the line says nothing
+ *  about them. One per person; only someone in the room on that line. */
+export function setStagingOnLine(sceneId: string, lineId: string, personId: string, staged: Pick<TechStaging, 'does' | 'place'> | null): TechLine {
+    return coverageStep('Where someone is on a line', () => {
+        const sc = techSceneOf(sceneId);
+        const old = lineOf(sc, lineId);
+        const who = project().bibleEntities.find((e) => e.id === personId && e.type === 'character');
+        if (!who) throw new Error('That person is not a character in the Story Bible.');
+        if (!castOfLines([old]).includes(personId)) throw new Error(`${who.name} is not in the room on ${lineWords(sceneId, lineId)} — set who is on the line first.`);
+        const bad = staged && stagingWordsProblem(staged, project().bibleEntities.filter((e) => e.type === 'character').map((e) => e.name));
+        if (bad) throw new Error(`${bad[0].toUpperCase()}${bad.slice(1)}. Nothing changed.`);
+        const mine: TechStaging = {
+            who: personId, ...(staged?.does ? { does: staged.does } : {}),
+            ...(staged?.place ? { place: { noun: staged.place.noun.trim(), relation: staged.place.relation } } : {}),
+            quote: old.staging?.find((s) => s.who === personId)?.quote ?? old.text, by: 'hand',
+        };
+        const after = sc.techLines.map((t) => (t.id === lineId ? { ...t, staging: [...(t.staging ?? []).filter((s) => s.who !== personId), mine] } : t));
+        writeScene(sceneId, after, project().shotRows.filter((r) => r.sceneId === sceneId), []);
+        const back = lineOf(techSceneOf(sceneId), lineId);
+        if (JSON.stringify(back.staging?.filter((s) => s.who === personId)) !== JSON.stringify([mine])) throw new Error('Where they are on the line did not save.');
         return back;
     });
 }

@@ -5,6 +5,7 @@
    Manages the "Condense" API call and "Use This Version" redigest.
    ═══════════════════════════════════════════════════════════════ */
 
+import { offerFromBody, saySwitched } from '@/lib/llm/brain-offer';
 import { screenplayPrintout } from '@/lib/screenplay-record';
 import { screenplayAlarm } from '@/lib/screenplay-alarm';
 import { useState, useCallback } from 'react';
@@ -71,7 +72,8 @@ export function useCondense({ concept, onConceptUpdate }: UseCondenseOptions): U
                 }),
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Condense failed');
+            if (!res.ok) throw new Error(offerFromBody(data, 'The shorter version could not be made', () => { void handleCondense(targetDuration); }) ?? data.error ?? 'Condense failed');
+            saySwitched(data);
 
             const durationLabel = targetDuration >= 60
                 ? `${Math.floor(targetDuration / 60)}m${targetDuration % 60 ? targetDuration % 60 + 's' : ''}`
@@ -111,7 +113,8 @@ export function useCondense({ concept, onConceptUpdate }: UseCondenseOptions): U
                 }),
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Redigest failed');
+            if (!res.ok) throw new Error(offerFromBody(data, 'That version could not be applied', () => { void handleUseThisVersion(); }) ?? data.error ?? 'Redigest failed');
+            saySwitched(data);
 
             if (data.scenes) {
                 // v1.8: the writer chose this cut AS the screenplay. Its lines (already

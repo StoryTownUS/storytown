@@ -42,6 +42,8 @@ export async function fetchAI(
         },
     };
     const res = await fetch(url, mergedInit);
+    // COST RECORDS NEVER VANISH: the server says some of this director's cost rows wait unsaved → keep them here too.
+    if (res.headers.get('x-usage-waiting')) void import('@/lib/usage-outbox').then((m) => m.pullWaitingUsage());
 
     // Clone the response so the caller can still read it
     // We'll peek at the JSON to extract _usage

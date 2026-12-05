@@ -25,6 +25,7 @@ import type {
 } from '@/lib/studio-bridge/types';
 
 import { StSelect } from '@/components/ui/select';
+import { LoadingLine } from '@/components/ui/loading-line';
 export const DEFAULT_OUTPUT_PROMPT = 'Smooth cinematic motion transitioning between the provided keyframes. Maintain visual continuity, consistent lighting, and natural movement.';
 
 export interface OutputNodeData {
@@ -187,6 +188,8 @@ const PROVIDER_BADGES: Record<string, { label: string; color: string }> = {
     'fal-minimax-h3':   { label: 'FAL',    color: '#33c4c9' },
     'fal-grok-video':   { label: 'FAL',    color: '#33c4c9' },
     'fal-happyhorse':   { label: 'FAL',    color: '#33c4c9' },
+    'fal-marey':        { label: 'FAL',    color: '#33c4c9' },
+    'fal-marey-transfer': { label: 'FAL',  color: '#33c4c9' },
     // Google (t_22926c81: the Veo preview ids were shut down 2026-10-22 → one live id)
     'google-omni':      { label: 'GOOGLE', color: '#4a90ff' },
     // Runway native
@@ -444,11 +447,14 @@ const MuybridgeOutputNode = memo(function MuybridgeOutputNode({ id, data }: Node
        an IC-LoRA load identically but do opposite jobs: one grades, one controls
        structure. Flux LoRAs are excluded — they fail inside an LTX graph. */
     const [loras, setLoras] = useState<LtxLora[]>([]);
+    // null = still asking the GPU; a string = the read failed (said in the tooltip, never "no LoRAs yet")
+    const [lorasRead, setLorasRead] = useState<'loading' | 'ready' | string>('loading');
     const isLocalProvider = String(d.provider ?? '').startsWith('comfy');
     useEffect(() => {
         if (!isLocalProvider) return;
         let alive = true;
-        ltxLoras().then(l => { if (alive) setLoras(l); }).catch(() => { /* box down → stay empty */ });
+        ltxLoras().then(l => { if (alive) { setLoras(l); setLorasRead('ready'); } })
+            .catch((e: unknown) => { if (alive) setLorasRead(`Couldn't read the LoRAs on your GPU: ${e instanceof Error ? e.message : String(e)}`); });
         return () => { alive = false; };
     }, [isLocalProvider]);
     // M3.2q: videoUrl is now either an IDB-resolved blob (valid this session),
@@ -713,7 +719,7 @@ const MuybridgeOutputNode = memo(function MuybridgeOutputNode({ id, data }: Node
                                 {(d.providers ?? []).length === 0 && (
                                     d.providersLoaded
                                         ? <span className="muybridge-output-prov-empty">No providers available</span>
-                                        : <span className="muybridge-output-prov-empty">Loading providers…</span>
+                                        : <span className="muybridge-output-prov-empty"><LoadingLine text="Loading providers…" /></span>
                                 )}
                             </div>
                         )}
@@ -1223,6 +1229,10 @@ const MuybridgeOutputNode = memo(function MuybridgeOutputNode({ id, data }: Node
                                 disabled={isGenerating || !isLocalProvider}
                                 title={!isLocalProvider
                                     ? GPU_ONLY_HINT
+                                    : lorasRead === 'loading' && loras.length === 0
+                                        ? 'Reading the LoRAs on your GPU\u2026'
+                                    : lorasRead !== 'ready' && lorasRead !== 'loading'
+                                        ? lorasRead
                                     : loras.length === 0
                                         ? 'No LoRAs on your GPU yet \u2014 train one in Settings \u2192 Training'
                                         : 'A trained look, or an IC-LoRA for structural control'}

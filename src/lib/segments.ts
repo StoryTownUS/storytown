@@ -674,12 +674,13 @@ export function unlinkPictureFromSegment(seg: Segment, now = Date.now()): Segmen
  * caller can quietly persist a dead URL as a first frame.
  */
 export function linkPictureToSegment(
-    seg: Segment, pic: { id: string; key: string }, now = Date.now(),
+    seg: Segment, pic: { id: string; key: string; rowId?: string }, now = Date.now(),
 ): Segment {
     if (!pic.key || pic.key.startsWith('blob:')) {
         throw new Error('linkPictureToSegment: a picture must have a durable media key (never blob:)');
     }
-    return { ...seg, firstKey: pic.key, pictureId: pic.id, updatedAt: now };
+    // shot-box-tie Part 4: a storyboard picture's shot is held BY ID (never found again by picture)
+    return { ...seg, firstKey: pic.key, pictureId: pic.id, ...(pic.rowId ? { shotRowId: pic.rowId } : {}), updatedAt: now };
 }
 
 /** H-RT-28 (owner 2026-11-13): a picture cable cut never changes a shot's kind — the kind it has is pinned (`jobPicked`,

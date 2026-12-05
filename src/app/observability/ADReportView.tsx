@@ -3,9 +3,11 @@
    report in → plain text + numbers in tidy columns. No hooks, no state,
    no fetch (ObservabilityClient owns those), so it renders headless in tests.
 
-   Owner's minimal rule (DaVinci): small dim UPPERCASE headers, right-aligned
-   tabular numbers, no boxes, no bars, no charts, no switches. Fits a 15"
-   laptop without sideways scroll (widest table = 12 narrow columns).
+   OBS-READ (owner 2026-12-01 "readable, not a blob of text"): a summary
+   strip of big numbers on top (the Models tab's look), each section a quiet
+   card with a readable title + one plain line, tables with real row lines,
+   share bars (the biggest part in gold). No charts, no switches. The wide
+   "By page" table scrolls inside its own box, first column pinned.
    ═══════════════════════════════════════════════════════════════ */
 
 import type { ReactNode } from 'react';
@@ -47,10 +49,11 @@ export function duration(ms: number): string {
     return `${Math.floor(s / 60)} m ${String(s % 60).padStart(2, '0')} s`;
 }
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, sub, children, testId }: { title: string; sub?: string; children: ReactNode; testId?: string }) {
     return (
-        <section className="mb-8">
-            <h2 className="mb-2 text-[10px] font-medium uppercase tracking-[0.05em] text-muted-foreground">{title}</h2>
+        <section className="obs-card" data-testid={testId}>
+            <h2 className="obs-card-title">{title}</h2>
+            {sub ? <p className="obs-card-sub">{sub}</p> : <div className="mb-3" />}
             {children}
         </section>
     );
@@ -58,42 +61,53 @@ export function Section({ title, children }: { title: string; children: ReactNod
 
 /** One small heading inside a section. */
 function Sub({ children }: { children: ReactNode }) {
-    return <h3 className="mt-4 mb-1 text-[11px] text-muted-foreground">{children}</h3>;
+    return <h3 className="obs-h3">{children}</h3>;
 }
 
-/** Label · value lines, two tidy columns. */
+/** Label · value lines, two tidy columns with a thin line under each row. */
 export function Lines({ rows }: { rows: [string, ReactNode][] }) {
     return (
-        <dl className="grid w-fit grid-cols-[auto_auto] gap-x-8 gap-y-0.5 text-[13px]">
+        <dl className="obs-kv">
             {rows.map(([k, v]) => (
-                <div key={k} className="contents">
-                    <dt className="text-muted-foreground">{k}</dt>
-                    <dd className="text-right tabular-nums">{v}</dd>
+                <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
                 </div>
             ))}
         </dl>
     );
 }
 
-const plainRow = 'border-0 hover:bg-transparent';
-const head = 'h-6 px-2 py-0 text-[11px] font-normal';
-const cell = 'px-2 py-0.5 text-[13px]';
-const numHead = `${head} text-right`;
-const numCell = `${cell} text-right tabular-nums`;
+/** OBS-READ: a thin share bar (0..1) next to a number; `top` = the biggest part (gold). */
+export function Bar({ of, top, bad }: { of: number; top?: boolean; bad?: boolean }) {
+    const w = Math.max(0, Math.min(1, of)) * 100;
+    return <span className={`obs-bar${top ? ' obs-bar--top' : ''}${bad ? ' obs-bar--bad' : ''}`} aria-hidden="true"><i style={{ width: `${w}%` }} /></span>;
+}
 
-/** `text` = every column is words (left-aligned), not numbers. */
-export function Grid({ heads, rows, firstWide, text }: { heads: string[]; rows: (string | number)[][]; firstWide?: boolean; text?: boolean }) {
+/** `text` = every column is words (left-aligned), not numbers. OBS-READ options (look only): `total` = the last row
+ *  is a totals row (set apart); `topRow` = this row is the biggest (gold name); `keyCol` = the column that matters
+ *  (gold), the other number columns muted; `wide` = scrolls sideways with its first column pinned. */
+export function Grid({ heads, rows, firstWide, text, total, topRow, keyCol, wide }: {
+    heads: string[]; rows: ReactNode[][]; firstWide?: boolean; text?: boolean;
+    total?: boolean; topRow?: number; keyCol?: number; wide?: boolean;
+}) {
+    const colClass = (i: number) => {
+        if (i === 0) return firstWide ? 'pr-8' : '';
+        const base = text ? '' : 'obs-num';
+        if (keyCol == null || i < 3) return base;
+        return `${base} ${i === keyCol ? 'obs-col-key' : 'obs-col-mute'}`;
+    };
     return (
-        <Table className="w-auto">
-            <TableHeader className="[&_tr]:border-b-0">
-                <TableRow className={plainRow}>
-                    {heads.map((h, i) => <TableHead key={`${i}-${h}`} className={i === 0 ? `${head} ${firstWide ? 'pr-8' : ''}` : text ? head : numHead}>{h}</TableHead>)}
+        <Table className={`obs-t w-auto${wide ? ' obs-t--wide' : ''}`}>
+            <TableHeader>
+                <TableRow>
+                    {heads.map((h, i) => <TableHead key={`${i}-${h}`} className={colClass(i)}>{h}</TableHead>)}
                 </TableRow>
             </TableHeader>
             <TableBody>
                 {rows.map((r, ri) => (
-                    <TableRow key={`${String(r[0])}-${ri}`} className={plainRow}>
-                        {r.map((v, i) => <TableCell key={i} className={i === 0 ? `${cell} ${firstWide ? 'pr-8' : ''}` : text ? cell : numCell}>{v}</TableCell>)}
+                    <TableRow key={`${typeof r[0] === 'string' || typeof r[0] === 'number' ? r[0] : ''}-${ri}`} className={total && ri === rows.length - 1 ? 'obs-total' : ri === topRow ? 'obs-top' : undefined}>
+                        {r.map((v, i) => <TableCell key={i} className={colClass(i)}>{v}</TableCell>)}
                     </TableRow>
                 ))}
             </TableBody>
@@ -102,21 +116,37 @@ export function Grid({ heads, rows, firstWide, text }: { heads: string[]; rows: 
 }
 
 export function Quiet({ children }: { children: ReactNode }) {
-    return <p className="text-[13px] text-muted-foreground">{children}</p>;
+    return <p className="obs-quiet">{children}</p>;
 }
+
+/** The biggest value's index (−1 when empty / all zero). */
+const topIndex = (xs: number[]) => xs.reduce((best, x, i) => (x > 0 && (best < 0 || x > xs[best]) ? i : best), -1);
 
 export function ADReportView({ report: r }: { report: ADReport }) {
     const { size, cost, jobs, quality } = r;
     const saved = cost.fullPrice - cost.fullPriceAfterCache;
+    const partTop = topIndex(size.parts.map((p) => p.share));
+    const topPart = partTop >= 0 ? size.parts[partTop].part : null;
+    const modelTop = topIndex(cost.byModel.map((m) => m.afterCache));
+    const dayMax = Math.max(0, ...cost.days.map((d) => d.afterCache));
     return (
         <div className="text-[13px]">
-            <p className="mb-6 text-[13px] text-muted-foreground tabular-nums">
-                {int(r.people)} {r.people === 1 ? 'person' : 'people'} · {int(size.calls)} model {size.calls === 1 ? 'call' : 'calls'} · {int(jobs.count)} {jobs.count === 1 ? 'job' : 'jobs'}
-                {r.skippedRows > 0 ? ` · ${int(r.skippedRows)} rows left out (not in the allowed shape)` : ''}
-                {r.truncated ? ` · only the newest ${int(r.rowsRead)} rows were read` : ''}
-            </p>
+            <div data-testid="ad-report-sum" className="obs-sum">
+                <div><b>{int(r.people)}</b>{r.people === 1 ? 'person' : 'people'}</div>
+                <div><b>{int(size.calls)}</b>model {size.calls === 1 ? 'call' : 'calls'}</div>
+                <div><b>{int(jobs.count)}</b>{jobs.count === 1 ? 'job' : 'jobs'}</div>
+                <div><b>{money(cost.afterCache)}</b>cost</div>
+                <div><b>{int(size.avgPromptTokens)}</b>tokens in per call</div>
+            </div>
+            {(r.skippedRows > 0 || r.truncated) && (
+                <p className="obs-warn mb-4 text-[12px]">
+                    {r.skippedRows > 0 ? `${int(r.skippedRows)} rows left out (not in the allowed shape)` : ''}
+                    {r.skippedRows > 0 && r.truncated ? ' · ' : ''}
+                    {r.truncated ? `only the newest ${int(r.rowsRead)} rows were read` : ''}
+                </p>
+            )}
 
-            <Section title="Size">
+            <Section title="Size" sub="How big each AD message is, and which part takes the room.">
                 {size.calls === 0 ? <Quiet>No model calls in this range.</Quiet> : (
                     <>
                         <Lines rows={[
@@ -128,14 +158,18 @@ export function ADReportView({ report: r }: { report: ADReport }) {
                         <Sub>By part, per call (tokens are the part&apos;s share of the input)</Sub>
                         <Grid
                             firstWide
+                            total
+                            topRow={partTop}
                             heads={['Part', 'Tokens', 'Characters', 'Share']}
                             rows={[
-                                ...size.parts.map((p) => [PART_LABEL[p.part], int(p.avgTokens), int(p.avgChars), pct(p.share)]),
+                                ...size.parts.map((p, i) => [PART_LABEL[p.part], int(p.avgTokens), int(p.avgChars), <>{pct(p.share)}<Bar of={p.share} top={i === partTop} /></>]),
                                 ['Total', int(size.avgPromptTokens), int(size.avgTotalChars), size.avgPromptTokens > 0 ? '100%' : '0%'],
                             ]}
                         />
                         <Sub>By page, tokens per call</Sub>
                         <Grid
+                            wide
+                            keyCol={topPart ? 3 + size.parts.findIndex((p) => p.part === topPart) : undefined}
                             heads={['Page', 'Calls', 'Tokens', ...size.parts.map((p) => PART_SHORT[p.part])]}
                             rows={size.byPage.map((p) => [p.page, int(p.calls), int(p.avgPromptTokens), ...size.parts.map((x) => int(p.parts[x.part]))])}
                         />
@@ -143,7 +177,7 @@ export function ADReportView({ report: r }: { report: ADReport }) {
                 )}
             </Section>
 
-            <Section title="Cost">
+            <Section title="Cost" sub="What the AD's model calls cost, and how much the cache saved.">
                 {cost.calls === 0 ? <Quiet>No model calls in this range.</Quiet> : (
                     <>
                         <Lines rows={[
@@ -156,22 +190,25 @@ export function ADReportView({ report: r }: { report: ADReport }) {
                         <Lines rows={[
                             ['Full price (no cache)', money(cost.fullPrice)],
                             ['After cache', money(cost.fullPriceAfterCache)],
-                            ['Saved by the cache', `${money(saved)}${cost.fullPrice > 0 ? ` (${pct(saved / cost.fullPrice)})` : ''}`],
-                            ...(cost.unpricedCalls > 0 ? [['Calls with no price to compare', int(cost.unpricedCalls)] as [string, string]] : []),
+                            ['Saved by the cache', <span key="s" className="obs-st--ok">{money(saved)}{cost.fullPrice > 0 ? ` (${pct(saved / cost.fullPrice)})` : ''}</span>],
+                            ...(cost.unpricedCalls > 0 ? [['Calls with no price to compare', <span key="u" className="obs-warn">{int(cost.unpricedCalls)}</span>] as [string, ReactNode]] : []),
                         ]} />
                         <Sub>By model</Sub>
                         <Grid
                             firstWide
+                            topRow={modelTop}
                             heads={['Model', 'Calls', 'After cache', 'Per call', 'Full price', 'Tokens per call', 'From cache']}
                             rows={cost.byModel.map((m) => [m.model, int(m.calls), money(m.afterCache), opt(m.perCall, money), opt(m.fullPrice, money), int(m.avgPromptTokens), pct(m.cachedShare)])}
                         />
                         <Sub>By day (UTC)</Sub>
-                        <Grid heads={['Day', 'Calls', 'After cache']} rows={cost.days.map((d) => [d.day, int(d.calls), money(d.afterCache)])} />
+                        <Grid heads={['Day', 'Calls', 'After cache']} rows={cost.days.map((d) => [d.day, int(d.calls), <>{money(d.afterCache)}<Bar of={dayMax > 0 ? d.afterCache / dayMax : 0} /></>])} />
                     </>
                 )}
             </Section>
 
-            <Section title="Jobs">
+            {/* OBS-FLUID: the three short sections sit side by side when the window has room, stack when narrow. */}
+            <div className="obs-card-row">
+            <Section title="Jobs" sub="The jobs the AD ran: how long, how many steps, and how they ended.">
                 {jobs.count === 0 ? <Quiet>No finished jobs in this range.</Quiet> : (
                     <>
                         <Lines rows={[
@@ -184,16 +221,16 @@ export function ADReportView({ report: r }: { report: ADReport }) {
                         ]} />
                         <Sub>How they ended</Sub>
                         <Lines rows={[
-                            ['Done', int(jobs.outcomes.done)],
-                            ['Stopped by the director', int(jobs.outcomes.stopped)],
-                            ['Error', int(jobs.outcomes.error)],
-                            ['Brake (the app stopped it)', int(jobs.outcomes.brake)],
+                            ['Done', <span key="d" className="obs-st obs-st--ok"><i className="mx-dot" />{int(jobs.outcomes.done)}</span>],
+                            ['Stopped by the director', <span key="s" className="obs-st obs-st--nc"><i className="mx-dot" />{int(jobs.outcomes.stopped)}</span>],
+                            ['Error', <span key="e" className={`obs-st ${jobs.outcomes.error > 0 ? 'obs-st--bad' : 'obs-st--nc'}`}><i className="mx-dot" />{int(jobs.outcomes.error)}</span>],
+                            ['Brake (the app stopped it)', <span key="b" className={`obs-st ${jobs.outcomes.brake > 0 ? 'obs-st--nt' : 'obs-st--nc'}`}><i className="mx-dot" />{int(jobs.outcomes.brake)}</span>],
                         ]} />
                     </>
                 )}
             </Section>
 
-            <Section title="Quality">
+            <Section title="Quality" sub="Honesty catches (the AD about to say something untrue) and how often the director has to ask again.">
                 <Lines rows={[
                     ['Honesty catches per 100 jobs', opt(quality.catchesPer100Jobs, one)],
                     ['Good', int(quality.verdicts.good)],
@@ -214,9 +251,10 @@ export function ADReportView({ report: r }: { report: ADReport }) {
                 )}
             </Section>
 
-            <Section title="Memory">
+            <Section title="Memory" sub="What the AD has saved to remember between conversations.">
                 {r.memory.rows === 0 ? <Quiet>No memory yet</Quiet> : <Lines rows={[['Memory events', int(r.memory.rows)]]} />}
             </Section>
+            </div>
         </div>
     );
 }

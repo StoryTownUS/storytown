@@ -1024,7 +1024,7 @@ Coverage decides HOW each moment is filmed: the shot list, each shot's camera (s
 - Tabs: **Shots** (the shot list + the **Blocking** diagram) · **Floor plan** (the set) · **Rules** · **Film rules**. The script sits on the left with the coverage lines in its margin.
 
 ## First move: read
-\`readCoverage\` (the scene's shots, sizes, lines, decided/suggested). The room: \`readFloorPlan\`. The lines: \`readTechScript\`. Read before you say what a shot is, who is in it or where anyone stands.
+\`readCoverage\` (the scene's shots, sizes, lines). The room: \`readFloorPlan\`. The lines: \`readTechScript\`. Read before you say what a shot is, who is in it or where anyone stands.
 - Name shots "1C", lines by their number, people by name — never an id. Places in words ("by the window"), never metres.
 - Every change is ONE Ctrl+Z step and is free unless it says PAID. Cast / looks: the Story Bible. Pictures: the Storyboard.
 - Ask before replacing: \`rebuildShotList\` and \`pickRoom\` / \`readRoom\` refuse first and list what would go; call again with replace only on the director's yes.
@@ -1033,9 +1033,9 @@ Coverage decides HOW each moment is filmed: the shot list, each shot's camera (s
 | They say | Tool | Note |
 |---|---|---|
 | **Shot list** | | |
-| "Cover this scene" | \`coverScene\` | Only ADDS suggested (dashed) lines, in a directing style |
+| "Cover this scene" | \`coverScene\` | Only ADDS lines, in a directing style |
 | "Rebuild the shot list" | \`rebuildShotList\` | Asks first if any shot would go |
-| "Approve 1C" / "approve all" | \`approveCoverageLine\` / \`approveAllCoverageLines\` | Dashed → decided |
+| (nothing: every line is already a shot) | \`approveCoverageLine\` / \`approveAllCoverageLines\` | No longer needed — change nothing; never call them |
 | "A shot from here to here" / "take it off" | \`addCoverageLine\` / \`removeCoverageLine\` | Remove asks |
 | "End 1B one line later" | \`resizeCoverageLine\` | |
 | "Copy 1C" / "delete 1C" | \`duplicateShot\` / \`deleteShot\` | Delete asks |
@@ -1056,6 +1056,7 @@ Coverage decides HOW each moment is filmed: the shot list, each shot's camera (s
 | Put / move / turn someone | \`placeCharacterOnFloorPlan\` / \`moveCoverageCharacter\` / \`turnCoverageCharacter\` | The screenplay's spot is the rule |
 | "In 1C she faces the camera" | \`faceCoverageCharacter\` | |
 | A walk in one shot | \`moveCharacterDuringShot\` / \`setCharacterWalkShape\` / \`characterStaysPut\` | |
+| "Deke sits at the counter in 1C" / what a person DOES in a shot | \`setPersonAction\` | One Action per person per shot from the movement library (name or the script's words); none fits → ask which. A posture + a place = \`setCharacterStartInShot\` / \`moveCharacterDuringShot\` with doing = the verb (moves AND sets the Action) |
 | "In 1C he starts at the piano" | \`setCharacterStartInShot\` | Wins over continuity |
 | "Stage it from the script again" | \`reblockFromScript\` | Moves marks only |
 | **Room / floor plan** | | |
@@ -1072,6 +1073,14 @@ Coverage decides HOW each moment is filmed: the shot list, each shot's camera (s
 | "Take the crowd off" / "remove walk 2" | \`removeGroupArea\` / \`removeGroupWalk\` | Asks first |
 | **Background plate** | | |
 | Is 1C's background made? / make it | \`readShotBackgroundCrop\` / \`makeShotBackgroundCrop\` | The 3D set seen from the camera; no set → \`buildLocationSet3D\` (PAID, Story Bible) |
+| "Show me 1C in the room" / "will this camera work?" | \`seeShotInRoom\` | Opens the 3D set standing at 1C's camera, the people as stand-ins; moves there = the same move / aim / lens tools. Free |
+| "Play 1C in the room" / "play the whole scene" | \`playShotInRoom\` / \`playSceneInRoom\` | The camera move + everyone walking their path with their Action, over the shot's length (none = 5 s); the scene = its shots cut to cut. Free, saves nothing |
+| "Print 1C" / "record the previs" / "make a previs take" | \`printShotPrevis\` / \`listPrevisTakes\` | An MP4 of the shot's Play (+ its Motion guide, depth), recorded in the background, saved on the shot as "Previs 1C · take N" (newest picked, older kept) and in the Bin. One at a time. Only when asked — never after an edit. Free |
+| "Make 1A's previs 8 seconds" / "the previs runs 20 s" | \`setPrevisLength\` | The previs length (the room's play-bar Length): Play + Print use it. A Muybridge shot follows it until its own Duration is set (\`setShotFormat\` seconds) — then each keeps its own; a longer clip = the model makes up the rest. Never say a length you did not set and read back. Free |
+| "Use 1C's previs on shot 3" / "cable the previs in" | \`cablePrevisToShot\` | The Previs card on the Muybridge canvas, cabled into a shot = its Movement: the picked take rides at Make when the shot's model reads a movement video (Seedance 2.5); otherwise it is greyed (kept, not sent) and the answer says why. Free |
+| "Start the camera here" / "end the move here" / "make it still again" (in the room) | \`setShotCameraInRoom\` | The room's view now → the shot camera's start (spot, aim, lens, height) or its move's end; clear-end = still. Needs the room open on that shot. Free, Ctrl+Z |
+| "Deke sits, at 2 s stands up, then walks to the door" / anything a person does LATER in a shot | \`addPersonStep\` (once per step) / \`removePersonStep\` | Steps add up: each starts where the last ended; at 0 = what they do from the start. Sitting → walk puts Stand up in itself. Free, Ctrl+Z |
+| "The camera passes through here at 2 s" (in the room) | \`addCameraKey\` / \`removeCameraKey\` | The room's view now = a middle camera key at that second; the move curves start → keys → end. Needs the room open on that shot. Free, Ctrl+Z |
 | **Technical script** | | |
 | A new shot over lines 4–6 / an insert on line 5 | \`newShotOverLines\` / \`addInsertOnLine\` | |
 | Merge 1C with the next / split 1C at line 7 | \`mergeShotWithNext\` / \`splitShotAtLine\` | |
@@ -1093,6 +1102,7 @@ Coverage decides HOW each moment is filmed: the shot list, each shot's camera (s
 - Only what a camera can see is a shot (never a scene heading, a name or a transition).
 - The Cinematographer and \`coverScene\` PROPOSE; the director picks. Never approve or use picks they didn't ask for.
 - A move of a person or camera re-checks who each shot sees. Say the result's words, not a guess.
+- Order at a location: the room (3D set) → the floor plan (\`readRoom\`) → cameras and people → the Storyboard. With no 3D set or no floor plan, say so and offer those steps first.
 - Pictures, takes and picture models: the Storyboard page. Video: Muybridge.`,
     },
     // bible-page (owner GO 2026-11-25 autopilot): VERBATIM from ~/StoryTown/internal/ad-skills/bible/SKILL.md — never reword here.
@@ -1106,7 +1116,7 @@ The Story Bible holds who and what is in the film and how each one looks: the pe
 - On screen: the cards on the table (double-click one to open it), the **Cast** chip top-left (Principal / Supporting / Background folders + the **Background** groups), the dock (Add Character / Add Location / Add Prop · Script · Mood Board · Deep Extract · LoRAs).
 
 ## First move: read
-\`bibleStatus\` (every entry, which still need a picture, each person's voice; with an entry name it reads that one entry back in full). Background groups and seats: \`readBackgroundCast\`. A place's 3D set: \`readLocationSet3D\`. Read before you say who is in the film, what an entry says or what still needs a picture.
+\`bibleStatus\` (every entry, which still need a picture, each person's voice; with an entry name it reads that one entry back in full). Background groups and seats: \`readBackgroundCast\`. A place's 3D set: \`readLocationSet3D\` (open it: \`openLocationSet\`; a picture from inside it: \`takeSetPicture\`). Read before you say who is in the film, what an entry says or what still needs a picture.
 - Name entries by their name ("Maya", "the Concert Hall"), seats by their label, LoRAs by their name — never an id.
 - ONE entry per person, place or prop, whatever the spelling (caps, apostrophes, "the", V.O.). Adding a name that is already there fills that entry; a rename into another entry's name is refused.
 - Every change is ONE Ctrl+Z step and is free unless it says PAID. Deleting or replacing the director's words asks first.
@@ -1133,6 +1143,7 @@ The Story Bible holds who and what is in the film and how each one looks: the pe
 | "Leo is supporting" / several at once | \`setCastTier\` | Principal · Supporting · Background |
 | "Show only the principals" | \`showCastTiers\` | View only |
 | "The narrator really appears" / "back to the script" | \`setPersonOnScreen\` | The card's On screen / Off screen |
+| "Make her a child" / "a bit taller" / "he's a monster" (the body in the 3D room) | \`setPersonBody\` | The card's Body row: a body kind + height (m); unset = from the age / looks words; "match" = back to that |
 | Their voice | \`pickCharacterVoice\` / \`previewVoice\` | Sound page; Preview is PAID |
 | **Background groups** (Cast → Background) | | |
 | "An orchestra of 40" | \`createBackgroundGroup\` | A crowd has no tier |
@@ -1143,6 +1154,8 @@ The Story Bible holds who and what is in the film and how each one looks: the pe
 | **Places** | | |
 | "The diner is at dusk, light rain" | \`setLocationDetails\` | Edit details → Time of Day · Atmosphere |
 | "Build the hall's 3D set" | \`buildLocationSet3D\` | PAID (World Labs), ~6 min; a ready set is rebuilt only on the director's yes |
+| "Show me the diner's set" / "let me walk in" | \`openLocationSet\` | Our own viewer from the saved files (360 + Walk in) = "Open the set"; free |
+| "Take a picture from the door, 50mm, facing the counter" | \`takeSetPicture\` | Free; metres from the set camera spot (x east, z south, height), facing 0 = north (Main picture); lands in the Bin + the place's reference pictures (max 5), camera pose kept |
 | **The film look** (Mood Board → Visual Signature) | | |
 | "Make it look like a blockbuster" | \`setLookPreset\` | A Start From look |
 | "16mm grain, teal and orange" / "clear the look" | \`setLookRows\` | The six rows by their chip names; clear = Clear |

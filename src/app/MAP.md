@@ -28,7 +28,11 @@
   request → `notFound()`) → `ADReportView.tsx` (pure: plain text + number columns). Owner check + math:
   `src/lib/observability/` (see its map). API: `api/observability/ad/route.ts`.
 
+- `lab/page.tsx`: its loading screens are `PageWaiting` (the horse) — no text of its own.
+
 ## Traps
+- Sign-in in a route: use `checkSignIn` (`lib/sign-in-check.ts`) — "can't reach the cloud" answers 503 (`cloudUnreachableResponse`),
+  never 401 / 404 / recording:false. Owner routes: `notFoundResponse(req)` (with req). Lock: record-never-silent-lock.test.ts.
 - `/mobile` in personal mode shows one plain line (the companion syncs through the online account) — the real page is
   `MobileCompanion` in the same file (a page file may export only Next's names).
 - `page`/`layout`/`route` files export ONLY Next's own names; helpers go in a sibling file (`api/capabilities/video-catalog.ts`,
@@ -39,3 +43,4 @@
 - Keep app and public-site scope separate. Host rewrites live in `src/middleware.ts`.
 - `/observability` shows NOTHING until its API answered for the owner; the 404 decision is the server's.
 - An AI route never answers 502 (Cloudflare swaps a 502 body for its own HTML page): plain words + `aiErrorKind(err)` (lib/llm/bridge-text) + 500 (402 out of credits). Lock: `ai-routes-never-502.test.ts` (billing / authorship / observability / ad-metrics / cloud-gpu / GPU proxies are not AI and are left alone).
+- `globals.css` shadcn tokens (2026-11-29): `--popover`, `--card`, `--muted(-foreground)`, `--border`, `--background`, `--foreground`, `--input`, `--ring`, `--destructive` at `:root[data-theme=dark|light]` from the surface tokens + `@theme inline` `--color-popover` / `--color-card` (Tailwind v4 draws `bg-popover` ONLY with a --color-* entry). Trap: `--accent` is the app's ORANGE (shot-cards, VisualBible, settings-window) — never set it to the shadcn grey; `muted`/`accent`/`primary` are not mapped (they'd switch on ~150 class uses). Lock `loading-leftovers-lock`.

@@ -16,6 +16,7 @@ import { loadProjects, saveProject } from '@/lib/project-sync';
 import type { SyncedProject } from '@/lib/commit-types';
 import type { User } from '@supabase/supabase-js';
 import { isPersonalMode } from '@/lib/personal-mode';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 type Screen = 'login' | 'projects' | 'project';
 
@@ -31,6 +32,8 @@ function MobileCompanion() {
     const [screen, setScreen] = useState<Screen>('login');
     const [user, setUser] = useState<User | null>(null);
     const [projects, setProjects] = useState<SyncedProject[]>([]);
+    // the list read (owner 2026-11-29): 'loading' until it answers (never "No projects yet." before), or its error
+    const [listRead, setListRead] = useState<'loading' | 'ready' | { error: string }>('loading');
     const [activeProject, setActiveProject] = useState<SyncedProject | null>(null);
     const [loading, setLoading] = useState(true);
 
@@ -61,8 +64,9 @@ function MobileCompanion() {
     // Load projects when on projects screen
     useEffect(() => {
         if (screen === 'projects' && user) {
-            loadProjects().then(({ projects: p }) => {
+            loadProjects().then(({ projects: p, error }) => {
                 setProjects(p);
+                setListRead(error ? { error } : 'ready');
             });
         }
     }, [screen, user]);
@@ -82,6 +86,7 @@ function MobileCompanion() {
             return (
                 <ProjectsScreen
                     projects={projects}
+                    listRead={listRead}
                     user={user}
                     onSelectProject={(p) => { setActiveProject(p); setScreen('project'); }}
                     onNewProject={async (title: string) => {
@@ -100,8 +105,9 @@ function MobileCompanion() {
                         }
                     }}
                     onRefresh={async () => {
-                        const { projects: p } = await loadProjects();
+                        const { projects: p, error } = await loadProjects();
                         setProjects(p);
+                        setListRead(error ? { error } : 'ready');
                     }}
                 />
             );
@@ -178,12 +184,14 @@ function LoginScreen() {
 
 function ProjectsScreen({
     projects,
+    listRead,
     user,
     onSelectProject,
     onNewProject,
     onRefresh,
 }: {
     projects: SyncedProject[];
+    listRead: 'loading' | 'ready' | { error: string };
     user: User | null;
     onSelectProject: (p: SyncedProject) => void;
     onNewProject: (title: string) => Promise<void>;
@@ -235,7 +243,12 @@ function ProjectsScreen({
                 </div>
             </div>
 
-            {projects.length === 0 ? (
+            {typeof listRead === 'object' && (
+                <p className="mobile-projects-empty-sub" role="alert">Couldn&apos;t read your projects: {listRead.error}</p>
+            )}
+            {projects.length === 0 && listRead === 'loading' ? (
+                <div className="mobile-projects-empty"><LoadingLine text="Loading your projects…" /></div>
+            ) : projects.length === 0 && listRead === 'ready' ? (
                 <div className="mobile-projects-empty">
                     <p>No projects yet.</p>
                     <p className="mobile-projects-empty-sub">

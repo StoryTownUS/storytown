@@ -23,6 +23,8 @@
 - `migrations/029_pro_gift.sql` (GIVE PRO, owner pastes after 028) — `user_tiers.pro_gift_until/_given_at/_seen_at/
   _ended_at/_end_reason` (users read-only); BEFORE UPDATE OF research_consent trigger ends a live gift on study off (both
   the RPC and a direct update); `end_expired_pro_gifts()` hourly via pg_cron; `mark_pro_gift_seen()` for the notice.
+- `migrations/036_guest_research_stays_on.sql` (WRITE ONLY, owner pastes) — a guest (`guest_passes` row) can't turn research off:
+  `set_research_consent` (018's body + the refusal) and a BEFORE UPDATE trigger for the direct update; service role passes.
 - `migrations/016_drop_memory_palace_tables.sql` (AD-M0, WRITE ONLY — Axon applies after a backup check) — drops
   `palace_memories/_triples/_takes/_context` + `match_palace_memories()`. Storage bucket `performance-takes` is left (dashboard-made).
 - `migrations/directing_signals.sql` — the creator's authorship record table (hand-run, unnumbered).

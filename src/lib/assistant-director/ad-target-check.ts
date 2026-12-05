@@ -91,6 +91,9 @@ export const TARGET_PARAMS: Readonly<Record<string, TargetSpec>> = {
     featureFromPersonCard: { group: 'not-yet', seat: 'not-yet' },
     makeBackgroundSeatPicture: { group: 'not-yet', seat: 'not-yet' },
     buildLocationSet3D: { location: 'bible-place' },
+    openLocationSet: { location: 'bible-place' },
+    takeSetPicture: { location: 'bible-place' },
+    seeShotInRoom: { shot: 'storyboard-shot' },
     pickCharacterVoice: { card: 'bible-person', character: 'bible-person' },
     previewVoice: { card: 'bible-person', character: 'bible-person' },
     newProjectLora: NEW,
@@ -266,6 +269,7 @@ export const TARGET_PARAMS: Readonly<Record<string, TargetSpec>> = {
     faceCoverageCharacter: { scene: 'scene', shot: 'not-yet', character: 'not-yet' },
     setCharacterWalkShape: { scene: 'scene', shot: 'not-yet', character: 'not-yet' },
     characterStaysPut: { scene: 'scene', shot: 'not-yet', character: 'not-yet' },
+    setPersonAction: { scene: 'scene', shot: 'storyboard-shot', character: 'bible-person' },
     stopCameraMove: { scene: 'scene', shot: 'not-yet' },
     newShotOverLines: { scene: 'scene', lines: 'not-yet' },
     addInsertOnLine: { scene: 'scene', line: 'not-yet' },
@@ -285,6 +289,18 @@ export const TARGET_PARAMS: Readonly<Record<string, TargetSpec>> = {
     // bible-page (2026-11-26): the Story Bible doors (ad-bible-doors) — entries by name through THE lookup
     renameBibleCard: { card: 'bible-card' }, // the new `name` is new words — refused when another entry already has it (one name rule)
     setPersonOnScreen: { character: 'bible-person' },
+    setPersonBody: { character: 'bible-person' }, // previs-1b-bodies
+    playShotInRoom: { shot: 'storyboard-shot' }, // previs-2-play
+    playSceneInRoom: { scene: 'scene' }, // previs-2-play
+    printShotPrevis: { shot: 'storyboard-shot' }, // previs-3-print
+    setPrevisLength: { shot: 'storyboard-shot' }, // shot-lengths
+    listPrevisTakes: { shot: 'storyboard-shot' }, // previs-3-print
+    cablePrevisToShot: { previs: 'storyboard-shot', shot: 'muybridge-shot' }, // previs-4-card
+    setShotCameraInRoom: { shot: 'storyboard-shot' }, // previs-2b
+    addPersonStep: { scene: 'scene', shot: 'storyboard-shot', character: 'bible-person' }, // previs-2c-steps
+    removePersonStep: { scene: 'scene', shot: 'storyboard-shot', character: 'bible-person' }, // previs-2c-steps (`step` = a second on that person's list)
+    addCameraKey: { shot: 'storyboard-shot' }, // previs-2c-steps
+    removeCameraKey: { scene: 'scene', shot: 'storyboard-shot' }, // previs-2c-steps (`key` = a second on that shot's keys)
     setLocationDetails: { location: 'bible-place' },
     setLookRows: WHOLE,
     setBiblePictureVersion: { card: 'bible-card' }, // BIBLE CARD VERSIONS: `version` = a number on that card (refused with its list)
@@ -378,7 +394,7 @@ export const LOOKED_UP = 'lookedUpFrom';
 /** THE target check: every named target → exactly one (args rewritten), or a stop. On an approved click (the card's args
  *  carry LOOKED_UP) the words the card was built from are looked up again: a target that changed while the card was open
  *  stops the run (nothing runs on the old one or the new one). */
-export function lookUpTargets(toolKey: string, argsIn: Record<string, unknown>, world: LookupWorld = worldNow(), talk?: DirectorTalk | null): TargetLookup {
+export function lookUpTargets(toolKey: string, argsIn: Record<string, unknown>, world: LookupWorld = worldNow(), talk?: DirectorTalk | null, label?: string): TargetLookup {
     // In place, like every precheck (the AD's args ARE the card's, the run's and the record's); a card's args are copied.
     const { [LOOKED_UP]: carded, ...rest } = argsIn;
     const args = carded === undefined ? argsIn : rest;
@@ -409,7 +425,7 @@ export function lookUpTargets(toolKey: string, argsIn: Record<string, unknown>, 
             if (f.status === 'none') return out({ message: kind === 'storyboard-shot' ? existsCheck(w) ?? f.reason : f.reason, kind: 'wrong-target' });
             if (f.status === 'several') return out({ message: severalQuestion(w, f.choices), kind: 'ask-director' });
             // ad-lookup-3 (G-38): a target the brain picked that the director never named / sees / just talked about → asked.
-            const g = talk ? groundTarget(each ?? (kind as LookupKind), f.target, world, talk) : null;
+            const g = talk ? groundTarget(each ?? (kind as LookupKind), f.target, world, talk, label) : null;
             if (g) records[records.length - 1].grounded = g.grounded;
             if (g?.stop) return out({ message: g.stop, kind: 'ask-director' });
             found.push(f);

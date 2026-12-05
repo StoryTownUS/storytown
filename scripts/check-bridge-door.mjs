@@ -43,6 +43,7 @@ const OTHER_HOSTS_FILE = path.join(ROOT, 'scripts', 'bridge-door-other-hosts.jso
 // Files that ARE the door, or define keys, or are dead code — never counted.
 const SKIP = [
     /^src\/lib\/studio-bridge\/manifests\//,
+    /^src\/lib\/studio-bridge\/off-models\//,   // switched-off manifests (unregistered, kept on file) — same rule as manifests/
     /^src\/lib\/studio-bridge\/senders\//,          // Bridge-internal sender lane (ai7+@ai-sdk/fal override) — part of the door, not a bypass
     /^src\/lib\/studio-bridge\/(key-access|local-tools)\.ts$/,
     /^src\/lib\/ai\/key-bag\.ts$/,

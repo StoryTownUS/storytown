@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.hoisted(() => { process.env.NEXT_PUBLIC_PAYMENTS_OPEN = '1'; });
 
 vi.mock('@/lib/auth', () => ({
-    useAuth: () => ({
+    useAuth: () => ({ planKnown: true,
         user: { id: 'u1', email: 'a@b.c', user_metadata: {} },
         tier: 'free', proStorageGb: null, proStorageError: null,
         refreshTier: async () => 'free',

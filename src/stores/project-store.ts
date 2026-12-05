@@ -14,6 +14,8 @@
    are automatically flagged as 'needs_review'.
    ═══════════════════════════════════════════════════════════════ */
 
+import { stampShotLetters } from '@/lib/shot-letters';
+import { setCameraKeysOp, setPersonStepsOp, type CameraKey, type PersonStep } from '@/lib/set3d/steps';
 import { findEntryByName, isPlaceholderEntryName } from '@/lib/entity-name-key';
 import { holdMediaForADStep } from '@/lib/undo/ad-step-undo';
 import { create } from 'zustand';
@@ -46,6 +48,7 @@ import type { RestorePoint } from '@/lib/repository';
 import { resolveShotRefs } from '@/lib/shot-ref-resolver';
 import { ensureFormDefaults, migrateFormToFlat } from '@/lib/project-form-adapter';
 import { migrateOneBible } from '@/lib/one-bible-migrate';
+import { migrateSet3dAssets } from '@/lib/bin-set3d';
 import { guardScreenplayUpdate } from '@/lib/screenplay-record';
 import { screenplayAlarm } from '@/lib/screenplay-alarm';
 import { bell, setBellProjectSource } from '@/stores/error-log-store';
@@ -54,6 +57,7 @@ import { isRealProject } from '@/lib/project-has-work';
 import * as cov from '@/lib/coverage/model';
 import type { CoverageLine } from '@/lib/coverage/model';
 import type { Actor as CoverageActor, CameraSetup } from '@/lib/coverage/types';
+import { isNightScene } from '@/lib/shot-description/facts';
 import { autoBlockScene, resizeRoom, type SceneCharacter, type ScriptStaging } from '@/lib/coverage/blocking';
 import { applyRoom } from '@/lib/coverage/room-apply';
 import { applyCoverageProposal, type CoverageProposal } from '@/lib/coverage/propose';
@@ -61,6 +65,7 @@ import {
     applyMarginJoins, hasShotCopies, isUntouchedCoverageRow, linesWithoutShot, marginJoins, shotRowsToAdd, staleMarginRows, stripShotCopies, withLineLinks,
 } from '@/lib/coverage/shot-truth';
 import { framingLabel } from '@/lib/coverage/lining';
+import { marginLineWords } from '@/lib/coverage/margin-rows';
 import { reconnectShots as reconnectShotsPure, type ReconnectReport } from '@/lib/coverage/reconnect';
 import type { ScreenplayLine } from '@/lib/screenplay-model';
 import {
@@ -75,8 +80,8 @@ import {
 import * as bg from '@/lib/background-cast';
 import type { BackgroundSeat } from '@/lib/background-cast';
 import {
-    setCameraMoveOp, clearCameraMoveOp, chainCameraMoveOp, unchainOp, setActorMoveOp, setLightOp, removeLightOp, setPieceOp, removePieceOp,
-    setActorStartOp, moveAcrossShotsOp,
+    setCameraMoveOp, clearCameraMoveOp, chainCameraMoveOp, unchainOp, setActorMoveByHandOp, setLightOp, removeLightOp, setPieceOp, removePieceOp,
+    setActorStartOp, setActorOffOp, followScriptOp, setActorActionOp, moveAcrossShotsOp,
     type ActorSpot as CoverageActorSpot, type CameraMove as CoverageCameraMove, type CameraPose as CoverageCameraPose,
     type PathShape as CoveragePathShape,
 } from '@/lib/coverage/dance';
@@ -289,6 +294,12 @@ if (typeof window !== 'undefined') {
 function parkOffScreenMarksOnLoad(): Promise<void> {
     return import('@/lib/bible-actions').then((m) => { m.parkVoiceOnlyMarks({ onLoad: true }); }).catch((err) =>
         import('@/stores/error-log-store').then(({ bell }) => bell('Could not take the off-screen people off the floor plan.', 'error', err instanceof Error ? err.message : String(err), 'Coverage')));
+}
+
+/** shot-box-tie Part 3: an old project's shots store the letters they show today, on first load (no visible change). */
+function stampLettersOnLoad(p: Project): Project {
+    const shotRows = stampShotLetters(p.shotRows ?? []);
+    return shotRows === p.shotRows ? p : { ...p, shotRows };
 }
 
 /** Async load — works with both LocalRepository and IdbRepository */
@@ -511,7 +522,7 @@ interface ProjectStoreState {
     //  Coverage (C2) — thin wrappers over src/lib/coverage/model.ts. Each throws on a bad id.
     // ──────────────────────────────
 
-    /** Build the scene's coverage from its shots (dashed lines) — only if it has none yet. */
+    /** Build the scene's coverage from its shots (one line per shot) — only if it has none yet. */
     seedSceneCoverage: (sceneId: string) => void;
     /** STEP 1/1b: on OPEN — join old duplicate rows and drop copied name/size/lens. Never creates a shot row
      *  (STEP 1b: opening Coverage makes 0 rows; a line with no shot stays a line). No-op when clean. */
@@ -525,7 +536,6 @@ interface ProjectStoreState {
     addCoverageLine: (sceneId: string, line: CoverageLine) => void;
     updateCoverageLine: (sceneId: string, lineId: string, patch: Partial<Omit<CoverageLine, 'id' | 'sceneId'>>) => void;
     removeCoverageLine: (sceneId: string, lineId: string) => void;
-    approveCoverageLine: (sceneId: string, lineId: string) => void;
     setCoverageActorPosition: (sceneId: string, actor: CoverageActor) => void;
     /** C4: fill what the scene's floor plan still lacks (room, actor spots, camera spots) in ONE change. */
     blockSceneCoverage: (sceneId: string, characters: SceneCharacter[], staging?: ScriptStaging) => void;
@@ -535,8 +545,6 @@ interface ProjectStoreState {
     /** 2026-10-30: each placed margin line obeys Film Rule −1 at its edges and its shot row's script link = the
      *  line (lib/coverage/shot-truth.ts `withLineLinks`) — ONE change, or none when all is in step. */
     syncCoverageLineLinks: (sceneId: string, sceneLines: readonly ScreenplayLine[]) => void;
-    /** C5 "Approve all": these lines dashed → solid, ONE change (model approveLine per line id). */
-    approveCoverageLines: (sceneId: string, lineIds: string[]) => void;
     /** C7: mark one rule finding "on purpose" (same rule + same set of setups replaces) — ONE change. */
     markCoverageRuleOnPurpose: (sceneId: string, brk: import('@/lib/coverage/model').RuleBreak) => void;
     /** C7: undo an "on purpose" mark by its id — ONE change. */
@@ -571,6 +579,16 @@ interface ProjectStoreState {
     setCoverageActorMove: (sceneId: string, lineId: string, actorId: string, to: CoverageActorSpot | null) => void;
     /** STEP 6: a start spot set by hand for one shot (orange dot); null = back to continuity. */
     setCoverageActorStart: (sceneId: string, lineId: string, actorId: string, at: CoverageActorSpot | null) => void;
+    /** shot-agrees-words: in / not in the room in one shot, by hand (dance setActorOffOp). */
+    setCoverageActorOff: (sceneId: string, lineId: string, actorId: string, mark: import('@/lib/coverage').OffSetMark | null) => void;
+    /** Shot plan Step 4: the scene takes who comes in and goes out from the script, read live (dance followScriptOp). */
+    followCoverageScript: (sceneId: string) => void;
+    /** previs-1-movements: a person's Action (movement id) in one shot; null = the automatic default. */
+    setCoverageActorAction: (sceneId: string, lineId: string, actorId: string, movementId: string | null) => void;
+    /** previs-2c-steps: a person's steps in a shot (null = back to derived) + their final spot (lib/set3d/steps). */
+    setCoverageActorSteps: (sceneId: string, lineId: string, actorId: string, steps: PersonStep[] | null, lengthS: number, finalSpot: CoverageActorSpot | null) => void;
+    /** previs-2c-steps: a shot's middle camera keys. */
+    setCoverageCameraKeys: (sceneId: string, lineId: string, keys: CameraKey[], lengthS: number) => void;
     /** STEP 6: one camera move across several shots (cut per shot, linked). */
     moveCoverageAcrossShots: (sceneId: string, lineIds: string[], move: { start: CoverageCameraPose; end: CoverageCameraPose; path: CoveragePathShape; term?: CoverageCameraMove['term']; vertical?: CoverageCameraMove['vertical'] }, scriptLineIds: readonly string[]) => void;
     setCoverageLight: (sceneId: string, light: RoomLight) => void;
@@ -671,7 +689,7 @@ export const useProjectStore = create<ProjectStoreState>()((set, get) => ({
                 if (proj) {
                     const cleaned = purgeOrphanScenes(proj);
                     const withDefaults = ensureFormDefaults(cleaned);
-                    const migrated = migrateOneBible(migrateFormToFlat(withDefaults));
+                    const migrated = stampLettersOnLoad(migrateSet3dAssets(migrateOneBible(migrateFormToFlat(withDefaults))));
                     try { localStorage.setItem('storytown-active-project-id', migrated.id); } catch { /* quota */ }
                     set({ project: migrated, isDirty: false, isHydrated: true });
                     _emit(get()._listeners, { type: 'project_loaded', projectId: migrated.id });
@@ -682,7 +700,7 @@ export const useProjectStore = create<ProjectStoreState>()((set, get) => ({
         }
         const loaded = purgeOrphanScenes(result as Project);
         const v3 = ensureFormDefaults(loaded);
-        const migrated = migrateOneBible(migrateFormToFlat(v3));
+        const migrated = stampLettersOnLoad(migrateSet3dAssets(migrateOneBible(migrateFormToFlat(v3))));
         try { localStorage.setItem('storytown-active-project-id', migrated.id); } catch { /* quota */ }
         set({ project: migrated, isDirty: false, isHydrated: true });
         _emit(get()._listeners, { type: 'project_loaded', projectId: migrated.id });
@@ -704,7 +722,7 @@ export const useProjectStore = create<ProjectStoreState>()((set, get) => ({
         }
         const cleaned = purgeOrphanScenes(raw);
         const v3 = ensureFormDefaults(cleaned);
-        const project = migrateOneBible(migrateFormToFlat(v3));
+        const project = stampLettersOnLoad(migrateSet3dAssets(migrateOneBible(migrateFormToFlat(v3))));
         try { localStorage.setItem('storytown-active-project-id', project.id); } catch { /* quota */ }
         set({ project, isDirty: false, isHydrated: true });
         _emit(get()._listeners, { type: 'project_loaded', projectId: project.id });
@@ -2053,7 +2071,7 @@ export const useProjectStore = create<ProjectStoreState>()((set, get) => ({
         // H-RUN-23: ONLY rows STEP 1's open made (before STEP 1b, 2026-10-27 — since then opening makes no rows). A row
         // made later is a deliberate shot (Cover this scene / a drawn line): an open dropped coverScene's fresh Close-Up.
         const stale = staleMarginRows(current, p.shotRows, scriptLineIds,
-            (r) => (r.createdAt ?? 0) < STEP_1B_AT && isUntouchedCoverageRow(r, _coverageShotAction(p, r)));
+            (r) => (r.createdAt ?? 0) < STEP_1B_AT && isUntouchedCoverageRow(r, _oldCoverageTitle(p, r)));
         // STEP 1b: opening NEVER creates shot rows — a line with no shot is not a reason to write
         if (!stale.joins.length && !_openCopies(current, p.shotRows)) return;
         const drop = new Set(stale.dropRowIds);
@@ -2081,13 +2099,16 @@ export const useProjectStore = create<ProjectStoreState>()((set, get) => ({
     addCoverageLine: (sceneId, line) => _coverage(set, get, sceneId, (c) => cov.addLine(c, line)),
     updateCoverageLine: (sceneId, lineId, patch) => _coverage(set, get, sceneId, (c) => cov.updateLine(c, lineId, patch)),
     removeCoverageLine: (sceneId, lineId) => _coverage(set, get, sceneId, (c) => cov.removeLine(c, lineId)),
-    approveCoverageLine: (sceneId, lineId) => _coverage(set, get, sceneId, (c) => cov.approveLine(c, lineId)),
     setCoverageActorPosition: (sceneId, actor) => _coverage(set, get, sceneId, (c) => cov.setActorPosition(c, actor)),
-    blockSceneCoverage: (sceneId, characters, staging) => _coverage(set, get, sceneId, (c) => {
-        const scene = get().project?.scenes.find((x) => x.id === sceneId);
-        if (!scene) throw new Error(`That scene is not in this project (${sceneId}).`);
-        return autoBlockScene(c, scene, characters, staging);
-    }),
+    blockSceneCoverage: (sceneId, characters, staging) => {
+        let before: cov.SceneCoverage | undefined, after: cov.SceneCoverage | undefined;
+        _coverage(set, get, sceneId, (c) => {
+            const scene = get().project?.scenes.find((x) => x.id === sceneId);
+            if (!scene) throw new Error(`That scene is not in this project (${sceneId}).`);
+            before = c;
+            return (after = autoBlockScene(c, scene, characters, staging));
+        }, (q) => _keepNewLenses(q, before!, after!));
+    },
     addCoverageProposal: (sceneId, proposal, characters, staging, sceneLines) => {
         const p = get().project;
         if (!p) throw new Error('No project open.');
@@ -2098,6 +2119,7 @@ export const useProjectStore = create<ProjectStoreState>()((set, get) => ({
         if (next === p.coverage?.[sceneId]) return;      // nothing to add: no change
         _mutate(set, get, (q) => {
             _settleCoverage(q, sceneId, next, sceneLines?.map((l) => l.id));
+            _keepNewLenses(q, current, next);
             if (sceneLines) _syncLineLinks(q, sceneId, sceneLines);
         });
     },
@@ -2110,8 +2132,6 @@ export const useProjectStore = create<ProjectStoreState>()((set, get) => ({
         if (synced.coverage === current && synced.shotRows === p.shotRows) return;   // in step: no write
         _mutate(set, get, (q) => { _syncLineLinks(q, sceneId, sceneLines); });
     },
-    approveCoverageLines: (sceneId, lineIds) =>
-        _coverage(set, get, sceneId, (c) => lineIds.reduce((acc, id) => cov.approveLine(acc, id), c)),
     markCoverageRuleOnPurpose: (sceneId, brk) => _coverage(set, get, sceneId, (c) => cov.markRuleOnPurpose(c, brk)),
     clearCoverageRuleOnPurpose: (sceneId, breakId) => _coverage(set, get, sceneId, (c) => cov.clearRuleOnPurpose(c, breakId)),
     setCoveragePlanSetting: (sceneId, setting) => _coverage(set, get, sceneId, (c) => setPlanSettingOp(c, setting)),
@@ -2124,14 +2144,19 @@ export const useProjectStore = create<ProjectStoreState>()((set, get) => ({
     removeCoverageWalkPath: (sceneId, pathId) => _coverage(set, get, sceneId, (c) => removeWalkPathOp(c, pathId)),
     resizeCoverageRoom: (sceneId, widthM, depthM) => _coverage(set, get, sceneId, (c) => resizeRoom(c, widthM, depthM)),
     // t_49edd6c1: setRoom = the scene location's room measured from its 3D set (id `set:<locationId>`)
-    applyCoverageRoom: (sceneId, roomId, setRoom) => _coverage(set, get, sceneId, (c) => applyRoom(c, roomId, setRoom)),
+    applyCoverageRoom: (sceneId, roomId, setRoom) => _coverage(set, get, sceneId, (c) => applyRoom(c, roomId, setRoom, { night: isNightScene(get().project?.scenes.find((s) => s.id === sceneId)) })),
     setCoverageCameraMove: (sceneId, lineId, move) => _coverage(set, get, sceneId, (c) => setCameraMoveOp(c, lineId, move)),
     setCoverageBackgroundCrop: (sceneId, lineId, frame, saved) => _coverage(set, get, sceneId, (c) => setBackgroundCropOp(c, lineId, frame, saved)),
     clearCoverageCameraMove: (sceneId, lineId) => _coverage(set, get, sceneId, (c) => clearCameraMoveOp(c, lineId)),
     chainCoverageCameraMove: (sceneId, fromLineId, toLineId) => _coverage(set, get, sceneId, (c) => chainCameraMoveOp(c, fromLineId, toLineId)),
     unchainCoverageCameraMove: (sceneId, lineId) => _coverage(set, get, sceneId, (c) => unchainOp(c, lineId).cov),
-    setCoverageActorMove: (sceneId, lineId, actorId, to) => _coverage(set, get, sceneId, (c) => setActorMoveOp(c, lineId, actorId, to)),
+    setCoverageActorMove: (sceneId, lineId, actorId, to) => _coverage(set, get, sceneId, (c) => setActorMoveByHandOp(c, lineId, actorId, to)),
     setCoverageActorStart: (sceneId, lineId, actorId, at) => _coverage(set, get, sceneId, (c) => setActorStartOp(c, lineId, actorId, at)),
+    setCoverageActorOff: (sceneId, lineId, actorId, mark) => _coverage(set, get, sceneId, (c) => setActorOffOp(c, lineId, actorId, mark)),
+    followCoverageScript: (sceneId) => _coverage(set, get, sceneId, followScriptOp),
+    setCoverageActorAction: (sceneId, lineId, actorId, movementId) => _coverage(set, get, sceneId, (c) => setActorActionOp(c, lineId, actorId, movementId)),
+    setCoverageActorSteps: (sceneId, lineId, actorId, steps, lengthS, finalSpot) => _coverage(set, get, sceneId, (c) => setPersonStepsOp(c, lineId, actorId, steps, lengthS, finalSpot)),
+    setCoverageCameraKeys: (sceneId, lineId, keys, lengthS) => _coverage(set, get, sceneId, (c) => setCameraKeysOp(c, lineId, keys, lengthS)),
     moveCoverageAcrossShots: (sceneId, lineIds, move, scriptLineIds) => _coverage(set, get, sceneId, (c) => moveAcrossShotsOp(c, lineIds, move, scriptLineIds)),
     setCoverageLight: (sceneId, light) => _coverage(set, get, sceneId, (c) => setLightOp(c, light)),
     removeCoverageLight: (sceneId, lightId) => _coverage(set, get, sceneId, (c) => removeLightOp(c, lightId)),
@@ -2369,7 +2394,11 @@ function _mutate(
         binFolders: [...(project.binFolders || [])],
         updatedAt: Date.now(),
     };
+    // shot-box-tie Part 3: a storyboard shot's letter is stored ONCE — before the change (an old project keeps the
+    // letters it shows) and after it (a new shot gets the next letter; a deleted one never renames the rest).
+    updated.shotRows = stampShotLetters(updated.shotRows);
     fn(updated);
+    updated.shotRows = stampShotLetters(updated.shotRows);
 
     // ── TRIPWIRE: diff order AFTER mutation ──
     const changed: string[] = [];
@@ -2429,13 +2458,25 @@ function _coverage(
     get: () => ProjectStoreState,
     sceneId: string,
     op: (c: cov.SceneCoverage) => cov.SceneCoverage,
+    also?: (q: Project) => void,
 ): void {
     const p = get().project;
     if (!p) throw new Error('No project open.');
     const current = p.coverage?.[sceneId];
     if (!current) throw new Error(`This scene has no coverage yet (scene "${sceneId}") — build it from the shots first.`);
     const next = op(current);
-    _mutate(set, get, (q) => { _settleCoverage(q, sceneId, next, undefined, { prev: current }); });
+    _mutate(set, get, (q) => { _settleCoverage(q, sceneId, next, undefined, { prev: current }); also?.(q); });
+}
+
+/** Shot plan Step 6: a lens picked while placing a camera goes to the shot row (the shot list holds lenses) — ONLY on a shot
+ *  that has none. */
+function _keepNewLenses(q: Project, before: cov.SceneCoverage, after: cov.SceneCoverage): void {
+    for (const s of after.setups) {
+        const was = before.setups.find((x) => x.id === s.id);
+        if (!was || !s.lens || s.lens === 'none' || s.lens === was.lens) continue;
+        const shots = new Set(after.lines.filter((l) => l.setupId === s.id).map((l) => l.shotId));
+        q.shotRows = q.shotRows.map((r) => (shots.has(r.id) && (!r.focalLength || r.focalLength === 'none') ? { ...r, focalLength: s.lens } : r));
+    }
 }
 
 /**
@@ -2506,7 +2547,7 @@ function _addRows(q: Project, sceneId: string, next: cov.SceneCoverage, scriptLi
     let order = q.shotRows.filter((r) => r.sceneId === sceneId).reduce((m, r) => Math.max(m, r.order), -1);
     const shotOfLine = new Map<string, string>();
     for (const { lineId, fields } of adds) {
-        const row = createShotRow(sceneId, ++order, _coverageShotAction(q, fields), {
+        const row = createShotRow(sceneId, ++order, _coverageShotAction(q, next.lines.find((l) => l.id === lineId)!, fields), {
             basedOnSceneRevision: scene?.revision ?? 1,
             ...fields,
         });
@@ -2516,8 +2557,14 @@ function _addRows(q: Project, sceneId: string, next: cov.SceneCoverage, scriptLi
     return { ...next, lines: next.lines.map((l) => (shotOfLine.has(l.id) ? { ...l, shotId: shotOfLine.get(l.id)! } : l)) };
 }
 
-/** The action words of a shot Coverage adds: its size and who it is on, in film words ("Close-Up on Mara"). */
-function _coverageShotAction(q: Project, fields: Partial<ShotRow>): string {
+/** The action words of a shot Coverage adds: what its margin line says. Only a line not on the script falls back to the size word. */
+function _coverageShotAction(q: Project, line: CoverageLine, fields: Partial<ShotRow>): string {
+    const script = q.concepts?.find((c) => c.id === q.selectedConceptId)?.screenplayDoc?.lines ?? [];
+    return marginLineWords(line, script, Infinity) || (fields.shotFraming ? framingLabel(fields.shotFraming) : 'Shot');
+}
+
+/** The title Coverage wrote before 2026-12-03 ("Close-Up on Mara"): only to recognise rows saved with it. */
+function _oldCoverageTitle(q: Project, fields: Partial<ShotRow>): string {
     const names = (fields.characterIds ?? []).map((id) => q.bibleEntities.find((e) => e.id === id)?.name).filter(Boolean);
     const size = fields.shotFraming ? framingLabel(fields.shotFraming) : 'Shot';
     return names.length ? `${size} on ${names.join(' and ')}` : size;

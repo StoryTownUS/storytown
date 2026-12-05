@@ -1,5 +1,5 @@
 /* Coverage C2 (t_407d4ceb): saved Coverage data in the project.
-   Setups + lines (dashed = proposed, solid = approved) + one spot per actor per scene,
+   Setups + lines (status kept for old saves; nothing shows it — owner 2026-12-04) + one spot per actor per scene,
    anchored to script line IDS. Pure model in src/lib/coverage/model.ts; the store slice in
    project-store.ts only calls it. */
 
@@ -32,7 +32,7 @@ import { useProjectStore } from '@/stores/project-store';
 import { createProject, createScene, createShotRow, type Project } from '@/lib/schema';
 import {
     emptySceneCoverage, seedFromShots, addSetup, updateSetup, removeSetup,
-    addLine, updateLine, removeLine, approveLine, setActorPosition, lineScriptChanged,
+    addLine, updateLine, removeLine, setActorPosition, lineScriptChanged,
     linesWithScriptState, sceneFloorPlan, setupLabel, type CoverageLine, type SceneCoverage,
     withShotList, shotListNames,
 } from '@/lib/coverage';
@@ -65,13 +65,13 @@ function covWithSetups(): SceneCoverage {
     return addSetup(addSetup(emptySceneCoverage('scene-1', HALL), SETUP_1A), SETUP_1B);
 }
 
-describe('seedFromShots: old projects show their shots as dashed lines', () => {
-    it('one dashed (proposed) line + one setup per shot in the scene', () => {
+describe('seedFromShots: old projects show their shots as lines', () => {
+    it('one plain line + one setup per shot in the scene (saved \'approved\': no approve step)', () => {
         const cov = seedFromShots(klotho(), 'scene-1');
         expect(cov.sceneId).toBe('scene-1');
         expect(cov.lines).toHaveLength(3);
         expect(cov.setups).toHaveLength(3);
-        expect(cov.lines.every((l) => l.status === 'proposed')).toBe(true);
+        expect(cov.lines.every((l) => l.status === 'approved')).toBe(true);
     });
 
     it('STEP 1: the seed keeps NO copy of name, size or lens — shown through the shot list they are the shots\' own', () => {
@@ -106,7 +106,7 @@ describe('seedFromShots: old projects show their shots as dashed lines', () => {
 
     it('never overwrites existing coverage', () => {
         const p = klotho();
-        const mine = approveLine(seedFromShots(p, 'scene-1'), seedFromShots(p, 'scene-1').lines[0].id);
+        const mine = updateLine(seedFromShots(p, 'scene-1'), seedFromShots(p, 'scene-1').lines[0].id, { status: 'proposed' });
         p.coverage = { 'scene-1': mine };
         expect(seedFromShots(p, 'scene-1')).toBe(mine);
     });
@@ -184,14 +184,6 @@ describe('pure ops return a NEW SceneCoverage (immutable) and fail loudly', () =
         expect(() => removeLine(c, 'nope')).toThrow(/line/i);
     });
 
-    it('approve flips proposed (dashed) → approved (solid)', () => {
-        const b = addLine(covWithSetups(), LINE);
-        const c = approveLine(b, 'ln1');
-        expect(b.lines[0].status).toBe('proposed');
-        expect(c.lines[0].status).toBe('approved');
-        expect(() => approveLine(b, 'nope')).toThrow(/line/i);
-    });
-
     it('one position per actor per scene, keyed by Bible entity id', () => {
         const a = emptySceneCoverage('scene-1', HALL);
         const b = setActorPosition(a, { id: 'conductor', name: 'Conductor', x: 20, y: 13.5, facingDeg: -90, pronoun: 'he' });
@@ -246,7 +238,7 @@ describe('saved inside the project (store slice)', () => {
         const st = useProjectStore.getState();
         st.seedSceneCoverage('scene-1');
         const firstLine = useProjectStore.getState().project!.coverage!['scene-1'].lines[0].id;
-        st.approveCoverageLine('scene-1', firstLine);
+        st.updateCoverageLine('scene-1', firstLine, { status: 'proposed' });   // an old save's status loads unchanged
         st.setCoverageActorPosition('scene-1', { id: 'conductor', name: 'Conductor', x: 20, y: 13.5, facingDeg: -90, pronoun: 'he' });
         st.addCoverageSetup('scene-1', { ...SETUP_1A, id: 'hand-1' });
         // seeding again never overwrites
@@ -260,13 +252,13 @@ describe('saved inside the project (store slice)', () => {
         expect(await useProjectStore.getState().loadProjectByIdAsync(p.id)).toBe(true);
         const after = useProjectStore.getState().project!.coverage!;
         expect(after).toEqual(before);
-        expect(after['scene-1'].lines.find((l) => l.id === firstLine)!.status).toBe('approved');
+        expect(after['scene-1'].lines.find((l) => l.id === firstLine)!.status).toBe('proposed');
         expect(after['scene-1'].actorPositions.conductor.x).toBe(20);
     });
 
     it('a store op on a scene with no coverage is a loud error', () => {
         useProjectStore.setState({ project: klotho() });
-        expect(() => useProjectStore.getState().approveCoverageLine('scene-1', 'x')).toThrow(/coverage/i);
+        expect(() => useProjectStore.getState().removeCoverageLine('scene-1', 'x')).toThrow(/coverage/i);
     });
 
     it('no blob: URLs or array positions in what is saved', () => {

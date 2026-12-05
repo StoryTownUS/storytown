@@ -25,6 +25,8 @@ import React, { memo, useEffect, useState } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import './segment-card.css';
 import { useSegments, segmentById } from '@/stores/segment-store';
+import { useSegmentWired } from '@/stores/segment-wired-store';
+import { useProjectStore } from '@/stores/project-store';
 import { useOutputAspect } from '@/stores/output-aspect-store';
 import { bell } from '@/stores/error-log-store';
 import { JOB_LABEL, TOOL_NAME } from '@/lib/capability-map';
@@ -48,6 +50,7 @@ import { progressLine } from './ltx/video-cell';
 import { useJobFor } from '@/stores/job-status-store';
 import { phaseLine } from '@/lib/job-status/job-status';
 import { applyCables, wiredBibleIds, CABLE_IN } from './canvas-cables';
+import { ShotMovementLine } from './PrevisCardNode';
 import { NoPictureHold } from '@/components/bible/MakeItsPicture';
 import { askedAspect, useMediaAspect } from './card-media-shape';
 import { StCard, StCardHead } from './card/StCard';
@@ -105,6 +108,9 @@ const MuybridgeSegmentNode = memo(function MuybridgeSegmentNode({ data, selected
     // price (the same answer the run and the AD pay card use): "Kling 4.0 Flash · fal.ai · 1280×720 · 5 s · $0.42".
     const [cellLine, setCellLine] = useState('');
     const refNames = sentFound.map(f => f.entity.name).join('|');
+    // previs-5-true-price: a Previs cable in / out, or a new take printed, changes the send and its price — re-ask.
+    const previsRow = useSegmentWired(s => { const c = s.byId[segmentId]?.cables?.find(x => x.kind === 'previs'); return c?.kind === 'previs' ? c.shotRowId : ''; });
+    const previsTakes = useProjectStore(s => (previsRow ? s.project?.shotRows.find(r => r.id === previsRow) : undefined)); // the row: its takes + pick
     useEffect(() => {
         if (!seg || soundJob || seg.status === 'generating') return;
         let live = true;
@@ -112,11 +118,11 @@ const MuybridgeSegmentNode = memo(function MuybridgeSegmentNode({ data, selected
             const [{ videoCell, videoCellLine }, { planVideoAsk }] = await Promise.all([import('./ltx/video-cell'), import('./ltx/shot-video-plan-now')]);
             // FIX P1: a Storyboard shot = its plan's send (job, Start from, Bible pictures) — the run's own ask
             const c = await videoCell({ job: seg.job, want: seg.modelPick, seconds: canonicalLength(seg.job, seg.duration), resolution: seg.size ?? seg.resolution,
-                aspect: seg.aspect || projectAspect || '16:9', fps: seg.fps, names: refNames ? refNames.split('|') : [], ...(seg.dfrSpatial ? { spatial: seg.dfrSpatial } : {}), ...(planVideoAsk(seg) ?? {}) });
+                aspect: seg.aspect || projectAspect || '16:9', fps: seg.fps, names: refNames ? refNames.split('|') : [], ...(seg.dfrSpatial ? { spatial: seg.dfrSpatial } : {}), ...(planVideoAsk(seg) ?? {}), shotId: seg.id });
             if (live) setCellLine('error' in c ? c.error : videoCellLine(c));
         })().catch((e) => { if (live) setCellLine(`Couldn\u2019t check the engine: ${e instanceof Error ? e.message : String(e)}`); });
         return () => { live = false; };
-    }, [seg?.job, seg?.modelPick, seg?.duration, seg?.resolution, seg?.size, seg?.aspect, seg?.fps, seg?.dfrSpatial, seg?.startFrom, seg?.status, soundJob, projectAspect, refNames]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [seg?.job, seg?.modelPick, seg?.duration, seg?.resolution, seg?.size, seg?.aspect, seg?.fps, seg?.dfrSpatial, seg?.startFrom, seg?.status, soundJob, projectAspect, refNames, previsRow, previsTakes]); // eslint-disable-line react-hooks/exhaustive-deps
     // Item 7: a long run says engine · elapsed · status, ticking (the same words the AD shows).
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
@@ -267,6 +273,8 @@ const MuybridgeSegmentNode = memo(function MuybridgeSegmentNode({ data, selected
                 </div>
             )}>
             <CardZones sides="right" />
+            {/* previs-4-card: where a Previs cable lands — "Movement: Previs 1A · take 3 · 4.0 s · fits" (greyed + why on hover) */}
+            {!sound && <ShotMovementLine segId={seg.id} pick={seg.modelPick || (plan?.chosen ? `${plan.chosen.model.manifestId}|${plan.chosen.model.modelId}` : undefined)} aspect={seg.aspect || projectAspect || '16:9'} />}
         </CardMedia>
     );
 

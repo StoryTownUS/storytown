@@ -1,0 +1,7 @@
+/* previs-2b — the directing box (ActionPick DirectBox): where it sits and its row layout only. Its surface + rows wear
+   the ONE MENU LOOK (.st-ctx / .st-ctx-item in st-design.css). */
+.direct-box { position: fixed; z-index: 2147483600; }
+.direct-box [cmdk-list] { max-height: 280px; }
+.direct-box [cmdk-input] { font-size: 12px; }
+.direct-box__name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.direct-box__group { flex: none; font-size: 10px; color: var(--st-menu-off); }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { askConfirm } from '@/components/ui/confirm-host'
 import { shallow } from 'zustand/vanilla/shallow'
 import {
   Trash2, FileVideo, FileImage, FileAudio, Layers, Type,
@@ -152,8 +153,8 @@ export function ClipPropertiesPanel(props: ClipPropertiesPanelProps) {
                     {totalTakes > 1 && (
                       <Tooltip content="Delete this take" side="left">
                         <button
-                          onClick={() => {
-                            if (confirm(`Delete take ${displayTakeNum}?`)) {
+                          onClick={async () => {
+                            if (await askConfirm({ message: `Delete take ${displayTakeNum}?`, okLabel: 'Delete', danger: true })) {
                               handleDeleteDisplayedTake()
                             }
                           }}

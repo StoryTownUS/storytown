@@ -8,8 +8,8 @@
 
 import { ENGINE_PARAM } from './ad-picture-tools';
 import { readStoryboard } from './ad-storyboard-read';
-import type { ADTool, ADToolResult } from './ad-types';
-import { unlinkAsked } from './ad-read-back-kit';
+import type { ADRunContext, ADTool, ADToolResult } from './ad-types';
+import { unlinkAsked } from './ad-read-back-kit'; import { aimAsked, backToScript, inRoomAsked, ONLY_DIRECTOR_MARKS, onPurposeAsk, onPurposeReasonMissing, shotMarkAsked, splitAsked } from './ad-shot-agreement';
 import { LINE_SIZES, SIMPLE_SIZES } from '@/lib/coverage/lining';
 import type { Wall, LightKind } from '@/lib/coverage/types';
 import { LIGHT_KINDS } from '@/lib/coverage/types';
@@ -124,8 +124,8 @@ async function lineIdOf(sceneId: string, arg: unknown): Promise<string> {
     throw new Error(`There is no line "${want}" in this scene.`);
 }
 
-const guard = (fn: (args: Record<string, unknown>) => Promise<ADToolResult>) => async (args: Record<string, unknown>) => {
-    try { return await fn(args); } catch (err) { return fail(err instanceof Error ? err.message : String(err)); }
+const guard = (fn: (args: Record<string, unknown>, ctx?: ADRunContext) => Promise<ADToolResult>) => async (args: Record<string, unknown>, ctx?: ADRunContext) => {
+    try { return await fn(args, ctx); } catch (err) { return fail(err instanceof Error ? err.message : String(err)); }
 };
 
 export const readCoverage: ADTool = {
@@ -135,9 +135,9 @@ export const readCoverage: ADTool = {
     label: 'Read the lined script',
     description:
         "Read one scene's lined script (the Coverage step): each line = a setup (1A, 1B…), its size (Wide, Medium, " +
-        'Close, Extreme Close), suggested (dashed) or decided (solid), the script lines it covers, and "script changed" ' +
+        'Close, Extreme Close), the script lines it covers, and "script changed" ' +
         'when its words were edited away. Also lists the scene\'s script lines with their ids (for addCoverageLine). ' +
-        'A scene never opened shows the dashed lines it would get from its shots (nothing is saved). Free; changes nothing.',
+        'A scene never opened shows the lines it would get from its shots (nothing is saved). Free; changes nothing.',
     classification: 'reversible',
     params: [SCENE],
     run: guard(async (args) => {
@@ -152,7 +152,7 @@ export const readCoverage: ADTool = {
         // t_8ca711a6: each row's why line + In frame / Off frame (the SAME words the shot list shows)
         const why = a.shotWhyLines(sceneId);
         const frames = a.shotFrameWords(sceneId);
-        const shotNames = a.currentShotNames();
+        const shotNames = a.currentShotNames(), warnings = await a.shotWarningsRead();
         const lines = L.linesWithScriptState(cov, ids).map((l) => {
             const setup = cov.setups.find((s) => s.id === l.setupId);
             const frame = l.shotId ? frames.get(l.shotId) : undefined;
@@ -161,7 +161,7 @@ export const readCoverage: ADTool = {
                 setup: setup?.label ?? '?',
                 shot: l.shotId ? shotNames.get(l.shotId) ?? null : null,
                 size: L.sizeLabel(l.size),
-                decided: l.status === 'approved',
+                // owner 2026-12-04: every line is a shot — no "decided" field (no dashed/solid step any more)
                 covers: L.highlightedLineIds(l, ids),
                 scriptChanged: l.scriptChanged,
                 notOnScript: l.unplaced,
@@ -170,13 +170,13 @@ export const readCoverage: ADTool = {
                 lens: setup ? `${L.lensName(setup.lens)} (${L.lensAngleLabel(setup.lens)})` : null,
                 why: l.shotId ? why.get(l.shotId) ?? null : null,
                 inFrame: frame?.inFrame ?? null,
-                offFrame: frame?.offFrame ?? null,
+                inShot: frame?.inShot ?? null, offFrame: frame?.offFrame ?? null, ...(l.shotId ? (({ warning, ends, size, onPurpose }) => ({ wordsDisagree: warning, moveEnds: ends, sizeDisagrees: size, ...(onPurpose.length ? { onPurpose } : {}) }))(a.shotAgreementWords(l.shotId)) : {}), ...warnings(l.shotId),
             };
         });
         const turnId = saved?.turnLineId ?? null;
         const turnLine = turnId ? script.lines.find((x) => x.id === turnId) : undefined;
         const turnWords = turnLine ? `The scene turns on "${(turnLine.text ?? '').slice(0, 60)}".` : L.NO_TURN_NOTE;
-        return ok(`Scene ${script.number} (${script.heading}): ${L.decidedCount(cov.lines).text}. ${turnWords}`, {
+        return ok(`Scene ${script.number} (${script.heading}): ${cov.lines.length} line${cov.lines.length === 1 ? '' : 's'}. ${turnWords}`, {
             scene: script.number, sceneId, lines,
             // The WHOLE text of every line (H-RUN-20/22: an 80-character cut made a full action block look like it
             // ended on a comma, and the AD told the director the script was truncated). Too big → the note's loud fold.
@@ -189,17 +189,17 @@ export const readCoverage: ADTool = {
 export const approveCoverageLine: ADTool = {
     key: 'approveCoverageLine',
     area: 'coverage',
-    label: 'Approve a line',
-    description: 'Approve a suggested (dashed) line in the lined script so it becomes decided (solid). Same as clicking the line and Approve. Free and reversible.',
+    label: 'Keep a line (no longer needed)',
+    description: 'No longer needed (owner 2026-12-04): every line in the lined script is already a shot — there is no step to keep or confirm a line. Changes nothing; never call it to "confirm" a line.',
     classification: 'reversible',
     params: [SCENE, LINE],
+    // ponytail: the tool NAME stays (the run map lists it, src/lib/observability — not ours to edit); it only says the truth
     run: guard(async (args) => {
-        const a = await actions();
-        const sceneId = await sceneIdOf(args.scene);
-        const lineId = await lineIdOf(sceneId, args.line);
-        a.approveLine(sceneId, lineId);
-        return ok(`Line ${a.lineLabel(sceneId, lineId)} is decided (solid).`, { sceneId, lineId });
+        const a = await actions();   // read-only now (READ_ONLY in ad-honesty): reads the scene, changes nothing
+        const sceneId = await sceneIdOf(args.scene);   // a scene that is not there still fails loudly
+        return ok(NO_KEEP_STEP, { sceneId, lines: a.readSceneCoverage(sceneId)?.lines.length ?? 0 });
     }),
+    /* the old step (dashed → solid) is gone: drawLine / coverScene / the first open all save plain lines */
 };
 
 export const addCoverageLine: ADTool = {
@@ -207,7 +207,7 @@ export const addCoverageLine: ADTool = {
     area: 'coverage',
     label: 'Add a line',
     description:
-        'Line the script by hand: a new decided (solid) line from one script line to another at a size ' +
+        'Line the script by hand: a new line from one script line to another at a size ' +
         `(${SIZE_OPTIONS.join(', ')}). It gets the next setup letter (1C…). Same as painting a line in the margin. ` +
         'Script line ids come from readCoverage. Free and reversible.',
     classification: 'reversible',
@@ -241,7 +241,7 @@ export const addCoverageLine: ADTool = {
             sceneId, fromLineId: String(args.fromLineId ?? ''), toLineId: String(args.toLineId ?? ''), size, ...(subjectIds ? { subjectIds } : {}),
         });
         const setup = a.readSceneCoverage(sceneId)!.setups.find((s) => s.id === line.setupId)!;
-        return ok(`New ${L.sizeLabel(line.size)} line ${setupLabel} added (solid), on ${a.subjectNames(sceneId, setup.subjectIds)}.`, {
+        return ok(`New ${L.sizeLabel(line.size)} line ${setupLabel} added, on ${a.subjectNames(sceneId, setup.subjectIds)}.`, {
             sceneId, lineId: line.id, setup: setupLabel, subjectIds: setup.subjectIds,
         });
     }),
@@ -416,18 +416,18 @@ export const reblockFromScript: ADTool = {
         'around them, and a camera the director placed by hand never moves. Same as "Re-block from the script" on the Floor plan tab. ' +
         'Use it after readRoom when the director says yes to re-staging, or when the director asks to "block it from the script". ' +
         'If the director moved someone by hand, this refuses and names them: call again with replace=true — the director gets a yes/no card first. ' +
-        'Reversible (Ctrl+Z, one step).',
+        'comingsOnly=true = only "Stage comings and goings from the script": who comes in and goes out follows the script from now on; nobody and no camera moves. Reversible (Ctrl+Z, one step).',
     classification: 'reversible',
     params: [
-        SCENE,
+        SCENE, { id: 'comingsOnly', type: 'boolean', required: false, description: 'true = only take comings and goings from the script; move nobody.' },
         { id: 'replace', type: 'boolean', required: false, description: 'true = also move the people the director placed by hand (the director is asked first).' },
     ],
-    destroys: (args) => (args.replace === true
+    destroys: (args) => (args.replace === true && args.comingsOnly !== true
         ? `Move the people you placed by hand in scene ${String(args.scene ?? '')} back to where the script says? (Ctrl+Z brings them back.)`
         : null),
     run: guard(async (args) => {
         const a = await actions();
-        const sceneId = await sceneIdOf(args.scene);
+        const sceneId = await sceneIdOf(args.scene); if (args.comingsOnly === true) return ok(a.stageComings(sceneId).words, { sceneId });
         let got: ReturnType<typeof a.reblockFromScript>;
         try { got = a.reblockFromScript(sceneId, { replace: args.replace === true }); }
         catch (e) {
@@ -510,7 +510,7 @@ export const resizeCoverageLine: ADTool = {
     label: 'Make a line longer or shorter',
     description: 'Move where one line ENDS on the script (its start stays): give the script line id it should end on ' +
         '(ids from readCoverage). Same as dragging the line\'s end tick. edge="start" moves its START instead (the start ' +
-        'tick). otherLineId sets the OTHER end too in the same call (needed when its other end says "script changed"). Free and reversible (Ctrl+Z).',
+        'tick). otherLineId sets the OTHER end too in the same call (needed when its other end says "script changed"). A shot with no script lines (made with "Add a camera"; only ever on the director\'s ask — never nag for lines) goes onto script lines the same way: toLineId = its last line, otherLineId = its first (= its row\'s "Attach to lines"). Free and reversible (Ctrl+Z).',
     classification: 'reversible',
     params: [
         SCENE, LINE,
@@ -572,9 +572,9 @@ const X = { id: 'x', type: 'number', required: true, description: 'Metres from t
 const Y = { id: 'y', type: 'number', required: true, description: 'Metres down from the top side of the plan (the North side when North is up).' } as const;
 
 /** Opens the scene's coverage and gives it its room / spots if missing (one change), then returns it. */
-async function blockedScene(sceneId: string) {
+async function blockedScene(sceneId: string, say?: string[]) {
     const a = await actions();
-    return a.blockScene(sceneId);
+    return a.blockScene(sceneId, say);
 }
 
 async function setupIdOf(sceneId: string, arg: unknown): Promise<string> {
@@ -585,7 +585,7 @@ async function setupIdOf(sceneId: string, arg: unknown): Promise<string> {
     return hit.id;
 }
 
-async function actorIdOf(sceneId: string, arg: unknown): Promise<string> {
+export async function actorIdOf(sceneId: string, arg: unknown): Promise<string> {
     const cov = await blockedScene(sceneId);
     const want = String(arg ?? '').trim();
     const all = Object.values(cov.actorPositions);
@@ -600,14 +600,14 @@ async function actorIdOf(sceneId: string, arg: unknown): Promise<string> {
 
 /** KLOTHO-A: names of the scene's voice-only people (its cast + everyone its tech lines name), Bible order. */
 async function voiceOnlyNamesOf(sceneId: string): Promise<string[]> {
-    const { voiceOnlyIds } = await import('@/lib/character-kind');
+    // shot plan Step 8: the AD decides nothing about who is in a shot or a scene; the one reader's file answers.
+    // (Kept to this many lines: the run map's list names every tool below by its line.)
+    const { sceneVoiceIds } = await import('@/lib/shot-read');
     const { useProjectStore } = await import('@/stores/project-store');
     const p = useProjectStore.getState().project;
-    const scene = p?.scenes.find((s) => s.id === sceneId);
-    if (!p || !scene) return [];
-    const here = new Set([...(scene.characterIds ?? []), ...(scene.techLines ?? []).flatMap((t) => [...Object.keys(t.presence ?? {}), ...(t.speaker ? [t.speaker] : [])])]);
-    const voices = voiceOnlyIds(p.bibleEntities, p.scenes);
-    return p.bibleEntities.filter((e) => here.has(e.id) && voices.has(e.id)).map((e) => e.name);
+    if (!p) return [];
+    const voices = new Set(sceneVoiceIds(p, sceneId));
+    return p.bibleEntities.filter((e) => voices.has(e.id)).map((e) => e.name);
 }
 
 function point(args: Record<string, unknown>): { x: number; y: number } {
@@ -617,6 +617,9 @@ function point(args: Record<string, unknown>): { x: number; y: number } {
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
+/** A side's place on the plan, in the tools' own x / y metres: "y = 8". */
+const sideAt = (w: { a: { x: number; y: number }; b: { x: number; y: number } }) =>
+    Math.abs(w.a.y - w.b.y) <= Math.abs(w.a.x - w.b.x) ? `y = ${r1((w.a.y + w.b.y) / 2)}` : `x = ${r1((w.a.x + w.b.x) / 2)}`;
 
 export const readFloorPlan: ADTool = {
     key: 'readFloorPlan',
@@ -625,7 +628,7 @@ export const readFloorPlan: ADTool = {
     label: 'Read the floor plan',
     description:
         "Read one scene's floor plan (Coverage, top-down): Interior (four walls named North/East/South/West) or Exterior (open ground, sides North/East/South/West), " +
-        'the compass turn (northDeg: degrees clockwise North points from the top; 0 = North up), each side with its compass name and words, ' +
+        'the compass turn (northDeg: degrees clockwise North points from the top; 0 = North up), each side with its compass name, where it is (at: "y = 8" = every spot on that side has y 8) and words, ' +
         'the size in metres (x from the left side, y down from the top side), ' +
         'each camera (setup label, size, lens, spot, where it looks, what is frame-left/right/behind it) and each character ' +
         '(spot, facing in degrees: 0 = right, 90 = down the plan). When the plan is the 3D set\'s room: sharpArea (where the Main picture looked — ' +
@@ -636,7 +639,7 @@ export const readFloorPlan: ADTool = {
     run: guard(async (args) => {
         const a = await actions(), L = await lib();
         const sceneId = await sceneIdOf(args.scene);
-        const cov = a.previewBlocking(sceneId);
+        const cov = a.coverageWithSubjects(a.previewBlocking(sceneId));
         const plan = L.sceneFloorPlan(cov);
         const b = L.roomBounds(plan);
         // t_6b49b1b5: the 3D set's sharp area + each camera's rating (same viewSharpness as the shot card + auto placer)
@@ -647,8 +650,8 @@ export const readFloorPlan: ADTool = {
             x: r1(s.x), y: r1(s.y), aimAt: { x: r1(s.aim.x), y: r1(s.aim.y) },
             ...(zone ? { sharp: SZ.viewSharpness(zone, s, s.aim) } : {}),
             // each shot at its OWN moment (its turns) — the same words the picture gets
-            sees: L.describePlacement(L.sceneFloorPlan(a.shotMomentOf(cov, s.id)), s, s.subjectIds),
-            on: a.subjectNames(sceneId, s.subjectIds),
+            sees: L.describePlacement(L.sceneFloorPlan(a.shotMomentOf(cov, s.id)), s, a.peopleOnCamera(cov, s.id)),
+            on: a.subjectNames(sceneId, a.peopleOnCamera(cov, s.id)),
         }));
         // the screenplay's spot for each person (the rule) + whether they stand there now
         const script = new Map(a.scriptSpotsOf(sceneId, plan).map((s) => [s.id, s]));
@@ -674,9 +677,10 @@ export const readFloorPlan: ADTool = {
             room: {
                 setting: L.planSettingOf(plan), northDeg: L.northDegOf(plan), widthM: r1(b.maxX - b.minX), depthM: r1(b.maxY - b.minY),
                 walls: plan.walls.map((w) => L.sideLabel(plan, w.id)),
-                sides: plan.walls.map((w) => ({ id: w.id, name: L.sideLabel(plan, w.id), compass: L.wallCompass(plan, w.id), description: w.description ?? '' })),
+                // D-1: where each side IS in metres — "1 m from the South wall" is its at-line minus 1, never a guess
+                sides: plan.walls.map((w) => ({ id: w.id, name: L.sideLabel(plan, w.id), compass: L.wallCompass(plan, w.id), at: sideAt(w), description: w.description ?? '' })),
             },
-            cameras, characters, pieces, openings,
+            cameras, characters, pieces, openings, missingPieces: (await dance()).missingPieces(sceneId),
             // Job 17b: what the Blocking diagram hides right now (its "Show:" row; view only, per user)
             blocking: await (async () => { const h = (await blockingLayers()).blockingHiddenLayers(); return { hiddenLayers: h, words: L.hiddenLayerWords(h) }; })(),
             ...(zone ? { sharpArea: { about: SZ.SHARP_ZONE_TITLE + ' (where the Main picture looked). Staging and auto cameras prefer it; a camera rated soft gets a soft background.',
@@ -691,15 +695,15 @@ export const setUpFloorPlan: ADTool = {
     area: 'coverage',
     label: 'Set up the floor plan',
     description:
-        "Give a scene its floor plan where it is missing: a plain room (four walls: North, East, South, West), a spot for each character, and a spot for each " +
-        'camera that has none (wide farther back, close nearer, all on one side of the actors). Never moves anything already placed. ' +
+        "Give a scene its floor plan where it is missing: the ready room the scene heading means (else a plain room: four walls North, East, South, West), a spot for each character, and a spot for each " +
+        'camera that has none (framed on whom its shot means, where they are when it starts; all on one side of the actors). A shot with no lens may get a wider one; a camera that cannot hold its people says so — tell the director those notes. Never moves anything already placed. ' +
         'Same as opening the floor plan on the Coverage page. Free and reversible.',
     classification: 'reversible',
     params: [SCENE],
     run: guard(async (args) => {
-        const sceneId = await sceneIdOf(args.scene);
-        const cov = await blockedScene(sceneId);
-        return ok(`The floor plan is set: ${cov.setups.length} camera(s), ${Object.keys(cov.actorPositions).length} character(s).`, { sceneId });
+        const sceneId = await sceneIdOf(args.scene), notes: string[] = [];
+        const cov = await blockedScene(sceneId, notes);
+        return ok([`The floor plan is set: ${cov.setups.length} camera(s), ${Object.keys(cov.actorPositions).length} character(s).`, ...notes].join(' '), { sceneId, ...(notes.length ? { notes } : {}) });
     }),
 };
 
@@ -707,7 +711,7 @@ export const moveCoverageCamera: ADTool = {
     key: 'moveCoverageCamera',
     area: 'coverage',
     label: 'Move a camera',
-    description: 'Move a camera in the scene\'s room to a spot (metres). It keeps looking the same way. Same as dragging the camera in Blocking. Free and reversible.',
+    description: 'Move a camera in the scene\'s room to a spot (metres). It keeps looking the same way and keeps its lens (a lens the director asks for = setShotCamera). A place said by a compass side ("1 m from the South wall") is worked out from readFloorPlan sides[].at — read it first, never guess which end is which. Same as dragging the camera in Blocking. Free and reversible.',
     classification: 'reversible',
     params: [SCENE, CAMERA, X, Y],
     run: guard(async (args) => {
@@ -725,13 +729,13 @@ export const aimCoverageCamera: ADTool = {
     label: 'Aim a camera',
     description:
         'Turn a camera to look at a character (give "character"), at the middle of a group (several names, comma-separated — e.g. a master on everyone), or at a spot (give x and y in metres). ' +
-        'Same as dragging the camera\'s small aim dot in Blocking. Free and reversible.',
+        'Same as dragging the camera\'s small aim dot in Blocking. The orange line\'s offers: holdEveryone=true = "Reframe to hold everyone" (places this shot\'s camera again so its first frame holds everyone its words name); atShotStart=true with one character = "Aim at …" (where they are when the shot starts). Then "camera" = the shot\'s name. Free and reversible.',
     classification: 'reversible',
-    params: [SCENE, CAMERA, { ...CHARACTER, required: false }, { ...X, required: false }, { ...Y, required: false }],
+    params: [SCENE, CAMERA, { ...CHARACTER, required: false }, { ...X, required: false }, { ...Y, required: false }, { id: 'holdEveryone', type: 'boolean', required: false, description: 'true = reframe the shot to hold everyone its words name.' }, { id: 'atShotStart', type: 'boolean', required: false, description: 'true = aim at the character where they are when the shot starts.' }],
     run: guard(async (args) => {
-        const a = await actions();
+        const a = await actions(), L = await lib();
         const sceneId = await sceneIdOf(args.scene);
-        const setupId = await setupIdOf(sceneId, args.camera);
+        const setupId = await setupIdOf(sceneId, args.camera); const fix = await aimAsked(args, sceneId, setupId); if (fix) return fix;
         let at: { x: number; y: number };
         let lookedAt: string | null = null;
         if (args.character != null && String(args.character).trim()) {
@@ -743,7 +747,7 @@ export const aimCoverageCamera: ADTool = {
             lookedAt = people.length === 1 ? people[0].name : `the middle of ${people.map((c) => c.name).join(', ')}`;
         } else at = point(args);
         const s = a.aimCamera(sceneId, setupId, at);
-        return ok(`Camera ${s.label} now looks ${lookedAt ? `at ${lookedAt}` : `toward ${(await planWordsOf(sceneId)).spot(s.aim)}`}.`, { sceneId, setupId, aimAt: s.aim });
+        return ok(`Camera ${s.label} now looks ${lookedAt ? `at ${lookedAt}` : `toward ${L.bare((await planWordsOf(sceneId)).spot(s.aim))}`}.`, { sceneId, setupId, aimAt: s.aim });
     }),
 };
 
@@ -752,6 +756,7 @@ export const moveCoverageCharacter: ADTool = {
     area: 'coverage',
     label: 'Move a character',
     description: 'Move a character in the scene\'s room (their one spot for the scene = where they are when its first shot starts, metres). Same as dragging them in Blocking on the first shot. Free and reversible. ' +
+        'A POSTURE in the line ("Deke sits at the counter", "kneels by the bed") is not only a place: for a shot use setCharacterStartInShot with doing="sits" (moves AND sets their Action), or call setPersonAction after this. ' +
         'THE SCREENPLAY IS THE RULE: where the action lines place someone (readFloorPlan → characters[].script) is where they go. ' +
         'A spot away from the script is refused unless the director asked for it — then pass directorSaid = the director\'s own words, quoted exactly from this chat, naming the character.',
     classification: 'reversible',
@@ -881,7 +886,7 @@ export const giveShotACamera: ADTool = {
     classification: 'reversible',
     params: [SCENE, { id: 'shot', type: 'string', required: true, description: 'The shot: its shot-list name ("1B") or its id.' }],
     run: guard(async (args) => {
-        const a = await actions();
+        const a = await actions(), notes: string[] = [];
         const sceneId = await sceneIdOf(args.scene);
         const want = String(args.shot ?? '').trim();
         if (!want) return fail('Say which shot (its name in the shot list, like "1B").');
@@ -890,26 +895,26 @@ export const giveShotACamera: ADTool = {
         const rows = (useProjectStore.getState().project?.shotRows ?? []).filter((r) => r.sceneId === sceneId
             && (r.id === want || names.get(r.id)?.toUpperCase() === want.toUpperCase()));
         if (rows.length !== 1) return fail(rows.length ? `More than one shot is called ${want} — name it by its id.` : `There is no shot "${want}" in this scene's shot list.`);
-        const line = a.giveShotACamera(sceneId, rows[0].id);
-        return ok(`Shot ${names.get(rows[0].id) ?? want} has its camera in Blocking.`, { sceneId, shotId: rows[0].id, lineId: line.id, setupId: line.setupId });
+        const line = a.giveShotACamera(sceneId, rows[0].id, notes);
+        return ok([`Shot ${names.get(rows[0].id) ?? want} has its camera in Blocking.`, ...notes].join(' '), { sceneId, shotId: rows[0].id, lineId: line.id, setupId: line.setupId });
     }),
 };
 
-/* ─── "Cover this scene" + "Approve all" (C5) — same functions the page buttons call ─── */
+/* ─── "Cover this scene" (C5) — the same function the page button calls ─── */
 
 export const coverScene: ADTool = {
     key: 'coverScene',
     area: 'coverage',
     label: 'Cover this scene',
     description:
-        'Line one scene for you in a directing style (rule-based, free, no AI). Styles: classical (Walt: a Wide master, a Medium ' +
-        'per speaker, Closes on the later half of their lines, a Close on the turn), classical-comedy (Dani: Wide, Mediums ' +
+        'Line one scene for you in a directing style (rule-based, free, no AI). Styles: classical (Walt: a Medium ' +
+        'per speaker, Closes on the later half of their lines, a Close on the turn), classical-comedy (Dani: Mediums ' +
         'ping-pong per speech, a Close on the LISTENER right after the turn — the reaction is the punchline), soviet-montage ' +
-        '(Pyotr: Wide, Close inserts on every action line naming a prop or the door, a Close on the main character from the ' +
+        '(Pyotr: Close inserts on every action line naming a prop or the door, a Close on the main character from the ' +
         'turn to the end), french-new-wave (Margaux: ONE long-take Medium on the main character, first action line to last, ' +
         'and one Close on the turn). Missing style = the shot list\'s directing style. Background extras are only ever in a Wide. ' +
-        'Set the turn first with setSceneTurn (it says so if not). All new lines are suggested (dashed), on cameras on one side ' +
-        'of the 180° line. It only ADDS: decided lines are never touched and a second run adds nothing. Same as the "Cover this scene" button.',
+        'It never adds a Wide of the whole scene by itself: when there is none the result offers it — on a yes, addCoverageLine from the first to the last script line. Set the turn first with setSceneTurn (it says so if not). New lines are plain shots like any other, on cameras on one side ' +
+        'of the 180° line. It only ADDS: lines already there are never touched and a second run adds nothing. Same as the "Cover this scene" button.',
     classification: 'reversible',
     params: [
         SCENE,
@@ -1025,17 +1030,17 @@ export const addToSceneCast: ADTool = {
 export const approveAllCoverageLines: ADTool = {
     key: 'approveAllCoverageLines',
     area: 'coverage',
-    label: 'Approve all lines',
+    label: 'Keep all lines (no longer needed)',
     description:
-        "Approve every suggested (dashed) line in one scene's lined script so they all become decided (solid). " +
-        'Same as the "Approve all" button next to the decided count. Free and reversible.',
+        'No longer needed (owner 2026-12-04): every line in the lined script is already a shot — there is no step ' +
+        'to keep or confirm lines, and the page has no such button. Changes nothing; never call it to "confirm" lines.',
     classification: 'reversible',
     params: [SCENE],
+    // ponytail: the tool NAME stays (the run map lists it, src/lib/observability — not ours to edit); it only says the truth
     run: guard(async (args) => {
-        const a = await actions();
-        const sceneId = await sceneIdOf(args.scene);
-        const out = a.approveAllProposed(sceneId);
-        return ok(out.message, { sceneId, approved: out.approved, setups: out.setups });
+        const a = await actions();   // read-only now (READ_ONLY in ad-honesty): reads the scene, changes nothing
+        const sceneId = await sceneIdOf(args.scene);   // a scene that is not there still fails loudly
+        return ok(NO_KEEP_STEP, { sceneId, lines: a.readSceneCoverage(sceneId)?.lines.length ?? 0 });
     }),
 };
 
@@ -1113,23 +1118,23 @@ export const markCoverageRuleOnPurpose: ADTool = {
     label: 'Mark a rule break on purpose',
     description:
         'Mark one rule finding (from checkCoverageRules) as broken ON PURPOSE, so its warning goes quiet (shown greyed ' +
-        'with "on purpose"). NEVER mark one silently: first tell the director which rule and which setups, and ASK them; ' +
-        'only call this after they say yes, and pass their reason. Name the same setups the finding names. ' +
-        'Same as the "On purpose" button in the rule notes drawer. Free; undoCoverageRuleOnPurpose takes it back.',
-    classification: 'reversible',
+        'with "on purpose"). ONLY THE DIRECTOR MARKS: this call marks nothing by itself — it puts a card in front of the director ("Mark 1A\'s warning as on purpose? <reason>" · Mark · Not now) ' +
+        'and only their Mark press marks it. Pass the director\'s reason, or the one you propose for them to approve. Name the same setups the finding names. ' +
+        'A shot\'s orange warning too: rule "shot frame" (who the first frame holds), "shot size", "shot picture" (its picture is older than the shot), "shot previs" or "shot lengths", setups = that one shot ("1A") = its "On purpose" button; it warns again by itself when what is wrong changes. Same as the "On purpose" button in the rule notes drawer. Free; undoCoverageRuleOnPurpose takes it back.',
+    classification: 'reversible', directorOnly: true, precheck: onPurposeReasonMissing, destroys: onPurposeAsk,
     params: [
         SCENE, RULE,
         { id: 'setups', type: 'string', required: true, description: 'The setups the finding names, comma separated ("1B, 1C"). Use "" for uncovered script.' },
-        { id: 'reason', type: 'string', required: true, description: "The director's reason, in their words." },
+        { id: 'reason', type: 'string', required: true, description: "The reason: the director's words, or the one you propose (shown on the director's card)." },
     ],
-    run: guard(async (args) => {
-        const a = await actions();
-        const sceneId = await sceneIdOf(args.scene);
+    run: guard(async (args, ctx) => {
+        const a = await actions(); if (!ctx?.card) return fail(ONLY_DIRECTOR_MARKS);
+        const sceneId = await sceneIdOf(args.scene); const shot = await shotMarkAsked(args, sceneId, true); if (shot) return shot;
         const r = await ruleOf(args.rule);
         const reason = String(args.reason ?? '').trim();
         if (!reason) return fail('Say why the director breaks this rule on purpose (ask them first).');
         const ids = await setupIdsOf(sceneId, args.setups);
-        const saved = a.markOnPurpose(sceneId, r.id, ids, reason, 'AD');
+        const saved = a.markOnPurpose(sceneId, r.id, ids, reason, 'director');   // the director's press on the card
         return ok(`Marked "${r.title}" on purpose: ${reason}.`, { sceneId, breakId: saved.id, ruleId: saved.ruleId, setupIds: saved.setupIds });
     }),
 };
@@ -1140,7 +1145,7 @@ export const undoCoverageRuleOnPurpose: ADTool = {
     label: 'Undo an on-purpose mark',
     description:
         'Undo an "on purpose" mark so that rule warns again. Name the rule and the setups (as checkCoverageRules lists ' +
-        'them). Same as the "Undo" next to "on purpose" in the rule notes drawer. Free.',
+        'them), or rule "shot frame" / "shot size" / "shot picture" / "shot previs" / "shot lengths" and the one shot. Same as the "Undo" next to "on purpose" in the rule notes drawer. Free.',
     classification: 'reversible',
     params: [
         SCENE, RULE,
@@ -1148,7 +1153,7 @@ export const undoCoverageRuleOnPurpose: ADTool = {
     ],
     run: guard(async (args) => {
         const a = await actions(), L = await lib();
-        const sceneId = await sceneIdOf(args.scene);
+        const sceneId = await sceneIdOf(args.scene); const shot = await shotMarkAsked(args, sceneId, false); if (shot) return shot;
         const r = await ruleOf(args.rule);
         const ids = await setupIdsOf(sceneId, args.setups);
         const mark = L.findRuleBreak(a.readSceneCoverage(sceneId)!, r.id, ids);
@@ -1719,13 +1724,13 @@ export const duplicateShot: ADTool = {
     area: 'coverage',
     label: 'Duplicate a shot',
     description: 'Copy one shot right after itself (same words, camera and script words; no picture) — the same as ' +
-        'right-click → Duplicate on its row. Free and reversible (Ctrl+Z).',
+        'right-click → Duplicate on its row. forWhatCameraSees=true = "Split into a new shot" (the orange line): the shot stays as written, the copy is for who its camera sees, then offer to reframe the original. atTheMove=true = "Split at the move": the shot becomes a still on where its camera move starts, the copy a still on where it ends. Free and reversible (Ctrl+Z).',
     classification: 'reversible',
-    params: [{ id: 'shot', type: 'string', required: true, description: 'The shot: its shot-list name ("1C") or shot id.' }],
+    params: [{ id: 'shot', type: 'string', required: true, description: 'The shot: its shot-list name ("1C") or shot id.' }, { id: 'forWhatCameraSees', type: 'boolean', required: false, description: 'true = split when the words and the first frame disagree.' }, { id: 'atTheMove', type: 'boolean', required: false, description: 'true = split a moving shot that starts and ends on different people into two stills.' }],
     run: guard(async (args) => {
         const c = await import('@/components/coverage/camera-actions');
         const s = await import('@/components/coverage/shot-row-actions');
-        const shot = c.findShot(String(args.shot ?? ''));
+        const shot = c.findShot(String(args.shot ?? '')); const split = await splitAsked(args, shot.id); if (split) return split;
         const copy = s.duplicateShot(shot.id);
         return ok(`Shot ${s.shotName(shot.id)} is copied as ${s.shotName(copy.id)}, right after it.`, { shotId: copy.id });
     }),
@@ -1940,30 +1945,32 @@ export const setCharacterStartInShot: ADTool = {
     label: 'Where a character starts in a shot',
     description: 'Continuity: a shot starts where the shot before ended (people\'s spots and facing). This sets, BY HAND, where a character starts in ONE shot ' +
         '(it wins over continuity, and the shot shows "jumps from 1B" when it disagrees). back=true = back to where the shot before left them. ' +
-        'Example: "in 1C the conductor starts at the piano". Free and reversible (Ctrl+Z). Tell the director the place in words.',
+        'inRoom=false = they are NOT in the room in this shot (they come in later, or have left); inRoom=true = they are in the room. Example: "in 1C the conductor starts at the piano". Free and reversible (Ctrl+Z). Tell the director the place in words.',
     classification: 'reversible',
     params: [
         SCENE,
         { id: 'shot', type: 'string', required: true, description: 'The shot: its shot-list name ("1C") or line id.' },
         CHARACTER,
         { id: 'at', type: 'string', required: false, description: 'Where they start, in words ("the piano", "the front"). Leave out with back=true.' },
-        { id: 'back', type: 'boolean', required: false, description: 'true = they start where the shot before left them again.' },
+        { id: 'back', type: 'boolean', required: false, description: 'true = they start where the shot before left them again.' }, { id: 'inRoom', type: 'boolean', required: false, description: 'false = not in the room in this shot; true = in the room (no place needed). Leave out to set a place.' },
+        { id: 'doing', type: 'string', required: false, description: 'What they DO there, in the script\'s words ("sits", "kneels", "leans", "eats") — a posture verb in the director\'s line ("Deke SITS at the counter") always goes here: their Action in this shot is set in the same call (setPersonAction\'s door).' },
     ],
     run: guard(async (args) => {
         const d = await dance(), L = await lib(), a = await actions(), s = await seq();
         const sceneId = await sceneIdOf(args.scene);
         const lineId = d.lineIdOfShot(sceneId, String(args.shot ?? ''));
         const actorId = await actorIdOf(sceneId, args.character);
-        const st = d.shotStartOf(sceneId, lineId).actors.find((x) => x.id === actorId);
-        if (!st) throw new Error('That character is not in the scene yet — put them in first (drag their name onto the Blocking diagram).');
+        const st = d.personOfShot(sceneId, lineId, actorId);
+        if (!st) throw new Error('That character is not in the scene yet — put them in first (drag their name onto the Blocking diagram).'); const room = await inRoomAsked(args, sceneId, lineId, st); if (room) return room;
         if (args.back === true || String(args.back) === 'true') {
-            s.setShotActorStart(sceneId, lineId, actorId, null);
+            if (await backToScript(sceneId, lineId, actorId)) s.setShotActorStart(sceneId, lineId, actorId, null);
             return ok(`${st.name.replace(/^./, (ch) => ch.toUpperCase())} starts where the shot before left them again.`, { sceneId, lineId, actorId });
         }
-        const to = L.placeOnPlan(a.readSceneCoverage(sceneId)!, String(args.at ?? ''));
+        const to = L.placeOnPlan(a.readSceneCoverage(sceneId)!, String(args.at ?? ''), {}, undefined, 'person');
         s.setShotActorStart(sceneId, lineId, actorId, { x: to.point.x, y: to.point.y, facingDeg: st.start.facingDeg });
         const note = s.continuityNotesOf(sceneId)[lineId];
-        return ok(`${st.name.replace(/^./, (ch) => ch.toUpperCase())} now starts at ${to.name} in this shot.${note ? ` Note on the shot: ${note}.` : ''}`, { sceneId, lineId, actorId });
+        const doing = await doingAction(sceneId, lineId, actorId, args.doing);
+        return ok(`${st.name.replace(/^./, (ch) => ch.toUpperCase())} now starts at ${to.name} in this shot.${note ? ` Note on the shot: ${note}.` : ''}${doing.words}`, { sceneId, lineId, actorId, ...doing.data });
     }),
 };
 
@@ -1985,6 +1992,7 @@ export const moveCharacterDuringShot: ADTool = {
         { id: 'from', type: 'string', required: false, description: 'Where they start in this shot, in words ("east", "the podium"). Leave out = where they are when the shot starts.' },
         { id: 'way', type: 'string', required: false, description: 'Which way they cross THIS shot\'s frame: "left to right", "right to left", "toward the camera", "away from the camera".' },
         { id: 'path', type: 'string', required: false, description: 'The walk\'s shape: "straight" (default), "arc" / "curve", "zigzag".' },
+        { id: 'doing', type: 'string', required: false, description: 'What they DO there, in the script\'s words ("sits", "kneels", "leans", "eats") — a posture verb in the director\'s line ("Deke SITS at the counter") always goes here: their Action in this shot is set in the same call (setPersonAction\'s door).' },
     ],
     run: guard(async (args) => {
         const d = await dance(), L = await lib(), a = await actions(), s = await seq();
@@ -1993,7 +2001,7 @@ export const moveCharacterDuringShot: ADTool = {
         const actorId = await actorIdOf(sceneId, args.character);
         const cov = a.readSceneCoverage(sceneId)!;
         const shotNow = d.shotStartOf(sceneId, lineId);
-        const st = shotNow.actors.find((x) => x.id === actorId);
+        const st = d.personOfShot(sceneId, lineId, actorId);
         if (!st) throw new Error('That character is not in the scene when this shot starts — put them in first (drag their name onto the Blocking diagram).');
         const line = cov.lines.find((l) => l.id === lineId);
         const shotName = (line?.shotId ? a.currentShotNames().get(line.shotId) : null) ?? 'that shot';
@@ -2002,13 +2010,13 @@ export const moveCharacterDuringShot: ADTool = {
         const way = wayWords ? L.parseWalkWay(wayWords) : null;
         if (wayWords && !way) throw new Error(`"${wayWords}" is not a way across the frame — say left to right, right to left, toward the camera or away from the camera.`);
         const path = L.parseWalkShape(String(args.path ?? ''));
-        const from = String(args.from ?? '').trim() ? L.placeOnPlan(cov, String(args.from)).point : null;
+        const from = String(args.from ?? '').trim() ? L.placeOnPlan(cov, String(args.from), {}, undefined, 'person').point : null;
         const startAt = from ?? st.start;
         const cam = shotNow.cameras.find((c) => c.selected)?.start ?? null;
         if (way && !cam) throw new Error(`${shotName} has no camera on the floor plan yet, so "${wayWords}" has no way to land — place its camera, or say where they end.`);
         let end: { x: number; y: number };
         if (toWords && toWords !== wayWords) {
-            end = L.placeOnPlan(cov, toWords).point;
+            end = L.placeOnPlan(cov, toWords, {}, undefined, 'person').point;
             const goes = cam && way ? L.walkDirection(cam, startAt, end) : null;
             if (way && goes !== way) {
                 const said = goes ? L.WALK_WAY_WORDS[goes].replace(/^crossing/, 'crosses').replace(/^(toward|away)/, 'goes $1') : 'barely moves';
@@ -2026,8 +2034,9 @@ export const moveCharacterDuringShot: ADTool = {
             to: { x: end.x, y: end.y, facingDeg, ...(path !== 'straight' ? { path } : {}) },
         });
         const after = a.readSceneCoverage(sceneId)!;
-        const walked = d.shotStartOf(sceneId, lineId).actors.find((x) => x.id === actorId)!;
-        return ok(`${st.name.replace(/^./, (ch) => ch.toUpperCase())} ${L.actorWalkWords(after, walked)} during ${shotName}.`, { sceneId, lineId, actorId });
+        const walked = d.personOfShot(sceneId, lineId, actorId)!;
+        const doing = await doingAction(sceneId, lineId, actorId, args.doing);
+        return ok(`${st.name.replace(/^./, (ch) => ch.toUpperCase())} ${L.actorWalkWords(after, walked)} during ${shotName}.${doing.words}`, { sceneId, lineId, actorId, ...doing.data });
     }),
 };
 
@@ -2043,7 +2052,7 @@ export const placeFloorPlanThing: ADTool = {
         SCENE,
         { id: 'kind', type: 'enum', options: ['light', 'piece'], required: true, description: 'A light or a piece.' },
         { id: 'name', type: 'string', required: true, description: 'Plain name: "podium", "overhead lamp", "stage lights", "sunlight".' },
-        { id: 'at', type: 'string', required: false, description: 'Where, in words ("the front", "the middle", "by the conductor"). Or give x and y.' },
+        { id: 'at', type: 'string', required: false, description: 'Where, in words ("the front", "the middle", "by the conductor"). Or give x and y. A piece the script names that the room lacks (readFloorPlan → missingPieces): leave the place out and it goes on free floor.' },
         { ...X, required: false }, { ...Y, required: false },
         { id: 'shinesToward', type: 'string', required: false, description: 'Lights: a place in words it shines toward (default: the middle).' },
         { id: 'above', type: 'boolean', required: false, description: 'Lights: hung high (stage lights, an overhead lamp).' },
@@ -2066,7 +2075,7 @@ export const placeFloorPlanThing: ADTool = {
             const saved = d.placeLightThroughWindow(sceneId, base, win.id);
             return ok(`${saved.kind === 'moon' ? 'Moonlight' : 'Sunlight'} now comes through the ${win.name} on the ${L.openingCompass(plan, win)} side.`, { sceneId, id });
         }
-        const at = String(args.at ?? '').trim() ? L.placeOnPlan(a.readSceneCoverage(sceneId)!, String(args.at), {}).point : point(args);
+        const made = args.kind === 'piece' && !String(args.at ?? '').trim() && args.x == null ? d.addMissingPiece(sceneId, name) : null; if (made) return ok(`The ${made.name} is on the floor plan, ${(await planWordsOf(sceneId)).spot(made)}.`, { sceneId, id: made.id }); const at = String(args.at ?? '').trim() ? L.placeOnPlan(a.readSceneCoverage(sceneId)!, String(args.at), {}).point : point(args);
         if (args.kind === 'light') {
             const cov = a.readSceneCoverage(sceneId)!;
             const toward = L.placeOnPlan(cov, String(args.shinesToward ?? '') || 'the middle').point;
@@ -2152,16 +2161,16 @@ export const showInBlocking: ADTool = {
     key: 'showInBlocking',
     area: 'coverage',
     label: 'Show or hide a layer in Blocking',
-    description: 'Show or hide one layer of the Blocking diagram — the same as clicking its word in the "Show:" row (Lights · People · Cameras · Pieces · Background · Labels). ' +
+    description: 'Show or hide one layer of the Blocking diagram — the same as clicking its word in the "Show:" row (Lights · People · Cameras · Pieces · Background · Labels). Also layer "Script" = the Coverage bottom bar\'s "Script | Shot lines" switch (show: true = the screenplay as written, read only; false = the shot lines). ' +
         'Hiding only declutters the view: nothing in the shots, the room or the picture prompt changes, and the picked shot\'s camera always stays. ' +
         'readFloorPlan → blocking.hiddenLayers says what is hidden now. Free and reversible (say it again with show: true).',
     classification: 'reversible',
     params: [
-        { id: 'layer', type: 'string', required: true, description: 'One of: Lights, People, Cameras, Pieces, Background, Labels.' },
+        { id: 'layer', type: 'string', required: true, description: 'One of: Lights, People, Cameras, Pieces, Background, Labels — or Script (the Script | Shot lines switch).' },
         { id: 'show', type: 'boolean', required: true, description: 'true = show it, false = hide it.' },
     ],
     run: guard(async (args) => {
-        const L = await lib(), B = await blockingLayers();
+        const L = await lib(), B = await blockingLayers(); const view = B.scriptViewAsked(args.layer, args.show); if (view !== null) return ok(B.setCoverageScriptView(view), { scriptView: view });
         const layer = L.blockingLayerOf(args.layer);
         if (!layer) throw new Error(`"${String(args.layer ?? '')}" is not something Blocking can show or hide — say one of ${L.BLOCKING_LAYERS.map((l) => L.BLOCKING_LAYER_WORDS[l]).join(', ')}.`);
         const on = args.show === true || args.show === 'true';
@@ -2236,7 +2245,7 @@ export const placeCharacterOnFloorPlan: ADTool = {
     params: [
         SCENE,
         { id: 'character', type: 'string', required: true, description: 'The Story Bible character: their name or Bible id.' },
-        { id: 'at', type: 'string', required: false, description: 'Where, in words: "the podium", "the front", "by Maya". Or give x and y.' },
+        { id: 'at', type: 'string', required: false, description: 'Where, in words: "the podium", "the front", "by the window". Or give x and y.' },
         { ...X, required: false }, { ...Y, required: false },
         { id: 'facingDeg', type: 'number', required: false, description: 'Which way they face (0 right of the plan, 90 down toward the front, 180 left, 270 up). Default: as before, else toward the front.' },
         { id: 'directorSaid', type: 'string', required: false, description: 'Only to place someone AWAY from where the screenplay puts them: the director\'s exact words from this chat asking for it (must name the character).' },
@@ -2259,7 +2268,7 @@ export const placeCharacterOnFloorPlan: ADTool = {
             ? await scriptSpotFor(sceneId, one) : null;
         let to: { x: number; y: number };
         if (script?.spot) to = script.spot;
-        else if (atWords) to = L.placeOnPlan(cov, atWords, {}).point;
+        else if (atWords) to = L.placeOnPlan(cov, atWords, {}, undefined, 'person').point;
         else to = point(args);
         // Owner rule 2026-10-30: the screenplay is the rule; only the director deviates. Checked in code, not trusted.
         const no = await offScript(sceneId, one, to, args.directorSaid);
@@ -2267,8 +2276,8 @@ export const placeCharacterOnFloorPlan: ADTool = {
         const facing = args.facingDeg != null && String(args.facingDeg).trim() !== '' ? Number(args.facingDeg) : script?.facingDeg;
         const c = a.placeCharacter(sceneId, one.id, to, facing);
         // STEP 4: the place in words ("on the podium", "by the door") — never numbers or metres
-        const where = L.atPlaceWords(a.readSceneCoverage(sceneId)!, c, c.id);
-        return ok(`${c.name} is on the floor plan, ${where}.`, { sceneId, actorId: c.id, x: c.x, y: c.y });
+        const where = L.standWords(a.readSceneCoverage(sceneId)!, c, c.id);
+        const now = a.personAtShot(sceneId, c.id, c); return ok(`${c.name} is on the floor plan, ${where}.${now.off ? ` ${now.words}.` : ''}`, { sceneId, actorId: c.id, x: c.x, y: c.y });
     }),
 };
 
@@ -2488,6 +2497,46 @@ export const characterStaysPut: ADTool = {
     }),
 };
 
+/** previs-2b (owner 2026-11-30: "the AD moved him but never set the action"): a move tool's `doing` words → that person's
+ *  Action in the shot through the SAME setShotPersonAction (findMovement, no AI). Nothing said = nothing; nothing fits =
+ *  the move stands and the words ask the director (never a random pick). */
+async function doingAction(sceneId: string, lineId: string, actorId: string, said: unknown): Promise<{ words: string; data: Record<string, unknown> }> {
+    const w = String(said ?? '').trim();
+    if (!w) return { words: '', data: {} };
+    const d = await dance(), M = await import('@/lib/set3d/movements');
+    const mv = M.findMovement(w);
+    if (!mv) return { words: ` No movement in the library fits "${w}" — ask the director which one they mean; their action was not changed.`, data: { doingMissed: w } };
+    const got = d.setShotPersonAction(sceneId, lineId, actorId, mv.id);
+    return { words: ` Their action in that shot is now: ${got.name}.`, data: { movementId: mv.id, name: got.name } };
+}
+
+/** previs-1-movements (owner GO 2026-11-29): a person's ONE Action in a shot — the SAME setShotPersonAction as the Action
+ *  row on the person's card (Blocking + the 3D room). Words → movement by lib/set3d/movements findMovement (no AI). */
+export const setPersonAction: ADTool = {
+    key: 'setPersonAction',
+    area: 'coverage',
+    label: 'Set what a character does in a shot',
+    description: 'A character\'s ONE Action in one shot: a movement from the movement library (Stand, Stand talking, Walk, Jog, Sprint, Sit down, Sitting, Stand up, Crouch, Pick up, Push, Draw / aim pistol, Shoot, Sword attack, Punch, Swim, Drive, Dance, Fall dead…). ' +
+        'Give the movement\'s name or the screenplay\'s own words ("sits at the counter", "draws a pistol", "swims"); "automatic" = back to the default (walks in the shot → Walk, else Stand). ' +
+        'The same as the Action row on the person\'s card in Blocking and in the 3D room (the mannequin plays it there). Free and reversible (Ctrl+Z, one step). ' +
+        'If nothing fits it says so: ask the director plainly which movement they mean — never pick one at random.',
+    classification: 'reversible',
+    params: [SCENE, SHOT, CHARACTER,
+        { id: 'action', type: 'string', required: true, description: 'The movement\'s name ("Sit down", "Walk — formal") or the action in words ("sits at the counter"); "automatic" for the default.' }],
+    run: guard(async (args) => {
+        const d = await dance(), M = await import('@/lib/set3d/movements');
+        const sceneId = await sceneIdOf(args.scene);
+        const lineId = d.lineIdOfShot(sceneId, String(args.shot ?? ''));
+        const actorId = await actorIdOf(sceneId, args.character);
+        const said = String(args.action ?? '').trim();
+        const auto = /^(auto|automatic|default|none)$/i.test(said);
+        const mv = auto ? null : M.findMovement(said);
+        if (!auto && !mv) throw new Error(`No movement in the library fits "${said}". Ask the director which one they mean (${M.MOVEMENT_GROUPS.map((g) => g.label.toLowerCase()).join(', ')}).`);
+        const got = d.setShotPersonAction(sceneId, lineId, actorId, mv?.id ?? null);
+        return ok(`Their action in that shot is now: ${got.name}${auto ? ' (automatic)' : ''}.`, { sceneId, lineId, actorId, movementId: mv?.id ?? null, name: got.name });
+    }),
+};
+
 export const AD_COVERAGE_TOOLS: ADTool[] = [
     readCoverage, approveCoverageLine, addCoverageLine, setShotSubjects, removeCoverageLine, setCoverageLineSize, resizeCoverageLine, coverScene, rebuildShotList, setSceneTurn, addToSceneCast, approveAllCoverageLines,
     setShotCamera, deleteShot, duplicateShot,
@@ -2507,3 +2556,7 @@ export const AD_COVERAGE_TOOLS: ADTool[] = [
     moveCoverageLight, aimCoverageLight, setCoverageLight, swapCoverageLight, duplicateCoverageLight, removeFloorPlanThing,
     faceCoverageCharacter, setCharacterWalkShape, characterStaysPut, stopCameraMove,
 ];
+
+/** owner 2026-12-04: the "keep / confirm a line" step is gone — what both old doors (approveCoverageLine,
+ *  approveAllCoverageLines) answer. Truthful: they only read the scene; nothing changes. */
+const NO_KEEP_STEP = 'Nothing needed: every line in the lined script is already a shot — there is no step to keep or confirm lines any more. Nothing changed.';

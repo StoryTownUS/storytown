@@ -27,7 +27,7 @@ import { useScreenplayStore } from '@/stores/screenplay-store';
 import { createProject, createScene, createShotRow, type Project } from '@/lib/schema';
 import type { ScreenplayLine } from '@/lib/screenplay-model';
 import CoverageShotList from '@/components/coverage/CoverageShotList';
-import { blockScene, describeShotPlacement, placementOfSetup, readSceneCoverage } from '@/components/coverage/coverage-actions';
+import { blockScene, describeShotPlacement, placementOfSetup, readSceneCoverage, openSceneCoverage, sceneCharacters } from '@/components/coverage/coverage-actions';
 import { linesWithScriptState } from '@/lib/coverage';
 
 const LINES: ScreenplayLine[] = [
@@ -56,6 +56,9 @@ beforeEach(() => {
         isHydrated: true,
     });
 });
+
+/** The plain room of a scene whose heading means no ready room (shot plan Step 5 lays the heading's room; these tests are not about it). */
+const plainRoom = () => { openSceneCoverage('scene-1'); useProjectStore.getState().blockSceneCoverage('scene-1', sceneCharacters('scene-1')); };
 
 describe('one function', () => {
     it('describeShotPlacement reads the saved plan, names from the Bible, by setup id', () => {
@@ -99,6 +102,7 @@ describe('the AD door', () => {
         const T = await import('@/lib/assistant-director/ad-coverage-tools');
         const { coverageForShot } = await import('@/lib/coverage/prompt-bridge');
         const { scriptLineIdsOfShot } = await import('@/components/coverage/coverage-actions');
+        plainRoom();
         const cov = blockScene('scene-1');
         const s = cov.setups[0];
         const NEON = 'a red brick wall with a glowing red neon sign';

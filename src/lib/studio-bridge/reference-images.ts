@@ -128,6 +128,8 @@ export const START_MODES: Readonly<Record<string, StartModes>> = {
     'fal-minimax-h3-max-camera|minimax-h3-max': FF('minimax/h3-max/camera-controls'),
     'fal-grok-video|grok-imagine-1.5': FF('xai/grok-imagine-video/v1.5/image-to-video', 'xai/grok-imagine-video/v1.5/reference-to-video'),
     'fal-happyhorse|happy-horse-1.1': FF('alibaba/happy-horse/v1.1/image-to-video', 'alibaba/happy-horse/v1.1/reference-to-video'),
+    // i2v image_url = the first frame; no reference-pictures endpoint (fal openapi 2026-11-29)
+    'fal-marey|marey-realism-v1.5': FF('moonvalley/marey/i2v'),
     'fal-veo31|veo-3.1': FF('fal-ai/veo3.1/image-to-video', 'fal-ai/veo3.1/reference-to-video'),
     // ── not fal: the manifest's own request builder ──
     'google-omni|gemini-omni-1.2-flash': FF('google:v1beta/interactions', 'google:v1beta/interactions'),

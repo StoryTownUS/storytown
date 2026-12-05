@@ -116,7 +116,7 @@ interface TestResult {
 export async function POST(request: Request) {
     // Security hardening 2026-11-27: a diagnostic harness, not a user door — on the live site only a verified admin
     // gets past (everyone else: the same plain 404 /observability gives). Signed-in check = middleware (no longer exempt).
-    if (process.env.VERCEL_ENV === 'production' && !(await isOwnerRequest(request))) return notFoundResponse();
+    if (process.env.VERCEL_ENV === 'production' && !(await isOwnerRequest(request))) return notFoundResponse(request);
     try {
         const body = await request.json();
         const keyBag = await resolveKeyBag(request, buildKeyBag(body.providerKeys));

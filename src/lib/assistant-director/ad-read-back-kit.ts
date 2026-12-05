@@ -27,6 +27,20 @@ export const savedCoverage = (sceneId: unknown) => project()?.coverage?.[str(sce
 export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 export const near = (a: unknown, b: unknown, eps = 0.01) => typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= eps;
 
+/** shot-agrees-words (A7): a cast / camera read-back also says whether each shot's first frame sees who its words name —
+ *  from THE one function (shotAgreement). They disagree = a flaw the director must hear, so "all five are in the shot"
+ *  passes only when the first frame really sees them. */
+export async function withAgreement(v: ChangeVerdict, shotIds: readonly string[]): Promise<ChangeVerdict> {
+    if (!v.ok || !shotIds.length) return v;
+    const { shotAgreementWords, currentShotNames } = await import('@/components/coverage/coverage-actions');
+    const names = currentShotNames();
+    const ids = new Set(shotIds), rows = (project()?.shotRows ?? []).filter((r) => ids.has(r.id));
+    const bad = rows.flatMap((r) => { const w = shotAgreementWords(r.id); return [...(w.warning ? [`${names.get(r.id) ?? 'that shot'}: ${w.warning}`] : []), ...(w.size ? [w.size] : [])]; });
+    if (!bad.length) return v;
+    const more = bad.length > 4 ? ` (and ${bad.length - 4} more shots)` : '';
+    return yes(v.checked, [v.flaw, bad.slice(0, 4).join(' ') + more].filter(Boolean).join('; '));
+}
+
 /** Look up to ~1 s (10 × 100 ms): React commits a store write / a canvas card on its next render. */
 export async function settle<T>(read: () => T | null | undefined | false, tries = 10): Promise<T | null> {
     for (let i = 0; i < tries; i++) {

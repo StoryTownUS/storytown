@@ -33,6 +33,8 @@ interface Props {
     onUndo: (breakId: string) => void;
     /** t_15ae9f00: "Add Maya to the cast" (the page passes coverage-actions addToSceneCast). Omit = no fix button. */
     onFixCast?: (characterId: string) => void;
+    /** shot-agrees-words: "Change it to moonlight" (blocking-actions swapLight — the AD's swapCoverageLight). */
+    onFixLight?: (lightId: string) => void;
     /** C13: shown inside the side panel's tab (no dock, no head, no close). */
     embedded?: boolean;
 }
@@ -71,13 +73,15 @@ export function FilmRulesList({ focus }: { focus?: string }) {
     );
 }
 
-function Finding({ f, labels, onLearn, onMark, onUndo, onFixCast }: {
+function Finding({ f, labels, onLearn, onMark, onUndo, onFixCast, onFixLight }: {
     f: CoverageCheck['findings'][number];
     labels: Record<string, string>;
     onLearn: () => void;
     onMark: (reason?: string) => void;
     onUndo: () => void;
     onFixCast?: (characterId: string) => void;
+    /** shot-agrees-words: "Change it to moonlight" (blocking-actions swapLight — the AD's swapCoverageLight). */
+    onFixLight?: (lightId: string) => void;
 }) {
     const [why, setWhy] = useState(f.reason ?? '');
     const rule = filmRule(f.ruleId);
@@ -107,7 +111,7 @@ function Finding({ f, labels, onLearn, onMark, onUndo, onFixCast }: {
                 {setups.length > 0 && <span className="tabular-nums"> · {setups.join(', ')}</span>}
                 {f.onPurpose && <span className="fcp-reason"> · on purpose{f.by === 'AD' ? ' (AD)' : ''}</span>}
             </div>
-            {!f.onPurpose && <div className="fcp-reason">{f.message}{f.fix ? ` ${f.fix}` : ''}</div>}
+            {!f.onPurpose && <div className="fcp-reason">{f.message}{f.fix && !f.lightId ? ` ${f.fix}` : ''}</div>}
             {f.onPurpose && (
                 <input className="mt-1 w-full rounded border border-white/10 bg-transparent px-2 py-0.5 text-xs" placeholder="Why? (optional)"
                     value={why} onChange={(e) => setWhy(e.target.value)}
@@ -116,6 +120,7 @@ function Finding({ f, labels, onLearn, onMark, onUndo, onFixCast }: {
             )}
             <div className="fcp-actions">
                 <button className="fcp-btn" onClick={onLearn}>Learn this rule</button>
+                {f.lightId && !f.onPurpose && onFixLight && <button className="fcp-btn" data-fix-light={f.lightId} onClick={() => onFixLight(f.lightId!)}>{f.fix}</button>}
                 {f.onPurpose
                     ? <button className="fcp-btn" onClick={onUndo}>Undo</button>
                     : <button className="fcp-btn" onClick={() => onMark()} title="I broke this rule on purpose — stop warning">On purpose</button>}
@@ -124,13 +129,13 @@ function Finding({ f, labels, onLearn, onMark, onUndo, onFixCast }: {
     );
 }
 
-export default function RuleNotesDrawer({ view, check, checkError, onView, onClose, onMark, onUndo, onFixCast, embedded }: Props) {
+export default function RuleNotesDrawer({ view, check, checkError, onView, onClose, onMark, onUndo, onFixCast, onFixLight, embedded }: Props) {
     const open = check?.findings.filter((f) => !f.onPurpose).length ?? 0;
     // C13: inside the side panel's RULES / FILM RULES tab — no dock, no head (the tab says it).
     if (embedded) {
         return (
             <div className="fcp-body" style={{ maxHeight: 'none' }} role="region" aria-label={view.kind === 'notes' ? 'Rule notes' : 'Film Rules'} data-coverage-rules={view.kind}>
-                {body(view, check, checkError, open, onView, onMark, onUndo, onFixCast)}
+                {body(view, check, checkError, open, onView, onMark, onUndo, onFixCast, onFixLight)}
             </div>
         );
     }
@@ -144,13 +149,13 @@ export default function RuleNotesDrawer({ view, check, checkError, onView, onClo
                     <button className="fcp-close" onClick={onClose} aria-label="Close">✕</button>
                 </div>
             </div>
-            <div className="fcp-body">{body(view, check, checkError, open, onView, onMark, onUndo, onFixCast)}</div>
+            <div className="fcp-body">{body(view, check, checkError, open, onView, onMark, onUndo, onFixCast, onFixLight)}</div>
         </div>
     );
 }
 
 function body(view: DrawerView, check: CoverageCheck | null, checkError: string | null | undefined, open: number,
-    onView: Props['onView'], onMark: Props['onMark'], onUndo: Props['onUndo'], onFixCast?: Props['onFixCast']) {
+    onView: Props['onView'], onMark: Props['onMark'], onUndo: Props['onUndo'], onFixCast?: Props['onFixCast'], onFixLight?: Props['onFixLight']) {
     return (
             <>
                 {view.kind === 'rules' && <FilmRulesList focus={view.focus} />}
@@ -167,7 +172,7 @@ function body(view: DrawerView, check: CoverageCheck | null, checkError: string 
                                 <Finding key={`${f.ruleId}|${[...f.setupIds].sort().join('+')}|${f.characterId ?? ''}|${(f.lineIds ?? []).join('+')}`} f={f} labels={check.labels}
                                     onLearn={() => onView({ kind: 'rules', focus: f.ruleId })}
                                     onMark={(reason) => onMark(f.ruleId, f.setupIds, reason)}
-                                    onUndo={() => f.breakId && onUndo(f.breakId)} onFixCast={onFixCast} />
+                                    onUndo={() => f.breakId && onUndo(f.breakId)} onFixCast={onFixCast} onFixLight={onFixLight} />
                             ))}
                         </ul>
                     </>

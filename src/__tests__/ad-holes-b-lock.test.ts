@@ -116,7 +116,7 @@ describe('H-RT-6: a coverage write makes a shot row only for the line it wrote',
     });
     it('a write ON that line still makes its shot (the director acted on it)', () => {
         const n = rows().length;
-        useProjectStore.getState().approveCoverageLine('scene-1', 'l4');
+        // owner 2026-12-04: the approve step is gone — a plain write on the line (was approve + back)
         useProjectStore.getState().updateCoverageLine('scene-1', 'l4', { status: 'proposed' });
         expect(rows().length).toBe(n + 1);
         expect(readSceneCoverage('scene-1')!.lines.find((l) => l.id === 'l4')!.shotId).toBeTruthy();
@@ -130,7 +130,7 @@ describe('H-RT-5: re-block moves marks only, and says them', () => {
     });
     it('the reply is the marks read-back, said before any other topic', () => {
         expect(src('src/lib/assistant-director/ad-coverage-tools.ts')).toMatch(/TELL THE DIRECTOR NOW where each person stands/);
-        expect(src('src/lib/assistant-director/ad-read-backs-plan.ts')).toMatch(/const marks = spots\.map\(\(s\) => `\$\{s\.name\} stands \$\{spotWords/);
+        expect(src('src/lib/assistant-director/ad-read-backs-plan.ts')).toMatch(/const marks = spots\.map\(\(s\) => personAtShot\(S, at\(s\)!\.id, at\(s\)!\)\.words\)/);
     });
 });
 

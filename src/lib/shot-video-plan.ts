@@ -491,7 +491,7 @@ export function packageItemIds(pkg: ShotPackage, startFrom: StartFrom): string[]
 
 /** The plan for a Storyboard row, from the project + script (pure; the store reader below fills it). */
 export function videoPlanForRow(row: ShotRow, project: PackageProject & { shotRows?: readonly ShotRow[] }, lines: readonly ScreenplayLine[], ctx: Omit<PlanContext, 'bible' | 'firstKey'>): ShotVideoPlan {
-    const pkg = buildShotPackage(row, project, lines);
+    const pkg = buildShotPackage(row, project, lines, 'whole-shot');
     return videoPlanOf(pkg, { ...ctx, bible: project.bibleEntities, ...(row.media?.imageRef ? { firstKey: row.media.imageRef } : {}) });
 }
 

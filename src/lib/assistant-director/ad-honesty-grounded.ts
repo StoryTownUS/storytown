@@ -16,6 +16,7 @@ import { ELEVEN_VOICES, OPENAI_VOICES, VOICE_ACCENT, HOUSE_VOICE_CELL } from '@/
 import type { ADReceipt } from './ad-honesty';
 import { sentencesOf, receiptText } from './ad-honesty';
 import { plainFailure } from './ad-errors';
+import type { ShotFrameFact } from './ad-shot-frames';
 
 export interface ScriptLine { scene: number; n: number; kind: string; text: string; speaker?: string }
 /** What the app really has right now (read by `gatherAppFacts`). Absent = not known → never checked. */
@@ -34,6 +35,8 @@ export interface AppFacts {
     voiceEnginesReach?: readonly string[];
     cards?: readonly string[];
     shots?: readonly string[];
+    /** Shot plan Step 8: shot name ("1A") → who its first frame holds, who is in it, its open warnings (the one reader, by name). */
+    shotFrames?: Readonly<Record<string, ShotFrameFact>>;
     engines?: readonly string[];
     /** The director's latest words (may be quoted back; an engine question makes engine talk the job). */
     director?: string;
@@ -261,14 +264,17 @@ const known = (list: readonly string[], name: string): boolean => {
 const CARD_STOP = /^(?:story|bible|shot|pay|ask|chat|take|character|location|prop|this|that|the|a|its|his|her|their|each|every|one|muybridge|composer|prompt|x)$/i;
 /** F-8 (paid live run 2026-11-23: "the Topaz SDR to HDR Grade card is set" → "Heads-up from the app: The Story Bible
  *  cards are: …"): a CANVAS card (a tool card / shot / media card) is not a Story Bible card — never judged as one. */
-const CANVAS_CARD = /\b(?:grade|upscale|matte|merge|refine|details|decompression|tool|finishing|video|clip|image|picture|sound|audio|note|segment)\b/i;
+/** ad-diner-slips H-1 (paid run 2026-12-02: "Shot 1A's picture is placed on its Storyboard card." after a SUCCESS was read as a Bible
+ *  card named "Storyboard"): a shot's card on the Storyboard / Coverage page is one too. */
+const CANVAS_CARD = /\b(?:storyboard|coverage|canvas|shot|grade|upscale|matte|merge|refine|details|decompression|tool|finishing|video|clip|image|picture|sound|audio|note|segment)\b/i;
 
 function nameCatch(reply: string, app: AppFacts): GroundCatch | undefined {
     const flat = reply.replace(/[‘’]/g, "'");
     for (const s of sentencesOf(flat)) {
         if (NEG.test(s) || /\?\s*$/.test(s)) continue;
         if (app.cards?.length) {
-            for (const m of s.matchAll(/((?:\p{Lu}[\p{L}'-]*\s+){0,4}\p{Lu}[\p{L}'-]*?)(?:'s)?\s+(?:Story Bible\s+)?card\b/gu)) {
+            // the name starts a word: "shot 1B's card" is never a card named "B" (H-1)
+            for (const m of s.matchAll(/(?<![\p{L}\p{N}])((?:\p{Lu}[\p{L}'-]*\s+){0,4}\p{Lu}[\p{L}'-]*?)(?:'s)?\s+(?:Story Bible\s+)?card\b/gu)) {
                 const words = m[1].replace(/'s$/, '').split(/\s+/).filter((w) => !CARD_STOP.test(w));
                 if (!words.length || known(app.cards, m[1].replace(/'s$/, ''))) continue;
                 if (!/Story Bible\s+card/i.test(m[0]) && (CANVAS_CARD.test(m[1]) || (app.engines?.length && known(app.engines, words.join(' '))) || (!!app.tools && has(fold(app.tools), fold(words.join(' ')))))) continue;
@@ -294,16 +300,26 @@ function nameCatch(reply: string, app: AppFacts): GroundCatch | undefined {
     return undefined;
 }
 
-/** A tool's own list: "4 of 5 cards still need a picture: A (shown), B. …" / "Still to do: A, B." */
+/** A tool's own list: "4 of 5 cards still need a picture: A (shown), B. …" (a read's words) / a make's structured
+ *  data.stillNeedPictures (ad-ask-not-retry FIX 2: the make's message no longer lists them as a to-do). */
 function toolList(receipts: readonly ADReceipt[]): { tool: string; noun: string; items: string[] } | undefined {
     for (const r of [...receipts].reverse()) {
         if (!r.ok) continue;
-        const m = /^(\d+) of \d+ (\w+?)s?\b[^:.]*:\s*([^.]+)\./.exec(r.message) ?? /\bStill to do: ([^.]+)\./.exec(r.message);
-        if (!m) continue;
-        const items = (m[3] ?? m[1]).split(/,\s*/).map((x) => x.replace(/\s*\([^)]*\)/g, '').trim()).filter(Boolean);
-        if (items.length) return { tool: r.tool, noun: m[3] ? m[2] : 'card', items };
+        const m = /^(\d+) of \d+ (\w+?)s?\b[^:.]*:\s*([^.]+)\./.exec(r.message);
+        if (m) {
+            const items = m[3].split(/,\s*/).map((x) => x.replace(/\s*\([^)]*\)/g, '').trim()).filter(Boolean);
+            if (items.length) return { tool: r.tool, noun: m[2], items };
+        }
+        const still = stillNeedPictures(receiptText(r));
+        if (still?.length) return { tool: r.tool, noun: 'card', items: still };
     }
     return undefined;
+}
+/** The data.stillNeedPictures list a studio note carries in its JSON (null = none in it). */
+function stillNeedPictures(note: string): string[] | null {
+    const m = /"stillNeedPictures":(\[[^\]]*\])/.exec(note);
+    if (!m) return null;
+    try { return (JSON.parse(m[1]) as unknown[]).map(String); } catch { return null; }
 }
 
 /** KR-6: a list / count in the reply that the last tool list contradicts. */
@@ -381,6 +397,7 @@ export async function gatherAppFacts(director: string, tools: string): Promise<A
         }
         const { useScreenplayStore } = await import('@/stores/screenplay-store');
         out.screenplay = (useScreenplayStore.getState().document?.lines ?? []).map((l) => l.text);
+        if (p) out.shotFrames = (await import('./ad-shot-frames')).shotFramesOf(p, useScreenplayStore.getState().document?.lines ?? [], (await import('@/components/coverage/shot-findings-now')).shotOutsideNow);
     } catch (e) { console.error('[AD] honesty check: could not read the project facts', e); }
     try {
         const [{ getMuybridgeReader }, { useSegments }, { shotName }] = await Promise.all([

@@ -83,6 +83,8 @@ import { ADComposerText } from './ADComposerText';
 import { useReducedMotion } from 'framer-motion';
 import { appToast } from '@/hooks/use-app-toast';
 import type { ADOverlayMode, ADTurn, ADShotFocus, ADPendingApproval } from '@/stores/ad-conversation-store';
+import { LoadingLine } from '@/components/ui/loading-line';
+import { useProjectStillLoading } from '@/hooks/use-project-hydration';
 
 /** Props for the ADPanelBody component */
 interface ADPanelBodyProps {
@@ -163,6 +165,7 @@ function ADPanelBody({
     // words, a work step, an image finishing loading — scrolls down. Scrolled up to read? Left alone
     // until they scroll back down. Callback ref, because the transcript mounts after the start doors.
     const [transcriptEl, setTranscriptEl] = useState<HTMLDivElement | null>(null);
+    const projectLoading = useProjectStillLoading(); // still reading the project: a loading line, not "Think out loud"
     // Chat (null, the default) | Make · <mode> — the Make box state + its result cards (stores/make-box-store).
     const makeMode = useMakeBox((st) => st.mode);
     // AD-FIX H3 (KR4-9): only THIS project's take cards (one chat panel, its content per project)
@@ -310,7 +313,10 @@ function ADPanelBody({
                             {/* ad-takes-drawer (owner 2026-11-14, corrected 2026-11-15): the Bin docked to the AD's RIGHT edge — a thin tab by default, an overlay when open (never narrows the chat). */}
                             <ADTakesDrawer />
                             <div ref={setTranscriptEl} className="ad-transcript">
-                                {turns.length === 0 && !streaming && (
+                                {turns.length === 0 && !streaming && projectLoading && (
+                                    <div className="ad-empty"><LoadingLine text="Opening your project…" /></div>
+                                )}
+                                {turns.length === 0 && !streaming && !projectLoading && (
                                     <div className="ad-empty">
                                         Think out loud — beats, scenes, characters, mood. I&apos;ll listen, and act when you want me to.
                                     </div>
@@ -1047,7 +1053,9 @@ export function AssistantDirectorOverlay() {
     // Shows on an empty project in the doors posture, only with a key (the key message wins). It opens
     // LARGE and floating (the docked side panel is too small for it); the director's dock setting is
     // not changed — the window goes back to it as soon as the welcome is left.
-    const projectEmpty = useProjectStore((s) => isProjectEmptyForWelcome(s.project));
+    // a project still being read is not "empty" (owner 2026-11-29): no welcome over a project that is loading
+    const projectLoading = useProjectStillLoading();
+    const projectEmpty = useProjectStore((s) => isProjectEmptyForWelcome(s.project)) && !projectLoading;
     // AD-F5: never over a chat — what the director must read or answer, a card waiting for the OK, or work under
     // way show the chat instead. AD-F13: the AD's own "made / opened it" reply does not; it shows IN the welcome.
     const hasChat = chatBlocksWelcome(turns, { pending: !!pending, busy, streaming: !!streaming });
@@ -1275,6 +1283,7 @@ function approveLabel(tool: string): string {
     if (tool === 'importScreenplay') return 'Bring it in';
     if (tool === 'runFilmCheck') return 'Run Film Check';
     if (tool === 'renameProject') return 'Rename it';
+    if (tool === 'markCoverageRuleOnPurpose') return 'Mark';
     if (tool === 'storyboardQuickPiece') return 'Lay it out';
     if (tool === 'ingestDocument') return 'Build it';
     if (tool === 'generateVideo') return 'Make the shot';

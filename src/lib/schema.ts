@@ -186,6 +186,10 @@ export interface Scene {
     /** Step 3b: Story Bible id → the name the AI read gave it (presence / speaker). A card that went missing is shown
      *  (and brought back) by this name — never "someone". */
     techNames?: Record<string, string>;
+    /** shot-box-tie (owner 2026-11-30): the scene's screenplay lines as the last read saw them — [line id, words hash
+     *  (tech-lines `lineHash`)]. The automatic read sends ONLY the lines not here (changed / new); absent = read before
+     *  2026-12-01 (that scene is read whole once). */
+    readLines?: Array<[string, string]>;
 
     createdAt: number;
     updatedAt: number;
@@ -222,6 +226,24 @@ export interface LineRead extends VoiceTake {
     lineText: string;
 }
 
+/** Where the script puts a person against a thing of the room (shot plan Step 5). */
+export type PlaceRelation = 'at' | 'in' | 'on' | 'under' | 'behind' | 'beside' | 'through';
+
+/** One person's place / action on a technical line, read from its words (shot plan Step 5, owner 2026-12-02). */
+export interface TechStaging {
+    /** Story Bible entry id. */
+    who: string;
+    does?: 'enters' | 'leaves' | 'moves' | 'sits' | 'lies' | 'stands' | 'stays';
+    /** `inferred` = the thing is not named ("under the covers" = the bed). */
+    place?: { noun: string; relation: PlaceRelation; inferred?: true };
+    /** A previs movement id. */
+    action?: string;
+    /** The words it was read from: a slice of the line's text. */
+    quote: string;
+    /** The director's own: a re-read keeps it. */
+    by?: 'hand';
+}
+
 export interface TechLine {
     /** Stable id `tl-…` (kept across re-reads when the line's words are the same). Identity by id, never position. */
     id: string;
@@ -234,6 +256,10 @@ export interface TechLine {
     sourceLineIds: string[];
     /** Story Bible entry id → how that person is on this line. */
     presence: Record<string, TechPresence>;
+    /** Where each person is and how, in the line's own words (Step 5). Absent = the line says nothing / an older read. */
+    staging?: TechStaging[];
+    /** Who the director set by hand on this line (null = not on it): a re-read keeps it. */
+    presenceByHand?: Record<string, TechPresence | null>;
     /** Step 3: a small hash of the source screenplay lines' words when this line was read (`sourceHash`). A different
      *  hash now = the screenplay changed here since the read ("Re-read this scene"). Absent = read before Step 3. */
     sourceHash?: string;
@@ -373,6 +399,8 @@ export interface ShotMedia {
         /** BIBLE CARD VERSIONS (2026-11-26): which version of each Story Bible picture this take was made with
          *  (written at make time by lib/bible-versions madeWithVersions; absent = made before versions were recorded). */
         entityVersions?: import('@/lib/bible-versions').EntityVersionRef[];
+        /** Shot plan Step 9: what the take was made from (absent = made before this was kept). Written by landShotPicture only. */
+        madeFrom?: PictureMadeFrom;
     }>;
     
     // ── Video Versioning (A8 — mirrors image versioning) ──
@@ -523,6 +551,9 @@ export const MediaKey = {
     shotVideo:      (pid: string, sid: string) => `shot-video:${pid}:${sid}`,
     /** Versioned shot video — takeId is `${Date.now()}-${uuid8}` at generation time */
     shotVideoVersion: (pid: string, sid: string, takeId: string) => `shot-video:${pid}:${sid}:${takeId}`,
+    /** previs-3-print: a printed previs take's file — `which` previs (room + mannequins) | guide (depth). Prefix carries
+     *  "video" so mediaRole() sees a clip; NOT `shot-video:` (it is never the shot's made video). */
+    shotPrevis: (pid: string, sid: string, which: 'previs' | 'guide', takeId: string) => `shot-previs-video:${pid}:${sid}:${which}:${takeId}`,
     shotAudio:      (pid: string, sid: string) => `shot-audio:${pid}:${sid}`,
     shotMusic:      (pid: string, sid: string) => `shot-music:${pid}:${sid}`,
     shotSfx:        (pid: string, sid: string) => `shot-sfx:${pid}:${sid}`,
@@ -548,6 +579,8 @@ export const MediaKey = {
     /** t_b58d8805: one file of a location's 3D set (splat / pano / collider); takeId keeps every Rebuild its own file. */
     bibleWorldPart: (pid: string, eid: string, part: 'splat-500k' | 'pano' | 'collider', takeId: string) => `bible-world:${pid}:${eid}:${part}:${takeId}`,
     bibleReference: (pid: string, eid: string) => `bible-ref:${pid}:${eid}`,
+    /** set-viewer (2026-11-29): a picture taken inside a location's 3D set (the set viewer's Take picture / AD takeSetPicture). */
+    bibleSetPicture: (pid: string, eid: string, takeId: string) => `bible-set-img:${pid}:${eid}:${takeId}`,
     /** bible-durable-fix (2026-11-26): a picture dropped on a Storyboard scene header as a note. */
     sceneNote: (pid: string, sid: string, noteId: string) => `scene-note:${pid}:${sid}:${noteId}`,
     
@@ -659,6 +692,24 @@ export interface GenerationRecipe {
     dialogueText?: string;
 }
 
+/** Shot plan Step 9 (A4): what a shot picture was made from. `people` = Bible ids left to right; `turn` = where the camera
+ *  looks on the plan, in whole degrees; spots to 0.1 m; `room` = where the room's things are in frame, in words. */
+export interface PictureMadeFrom {
+    people: string[];
+    camera: { x: number; y: number; turn: number; lensMm: number } | null;
+    room: string[];
+}
+
+/** One shot warning marked "on purpose": `key` = what the warning said (lib/shot-on-purpose). `at` = epoch ms. */
+export interface ShotOnPurpose {
+    id: string;
+    finding: 'first-frame' | 'size' | 'picture' | 'previs' | 'lengths';
+    key: string;
+    reason?: string;
+    by: 'director' | 'AD';
+    at: number;
+}
+
 export interface ShotRow {
     // ── Identity ──
     id: string;
@@ -677,6 +728,13 @@ export interface ShotRow {
     /** Step 3: EVERY technical-script line this shot covers (one line, a run of lines = a sequence, or an insert over a
      *  line), in script order. Written together with `techLineId` (= the first) for now; readers use `linesOfShot`. */
     techLineIds?: string[];
+    /** shot-box-tie Part 3 (owner 2026-11-30): this shot's letter in its scene ("A" of 1A), given ONCE and kept — a
+     *  deleted / added shot never renames another (lib/shot-letters; stamped by the project store). Absent = not stamped
+     *  yet (named by its place, as before). */
+    shotLetter?: string;
+    /** shot-box-tie: why the shot is "needs_review" in plain words ("can't find its words", "its words changed — the
+     *  picture may not match"). Absent = "check this shot". */
+    reviewNote?: string;
 
     // ── Narrative (from screenplay / user) ──
     
@@ -737,6 +795,10 @@ export interface ShotRow {
 
     /** Camera angle (creative axis): eye-level | high | low | dutch | overhead | worm */
     cameraAngle?: import('@/lib/camera-vocabulary').CameraAngleId;
+
+    /** previs-2b: the camera's height in metres, set by standing there in the 3D room (Camera view / Set start). Absent =
+     *  the Angle's height (background-crop CAMERA_HEIGHT). Picking an Angle clears it. */
+    cameraHeightM?: number;
 
     /** Focal length per shot: 14mm | 24mm | 35mm | 50mm | 85mm | 135mm | 200mm */
     focalLength?: import('@/lib/camera-vocabulary').FocalLengthId;
@@ -828,6 +890,21 @@ export interface ShotRow {
 
     /** A1: Per-shot resolution override (e.g. '4K'). Falls back to provider default when absent. */
     resolutionOverride?: string;
+
+    /** previs-3-print (2026-11-30): PRINTED previs takes of this shot (the 3D room's Print). Never deleted by a new print;
+     *  newest = picked; `previsPicked` = a take number the director picked; `previsNextTake` = the counter (a number is never
+     *  reused). Rules: lib/set3d/previs-print.ts. */
+    previsTakes?: import('@/lib/set3d/previs-print').PrevisTake[];
+    previsPicked?: number;
+    previsNextTake?: number;
+    /** shot-lengths (owner 2026-12-01): the PREVIS length the director set in the 3D room's play bar / Blocking / the AD
+     *  (setPrevisLength). Own field, NOT `durationSeconds`: that one is rewritten by script reads and old Muybridge paths,
+     *  which must never move a length the director chose. Absent = `durationSeconds` (old projects play as before).
+     *  Rules: lib/shot-lengths.ts. */
+    previsLengthS?: number;
+    /** previs-4-card: its Previs card was put on the Muybridge canvas automatically (once, on the first take) — removing the
+     *  card never brings it back by itself. */
+    previsCardPlaced?: true;
     
     /** @deprecated Use media.videoRef + media-url-cache. Runtime only — DO NOT PERSIST. */
     videoUrl?: string;
@@ -892,6 +969,13 @@ export interface ShotRow {
     /** v1.16 Bible entities the script found in this shot that the user took OFF it (✕ on a script chip).
      *  The script proposes, the user decides — these stay off until the user adds them back. */
     castExcludeIds?: string[];
+
+    /** Shot plan Step 2 — people the DIRECTOR added to this shot (kept apart from `characterIds`, where the script read
+     *  also writes the lines' people). ✕ (`castExcludeIds`) wins over it. Unset on old saves: nothing changes. */
+    castAddIds?: string[];
+
+    /** Shot plan Step 7 (decision 10) — warnings the director marked "on purpose" (lib/shot-on-purpose). Unset on old saves. */
+    agreementOnPurpose?: ShotOnPurpose[];
 
     /** v1.17 who last chose this shot's Size · Angle · Lens: 'user' (by hand — the cinematographer never
      *  pre-ticks these), 'cinematographer' (accepted from the coverage panel), or unset (the engine's default). */
@@ -1053,6 +1137,14 @@ export interface BibleEntity {
      *  script decides (`voiceOnlyIds` in src/lib/character-kind.ts: no 'present' tech line / a V.O. name = voice only).
      *  true = On screen (a body: face, wardrobe, floor plan) even so; false = Voice only even so. */
     onScreen?: boolean;
+    /** blocking-3d-polish (owner 2026-11-29): this person's mark colour (a PERSON_PALETTE hex) on the Blocking diagram,
+     *  floor plan and 3D stand-ins — saved the first time they are placed, so adding / removing a character never
+     *  changes it. Missing = not placed yet. See src/lib/coverage/person-colour.ts. */
+    markColour?: string;
+    /** previs-1b-bodies (owner 2026-11-29): this person's body in the 3D room (kind + height). Missing or byHand false =
+     *  worked out LIVE from age / gender / looks words (lib/set3d/bodies bodyFromBible); byHand true = the director's
+     *  own pick on the Body row, kept until "Match the description". Door: bible-actions setPersonBody. */
+    body?: import('@/lib/set3d/bodies').SavedBody;
     /** Group only: how many people. */
     headcount?: number;
     /** Group only: plain words for the look (ages, wardrobe, era). Picture = media.imageRef as usual. */
@@ -1335,7 +1427,11 @@ export type BinAssetType =
     | 'transition' // transition clip
     | 'audio'      // voiceover / SFX / music
     | 'bible'      // Bible entity reference image
-    | 'import';    // user-imported file
+    | 'import'     // user-imported file
+    | 'previs'     // previs-3-print (2026-11-30): a printed previs take — ONE card per take (the Previs file); its Motion
+                   // guide is its part (lib/set3d/previs-bin.ts). Identity = mediaKey / shotRowId.
+    | 'set3d';     // bin-3d-sets (2026-11-29): a location's 3D set file (MediaKey.bibleWorldPart). ONE Bin card per set =
+                   // its 360° pano; the splat + collider are its parts (lib/bin-set3d.ts). Identity = mediaKey/entityId.
 
 /**
  * One indexed asset in the Bin.

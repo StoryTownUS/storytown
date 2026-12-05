@@ -14,6 +14,7 @@ import { AdvancedSettings } from './AdvancedSettings';
 import { withHours } from './TrainingStage';
 import { TrainingGpu } from './TrainingGpu';
 import { useCloudGpuStore } from '@/lib/cloud-gpu/cloud-gpu';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 type Filter = 'all' | 'review' | 'flagged' | 'approved';
 const VIDEO = /\.(mp4|mov|webm|mkv|mxf)$/i;
@@ -361,7 +362,7 @@ function Preview({ id, path, vref, big }: { id: string; path?: string; vref?: Re
     return () => io.disconnect();
   }, [big, url, bad]);
   if (err) return <span role="alert">Can't show this clip: {err}</span>;
-  if (!url) return <span>{path ? 'Loading…' : 'Not uploaded yet'}</span>;
+  if (!url) return <span>{path ? <LoadingLine /> : 'Not uploaded yet'}</span>;
   if (bad) return (
     <span role="alert" className="trs-err" style={{ display: 'grid', gap: 6, placeItems: 'center', padding: 12 }}>
       The picture didn't load ({bad}) — the clip itself is safe.

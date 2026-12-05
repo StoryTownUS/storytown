@@ -22,6 +22,7 @@ import { PageLoader } from '@/components/ui/page-loader';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { HoverCard as HoverCardPrimitive } from 'radix-ui';
 import '@/styles/welcome.css';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 export const FIRST_LAUNCH_LINE = 'Your work stays on this computer. The account is used for your proof of authorship and for updates — it records which version you run and the last day you opened Story Town.';
 
@@ -51,7 +52,7 @@ function LicenceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
             <DialogContent className="max-w-3xl z-[99999]" data-testid="personal-licence-dialog">
                 <DialogHeader><DialogTitle>{LICENCE_NAME}</DialogTitle></DialogHeader>
                 <DialogBody>
-                    <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap text-[12px] leading-relaxed" data-testid="personal-licence-text">{text ?? 'Loading…'}</pre>
+                    <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap text-[12px] leading-relaxed" data-testid="personal-licence-text">{text ?? <LoadingLine />}</pre>
                 </DialogBody>
             </DialogContent>
         </Dialog>

@@ -25,6 +25,9 @@ import { announceMenuOpen, onOtherMenuOpen } from '@/lib/menu-bus';
 import { useSegments } from '@/stores/segment-store';
 import { shotName } from '@/lib/assistant-director/ad-plain-names';
 import { appToast } from '@/hooks/use-app-toast';
+import { Rotate3d } from 'lucide-react';
+import { useNavigation } from '@/hooks/use-navigation';
+import { showBinSetInBible } from './use-bin-item-actions';
 
 /** rehearsal 4: the Bin's "Send to shot…" — the SAME function as the AD's sendToolCardToTimeline({binAssetId, shotId}). */
 async function sendToShot(asset: BinAsset, shotId: string): Promise<void> {
@@ -49,6 +52,16 @@ const TimelineIcon = () => <svg {...sz}><rect x="2" y="7" width="20" height="5" 
 const PencilIcon = () => <svg {...sz}><path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></svg>;
 const RenameIcon = () => <svg {...sz}><path d="M4 7V4h16v3" /><line x1="12" y1="4" x2="12" y2="20" /><line x1="9" y1="20" x2="15" y2="20" /></svg>;
 
+/** bin-3d-sets: "Show in Story Bible" — its own small item so only a 3D set's menu needs the page router. */
+function ShowInBibleItem({ asset, onClose }: { asset: BinAsset; onClose: () => void }) {
+    const { navigateTo } = useNavigation();
+    return (
+        <button className="bin-ctx-menu__item" onClick={() => { showBinSetInBible(asset, () => navigateTo('story-bible')); onClose(); }}>
+            <EyeIcon /> Show in Story Bible
+        </button>
+    );
+}
+
 export interface BinContextMenuProps {
     x: number;
     y: number;
@@ -70,6 +83,8 @@ export interface BinContextMenuProps {
     onEdit?: (asset: BinAsset) => void;
     /** Story Town: drop this clip on the LTX timeline (only shown while an editor is mounted) */
     onAddToTimeline?: (asset: BinAsset) => void;
+    /** bin-3d-sets: a 3D set card — "Open the set" (openLocationSetViewer, the AD's openLocationSet door). */
+    onOpenSet?: (asset: BinAsset) => void;
     /** Folder list for "Move to…" sub-menu */
     folders: BinFolder[];
     onMoveToFolder: (assetId: string, folderId: string | undefined) => void;
@@ -78,7 +93,7 @@ export interface BinContextMenuProps {
 export default function BinContextMenu({
     x, y, asset, resolvedUrl,
     onClose, onQuickLook, onSendToCanvas, onDownload, onGetInfo, onDelete, onRename, onEdit, onAddToTimeline,
-    folders, onMoveToFolder, onNewPicture,
+    folders, onMoveToFolder, onNewPicture, onOpenSet,
 }: BinContextMenuProps) {
     const ref = useRef<HTMLDivElement>(null);
 
@@ -136,8 +151,10 @@ export default function BinContextMenu({
     }
 
     const sendShots = useSegments.getState().segments.filter((sg) => !!sg.clipId).map((sg) => ({ id: sg.id, name: shotName(sg.id, useSegments.getState().segments) }));
-    const hasMedia = !!(resolvedUrl || asset.mediaKey);
-    const isImage = asset.type !== 'audio' && asset.type !== 'transition';
+    // bin-3d-sets: a 3D set is not a loose picture — no Quick Look / Edit / Send to Canvas; its own Open + Download files.
+    const isSet = asset.type === 'set3d';
+    const hasMedia = !isSet && !!(resolvedUrl || asset.mediaKey);
+    const isImage = !isSet && asset.type !== 'audio' && asset.type !== 'transition';
     // Only playable media, and only while an LTX timeline is actually mounted.
     const canTimeline = !!onAddToTimeline && mediaRole(asset.mediaKey) !== 'image'
         && useTimelineSinkStore.getState().addToTimeline != null;
@@ -147,6 +164,18 @@ export default function BinContextMenu({
     // the menu far off-screen (it "didn't fire"). At body level, fixed = viewport.
     const menu = (
         <div ref={ref} className="bin-ctx-menu" style={menuStyle}>
+            {isSet && onOpenSet && (
+                <button className="bin-ctx-menu__item" onClick={() => { onOpenSet(asset); onClose(); }}>
+                    <Rotate3d size={12} aria-hidden /> Open the set
+                </button>
+            )}
+            {isSet && (
+                <button className="bin-ctx-menu__item" onClick={() => { onDownload(asset); onClose(); }}>
+                    <DownloadIcon /> Download files
+                </button>
+            )}
+            {isSet && <ShowInBibleItem asset={asset} onClose={onClose} />}
+
             {/* Quick Look */}
             {hasMedia && (
                 <button className="bin-ctx-menu__item" onClick={() => { onQuickLook(asset); onClose(); }}>
@@ -176,7 +205,7 @@ export default function BinContextMenu({
             )}
 
             {/* Download */}
-            {resolvedUrl && (
+            {!isSet && resolvedUrl && (
                 <button className="bin-ctx-menu__item" onClick={() => { onDownload(asset); onClose(); }}>
                     <DownloadIcon /> Download
                 </button>
@@ -232,7 +261,7 @@ export default function BinContextMenu({
 
             {/* Remove from Bin — drops the index entry only; never deletes the shared blob (SPEC §9b safety) */}
             <button className="bin-ctx-menu__item bin-ctx-menu__item--danger" onClick={() => { onDelete(asset); onClose(); }}>
-                <TrashIcon /> Remove from Bin
+                <TrashIcon /> {isSet ? 'Remove 3D set…' : 'Remove from Bin'}
             </button>
         </div>
     );

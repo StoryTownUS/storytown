@@ -186,14 +186,16 @@ type Cov = NonNullable<Project['coverage']>[string];
 function mergeCoverage(into: Cov | undefined, from: Cov, sceneId: string): Cov {
     if (!into) return { ...from, sceneId };
     const add = <T extends { id: string }>(a: T[], b: T[]) => [...a, ...b.filter((x) => !a.some((y) => y.id === x.id))];
-    const keyed = <K extends 'cameraMoves' | 'actorMoves' | 'actorStarts' | 'backgroundCrops'>(k: K) =>
+    const keyed = <K extends 'cameraMoves' | 'actorMoves' | 'actorStarts' | 'offSet' | 'actorActions' | 'actorSteps' | 'cameraKeys' | 'backgroundCrops'>(k: K) =>
         (from[k] || into[k] ? { ...(from[k] ?? {}), ...(into[k] ?? {}) } : undefined) as Cov[K];
+    // the scene's own rule for comings and goings stays; people placed into an empty scene bring theirs
+    const follows = into.followsScript || (!Object.keys(into.actorPositions).length && from.followsScript);
     return {
-        ...into,
+        ...into, ...(follows ? { followsScript: true as const } : {}),
         setups: add(into.setups, from.setups),
         lines: add(into.lines, from.lines),
         actorPositions: { ...from.actorPositions, ...into.actorPositions },
-        cameraMoves: keyed('cameraMoves'), actorMoves: keyed('actorMoves'), actorStarts: keyed('actorStarts'), backgroundCrops: keyed('backgroundCrops'),
+        cameraMoves: keyed('cameraMoves'), actorMoves: keyed('actorMoves'), actorStarts: keyed('actorStarts'), offSet: keyed('offSet'), actorActions: keyed('actorActions'), actorSteps: keyed('actorSteps'), cameraKeys: keyed('cameraKeys'), backgroundCrops: keyed('backgroundCrops'),
     };
 }
 

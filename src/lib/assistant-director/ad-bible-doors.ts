@@ -17,6 +17,7 @@ import { isVoiceOnly } from '@/lib/character-kind';
 import { LOOK_ROWS, LOOK_CLEAR, setLookStyle, type LookRow } from '@/lib/bible-look';
 import type { VisualStyle } from '@/lib/imageTypes';
 import type { BibleEntity } from '@/lib/schema';
+import { BODY_KINDS, bodyKindOf, heightWords } from '@/lib/set3d/bodies';
 
 const fail = (message: string, errorKind?: ADToolResult['errorKind']): ADToolResult => ({ ok: false, message, ...(errorKind ? { errorKind } : {}) });
 const KIND_WORD = { character: 'person', location: 'place', object: 'prop' } as const;
@@ -198,6 +199,38 @@ export const setBiblePictureVersion: ADTool = {
         if (!r.ok) return fail(r.message, 'bad-params');
         const key = useProjectStore.getState().project?.bibleEntities.find((x) => x.id === c.e.id)?.media?.imageRef;
         return { ok: true, message: r.message, data: { id: c.e.id, version: v, mediaKey: key ?? null } };
+    },
+};
+
+/** previs-1b-bodies (owner GO 2026-11-29): a person's body in the 3D room = the Body row on their Story Bible card (and
+ *  the room's person card) → bible-actions setPersonBody. Appended LAST in AD_TOOLS (cache order), not in the list below. */
+export const setPersonBody: ADTool = {
+    key: 'setPersonBody',
+    area: 'bible',
+    label: 'Set a character\'s body (size) in the 3D room',
+    description: 'A Story Bible person\'s body for the 3D room\'s mannequin: a body kind (Adult man, Adult woman, Teen, Child, Toddler / baby, Big / monster, Small creature) and/or a height in metres (within the kind: its default ±40%). ' +
+        'Unset, it is worked out by itself from the card\'s age, gender and looks words (no need to set it when the card says "7" or "a hulking monster"). ' +
+        '`match` = back to that ("Match the description"). The same as the Body row on the person\'s card. Free; one Ctrl+Z puts it back.',
+    classification: 'reversible',
+    params: [
+        { id: 'character', type: 'string', required: true, description: 'The person: their name in the Story Bible.' },
+        { id: 'body', type: 'string', required: false, description: `One of: ${BODY_KINDS.map((k) => k.name).join(', ')} — or "match" (back to the description).` },
+        { id: 'heightM', type: 'number', required: false, description: 'Height in metres, like 1.20 (a smaller kid, a bigger kid).' },
+    ],
+    argAliases: { card: 'character', name: 'character', kind: 'body', height: 'heightM' },
+    run: (args) => {
+        const c = cardOr(args, ['character']);
+        if ('error' in c) return c.error;
+        const e = c.e, said = String(args.body ?? '').trim().toLowerCase();
+        const match = /^(match|match the description|auto|automatic)$/.test(said);
+        const kind = said && !match ? BODY_KINDS.find((k) => k.name.toLowerCase() === said || k.id === said || k.name.toLowerCase().split(' / ').includes(said)) : undefined;
+        if (said && !match && !kind) return fail(`"${String(args.body)}" is not a body. Pick one of: ${BODY_KINDS.map((k) => k.name).join(', ')}. Nothing was changed.`, 'bad-params');
+        const heightM = args.heightM === undefined || args.heightM === '' ? undefined : Number(args.heightM);
+        if (!match && !kind && heightM === undefined) return fail('Say the body kind, a height in metres, or "match". Nothing was changed.', 'bad-params');
+        let got;
+        try { got = bibleActions.setPersonBody(e.id, match ? null : { ...(kind ? { kind: kind.id } : {}), ...(heightM !== undefined ? { heightM } : {}) }); } catch (err) { return fail(`${err instanceof Error ? err.message : String(err)} Nothing was changed.`); }
+        const name = bodyKindOf(got.kind)!.name;
+        return { ok: true, message: `${e.name}'s body: ${name}, ${heightWords(got.heightM)}${match ? ' (from the description)' : ''}.`, data: { id: e.id, kind: got.kind, heightM: got.heightM, byHand: got.byHand } };
     },
 };
 

@@ -27,6 +27,9 @@ export interface StruggleLine {
     project: string;
     /** The short line. Research-off people: only the kind + tool + reason code, never their words. */
     text: string;
+    /** OBS-MORE: the same line uncut (≤ 2000 chars) for "More" — only set when it is longer than `text`, and
+     *  only for people whose words may be shown (same rule as `text`). */
+    full?: string;
     /** The conversation to open (null = no recorded conversation to open). */
     sessionId: string | null;
     /** The exact spot in that conversation: `turn-<seq>` (a chat item) or `call-<id>` (a model call). */
@@ -86,6 +89,8 @@ export interface FailingTool {
     label: string;
     failures: number;
     lastReason: string;
+    /** obs-buttons: the same reason uncut (≤ 2000 chars) — what the reason cell opens to. Absent on older servers. */
+    lastFull?: string;
     lastAt: string;
 }
 
@@ -97,7 +102,15 @@ export interface StrugglesReport {
     buckets: Record<StruggleBucket, number>;
     /** The tools that fail most (at most 5), most failures first — REAL problems only (OBS-4). */
     topTools: FailingTool[];
+    /** obs-honest-counts: tool steps that were the app asking the director to approve (pay card / change question,
+     *  recorded `status: 'needs-approval'`). Neutral — never a failure, never in a bucket. Absent on older servers. */
+    asked?: number;
 }
+
+/** obs-honest-counts: a recorded tool step that is the app asking the director's yes (the executor's own status). */
+export const isApprovalQuestion = (p: { status?: unknown } | null | undefined): boolean => p?.status === 'needs-approval';
+/** The plain words for that neutral count, on every observability page. */
+export const ASKED_LABEL = 'Asked you to approve';
 
 /** Where a turn / call lives in the open conversation (ConversationsView puts these ids on the elements). */
 export const turnAnchor = (seq: number) => `turn-${seq}`;

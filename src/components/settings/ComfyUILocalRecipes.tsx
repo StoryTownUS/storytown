@@ -30,6 +30,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import '@/styles/comfy-local-recipes.css';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 interface WireWorkflowManifest {
     id: string;
@@ -204,7 +205,7 @@ export default function ComfyUILocalRecipes({ comfyUrl, comfyToken }: ComfyUILoc
         return <div className="settings-local-recipes-error">Couldn&apos;t load the recipe list: {loadError}</div>;
     }
     if (!manifests) {
-        return <div className="settings-local-recipes-loading">Loading recipes…</div>;
+        return <div className="settings-local-recipes-loading"><LoadingLine text="Loading recipes…" /></div>;
     }
     if (manifests.length === 0) {
         return <div className="settings-local-recipes-empty">No recipes installed yet — render-dev hasn&apos;t added any to /workflows.</div>;

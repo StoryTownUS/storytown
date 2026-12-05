@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
         const newLines = condensed.split('\n').length;
         console.log(`[Condense] Done — ${origLines} lines → ${newLines} lines (${Math.round((1 - newLines / origLines) * 100)}% reduction)`);
 
-        return NextResponse.json({ screenplay: condensed, _usage: result._usage });
+        return NextResponse.json({ screenplay: condensed, _usage: result._usage, ...(result.switched ? { switched: result.switched } : {}) });
     } catch (error) {
         const guestResp = guestErrorResponse(error);
         if (guestResp) return guestResp;

@@ -1,6 +1,7 @@
 /* ─── Story Town — API Route: /api/enrich-story ─── */
 /* Takes gap answers + project context and rewrites the concept to incorporate them */
 
+import { aiSwitchFailure } from '@/lib/llm/bridge-text';
 import { NextRequest, NextResponse } from 'next/server';
 import { enrichStory } from '@/lib/agents/enrich-story';
 import { pipelineStart, pipelineDone, pipelineError } from '@/lib/pipeline-bus';
@@ -45,6 +46,8 @@ export async function POST(request: NextRequest) {
     } catch (error) {
         const guestResp = guestErrorResponse(error);
         if (guestResp) return guestResp;
+        const ai = aiSwitchFailure(error, 'enrich-story');
+        if (ai) return ai;
         console.error('Enrich story error:', error);
         const message = error instanceof Error ? error.message : 'An unexpected error occurred';
         pipelineError('enrich-story', 'Story Enricher', message);

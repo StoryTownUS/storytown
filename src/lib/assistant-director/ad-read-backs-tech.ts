@@ -62,7 +62,12 @@ export const TECH_READ_BACKS: Readonly<Record<string, Confirm>> = {
     setWhoIsOnLine: (_a, r) => {
         const d = data(r), t = line(d.sceneId, d.lineId);
         if (!t) return no('the line is gone');
+        if (d.staging !== undefined) {
+            const st = JSON.stringify(t.staging?.find((s) => s.who === str(d.personId)) ?? null);
+            if (st !== JSON.stringify(d.staging)) return no('where they are on the line is not saved as asked');
+        }
         const now = t.presence[str(d.personId)] ?? null;
+        if (d.state === undefined) return yes(`saved: ${str(d.words) || 'the line says nothing about them'}`);
         return now === (d.state ?? null) ? yes(`saved: ${now ?? 'not on the line'}`) : no(`the line says ${now ?? 'not on the line'}`);
     },
     removeTechLine: (_a, r) => {

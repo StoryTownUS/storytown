@@ -86,6 +86,7 @@ Big folder (40+ top-level files + subfolders) — keep to one line per file touc
 - `shared/GenerationProgress.tsx` — THE card "being made" look: reads `useJobFor(targetId)`; no job = time only. The old `simulatedPercent` ramp is gone (lock).
 - C13: `stageTabLabel(stageId, pathname)` — the Visualize tab reads the room you are in (Coverage / Story Bible / Storyboard).
 - `ShotListPanel.tsx` = THE place shots are made: Write's side panel Shots tab (screenplay/NavigatorPanel.tsx, restored from
+  Owner 2026-12-04: `ShotRowMark.attach` = a shot with no script lines in a screenplay scene → own words else dim "Not on the script" + "Attach to lines" link; the people line is always "In frame:" (hover = `peopleLineSource`); the "check this shot" tag wraps under the words (`.shot-tl-desc` flex-wrap).
   origin/main by owner correction, imp1). Coverage embeds the SAME component over the same shot rows as an add-on. Optional props
   `onlySceneId`, `rowMarks`, `selectedShotId`, `onShotHover` are Coverage-only and default off (snapshot `coverage-c13-move`).
   Its script read (scenes + auto shots) is `lib/materialize-scenes.ts` — the importer calls the same action.
@@ -123,6 +124,7 @@ Big folder (40+ top-level files + subfolders) — keep to one line per file touc
   = `heldKeyKinds(buildKeyBag(getProviderConfig())).length > 0` — never a hand field list
   (the old 8-field list ignored OpenRouter/ElevenLabs/LTX/ComfyUI etc). Slides/wording unchanged.
 - `SettingsPanel.tsx` — the Settings WINDOW (Job 48, owner-approved mockup; own MAP in `settings/`).
+  Usage tab: `usageError` (useUsageData) → one `stw-err` alert line + the same line in its empty lists (`usageEmpty`).
   Resizable (drag the corner, size remembered), dark grays + gold (`styles/settings-window.css`).
   Tabs in order: Access | Usage (`cost`) | Profile (`identity`) | Appearance | Assistant Director |
   Plan (empty placeholder, name TBD — never "Billing"). Access = overview line → ServerSection →
@@ -161,6 +163,9 @@ Big folder (40+ top-level files + subfolders) — keep to one line per file touc
 - `ProGiftNotice.tsx` (GIVE PRO) — the one-time "Storytown gave you Pro…" AlertDialog (auth `giftNoticeDue`); OK →
   rpc `mark_pro_gift_seen` (fail = toast.error, shows again next time). Mounted once in `app/Providers.tsx`.
 
+- `AppHeader.tsx`: import → Write and `goToStage` use `goToPage`; restore points load inside `runWithLoader` (horse after 150 ms); the File menu's list waits show `LoadingLine`. `ScreenplayEditor.tsx` → Bible and `TrainingClock.tsx` "Open the studio" use `goToPage`. `JobsIndicator.tsx` too. `SettingsPanel.tsx`: the Pro badge waits (`LoadingLine`) until `planKnown`.
+
+- ai-switch-offer (2026-11-29): `ScreenplayEditor` vision-check enrich (was console-only) — an AI that can't answer shows the shared pop-up via `lib/llm/brain-offer.ts` `offerFromBody` / `offerFromError` ([Use X] = setSelectedBrain + the same action again), a good answer's `switched` line via `saySwitched`. Inventory: `docs/ai/credit-switch-doors.md`.
 ## Traps
 - A child's mount effect runs BEFORE its parent's: `ScreenplayEditor`'s "no project" check must read `useProjectStore.getState()` live — the
   `develop/page.tsx` wrapper seeds 'Untitled' after it on a first launch (personal-first-launch, 2026-11-21).
@@ -223,6 +228,6 @@ Big folder (40+ top-level files + subfolders) — keep to one line per file touc
   matched by URL). A strip pick (`recipe.isSelection`) = set the shot's current take (`setShotCurrentTake`), never a
   new take; an edit keeps the old picture in `imageHistory` and saves `Take X (<tool>)`.
 - ShotListPanel reads `project.scenes` + `project.shotRows` only (never the whole `project`): any project write used to redraw it (speed card t_9e393d67). No per-render `console.log` (pinned by `no-idle-render-storm.test.ts`).
-- ShotListPanel's "In frame / Off frame" lines (t_f7da2c22) come from `shotCast` + `shotFrameNames` (lib/shot-bible-context.ts) with project coverage — the same cast the picture sends faces for. Never a second who-is-in-frame rule in the row.
+- ShotListPanel row (owner 2026-12-03) = description (`shotLineWords`, lib/shot-read; a hand-written `action` wins; `isCoverageTitle`, coverage/reconnect, spots the old "<Size> on <names>") · `cameraLine` (coverage/camera-card) · `shotPeopleLine` (lib/shot-bible-context, from `shotCast`: never a second who-is-in-frame rule) · `ShotAgreementLine oneLine`. Names through `rowName` / `rowWords`, display only. TRAP: Coverage saves its own rows as `source: 'user'`, so `source` alone never means hand-edited. Lock `shot-row-shotlist.test.tsx`.
 - Storyi HEVC clips must be PREMULTIPLIED (`ffmpeg -vf premultiply=inplace=1`): Safari reads HEVC alpha as
   premultiplied, straight alpha shows her and the film edges too bright.

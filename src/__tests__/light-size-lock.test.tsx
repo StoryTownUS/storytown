@@ -204,6 +204,7 @@ const CASES: Array<{ what: string; type: string; data: Record<string, unknown>; 
     { what: 'storyboard frame (old alias) 16:9', type: 'shotCard', data: { shotIndex: 1, cssAspect: '16 / 9' }, full: fullBox(HEAD_H, 16 / 9) },
     { what: 'empty import card', type: 'cardNode', data: { isEmpty: true }, full: fullBox(CARD_H_PX) },
     { what: 'Coverage card (rows follow its wizard + carry camera cables) → measured', type: 'coverageNode', data: {}, full: null },
+    { what: 'Previs card (rows follow its takes) → measured (previs-4-card)', type: 'previsNode', data: { shotRowId: null }, full: null },
 ];
 
 describe('E. EVERY kind in the real registry: a never-measured light box = its full box (±1 px)', () => {

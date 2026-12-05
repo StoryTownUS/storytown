@@ -1,4 +1,6 @@
 'use client';
+import Link from 'next/link';
+import { beginPageSwitch } from '@/components/ui/page-loader-store';
 
 /* ═══════════════════════════════════════════════════════════════
    Coverage page (C3 → C13) — Visualize: Story Bible → Coverage → Storyboard.
@@ -6,11 +8,11 @@
    C13: it looks and feels like the Writer's Room.
      · the script page floats on Write's halo (.spe-page-container + .spe-page — the SAME
        classes, no copied values); the lined margin on the page's left is unchanged: one
-       coloured vertical line per setup take (colour = size, dashed = suggested, solid = decided)
+       coloured vertical line per setup take (colour = size; every line is solid — every shot is a shot, owner 2026-12-04)
      · ONE tabbed side panel on the right, Write's shell (.spe-nav-drag-handle + .spe-navigator
        + .spe-navigator-tabs): SHOTS · FLOOR PLAN · RULES (badge = open notes) · FILM RULES.
        Folded away from the header icon (Write's side-panel button); resized from its edge.
-     · the top strip holds only: scene · Cover this scene · "2 of 20 decided" · Approve all · ↶ ↷.
+     · the top strip holds only: scene · Cover this scene · ↶ ↷.
        The side panel starts at the top: its tabs share their row with Simple / Advanced (C14).
      · hover both ways through the shared shot-link store: the script line under the pointer
        lights its shot row (and the list follows); a shot row lights its script words; a click
@@ -18,7 +20,7 @@
 
    C14: the margin is a drawing lane (the pen, lib/coverage/margin-pen.ts): press on a script line,
    drag down, release → the size menu opens AT the line's end. Click a line → the same menu
-   (+ Approve, Remove). Drag a line's end tick → longer / shorter. Esc / click away = nothing made.
+   (+ Remove). Drag a line's end tick → longer / shorter. Esc / click away = nothing made.
    Ctrl+Z / Ctrl+Shift+Z and ↶ ↷ undo every Coverage change (lib/undo/coverage-undo.ts).
 
    Every change goes through coverage-actions.ts — the SAME functions the AD tools call.
@@ -36,7 +38,7 @@ import { repairScenesIfEmpty } from '@/lib/materialize-scenes';
 import { HeaderRight } from '@/lib/header-slot';
 import {
     COVERAGE_PANEL_TABS, PANEL_DEFAULT_W, PANEL_DRAG_MAX_W, PANEL_DRAG_MIN_W,
-    coveragePanelLayout, decidedCount, highlightedLineIds, layoutMarginColumns, linesWithScriptState,
+    coveragePanelLayout, highlightedLineIds, layoutMarginColumns, linesWithScriptState,
     scriptSegments, revealScrollTop, sceneScripts, sizeColor, framingColor, framingLabel, sizeMenu,
     PEN_IDLE, penStep, penSpan, penMenuRow, penHeld, lineAtY,
     type CoverageLineState, type CoveragePanelTab, type Point, type PlanSetting,
@@ -45,28 +47,30 @@ import {
     shotRowNote, sizeFillOf,
     placeableCharacters, sceneCharactersOf, roomBounds,
     blockingSplitLayout, BLOCKING_SPLIT_W, BLOCKING_DIAGRAM_MIN_W, BLOCKING_SCRIPT_MIN_SCALE,
-    placeMarginRows, marginLineWords, linkedNextOf, nextShotOf, shotListNames, withShotList, coverageNeedsOpen,
+    placeMarginRows, marginLineWords, linkedNextOf, nextShotOf, shotListNames, withShotList, withScript, scriptFacts, coverageNeedsOpen,
     blockTogetherState, continuityNotes, type TogetherState, whyThisShot,
-    sceneLocationId,
+    sceneLocationId, shotCameraOf, withLineLinks,
 } from '@/lib/coverage';
 import type { Framing, Project } from '@/lib/schema';
 import type { ScreenplayLine } from '@/lib/screenplay-model';
 import type { ResolvedSpan } from '@/lib/shot-script-link';
 import {
-    aimCamera, approveAllProposed, approveLine, blockScene, coverScene, drawLine, giveShotACamera, moveActor, moveCamera, openSceneCoverage, removeLine, turnActor,
+    aimCamera, blockScene, coverScene, drawLine, giveShotACamera, moveActor, moveCamera, openSceneCoverage, removeLine, turnActor,
     setPlanSetting, rotateCompass, describeSide,
     clearOnPurpose, coverageCheckOf, markOnPurpose, addToSceneCast, setSceneTurn, coverSceneWords,
     setRoomSize,
-    resizeLine, setLineSize,
+    resizeLine, setLineSize, comingsToStage, stageComings,
     placeCharacter, setSetupSubjects, subjectChoicesOf, shotSizeIn, type SubjectChoice,
     seesNamesIn, sceneSetRoom, openSceneSetRoom, sceneSharpZone,
-    rebuildShotList,
+    rebuildShotList, setShotActorInRoom, attachShotToLines, isLooseShot,
 } from './coverage-actions';
-import { coverageStep, coverageUndoDoor, coverageUndoLabels, coverageUndoVersion, subscribeCoverageUndo, type CoverageUndoResult } from '@/lib/undo/coverage-undo';
+import { coverageStep, coverageUndoVersion, subscribeCoverageUndo } from '@/lib/undo/coverage-undo';
 import { blockingOwnsEscape, escapeCoverage, isEscapeKey } from './coverage-escape';
 import RuleNotesDrawer, { type DrawerView } from './RuleNotesDrawer';
 import { addGroupWalkPath, clearGroupArea, placeGroupArea, removeGroupWalkPath } from './background-actions';
 import { backgroundGroups } from '@/lib/background-cast';
+import { withFocus, withSubjects } from '@/lib/coverage/prompt-bridge';
+import { readShot } from '@/lib/shot-read';
 import { HOVER_SETTLE_MS } from './CoverageShotList';
 import ShotListPanel, { type ShotRowMark, type MarginShotRow } from '@/components/ShotListPanel';
 import { extractEntities } from '@/lib/entity-extractor';
@@ -79,8 +83,9 @@ import {
 } from './sequence-actions';
 import {
     chainShotCameraMove, clearShotCameraMove, flipShotCameraMove, modelGetsFor, setShotActorMove, setShotCameraMove,
-    placeLight, removeLight, placeLightThroughWindow, addLibraryLight, placePiece, removePiece, placeOpening, placeFloorPlanThings, linkShotToNext, unlinkShotFromNext, unchainShotCameraMove,
+    placeLight, removeLight, placeLightThroughWindow, addLibraryLight, addMissingPiece, missingPieces, placePiece, removePiece, placeOpening, placeFloorPlanThings, linkShotToNext, unlinkShotFromNext, unchainShotCameraMove,
 } from './dance-actions';
+import { swapLight } from './blocking-actions';
 import { backgroundCropFor, makeShotBackgroundCrop } from './background-crop-actions';
 import { disposeSetViews } from '@/lib/set3d/render-set-view';
 import type { BackgroundCropViews } from './BackgroundCropStrip';
@@ -91,20 +96,20 @@ import { rereadScene } from './tech-line-actions';
 import { restoreReadCards } from '@/lib/technical-script/apply';
 import { voiceOnlyIds } from '@/lib/character-kind';
 import { parkVoiceOnlyMarks } from '@/lib/bible-actions';
-import { changedTechLines, linesOfShot, techLinesOfShot, wordsOfLines } from '@/lib/technical-script/tech-lines';
+import { changedTechLines, linesOfShot } from '@/lib/technical-script/tech-lines';
 import ScriptBottomBar from '@/components/screenplay/ScriptBottomBar';
 import ScriptContextMenu from '@/components/screenplay/ScriptContextMenu';
 import FilmCheckPanel from '@/components/screenplay/FilmCheckPanel';
 import { createShotFromWords, markBreakdownWords, selectedWords, type WordSelection } from '@/components/screenplay/script-menu-actions';
 import { wordSelectionFromDom, linePointOf } from './script-selection';
 import { useEditorPrefsStore } from '@/stores/editor-prefs-store';
-import { useZoom } from '@/hooks/screenplay/use-zoom';
 import { useFilmSpellCheck } from '@/hooks/screenplay/use-film-spell-check';
 import { filmCheckProjectKey } from '@/lib/film-check-run';
 import { resolveMarks, marksByLine } from '@/lib/script-breakdown';
 import { screenplayAlarm } from '@/lib/screenplay-alarm';
 import { screenplayPrintout } from '@/lib/screenplay-record';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 /** C16b: the Blocking split's panel width lives in lib/coverage/panel.ts (BLOCKING_SPLIT_W). */
 const NO_LINES: ScreenplayLine[] = []; // stable empty (a fresh [] in a selector loops React)
@@ -210,9 +215,9 @@ export function CoverageWorkspace(props: WorkspaceProps) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [project?.scenes, project?.shotRows, lines]);
     const savedCoverage = sceneId ? project?.coverage?.[sceneId] ?? null : null;
-    const coverage = useMemo(() => (savedCoverage && project ? withShotList(savedCoverage, project.shotRows, shotNames) : null),
+    const coverage = useMemo(() => (savedCoverage && project ? withShotList(withScript(savedCoverage, scriptFacts(project, savedCoverage.sceneId, script?.lines.map((l) => l.id))), project.shotRows, shotNames) : null),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [savedCoverage, project?.shotRows, shotNames]);
+        [savedCoverage, project?.shotRows, shotNames, scene?.techLines, project?.bibleEntities, script]);
     const bgEntities = project?.bibleEntities;
     // t_49edd6c1: the scene's location's room MEASURED from its 3D set (null = none) → first Ready room choice
     const setRoom = useMemo(() => (sceneId ? sceneSetRoom(sceneId) : null),
@@ -227,8 +232,18 @@ export function CoverageWorkspace(props: WorkspaceProps) {
     const [error, setError] = useState<string | null>(null);
     const [hoverLineId, setHoverLineId] = useState<string | null>(null);
     const [selectedLineId, setSelectedLineId] = useState<string | null>(null);
+    // shot-agrees-words "Show me": ?shot= picks that shot once, when its scene is open
+    const askedShot = useRef<string | null>(typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('shot'));
+    useEffect(() => {
+        const l = askedShot.current ? coverage?.lines.find((x) => x.shotId === askedShot.current) : undefined;
+        if (!l) return;
+        askedShot.current = null;
+        setSelectedLineId(l.id);
+    }, [coverage]);
     const [pen, setPen] = useState<PenState>(PEN_IDLE);
     const penRef = useRef(pen);
+    /** Owner 2026-12-04: a row's "Attach to lines" waits for the next line drawn in the margin (that span = the shot's lines). */
+    const [attachShot, setAttachShot] = useState<string | null>(null);
     penRef.current = pen;
     // t_0f8c7b74: no Simple/Advanced switch any more (owner: "it's already advanced") — every size shows as itself.
     const sizes = sizeMenu('advanced');
@@ -239,13 +254,16 @@ export function CoverageWorkspace(props: WorkspaceProps) {
     useSyncExternalStore(subscribeBlockTogether, blockTogetherVersion, blockTogetherVersion);
     const togetherNow = blockTogetherNow();
     const togetherIds = togetherNow && togetherNow.sceneId === sceneId ? togetherNow.lineIds : null;
-    const undoLabels = coverageUndoLabels();
 
     // ── STEP 2b: Write's bottom bar + Write's script right-click (the SAME components and actions) ──
     const showBreakdown = useEditorPrefsStore((s) => s.showBreakdown);
     const setShowBreakdown = useEditorPrefsStore((s) => s.setShowBreakdown);
-    const isDirty = useProjectStore((s) => s.isDirty);
-    const { zoom, zoomIn, zoomOut, zoomReset } = useZoom();
+    // "Script | Shot lines" (owner 2026-12-03): a READ scene's left column = its shot lines, or the screenplay as written
+    // (the same page an unread scene shows, with no pen, margin lines or menus). An unread scene is already the script.
+    const scriptView = useEditorPrefsStore((s) => s.coverageScriptView);
+    const setScriptView = useEditorPrefsStore((s) => s.setCoverageScriptView);
+    const readOnly = !!techLines && scriptView;
+    const shownTechLines = scriptView ? null : techLines;
     const conceptRec = project?.concepts?.find((c) => c.id === project.selectedConceptId);
     const breakdownMarks = conceptRec?.screenplayDoc?.breakdownMarks;
     const storyDays = conceptRec?.screenplayDoc?.storyDays;
@@ -330,7 +348,7 @@ export function CoverageWorkspace(props: WorkspaceProps) {
         if (!isHydrated && project?.id) useScreenplayStore.getState().loadForProject(project.id);
     }, [isHydrated, project?.id]);
 
-    // First open of a scene with no coverage: build it from the old shots (dashed). STEP 1: also when a margin
+    // First open of a scene with no coverage: build it from the old shots. STEP 1: also when a margin
     // line has no shot row yet or an old save still carries a copied name/size — openSceneCoverage gives every line
     // its shot row (no extra box under the shot list) and drops the copy. No-op (no write) when already clean.
     // TRAP (t_d1b7e586, Maya 1F): ask `coverageNeedsOpen` WITH the script lines — a clean save whose line sat on
@@ -379,6 +397,8 @@ export function CoverageWorkspace(props: WorkspaceProps) {
     const scriptLineIds = useMemo(() => (script?.lines ?? []).map((l) => l.id), [script]);
     const penEvent = (e: PenEvent) => {
         const { state, resize } = penStep(penRef.current, e);
+        if (attachShot && state.kind === 'menu') { attachDrawn(attachShot, state.from, state.to); return; }   // no size menu: the shot has its size
+        if (e.type === 'escape' || e.type === 'away') setAttachShot(null);
         penRef.current = state;
         setPen(state);
         if (resize && sceneId) {
@@ -422,29 +442,44 @@ export function CoverageWorkspace(props: WorkspaceProps) {
         return () => window.removeEventListener('pointerdown', onDown);
     }, [menuOpen]);
 
-    // ↶ ↷ in the top strip: the same door as Ctrl+Z / Ctrl+Shift+Z (it also tells the AD).
     // room library / Read the room / Re-block: the ask-before-replace steps live in ./replace-asks (shared with Muybridge)
-    const sayUndo = (r: CoverageUndoResult) => { if (r.ok) appToast.success(r.message, undefined, 'Coverage'); else appToast.error('Could not undo.', r.message, 'Coverage'); };
 
     const ids = scriptLineIds;
+    // who each shot is ON, for showing: the director's pick, else who its camera sees now (shot plan Step 3)
+    const onCoverage = useMemo(() => (coverage ? withSubjects(coverage, ids, bgEntities ?? []) : null), [coverage, ids, bgEntities]);
+    const focusCoverage = useMemo(() => (coverage ? withFocus(coverage, ids, bgEntities ?? []) : null), [coverage, ids, bgEntities]);
     const states: CoverageLineState[] = useMemo(() => (coverage ? linesWithScriptState(coverage, ids) : []), [coverage, ids]);
-    const layout = useMemo(() => layoutMarginColumns(coverage?.lines ?? [], ids), [coverage, ids]);
+    const sceneRows = (project?.shotRows ?? []).filter((r) => r.sceneId === sceneId);
+    // Script view (owner 2026-12-04): EVERY shot on script lines gets a bar — a shot with no margin line yet (made from the
+    // script read) is drawn from its own sourceLineIds via shotCameraOf (the anchors the first open seeds), edges snapped by
+    // withLineLinks (Film Rule −1, what saving it would do). Shown only, never saved; a loose shot (no script lines) lands off
+    // the script and gets no bar. Click = lineIdForPick (as the shot list).
+    const placedShots = new Set(states.filter((l) => l.shotId && !l.unplaced).map((l) => l.shotId));
+    const bars: CoverageLineState[] = readOnly && coverage && sceneId && script && project
+        ? linesWithScriptState(withLineLinks({ ...coverage, lines: [...coverage.lines, ...sceneRows.filter((r) => !placedShots.has(r.id)).map((r) => shotCameraOf(sceneId, r, 0, 'approved').line)] }, project.shotRows, script.lines).coverage, ids)
+        : states;
+    const layout = useMemo(() => layoutMarginColumns(bars, ids), [bars, ids]);
     /** A line's name = its shot's shot-list name (never a separate setup name). */
     const labelOfLine = (lineId: string) => {
         const shotId = coverage?.lines.find((l) => l.id === lineId)?.shotId;
         return (shotId && shotNames.get(shotId)) || '?';
     };
-    const count = decidedCount(coverage?.lines ?? []);
-    const anyProposed = !!coverage?.lines.some((l) => l.status === 'proposed');
 
     // The line hovered (on the page, in the list, or its shot in the shared store); then the selected one.
-    const fromShot = hoveredShotId ? states.find((l) => l.shotId === hoveredShotId) : undefined;
-    const hoverLit = states.find((l) => l.id === hoverLineId) ?? fromShot ?? null;
+    const fromShot = hoveredShotId ? bars.find((l) => l.shotId === hoveredShotId) : undefined;
+    const hoverLit = bars.find((l) => l.id === hoverLineId) ?? fromShot ?? null;
     const active = hoverLit ?? states.find((l) => l.id === selectedLineId) ?? null;
     const selected = states.find((l) => l.id === selectedLineId) ?? null;
     // Blocking: clicking a dimmed camera picks its shot (the floor plan has no cameras — §1d).
     const pickLine = (lineId: string | null) => { setSelectedLineId(lineId); };
-    const words = active?.shotId ? shotSpans.get(active.shotId) ?? null : null;
+    /** Script view: a bar drawn only for showing has no saved line yet → its shot's own line (made once, as a shot-list click). */
+    const pickBar = (l: CoverageLineState) => {
+        const id = states.some((x) => x.id === l.id) ? l.id : l.shotId ? lineIdForPick(l.shotId) : null;
+        if (id) pickLine(id);
+    };
+    // a hovered shot with no margin line still lights its own words
+    const wordsShotId = hoverLit?.shotId ?? hoveredShotId ?? active?.shotId;
+    const words = wordsShotId ? shotSpans.get(wordsShotId) ?? null : null;
     const litLines = new Set(active && !words ? highlightedLineIds(active, ids) : []);
     const wordsByLine = new Map<string, { start: number; end: number }[]>();
     for (const w of words ?? []) wordsByLine.set(w.lineId, [...(wordsByLine.get(w.lineId) ?? []), w]);
@@ -472,7 +507,7 @@ export function CoverageWorkspace(props: WorkspaceProps) {
     const hoverScript = (scriptLineId: string | null) => {
         if (penHeld(pen)) return;
         hoverFromListRef.current = false;
-        const picked = hoverScriptLine(states, ids, scriptLineId, shotSpans);
+        const picked = hoverScriptLine(bars, ids, scriptLineId, shotSpans);
         setHoverLineId(picked?.id ?? null);
     };
 
@@ -483,6 +518,20 @@ export function CoverageWorkspace(props: WorkspaceProps) {
         states.filter((l) => l.shotId === shotId).sort((a, b) => (a.id < b.id ? -1 : 1))[0];
     /** t_0f8c7b74: EVERY shot row can be picked — a shot with no camera yet gets one first (giveShotACamera, the
      *  same setup + line the first open seeds). Its line id, or null after a loud error (never silence). */
+    /** "Attach to lines": show the shot lines page and wait for the drawn span (Esc stops). */
+    const startAttach = (shotId: string) => {
+        if (readOnly) setScriptView(false);
+        setAttachShot(shotId);
+        appToast.info(`Shot ${shotNames.get(shotId) ?? ''}: press its first script line in the margin and drag to its last. Esc stops.`);
+    };
+    const attachDrawn = (shotId: string, from: string, to: string) => {
+        setAttachShot(null);
+        penRef.current = PEN_IDLE; setPen(PEN_IDLE);
+        run('Could not attach the shot to the script lines', () => {
+            if (!sceneId) throw new Error('Pick a scene first.');
+            attachShotToLines(sceneId, shotId, from, to);
+        });
+    };
     const lineIdForPick = (shotId: string): string | null => {
         const had = lineOfShot(shotId);
         if (had) return had.id;
@@ -493,7 +542,6 @@ export function CoverageWorkspace(props: WorkspaceProps) {
         });
         return made;
     };
-    const sceneRows = (project?.shotRows ?? []).filter((r) => r.sceneId === sceneId);
     const sceneShotIds = new Set(sceneRows.map((r) => r.id));
     const rowMarks: Record<string, ShotRowMark> = {};
     // C16c item 9: who a shot can be on — the scene's Story Bible characters and background groups
@@ -503,48 +551,45 @@ export function CoverageWorkspace(props: WorkspaceProps) {
         try { subjectList = subjectChoicesOf(project, sceneId); }
         catch (err) { subjectListError = err instanceof Error ? err.message : String(err); }
     }
-    // t_4dcfdfab: the camera card's "Sees:" = who the cone sees now (coneSubjects — the same rule the save follows);
+    // t_4dcfdfab: the camera card's "Sees:" = who the cone sees now (coneSubjects);
     // nobody placed / camera not placed = the saved subjects (old shots keep theirs). Names from the Story Bible.
     const subjectKinds = new Map(subjectList.map((c) => [c.id, c]));
     const seesNamesOf = (setupId: string): string[] => (coverage ? seesNamesIn(coverage, setupId, ids, subjectKinds) : []);
     for (const l of [...states].sort((a, b) => (a.id < b.id ? 1 : -1))) { // first by id wins
         if (!l.shotId || !sceneShotIds.has(l.shotId)) continue;
         const row = sceneRows.find((r) => r.id === l.shotId);
-        const subjects = coverage?.setups.find((s) => s.id === l.setupId)?.subjectIds ?? [];
         // C18: an Insert/Macro with no object says "no subject yet" (Write's note badge) — never a silent fallback.
-        const fill = sizeFillOf(row ?? {}, project?.bibleEntities ?? [], subjects);
-        const nameOfEntity = (id: string) => (project?.bibleEntities ?? []).find((e) => e.id === id)?.name ?? 'someone';
+        const fill = sizeFillOf(row ?? {}, project?.bibleEntities ?? [], focusCoverage?.setups.find((s) => s.id === l.setupId)?.subjectIds ?? []);
         const sizeNow = coverage && sceneId ? shotSizeIn(coverage, l.id, ids, row, subjectKinds) : null;
         rowMarks[l.shotId] = {
             // C16c ONE source: the tag's colour is the shot's own size (what its pull-down and "Reads as" say).
             // t_bf38c5aa: the size = lens + distance (display only; the moves save it) — nobody placed = the saved size
-            color: sizeColor(sizeNow?.now.framing ?? row?.shotFraming), decided: l.status === 'approved', label: labelOfLine(l.id),
+            color: sizeColor(sizeNow?.now.framing ?? row?.shotFraming), label: labelOfLine(l.id),
             // STEP 2 item 9: a line not on the script = the shot has no lines (dim, inside its row)
-            ...(l.unplaced ? { noLines: true } : { note: shotRowNote(l, row?.shotFraming, fill) }),
-            // STEP 2 item 10: never the "Shot" placeholder — the line's own script words
-            words: marginLineWords(l, lines) || undefined,
-            ...(subjects.length ? { onWho: subjects.map(nameOfEntity).join(' + ') } : {}),
+            // owner 2026-12-04: a shot that never had script lines never says "script changed" / "no lines"
+            ...(row && isLooseShot(row) ? { note: shotRowNote({}, row.shotFraming, fill) } : l.unplaced ? { noLines: true } : { note: shotRowNote(l, row?.shotFraming, fill) }),
             moveTerm: coverage?.cameraMoves?.[l.id]?.term ?? null,
             linkedToNext: !!coverage && !!linkedNextOf(coverage, l.id),
             ...(sceneId ? { cameraSees: seesNamesOf(l.setupId), cameraSize: sizeNow?.words ?? null } : {}),
             // t_8ca711a6: the dim why line ("Close on the turn.") — the SAME whyThisShot the AD's readCoverage reports
-            ...(coverage && script && !l.unplaced ? { why: whyThisShot(coverage, l.id, script.lines, (id) => (project?.bibleEntities ?? []).find((e) => e.id === id)?.name, row?.shotFraming ?? null) } : {}),
+            ...(focusCoverage && script && !l.unplaced ? { why: whyThisShot(focusCoverage, l.id, script.lines, (id) => (project?.bibleEntities ?? []).find((e) => e.id === id)?.name, row?.shotFraming ?? null, row && project ? readShot(project, row.id, lines) : null) } : {}),
         };
     }
     // STEP 2 item 10: EVERY shot row in Coverage wears a mark (side = name only, never "WIDE · SINGLE");
     // a shot with no margin line says a dim "no lines" inside its own row (item 9).
     for (const r of sceneRows) {
         if (rowMarks[r.id]) continue;
-        rowMarks[r.id] = { color: sizeColor(r.shotFraming), decided: true, label: shotNames.get(r.id), noLines: true };
+        rowMarks[r.id] = { color: sizeColor(r.shotFraming), label: shotNames.get(r.id), ...(isLooseShot(r) ? {} : { noLines: true }) };
     }
-    // Step 3: a shot on technical lines HAS lines (never "no lines"); its words = its lines'; moved by a re-read = check it
+    // Step 3: a shot on technical lines HAS lines (never "no lines"); moved by a re-read = check it
     if (techLines) for (const r of sceneRows) {
         const m = rowMarks[r.id];
         if (!m || !linesOfShot(r).length) continue;
         delete m.noLines;
-        m.words = wordsOfLines(techLinesOfShot(r, techLines)) || m.words;
-        if (r.screenplaySyncStatus === 'needs_review') m.note = 'check this shot';
+        if (r.screenplaySyncStatus === 'needs_review' && !isLooseShot(r)) m.note = r.reviewNote || 'check this shot'; // shot-box-tie: the reason, when the read gave one
     }
+    // owner 2026-12-04: no script lines + a scene WITH a screenplay = the optional "Attach to lines" (never a warning)
+    if (script && !scene?.loose) for (const r of sceneRows) if (rowMarks[r.id] && isLooseShot(r)) rowMarks[r.id].attach = () => startAttach(r.id);
     // STEP 6: continuity never silent ("conductor jumps from 1B") + the shots blocked together (their numbers)
     let jumpNotes: ReturnType<typeof continuityNotes> = {};
     let continuityError: string | null = null;
@@ -583,7 +628,7 @@ export function CoverageWorkspace(props: WorkspaceProps) {
     const marginAfter = placeMarginRows(rowAt, extraLines.map((l) => ({ id: l.id, at: scriptAt(l.start.lineId, l.start.sentenceIndex) })));
     const marginRows: MarginShotRow[] = sceneId ? extraLines.map((l) => ({
         id: l.id, sceneId, afterShotId: marginAfter[l.id] ?? null, label: labelOfLine(l.id),
-        color: sizeColor(l.size), decided: l.status === 'approved',
+        color: sizeColor(l.size),
         words: marginLineWords(l, lines) || 'not on the script yet',
         selected: selectedLineId === l.id, hovered: hoverLit?.id === l.id,
         onPick: () => { pickLine(l.id); revealOnScript(l); },
@@ -649,7 +694,7 @@ export function CoverageWorkspace(props: WorkspaceProps) {
         const box = scriptRef.current;
         if (!box || l.unplaced) return;
         const spans = l.shotId ? shotSpans.get(l.shotId) : null;
-        const techRow = techLines && l.shotId ? sceneRows.find((r) => r.id === l.shotId) : undefined;
+        const techRow = shownTechLines && l.shotId ? sceneRows.find((r) => r.id === l.shotId) : undefined;
         const lineId = (techRow && linesOfShot(techRow)[0]) || (spans?.[0]?.lineId ?? l.start.lineId);
         const el = box.querySelector(`[data-line-id="${CSS.escape(lineId)}"]`) as HTMLElement | null;
         if (!el) return;
@@ -657,6 +702,32 @@ export function CoverageWorkspace(props: WorkspaceProps) {
         const top = revealScrollTop(r, { top: v.top, bottom: v.bottom, scrollTop: box.scrollTop });
         if (top !== null) box.scrollTo({ top, behavior: 'smooth' });
     };
+
+    // Switching Script | Shot lines keeps the place: the lit / picked shot's first line, else the line that was on top.
+    const keepPlace = useRef<{ lineId: string | null } | null>(null);
+    const switchView = () => {
+        const box = scriptRef.current;
+        const top = box?.getBoundingClientRect().top ?? 0;
+        let lineId: string | null = null;
+        for (const el of box?.querySelectorAll<HTMLElement>('[data-line-id]') ?? []) {
+            if (el.getBoundingClientRect().bottom <= top) continue;
+            const id = el.dataset.lineId!;
+            const t = techLines?.find((x) => (readOnly ? x.sourceLineIds.includes(id) : x.id === id));
+            lineId = (readOnly ? t?.id : t?.sourceLineIds[0]) ?? null;
+            if (lineId) break;
+        }
+        keepPlace.current = { lineId };
+        setScriptView(!scriptView);
+    };
+    useEffect(() => {
+        const keep = keepPlace.current, box = scriptRef.current;
+        keepPlace.current = null;
+        if (!keep || !box) return;
+        if (active && !active.unplaced) { revealOnScript(active); return; }
+        const el = keep.lineId ? box.querySelector(`[data-line-id="${CSS.escape(keep.lineId)}"]`) : null;
+        if (el) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [scriptView]);
 
     /** A size picked in the menu at the line: a NEW line (the same drawLine the AD calls), or a size change. */
     const chooseSize = (size: LineSize) => {
@@ -689,7 +760,7 @@ export function CoverageWorkspace(props: WorkspaceProps) {
         catch (err) { console.error('[coverage] pointer capture failed — the drag still works while the pointer stays on the page', err); }
     };
 
-    // "Cover this scene" / "Approve all": the same functions the AD tools call; the answer is said plainly.
+    // "Cover this scene": the same function the AD tools call; the answer is said plainly.
     const coverThisScene = () => {
         if (!sceneId) return;
         run('Could not cover this scene', () => {
@@ -717,15 +788,6 @@ export function CoverageWorkspace(props: WorkspaceProps) {
             { title: 'Rebuild the shot list?', okLabel: 'Rebuild' },
             (out) => { say(out); setError(null); }, fail);
     };
-    const approveAll = () => {
-        if (!sceneId) return;
-        run('Could not approve the lines', () => {
-            const out = approveAllProposed(sceneId);
-            setSelectedLineId(null);
-            if (out.approved > 0) appToast.success(out.message, undefined, 'Coverage');
-            else appToast.info(out.message);
-        });
-    };
 
     // Rule notes (C7): the same check the AD's checkCoverageRules runs (coverage-actions), from the props.
     const ruleCheck = useMemo(() => {
@@ -746,6 +808,11 @@ export function CoverageWorkspace(props: WorkspaceProps) {
     const fixCast = (characterId: string) => {
         if (!sceneId) return;
         run('Could not add them to the cast', () => { addToSceneCast(sceneId, characterId); });
+    };
+    // shot-agrees-words: the night scene's sun → moonlight — the SAME swapLight as Blocking's Swap and the AD.
+    const fixLight = (lightId: string) => {
+        if (!sceneId) return;
+        run('Could not change the light', () => { swapLight(sceneId, lightId, 'moonlight'); });
     };
     const showRuleView = (v: DrawerView) => {
         if (v.kind === 'rules') { setRuleFocus(v.focus); setTab('rules'); }
@@ -783,21 +850,19 @@ export function CoverageWorkspace(props: WorkspaceProps) {
 
     if (!project) return <div className="p-6 text-sm text-muted-foreground">No project open.</div>;
 
-    const undoBtn = 'h-7 w-7 rounded text-base leading-none text-muted-foreground hover:bg-white/5 hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent';
-
     return (
         <div className="spe-environment relative min-w-0" data-coverage-page="">
             <HeaderRight>{headerButton}</HeaderRight>
             <div ref={setRowEl} className="spe-main-area min-w-0">
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-coverage-left="">
-                    {/* STEP 2b: no top strip — its tools (scene · Cover this scene · count · Approve all · ↶ ↷) live in
+                    {/* STEP 2b: no top strip — its tools (scene · Cover this scene · Rebuild shot list) live in
                         the bottom bar, so the script page starts right under the app header. */}
 
                     {/* STEP 1b: Coverage never makes shots — no shots in this scene → say so and point at Write's own Create Shot */}
                     {isHydrated && script && project && sceneRows.length === 0 && (
                         <div className="shrink-0 border-b border-border/40 px-4 py-2 text-sm text-muted-foreground" data-coverage-no-shots="">
                             No shots in this scene yet. In Write, select the script lines, right-click and pick Create Shot.{' '}
-                            <a href="/develop?tab=write" className="underline hover:text-foreground">Open Write</a>
+                            <Link href="/develop?tab=write" className="underline hover:text-foreground" onClick={() => beginPageSwitch('/develop?tab=write')}>Open Write</Link>
                         </div>
                     )}
                     {/* ── the script: Write's page on Write's halo (a click on the empty page = get out) ──
@@ -843,16 +908,16 @@ export function CoverageWorkspace(props: WorkspaceProps) {
                             const t = e.target as HTMLElement;
                             if (t === e.currentTarget || t.classList.contains('spe-pages-wrapper')) getOut();
                         }}>
-                        {!isHydrated && <div className="p-6 text-sm text-muted-foreground">Loading the screenplay…</div>}
+                        {!isHydrated && <div className="p-6 text-sm text-muted-foreground"><LoadingLine text="Loading the screenplay…" /></div>}
                         {isHydrated && !script && (
                             <div className="p-6 text-sm text-muted-foreground">
                                 {scene ? `“${scene.heading}” is not in the screenplay right now.` : 'This screenplay has no scenes yet.'} Write it in the Write tab first.
                             </div>
                         )}
-                        {script && techLines && sceneId && (
+                        {script && shownTechLines && sceneId && (
                             <TechScriptColumn
                                 sceneId={sceneId}
-                                techLines={techLines}
+                                techLines={shownTechLines}
                                 rows={sceneRows}
                                 bible={project.bibleEntities}
                                 techNames={scene?.techNames}
@@ -861,7 +926,7 @@ export function CoverageWorkspace(props: WorkspaceProps) {
                                 litShotId={hoveredShotId ?? active?.shotId ?? null}
                                 selectedShotId={selected?.shotId ?? null}
                                 changed={techChanged}
-                                zoom={lay.scriptScale * zoom / 100}
+                                zoom={lay.scriptScale}
                                 onHoverLine={(id) => {
                                     hoverFromListRef.current = false;
                                     const shot = hoverTechLine(sceneRows, id);
@@ -873,20 +938,20 @@ export function CoverageWorkspace(props: WorkspaceProps) {
                                 onReread={() => { if (sceneId) rereadScene(sceneId).catch((e: unknown) => appToast.error('Could not re-read the scene.', e instanceof Error ? e.message : String(e), 'Coverage')); }}
                             />
                         )}
-                        {script && !techLines && (
+                        {script && !shownTechLines && (
                             <>
                                 {/* Step 3: an unread scene keeps the real script, with one plain line + the SAME read as the AD's readScriptAgain */}
-                                <div className="spe-tech-banner mx-auto max-w-[816px]" data-tech-unread="">
+                                {!techLines && <div className="spe-tech-banner mx-auto max-w-[816px]" data-tech-unread="">
                                     <span>This scene hasn&apos;t been read yet.</span>
                                     <Button variant="outline" size="sm" onClick={() => { import('@/lib/technical-script/run').then((m) => m.readTechnicalScript()).catch((e: unknown) => appToast.error('Could not start the script read.', e instanceof Error ? e.message : String(e), 'Coverage')); }}>Read the script</Button>
-                                </div>
+                                </div>}
                                 {/* STEP 2 item 9: no "not on the script yet" line above the page — a shot with no margin
                                     line says a dim "no lines" inside its own row in the shot list. */}
                                 {/* One tall page: .spe-page's look and padding; only its fixed height is let go. */}
-                                <div className="spe-pages-wrapper" style={lay.scriptScale * zoom / 100 !== 1 ? { zoom: lay.scriptScale * zoom / 100 } : undefined}>
-                                <div ref={pageRef} className="spe-page" style={{ position: 'relative', height: 'auto', overflow: 'visible', userSelect: penHeld(pen) ? 'none' : undefined }}>
+                                <div className="spe-pages-wrapper" style={lay.scriptScale !== 1 ? { zoom: lay.scriptScale } : undefined}>
+                                <div ref={pageRef} className="spe-page" data-coverage-read-only={readOnly ? '' : undefined} style={{ position: 'relative', height: 'auto', overflow: 'visible', userSelect: penHeld(pen) ? 'none' : undefined }}>
                                     {/* the drawing lane: the page's left margin. Press on a line, drag down, release → sizes. */}
-                                    <div ref={laneRef} data-coverage-pen-lane="" aria-label="Margin: press and drag down to add a line"
+                                    {!readOnly && <div ref={laneRef} data-coverage-pen-lane="" aria-label="Margin: press and drag down to add a line"
                                         title="Press and drag down over the script to add a line"
                                         style={{ position: 'absolute', left: 8, width: LEFT - 12, top: 0, bottom: 0, cursor: 'crosshair', userSelect: 'none', touchAction: 'none', zIndex: 0 }}
                                         onPointerDown={(e) => {
@@ -901,15 +966,22 @@ export function CoverageWorkspace(props: WorkspaceProps) {
                                         }}
                                         onPointerMove={(e) => { if (penHeld(penRef.current)) penEvent({ type: 'move', lineId: lineUnder(e.clientY) }); }}
                                         onPointerUp={() => { if (penHeld(penRef.current)) penEvent({ type: 'up' }); }}
-                                        onPointerCancel={() => penEvent({ type: 'escape' })} />
+                                        onPointerCancel={() => penEvent({ type: 'escape' })} />}
                                     {script.lines.map((line, row) => {
-                                        const painted = !!paint && row >= paint.from && row <= paint.to;
+                                        const painted = !readOnly && !!paint && row >= paint.from && row <= paint.to;
                                         const lit = litLines.has(line.id) || painted;
                                         const ranges = wordsByLine.get(line.id);
                                         return (
                                             <div key={line.id} data-line-id={line.id} className={`spe-line spe-line--${line.type}`}
-                                                onMouseEnter={() => hoverScript(line.id)}>
-                                                {states.map((l) => {
+                                                onMouseEnter={() => hoverScript(line.id)}
+                                                onClick={readOnly ? () => {
+                                                    if (!window.getSelection()?.isCollapsed) return; // selecting words to copy
+                                                    const l = hoverScriptLine(bars, ids, line.id, shotSpans);
+                                                    if (l) pickBar(l);
+                                                } : undefined}>
+                                                {/* the lined-script bars; the Script view draws the SAME bars, read only (owner 2026-12-04):
+                                                    shot-list colour, label, hover / click = the shot — no ticks, no size menu */}
+                                                {bars.map((l) => {
                                                     const col = layout.column[l.id];
                                                     if (col === undefined || resizing?.id === l.id) return null;
                                                     const span = { from: ids.indexOf(l.start.lineId), to: ids.indexOf(l.end.lineId) };
@@ -917,18 +989,26 @@ export function CoverageWorkspace(props: WorkspaceProps) {
                                                     if (row < from || row > to) return null;
                                                     const x = -MARGIN_GAP - (col + 1) * colW;
                                                     const on = active?.id === l.id || selectedLineId === l.id || menuLine?.id === l.id;
+                                                    const color = (readOnly && l.shotId && rowMarks[l.shotId]?.color) || colorOf(l.size);
+                                                    const name = (l.shotId && shotNames.get(l.shotId)) || '?';
+                                                    // Script view: thicker bars + a readable label (owner 2026-12-04), the editable page keeps its look
+                                                    const w = readOnly ? (on ? 4 : 3) : (on ? 3 : 2);
                                                     return (
-                                                        <div key={l.id} data-coverage-line={l.id} data-status={l.status} data-column={col}
-                                                            title={`${labelOfLine(l.id)} · ${nameOf(l.size)} · ${l.status === 'approved' ? 'decided' : 'suggested'} — click for sizes`}
+                                                        <div key={l.id} data-coverage-line={l.id} data-coverage-bar-shot={l.shotId} data-column={col}
+                                                            title={readOnly ? name : `${name} · ${nameOf(l.size)} — click for sizes`}
                                                             onMouseEnter={(e) => { e.stopPropagation(); hoverLine(l); }}
-                                                            onClick={() => { pickLine(l.id); penEvent({ type: 'pick-line', lineId: l.id }); }}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                if (readOnly) { pickBar(l); return; }
+                                                                pickLine(l.id); penEvent({ type: 'pick-line', lineId: l.id });
+                                                            }}
                                                             style={{ position: 'absolute', left: x, width: colW, top: row === from ? 4 : 0, bottom: row === to ? 2 : 0, cursor: 'pointer', zIndex: 1, userSelect: 'none' }}>
-                                                            <div style={{ position: 'absolute', left: Math.floor(colW / 2) - 1, top: 0, bottom: 0, borderLeft: `${on ? 3 : 2}px ${l.status === 'approved' ? 'solid' : 'dashed'} ${colorOf(l.size)}` }} />
+                                                            <div style={{ position: 'absolute', left: Math.floor(colW / 2) - 1, top: 0, bottom: 0, borderLeft: `${w}px solid ${color}` }} />
                                                             {row === from && (
-                                                                <span style={{ position: 'absolute', top: -12, left: 0, fontSize: 9, lineHeight: 1, color: colorOf(l.size), fontFamily: 'var(--font-sans)', whiteSpace: 'nowrap' }}>{labelOfLine(l.id)}</span>
+                                                                <span style={{ position: 'absolute', top: readOnly ? -13 : -12, left: 0, fontSize: readOnly ? 10 : 9, fontWeight: readOnly ? 600 : undefined, lineHeight: 1, color, fontFamily: 'var(--font-sans)', whiteSpace: 'nowrap' }}>{name}</span>
                                                             )}
                                                             {/* the start tick: drag it up / down to make the shot start earlier / later */}
-                                                            {row === from && (
+                                                            {!readOnly && row === from && (
                                                                 <div data-coverage-line-start={l.id} title="Drag to make the shot start earlier or later"
                                                                     style={{ position: 'absolute', left: Math.floor(colW / 2) - 5, top: -4, width: 11, height: 8, cursor: 'ns-resize', touchAction: 'none' }}
                                                                     onClick={(e) => e.stopPropagation()}
@@ -943,7 +1023,7 @@ export function CoverageWorkspace(props: WorkspaceProps) {
                                                                 </div>
                                                             )}
                                                             {/* the end tick: drag it up / down to make the line shorter / longer */}
-                                                            {row === to && (
+                                                            {!readOnly && row === to && (
                                                                 <div data-coverage-line-end={l.id} title="Drag to make the line longer or shorter"
                                                                     style={{ position: 'absolute', left: Math.floor(colW / 2) - 5, bottom: -4, width: 11, height: 8, cursor: 'ns-resize', touchAction: 'none' }}
                                                                     onClick={(e) => e.stopPropagation()}
@@ -968,14 +1048,13 @@ export function CoverageWorkspace(props: WorkspaceProps) {
                                                     </div>
                                                 )}
                                                 {/* the size menu, AT the line's end */}
-                                                {menuRow === row && (
+                                                {!readOnly && menuRow === row && (
                                                     <div data-coverage-pen-menu="" role="menu" aria-label="Shot size"
                                                         className="st-ctx flex items-center gap-1 px-2 py-1"
                                                         style={{ position: 'absolute', left: -LEFT + 8, top: '100%', marginTop: 4, zIndex: 5, whiteSpace: 'nowrap', userSelect: 'none' }}>
                                                         {menuLine && (
                                                             <span className="mr-1 text-muted-foreground">
-                                                                <span style={{ color: colorOf(menuLine.size) }}>{labelOfLine(menuLine.id)}</span>{' '}
-                                                                {menuLine.status === 'approved' ? 'decided' : 'suggested'}
+                                                                <span style={{ color: colorOf(menuLine.size) }}>{labelOfLine(menuLine.id)}</span>
                                                             </span>
                                                         )}
                                                         {sizes.map((s) => (
@@ -984,10 +1063,6 @@ export function CoverageWorkspace(props: WorkspaceProps) {
                                                                 className={menuLine && menuLine.size === s.framing ? 'underline underline-offset-4' : undefined}
                                                                 onClick={() => chooseSize(s.id)}>{s.label}</Button>
                                                         ))}
-                                                        {menuLine && menuLine.status === 'proposed' && (
-                                                            <Button variant="text" size="sm" role="menuitem"
-                                                                onClick={() => { run(`Could not approve ${labelOfLine(menuLine.id)}`, () => { approveLine(menuLine.sceneId, menuLine.id); }); penEvent({ type: 'done' }); }}>Approve</Button>
-                                                        )}
                                                         {menuLine && (
                                                             <Button variant="text" size="sm" role="menuitem" className="text-destructive"
                                                                 onClick={() => { run(`Could not remove ${labelOfLine(menuLine.id)}`, () => { removeLine(menuLine.sceneId, menuLine.id); setSelectedLineId(null); }); penEvent({ type: 'done' }); }}>Remove</Button>
@@ -1123,7 +1198,7 @@ export function CoverageWorkspace(props: WorkspaceProps) {
                                         data-coverage-blocking-diagram="">
                                         <BlockingDiagram
                                             key={`${dance?.lineId ?? 'none'}:${props.initialBlockingMenu ? 'm' : ''}`}
-                                            coverage={coverage}
+                                            coverage={onCoverage ?? coverage}
                                             start={dance?.start ?? null}
                                             startError={togetherError ?? continuityError ?? (subjectListError ? `Could not read who can be in a shot: ${subjectListError}` : null) ?? dance?.error ?? null}
                                             shot={dance?.shot ?? null}
@@ -1153,6 +1228,7 @@ export function CoverageWorkspace(props: WorkspaceProps) {
                                             onEndTogether={endBlockTogether}
                                             onMoveAcross={(lineIds, m) => run('Could not save the move across the shots', () => { moveCameraAcrossShots(coverage.sceneId, lineIds, m); })}
                                             onSetActorStart={(lineId, actorId, at) => run('Could not save where the character starts', () => { setShotActorStart(coverage.sceneId, lineId, actorId, at); })}
+                                            onSetActorInRoom={(lineId, actorId, inRoom) => run('Could not change who is in the room', () => { setShotActorInRoom(coverage.sceneId, lineId, actorId, inRoom); })}
                                             unplaced={placeable.filter((c) => c.inScene).map((c) => c.name)}
                                             placeable={placeable}
                                             onPlaceCharacter={(id: string, at?: Point) => run('Could not put the character in the scene', () => {
@@ -1203,6 +1279,10 @@ export function CoverageWorkspace(props: WorkspaceProps) {
                                         sharpZone={sharpZone}
                                         onReadRoom={() => { void readRoomAsking(coverage.sceneId, 'Coverage'); }}
                                         onReblock={() => { void reblockAsking(coverage.sceneId, 'Coverage'); }}
+                                        missingPieces={missingPieces(coverage.sceneId)}
+                                        onAddMissingPiece={(noun: string) => run('Could not add the piece', () => { appToast.success(`The ${addMissingPiece(coverage.sceneId, noun).name} is in the room.`, undefined, 'Coverage'); })}
+                                        comings={comingsToStage(coverage.sceneId)}
+                                        onStageComings={() => run('Could not stage the comings and goings', () => { appToast.success(stageComings(coverage.sceneId).words, undefined, 'Coverage'); })}
                                     />
                                 </div>
                             )}
@@ -1211,11 +1291,11 @@ export function CoverageWorkspace(props: WorkspaceProps) {
                                     {/* C16c: ONE "Film rules" tab — this scene's notes on top, every rule below (each once). */}
                                     <RuleNotesDrawer embedded view={{ kind: 'notes' }}
                                         check={ruleCheck.check} checkError={ruleCheck.error}
-                                        onView={showRuleView} onClose={() => setTab('shots')} onMark={markRule} onUndo={undoRule} onFixCast={fixCast} />
+                                        onView={showRuleView} onClose={() => setTab('shots')} onMark={markRule} onUndo={undoRule} onFixCast={fixCast} onFixLight={fixLight} />
                                     <div className="mx-[14px] mt-2 border-t border-border/40 pt-2 font-sans text-[11px] text-muted-foreground">All film rules</div>
                                     <RuleNotesDrawer embedded view={{ kind: 'rules', focus: ruleFocus }}
                                         check={ruleCheck.check} checkError={ruleCheck.error}
-                                        onView={showRuleView} onClose={() => setTab('shots')} onMark={markRule} onUndo={undoRule} onFixCast={fixCast} />
+                                        onView={showRuleView} onClose={() => setTab('shots')} onMark={markRule} onUndo={undoRule} onFixCast={fixCast} onFixLight={fixLight} />
                                 </div>
                             )}
                         </div>
@@ -1230,6 +1310,11 @@ export function CoverageWorkspace(props: WorkspaceProps) {
                     count: breakdownMarks?.length ?? 0,
                     lost: lostMarks.length,
                     onToggle: () => setShowBreakdown(!showBreakdown),
+                }}
+                scriptView={{
+                    on: readOnly || !techLines,
+                    only: techLines ? undefined : 'This scene has no shot lines yet, so it already shows the script',
+                    onToggle: switchView,
                 }}
                 filmCheck={{
                     status: filmCheck.status,
@@ -1263,25 +1348,12 @@ export function CoverageWorkspace(props: WorkspaceProps) {
                             <Button variant="text" size="sm" className="shrink-0" data-coverage-cover="" onClick={coverThisScene} disabled={!script}>Cover this scene</Button>
                             <Button variant="text" size="sm" className="shrink-0" data-coverage-rebuild="" onClick={() => { void rebuildList(); }} disabled={!script}
                                 title="Remove shots that are only the scene heading or a name, then fill the list back from the script">Rebuild shot list</Button>
-                            {coverage && <span className="shrink-0 tabular-nums text-muted-foreground">{count.text}</span>}
-                            {anyProposed && <Button variant="text" size="sm" className="shrink-0" onClick={approveAll}>Approve all</Button>}
-                            <span className="flex shrink-0 items-center" role="group" aria-label="Undo and redo">
-                                <button type="button" className={undoBtn} data-coverage-undo="" disabled={!undoLabels.undo}
-                                    aria-label="Undo" title={undoLabels.undo ? `Undo: ${undoLabels.undo} (Ctrl+Z)` : 'Nothing to undo'}
-                                    onClick={() => coverageUndoDoor('undo', sayUndo)}>↶</button>
-                                <button type="button" className={undoBtn} data-coverage-redo="" disabled={!undoLabels.redo}
-                                    aria-label="Redo" title={undoLabels.redo ? `Redo: ${undoLabels.redo} (Ctrl+Shift+Z)` : 'Nothing to redo'}
-                                    onClick={() => coverageUndoDoor('redo', sayUndo)}>↷</button>
-                            </span>
                             {error && <span className="min-w-0 truncate text-destructive" role="alert" title={error}>{error}</span>}
                         </span>
                     ),
-                    isDirty,
-                    lastSavedLabel: project.updatedAt ? new Date(project.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null,
-                    zoom,
-                    onZoomIn: zoomIn,
-                    onZoomOut: zoomOut,
-                    onZoomReset: zoomReset,
+                    // owner 2026-12-04: no Saved label (saving is automatic), no zoom (the app header's), no ↶ ↷ (Ctrl+Z / Ctrl+Shift+Z)
+                    isDirty: false,
+                    lastSavedLabel: null,
                     isLight: false,
                 }}
             />

@@ -23,6 +23,8 @@ import type { ShotRow, GenerationRecipe, TransitionClip } from '@/lib/schema';
 import JSZip from 'jszip';
 import { StSelect } from '@/components/ui/select';
 import './ProjectGallery.css';
+import { LoadingLine } from '@/components/ui/loading-line';
+import { useProjectStillLoading } from '@/hooks/use-project-hydration';
 
 /* ─── Types ─── */
 
@@ -758,6 +760,7 @@ function formatTimeAgo(ts: number): string {
 export default function ProjectGallery({ isOpen, onClose, onRecook }: ProjectGalleryProps) {
     // ── Data sources ──
     const project = useProjectStore(s => s.project);
+    const projectLoading = useProjectStillLoading(); // still reading the project: wait, never "no shots yet"
     const shotRows = project?.shotRows ?? [];
     const scenes = project?.scenes ?? [];
 
@@ -1094,7 +1097,7 @@ export default function ProjectGallery({ isOpen, onClose, onRecook }: ProjectGal
                             })}
                         </div>
                     ) : (
-                        <div className="gallery-empty">No shots in this project yet</div>
+                        <div className="gallery-empty">{projectLoading ? <LoadingLine text="Opening your project…" /> : 'No shots in this project yet'}</div>
                     )}
                 </GallerySection>
 
@@ -1193,7 +1196,7 @@ export default function ProjectGallery({ isOpen, onClose, onRecook }: ProjectGal
                 )}
 
                 {/* ── Total empty state ── */}
-                {shotRows.length === 0 && charCount === 0 && locCount === 0 && objCount === 0 && (
+                {!projectLoading && shotRows.length === 0 && charCount === 0 && locCount === 0 && objCount === 0 && (
                     <div className="gallery-empty" style={{ padding: '80px 0' }}>
                         No assets generated yet. Start creating in the storyboard.
                     </div>

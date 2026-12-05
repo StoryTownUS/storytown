@@ -179,12 +179,18 @@ export interface ADTool {
      * they always ask. May be async (muybridge-playhead 2026-11-26: the plain names it says come from THE lookup's world).
      */
     destroys?: (args: Record<string, unknown>) => string | null | Promise<string | null>;
+    /** OPTIONAL (owner 2026-12-04): a yes only the director gives — `destroys`' card shows in EVERY approval mode (Off too),
+     *  and `run` gets `ctx.card` only from their press. E.g. markCoverageRuleOnPurpose: only the director marks "On purpose". */
+    directorOnly?: true;
     /**
      * OPTIONAL (free tools with ONE paid option): true when THIS call spends money (H-RT-26: bibleStatus lookAtAll
      * = a paid look by the AI brain). The executor then treats the call exactly as a `costly` tool — the money
      * gate, the ask card with its engine, the budget — never a free run. Read the args only.
      */
     paidWhen?: (args: Record<string, unknown>) => boolean;
+    /** OPTIONAL (costly tools with ONE free case): true when THIS call spends nothing (ad-diner-slips P-2: a made picture that
+     *  didn't land is fetched again). Run as a free tool — no pay card. Can't tell → stays costly. */
+    freeWhen?: (args: Record<string, unknown>) => boolean;
     /**
      * OPTIONAL (AD-F2): a check of THIS call's args against live app lists, run by the executor BEFORE the
      * ask card / budget gate (like the target check). Return the plain reason it can't run, or null.
@@ -225,6 +231,9 @@ export interface ADToolCall {
 /** H-RT-26: a free tool's PAID option (`paidWhen`) is run as a costly tool — the same ask card / money gate as
  *  every other spend. Lives here (not in ad-executor) so the loop and the job line count it as a spend too. */
 export function asCalled<T extends ADTool | undefined>(tool: T, args: Record<string, unknown>): T {
+    if (tool?.classification === 'costly' && tool.freeWhen) {
+        try { if (tool.freeWhen(args)) return { ...tool, classification: 'reversible' }; } catch (e) { console.warn(`[AD] freeWhen failed for "${tool.key}" — asking first`, e); }
+    }
     if (!tool || tool.classification === 'costly' || !tool.paidWhen) return tool;
     let paid = true; // can't tell → treat as paid (ask), never a free spend
     try { paid = tool.paidWhen(args); } catch (e) { console.warn(`[AD] paidWhen failed for "${tool.key}" — asking first`, e); }

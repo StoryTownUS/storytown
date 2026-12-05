@@ -21,6 +21,7 @@ import { withLightBox, CARD_W, HEAD_H, SOUND_ROW_H, dataStr } from './card/light
 import { useToastStore } from '@/stores/toast-store';
 import { appToast } from '@/hooks/use-app-toast';
 import { saveExport } from '@/lib/authorship/app/export-door';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 export interface ImportNodeData {
     label: string;
@@ -312,7 +313,7 @@ const MuybridgeImportNode = memo(function MuybridgeImportNode({ id, data, select
                     <div className="muybridge-import-card__drop" role="status">
                         <span className="muybridge-import-card__drop-icon"><IconMedia /></span>
                         <span className="muybridge-import-card__drop-text">
-                            {imgError ? 'Media in the Bin — thumbnail failed' : 'Loading media…'}
+                            {imgError ? 'Media in the Bin — thumbnail failed' : <LoadingLine text="Loading media…" />}
                         </span>
                         <span className="muybridge-import-card__drop-sub">the picture is still wired to its shot</span>
                     </div>

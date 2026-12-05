@@ -149,11 +149,11 @@ export const WIDE_SCOPE: Readonly<Record<string, RegExp | 'scene' | 'scene-shots
     switchTimeline: /^timeline\./, // F-9: another timeline open = its clips/tracks are what the look sees now
     addTrack: /^timeline\.tracks/, pasteClips: /^timeline\.tracks/, duplicateClips: /^timeline\.tracks/, importTimeline: TIMELINE,
     // whole-scene coverage jobs
-    coverScene: 'scene', rebuildShotList: 'scene', approveAllCoverageLines: 'scene', setUpFloorPlan: 'scene',
+    coverScene: 'scene', rebuildShotList: 'scene', setUpFloorPlan: 'scene',
     pickRoom: 'scene', setFloorPlanRoomSize: 'scene',
     // H-RT-5/6 (2026-11-13): re-block moves MARKS only — people's spots + camera spots. Who a shot is on (the
     // `.subjectIds` part of a setup, split out by ad-world `unasked`), margin lines and shot rows are NOT in scope.
-    reblockFromScript: /^project\.coverage\{[^}]+\}\.(actorPositions\{|setups\[[^\]]+\]$)/,
+    reblockFromScript: /^project\.coverage\{[^}]+\}\.(actorPositions\{|followsScript$|setups\[[^\]]+\]$)/,
     // Step 3b (owner 2026-11-16): the AI script read rebuilds the read scenes' shots, writes their technical lines and
     // fills / adds Story Bible cards — that IS the asked change, not "46 things you didn't ask for".
     readScriptAgain: /^project\.(shotRows|scenes|bibleEntities)\[/,
@@ -264,6 +264,69 @@ const OWN_CONFIRMS: Readonly<Record<string, Confirm>> = {
     stopCameraMove: (_a, r) => {
         const d = data(r), got = project()?.coverage?.[String(d.sceneId)]?.cameraMoves?.[String(d.lineId)];
         return got ? no('the camera still moves in the saved shot') : yes('no camera move is saved for that shot');
+    },
+    setPersonAction: (_a, r) => {
+        const d = data(r), got = project()?.coverage?.[String(d.sceneId)]?.actorActions?.[String(d.lineId)]?.[String(d.actorId)] ?? null;
+        return got === (d.movementId ?? null) ? yes(`the saved action is ${String(d.name)}`) : no('the saved shot does not hold that action');
+    },
+    // shot-lengths: the previs length is on the storyboard shot (read again by id)
+    setPrevisLength: (_a, r) => {
+        const d = data(r), got = project()?.shotRows.find((x) => x.id === d.shotId)?.previsLengthS;
+        return got === d.seconds ? yes(`the shot's previs is ${got} s`) : no(`the shot's previs is ${got ?? 'not set'}, not ${String(d.seconds)} s`);
+    },
+    // previs-3-print: a SAVED take = on the shot row, picked, both files in the media vault; "still printing" = its job is
+    // really in the job list (making / in line), never a take that isn't there
+    printShotPrevis: async (_a, r) => {
+        const d = data(r);
+        if (d.saved) {
+            const take = project()?.shotRows.find((x) => x.id === d.shotId)?.previsTakes?.find((t) => t.n === Number(d.n));
+            if (!take) return no(`take ${String(d.n)} is not on the shot`);
+            const { getMedia } = await import('@/lib/media-store');
+            for (const k of [take.previsKey, take.guideKey]) if (!(await getMedia(k))?.size) return no('a printed file is not in the media vault');
+            return yes(`take ${take.n} is on the shot with both files saved`);
+        }
+        const { useJobStatus } = await import('@/stores/job-status-store');
+        const j = useJobStatus.getState().jobs[`previs-print:${String(d.shotId)}:${String(d.n)}`];
+        return j && j.phase !== 'failed' ? yes(`take ${String(d.n)} is printing (${j.phase === 'waiting' ? 'in line' : 'making'})`) : no(j?.error ? `the print failed: ${j.error}` : 'no print of that take is running');
+    },
+    // previs-4-card: THE cable (by id) from the Previs card into the shot card is on the canvas (the connectNodes read-back)
+    cablePrevisToShot: async (_a, r) => {
+        const { getCanvasEdgeReader } = await import('@/components/vpb/ltx/muybridge-handle');
+        const d = data(r), has = getCanvasEdgeReader();
+        if (!has) return no('Muybridge is closed, so the cable cannot be read');
+        return has(String(d.cardId), String(d.shotNodeId), typeof d.edgeId === 'string' ? d.edgeId : undefined) ? yes('the previs cable is on the canvas') : no('the previs cable is not on the canvas');
+    },
+    // previs-2c-steps: the saved step / camera key, read again from the project (step-actions reads the saved coverage)
+    addPersonStep: async (_a, r) => {
+        const d = data(r);
+        const { personStepsInShot } = await import('@/components/coverage/step-actions');
+        const got = personStepsInShot(String(d.sceneId), String(d.lineId), String(d.actorId)).steps.find((s) => s.id === d.stepId);
+        return got && Math.abs(got.atS - Number(d.atS)) < 1e-6 && got.movementId === d.movementId ? yes(`the saved shot has that step at ${got.atS.toFixed(1)} s`) : no('the saved shot does not hold that step');
+    },
+    removePersonStep: async (_a, r) => {
+        const d = data(r);
+        const { personStepsInShot } = await import('@/components/coverage/step-actions');
+        return personStepsInShot(String(d.sceneId), String(d.lineId), String(d.actorId)).steps.some((s) => s.id === d.stepId) ? no('the step is still in the saved shot') : yes('the step is gone from the saved shot');
+    },
+    addCameraKey: (_a, r) => {
+        const d = data(r), got = project()?.coverage?.[String(d.sceneId)]?.cameraKeys?.[String(d.lineId)]?.find((k) => k.id === d.keyId);
+        return got && Math.abs(got.atS - Number(d.atS)) < 1e-6 ? yes(`the saved shot has a camera key at ${got.atS.toFixed(1)} s`) : no('the saved shot does not hold that camera key');
+    },
+    removeCameraKey: (_a, r) => {
+        const d = data(r);
+        return project()?.coverage?.[String(d.sceneId)]?.cameraKeys?.[String(d.lineId)]?.some((k) => k.id === d.keyId) ? no('the camera key is still in the saved shot') : yes('the camera key is gone from the saved shot');
+    },
+    setShotCameraInRoom: async (_a, r) => { // previs-2b: the saved camera start / move end / no move
+        const d = data(r), cov = project()?.coverage?.[String(d.sceneId)];
+        if (!cov) return no('the scene\'s coverage could not be read back');
+        const { cameraMoveOf } = await import('@/lib/coverage/dance');
+        const m = cameraMoveOf(cov, String(d.lineId));
+        if (d.which === 'clear-end') return m ? no('the camera still moves in the saved shot') : yes('the saved shot holds still');
+        const at = d.at as { x: number; y: number } | undefined;
+        const line = cov.lines.find((l) => l.id === d.lineId), s = cov.setups.find((x) => x.id === line?.setupId);
+        const got = d.which === 'end' ? m?.end : m?.start ?? s;
+        const near = !!got && !!at && Math.hypot(got.x - at.x, got.y - at.y) < 0.02;
+        return near ? yes(`the saved shot's camera ${d.which === 'end' ? 'move ends' : 'starts'} where the room stood`) : no(`the saved shot's camera ${d.which === 'end' ? 'end' : 'start'} is not where the room stood`);
     },
     characterStaysPut: (_a, r) => {
         const d = data(r), got = project()?.coverage?.[String(d.sceneId)]?.actorMoves?.[String(d.lineId)]?.[String(d.actorId)];

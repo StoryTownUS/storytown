@@ -60,6 +60,9 @@ const dangerWordsIn = (t: { key: string; label: string; description: string }): 
    One-line reason each. Checked against AD_TOOLS so a rename/removal fails
    HERE instead of silently dropping the guard. */
 const ALLOWED_NO_DESTROYS: Record<string, string> = {
+    setShotCameraInRoom: '"clear-end" = a still shot again with the camera kept at its start — nothing is deleted; Ctrl+Z puts the move back (previs-2b 2026-11-30)',
+    removePersonStep: 'one step of one character in one shot (a time + a movement) — no picture, no file; Ctrl+Z puts it back (previs-2c-steps 2026-11-30)',
+    removeCameraKey: 'one middle camera key of one shot (a time + a pose) — no picture, no file; Ctrl+Z puts it back (previs-2c-steps 2026-11-30)',
     keepShotTake: 'Keep selected HIDES the other takes under Older takes — says "never deleted"; setShotTake brings one back (leftovers-ad 2026-11-26)',
     // The door it calls (the scene header's Clear) asks with StoryTown's own red box — a second ask would double-ask (Axon 2026-10-26).
     clearScenePictures: 'its door (scene header Clear via vpb-scene-clear-door) asks by itself with the red box — a destroys() here would double-ask',

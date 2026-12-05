@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 vi.mock('@/lib/auth', () => ({
-    useAuth: () => ({ user: { id: 'u1', email: 'a@b.c', user_metadata: {} }, tier: 'free' }),
+    useAuth: () => ({ user: { id: 'u1', email: 'a@b.c', user_metadata: {} }, tier: 'free', planKnown: true }),
 }));
 
 import PlanTab from '@/components/settings/PlanTab';

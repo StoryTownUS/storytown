@@ -3,6 +3,7 @@
 import { screenplayLinesOf } from '@/lib/screenplay-record';
 import { assignHeadings } from '@/lib/coverage/reconnect';
 import { useCallback } from 'react';
+import { offerFromBody, offerFromError, saySwitched } from '@/lib/llm/brain-offer';
 
 import { usePipelineUIStore } from '@/stores/pipeline-ui-store';
 import { useToastStore } from '@/stores/toast-store';
@@ -159,8 +160,12 @@ export function useConceptPipeline() {
                             ...getLLMKeyBag(), brain: getSelectedBrain(), // H-RT-22
                         }),
                     });
-                    if (voRes.ok) {
+                    if (!voRes.ok) {
+                        // ponytail: no retry here (the screenplay is already made); [Use X] switches the brain for next time.
+                        offerFromBody(await voRes.json().catch(() => ({})), 'The voice-over could not be written');
+                    } else {
                         const voData = await voRes.json();
+                        saySwitched(voData);
                         if (!voData.skipped && voData.voBlocks?.length > 0) {
                             // Slice 6: canonical write to project-store
                             useProjectStore.getState().updateConcept(conceptId, { voiceover: voData.voBlocks });
@@ -174,7 +179,8 @@ export function useConceptPipeline() {
                 }
             } catch (err) {
                 console.error('Screenplay generation failed:', err);
-                showToast('Screenplay hit a snag — try again', 'error');
+                // ai-switch-offer: the AI can't answer → the pop-up with [Use X] (re-runs this pick), else the old line.
+                if (!offerFromError(err, 'The screenplay could not be written', () => { void handleSelectConcept(conceptId); })) showToast('Screenplay hit a snag — try again', 'error');
             } finally {
                 setIsGeneratingScreenplay(false);
             }
@@ -425,7 +431,7 @@ export async function generateStoryFromTreatment(
         console.log('[Orchestrator] Screenplay generated');
     } catch (err) {
         console.error('[Orchestrator] Screenplay generation failed:', err);
-        showToast('Screenplay generation failed', 'error');
+        if (!offerFromError(err, 'The screenplay could not be written', () => { void generateStoryFromTreatment(conceptId, opts); })) showToast('Screenplay generation failed', 'error');
         opts?.onStep?.('idle');
         return;
     }

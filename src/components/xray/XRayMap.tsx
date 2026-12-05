@@ -16,6 +16,9 @@ import {
 import '@xyflow/react/dist/style.css';
 import s from './xray.module.css';
 import type { XRayData, XRaySystem, XRayStatus } from '@/lib/xray/xray-data';
+import type { ADTurnCounts, PartUsage } from '@/lib/observability/run-map';
+import type { AppPartUse } from '@/lib/observability/app-events-read';
+import { AppLine, AppTrouble } from './AppRecords';
 
 // The five X-Ray colours live in xray-colors.ts (shared with the Run map, run-map-4).
 import { STATUS_COLORS } from './xray-colors';
@@ -33,7 +36,28 @@ const LANES: { title: string; ids: string[] }[] = [
 const COL_W = 330, ROW_H = 142, TOP = 70, CARD_W = 250;
 
 type Mark = 'normal' | 'dim';
-type SystemNodeData = { system: XRaySystem; lit: boolean; picked: boolean; mark: Mark; onPick: (id: string) => void };
+/** xray-link: what the AD did in each part for the chosen range (owner only; undefined = not shown, e.g. /dev/xray). */
+export type XRayADUsage = { byPart: ReadonlyMap<string, PartUsage>; turns: ADTurnCounts; onOpenTurn: (sessionId: string, turn: number) => void };
+/** xray-app-events: the app's own records per part for the chosen range (owner only). */
+export type XRayAppUsage = { byPart: ReadonlyMap<string | null, AppPartUse>; events: number };
+/** The part every AD turn runs in (the AD loop itself): counted in turns, not in its own tools (X-1). */
+const AD_PART = 'assistant-director';
+type SystemNodeData = { system: XRaySystem; lit: boolean; picked: boolean; mark: Mark; onPick: (id: string) => void; ad?: PartUsage | null; turns?: ADTurnCounts; app?: AppPartUse | null; appEvents?: number };
+
+/** xray-link: "AD used it N times · M failed · K asked you to approve" — failures in the page's red, approvals neutral. */
+function ADLine({ u }: { u: PartUsage | null }) {
+    if (!u) return <>Not used by the AD in this range</>;
+    return (
+        <>AD used it <b>{u.used}</b> time{u.used === 1 ? '' : 's'} · <b className={u.failed ? 'text-[#f3a3a3]' : undefined}>{u.failed}</b> failed · <b>{u.asked}</b> asked you to approve</>
+    );
+}
+/** X-1: the AD part's line — the Run map's own turns. */
+function TurnsLine({ t }: { t: ADTurnCounts }) {
+    if (!t.turns) return <>Not used by the AD in this range</>;
+    return (
+        <>The AD ran <b>{t.turns}</b> turn{t.turns === 1 ? '' : 's'} · <b className={t.failed ? 'text-[#f3a3a3]' : undefined}>{t.failed}</b> failed · <b>{t.askedTurns}</b> asked you to approve</>
+    );
+}
 type LaneNodeData = { title: string; height: number };
 type FlowEdgeData = { from: string; to: string; imports: number; active: boolean; lit: boolean; dim: boolean };
 
@@ -79,6 +103,8 @@ const SystemNode = memo(function SystemNode({ data }: NodeProps<Node<SystemNodeD
                 </div>
                 <span className={s.nodeNums}><b>{sys.files.length}</b> files</span>
             </div>
+            {data.ad !== undefined && <div className={s.nodeAD} data-xray-ad={sys.id}>{data.turns ? <TurnsLine t={data.turns} /> : <ADLine u={data.ad} />}</div>}
+            {data.app !== undefined && <div className={`${s.nodeAD} ${s.nodeApp}`} data-xray-app={sys.id}><AppLine u={data.app} events={data.appEvents ?? 0} /></div>}
             <Handle type="source" position={Position.Right} className={s.handle} />
         </div>
     );
@@ -126,7 +152,7 @@ function FlowEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targ
 const nodeTypes = { system: SystemNode, lane: LaneNode };
 const edgeTypes = { flow: FlowEdge };
 
-export default function XRayMap({ data, litIds = [], embedded = false, sourceNote }: {
+export default function XRayMap({ data, litIds = [], embedded = false, sourceNote, ad, app, rangeNote, focusId }: {
     data: XRayData;
     /** systems to light (job 7) */
     litIds?: string[];
@@ -134,8 +160,17 @@ export default function XRayMap({ data, litIds = [], embedded = false, sourceNot
     embedded?: boolean;
     /** where the evidence comes from (snapshot or live), shown under the search */
     sourceNote?: string;
+    /** xray-link: the AD record's numbers per part (owner's /observability only) */
+    ad?: XRayADUsage;
+    /** xray-app-events: the app's own records per part (owner's /observability only) */
+    app?: XRayAppUsage;
+    /** xray-app-events (X-2): what the page's numbers are counted from, in the chosen range; replaces the recordings count */
+    rangeNote?: string;
+    /** xray-link: open this part's panel (the Run map's "Ran in" link) */
+    focusId?: string | null;
 }) {
-    const [picked, setPicked] = useState<string | null>(null);
+    const [picked, setPicked] = useState<string | null>(focusId ?? null);
+    useEffect(() => { if (focusId) setPicked(focusId); }, [focusId]);
     const [hovered, setHovered] = useState<string | null>(null);
     const [query, setQuery] = useState('');
     const [only, setOnly] = useState<XRayStatus | null>(null);
@@ -165,6 +200,7 @@ export default function XRayMap({ data, litIds = [], embedded = false, sourceNot
     const nodes: Node[] = useMemo(() => {
         const out: Node[] = [];
         const placed = new Set<string>();
+        const rowH = app ? ROW_H + 40 : ROW_H; // room for the app line (two rows of text)
         const lanes = [...LANES];
         const extra = data.systems.filter((x) => !LANES.some((l) => l.ids.includes(x.id))).map((x) => x.id);
         if (extra.length) lanes.push({ title: 'Other', ids: extra });
@@ -172,19 +208,21 @@ export default function XRayMap({ data, litIds = [], embedded = false, sourceNot
             const ids = lane.ids.filter((id) => byId.has(id));
             out.push({
                 id: `lane:${ci}`, type: 'lane', position: { x: ci * COL_W - 10, y: TOP - 12 }, selectable: false, draggable: false, focusable: false,
-                initialWidth: 270, initialHeight: ids.length * ROW_H + 6,
-                data: { title: lane.title, height: ids.length * ROW_H + 6 }, zIndex: -1,
+                initialWidth: 270, initialHeight: ids.length * rowH + 6,
+                data: { title: lane.title, height: ids.length * rowH + 6 }, zIndex: -1,
             });
             ids.forEach((id, ri) => {
                 placed.add(id);
                 out.push({
-                    id, type: 'system', position: { x: ci * COL_W, y: TOP + ri * ROW_H }, draggable: false, initialWidth: CARD_W, initialHeight: 112,
-                    data: { system: byId.get(id)!, lit: lit.has(id), picked: picked === id, mark: matches && !matches.has(id) ? 'dim' : 'normal', onPick: pick },
+                    id, type: 'system', position: { x: ci * COL_W, y: TOP + ri * rowH }, draggable: false, initialWidth: CARD_W, initialHeight: (ad ? 128 : 112) + (app ? 40 : 0),
+                    data: { system: byId.get(id)!, lit: lit.has(id), picked: picked === id, mark: matches && !matches.has(id) ? 'dim' : 'normal', onPick: pick,
+                        ad: ad ? ad.byPart.get(id) ?? null : undefined, turns: id === AD_PART ? ad?.turns : undefined,
+                        app: app ? app.byPart.get(id) ?? null : undefined, appEvents: app?.events },
                 });
             });
         });
         return out;
-    }, [data.systems, byId, lit, picked, matches, pick]);
+    }, [data.systems, byId, lit, picked, matches, pick, ad, app]);
 
     const edges: Edge<FlowEdgeData>[] = useMemo(() => {
         const shown = data.edges.filter((e) => allEdges || (e.imports >= 10 && e.from !== 'legacy') || (focus && (e.from === focus || e.to === focus)));
@@ -243,7 +281,7 @@ export default function XRayMap({ data, litIds = [], embedded = false, sourceNot
                     onChange={(e) => setQuery(e.target.value)}
                 />
                 <span className={s.evidenceNote}>
-                    Mapped from <b>{filesMapped.toLocaleString()}</b> source files, <b>{data.coverageSessions.length}</b> recorded session{data.coverageSessions.length === 1 ? '' : 's'} and <b>{data.traces.length}</b> workflow trace{data.traces.length === 1 ? '' : 's'}
+                    Mapped from <b>{filesMapped.toLocaleString()}</b> source files{rangeNote !== undefined ? <span data-xray-range>. {rangeNote}</span> : <>, <b>{data.coverageSessions.length}</b> recorded session{data.coverageSessions.length === 1 ? '' : 's'} and <b>{data.traces.length}</b> workflow trace{data.traces.length === 1 ? '' : 's'}</>}
                     {sourceNote && <span className={s.source}>{sourceNote}</span>}
                 </span>
                 <label className={s.toggle}>
@@ -285,14 +323,14 @@ export default function XRayMap({ data, litIds = [], embedded = false, sourceNot
                         <Controls showInteractive={false} />
                     </ReactFlow>
                 </div>
-                {sel && <SystemPanel key={sel.id} sys={sel} byId={byId} onPick={(id) => setPicked(id)} onClose={() => setPicked(null)} />}
+                {sel && <SystemPanel key={sel.id} sys={sel} byId={byId} onPick={(id) => setPicked(id)} onClose={() => setPicked(null)} ad={ad} app={app} />}
             </div>
         </div>
     );
 }
 
 // ── The side panel ──
-function SystemPanel({ sys, byId, onPick, onClose }: { sys: XRaySystem; byId: Map<string, XRaySystem>; onPick: (id: string) => void; onClose: () => void }) {
+function SystemPanel({ sys, byId, onPick, onClose, ad, app }: { sys: XRaySystem; byId: Map<string, XRaySystem>; onPick: (id: string) => void; onClose: () => void; ad?: XRayADUsage; app?: XRayAppUsage }) {
     const [fileQ, setFileQ] = useState('');
     const ev = evidenceSplit(sys);
     const c = color(sys.status);
@@ -317,6 +355,56 @@ function SystemPanel({ sys, byId, onPick, onClose }: { sys: XRaySystem; byId: Ma
                 <span>{sys.statusReason}</span>
             </div>
             <p className={s.lede}>{sys.whatItDoes}</p>
+
+            {ad && (() => {
+                const u = ad.byPart.get(sys.id) ?? null;
+                return (
+                    <section className={s.section} data-xray-ad-panel={sys.id}>
+                        <h3 className={s.sectionHead}>What the AD did here</h3>
+                        {sys.id === AD_PART ? (
+                            <>
+                                <div className={s.empty}><TurnsLine t={ad.turns} />{ad.turns.asked > 0 && ` (${ad.turns.asked} question${ad.turns.asked === 1 ? '' : 's'})`}</div>
+                                {ad.turns.failedTurns.length > 0 && (
+                                    <>
+                                        <ul className={s.list}>
+                                            {ad.turns.failedTurns.map((t) => (
+                                                <li key={`${t.sessionId}#${t.turn}`}>
+                                                    <button type="button" className={`${s.adReason} text-[#f3a3a3]`} title="Open this turn in the Run map" onClick={() => ad.onOpenTurn(t.sessionId, t.turn)}>
+                                                        {t.words || '(no words)'}
+                                                    </button>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                        <div className={s.hint}>Newest failed turns. Click one to open it in the Run map.</div>
+                                    </>
+                                )}
+                                {u && <div className={s.empty}>Its own tools: <ADLine u={u} /></div>}
+                            </>
+                        ) : <div className={s.empty}><ADLine u={u} /></div>}
+                        {u && u.reasons.length > 0 && (
+                            <ul className={s.list}>
+                                {u.reasons.map((r) => (
+                                    <li key={r.reason}>
+                                        <button type="button" className={`${s.adReason} text-[#f3a3a3]`} title="Open this turn in the Run map"
+                                            onClick={() => ad.onOpenTurn(r.sessionId, r.turn)}>
+                                            {r.reason}{r.count > 1 ? ` (${r.count}×)` : ''}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                        {u && u.failed > 0 && <div className={s.hint}>Top failure reasons. Click one to open that turn in the Run map.</div>}
+                    </section>
+                );
+            })()}
+
+            {app && (
+                <section className={s.section} data-xray-app-panel={sys.id}>
+                    <h3 className={s.sectionHead}>What people did here</h3>
+                    <div className={s.empty}><AppLine u={app.byPart.get(sys.id) ?? null} events={app.events} /></div>
+                    <AppTrouble u={app.byPart.get(sys.id) ?? null} onOpenTurn={ad?.onOpenTurn} />
+                </section>
+            )}
 
             {sys.kind !== 'external' && (
                 <div className={s.gauges}>

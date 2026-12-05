@@ -95,9 +95,10 @@ describe('KR4-5 — one price function: quote(engine, shot) === the cost Usage l
         expect(rp).toContain('videoAskFor(tool, args)');
         expect(rp).toContain('videoCell(ask)');
         // Usage: each engine's estimator and its responseTransformer use the same videoCostUsd key.
-        for (const [file, key] of [['fal-kling-v3.ts', 'kling-v3.0-pro'], ['fal-seedance-2.5.ts', 'seedance-2.5']]) {
+        // previs-5-true-price: Seedance 2.5's one price function is seedance25Usd (normal + video-reference rate).
+        for (const [file, call] of [['fal-kling-v3.ts', "videoCostUsd('kling-v3.0-pro'"], ['fal-seedance-2.5.ts', 'seedance25Usd(req)']]) {
             const src = readFileSync(`src/lib/studio-bridge/manifests/${file}`, 'utf8');
-            expect(src.split(`videoCostUsd('${key}'`).length - 1, file).toBe(2);
+            expect(src.split(call).length - 1, file).toBe(2);
         }
         expect(readFileSync('src/lib/studio-bridge/manifests/fal-minimax-h3-max-extras.ts', 'utf8')).toContain("makeResponseTransformer('fal-minimax-h3-max-turbo', 'minimax-h3-max-turbo')");
     });

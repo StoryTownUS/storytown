@@ -11,7 +11,7 @@ let consent: boolean | null = null;
 vi.mock('@supabase/supabase-js', () => ({
     createClient: () => ({
         auth: { getUser: async () => (authUser ? { data: { user: authUser }, error: null } : { data: { user: null }, error: new Error('bad') }) },
-        from: (table: string) => (table === 'user_tiers'
+        from: (table: string) => (table === 'guest_passes' ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) } : table === 'user_tiers'
             ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: consent === null ? null : { research_consent: consent }, error: null }) }) }) }
             : { upsert }),
     }),

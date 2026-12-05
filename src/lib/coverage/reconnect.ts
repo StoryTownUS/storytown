@@ -79,6 +79,7 @@ export function assignHeadings(scenes: readonly Scene[], shots: readonly ShotRow
 
 /* ─── 3. Bare shots Coverage made ─── */
 
+/** Every size word Coverage wrote into an old title ("Shot" = no size). */
 const SIZE_WORDS = new Set<string>([...ALL_FRAMINGS.map((f) => framingLabel(f)), 'Shot']);
 
 /**
@@ -91,6 +92,20 @@ export function isBareCoverageRow(r: ShotRow): boolean {
     if (r.subjectDescription?.trim() || r.setting?.trim()) return false;
     const m = /^(.+?)(?: on .+)?$/.exec((r.action ?? '').trim());
     return !!m && SIZE_WORDS.has(m[1]);
+}
+
+/**
+ * The title Coverage wrote before 2026-12-03: "<Size> on <name> and <name>" or just "<Size>". Never the director's words.
+ * Coverage saves its own rows as source 'user' too, so `source` can't tell them apart: on such a row the names must ALL be
+ * names in the Story Bible ("Wide on the counter" is typed by a person and stays).
+ */
+export function isCoverageTitle(r: Pick<ShotRow, 'action' | 'source'>, entities: readonly { name?: string }[]): boolean {
+    const m = /^(.+?)(?: on (.+))?$/.exec((r.action ?? '').trim());
+    if (!m || !SIZE_WORDS.has(m[1])) return false;
+    if (!m[2] || r.source !== 'user') return true;
+    const names = entities.map((e) => e.name ?? '').filter(Boolean).sort((a, b) => b.length - a.length)
+        .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    return !!names && new RegExp(`^(?:${names})(?: and (?:${names}))*$`).test(m[2]);
 }
 
 /** Pairs bare → real in one scene: same script lines first (by id sets), then the rest by shot-list order. */

@@ -2030,3 +2030,37 @@ video.bin-ql-overlay__media {
 :root[data-theme="light"] .bible-shelf__sub,
 :root[data-theme="light"] .bible-shelf__empty { color: #4a5363; }
 :root[data-theme="light"] .bible-shelf__put { color: #1d5fc4; border-color: rgba(29, 95, 196, 0.35); background: rgba(29, 95, 196, 0.08); }
+
+/* ─── bin-3d-sets (2026-11-29): a location's 3D set = its own Bin card ───
+   The thumb is the set's 2:1 360° picture SLICED to the card (the one place a Bin thumb is cropped — a 2:1 pano
+   letterboxed is a thin strip). The badge sits on the picture: a dark chip + white words reads on ANY photo,
+   in the dark AND light theme. */
+.bin-asset-card--set3d .bin-asset-card__thumb .bin-asset-card__img { object-fit: cover; object-position: center; }
+.bin-asset-card__set3d-badge {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 8px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.68);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 1px 5px;
+    border-radius: 3px;
+    pointer-events: none;
+}
+.bin-asset-card__set3d-badge--from { font-weight: 600; opacity: 0.9; }
+.bin-asset-card__set3d-line {
+    padding: 0 6px 4px;
+    margin-top: -2px;
+    font-size: 8px;
+    color: rgba(var(--tint-rgb), 0.45);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bin-info-panel__parts { margin: 0; padding-left: 14px; }

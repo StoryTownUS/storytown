@@ -61,6 +61,61 @@ export function fetchResult(fetchUrl: string, raw: string): Promise<Response> {
     return fetch(`/api/proxy-media?url=${encodeURIComponent(clean.href)}`, { headers });
 }
 
+/** A made result that could not be downloaded. `gone` = the maker's link itself is dead (expired / deleted). */
+export class ResultDownloadError extends Error {
+    // A plain field: the headless AD server runs this file in plain Node, which can't read `readonly` in a constructor.
+    gone: boolean;
+    constructor(message: string, gone: boolean) { super(message); this.name = 'ResultDownloadError'; this.gone = gone; }
+}
+
+const DOWNLOAD_TRIES = 3;
+const DOWNLOAD_TIMEOUT_MS = 180_000;
+
+/** THE download of a paid result: the maker's link directly, then our proxy (`fetchResult`), up to 3 rounds with a
+ *  wait between. Throws ResultDownloadError in plain words. Never logs the link (it can be signed) — only its host. */
+export async function downloadResult(raw: string): Promise<Blob> {
+    const remote = /^https?:/i.test(raw);
+    const host = remote ? new URL(raw).hostname : 'this browser';
+    // 2026-12-02: bare fal.media has no DNS address (v3.fal.media does, and serves the same paths), so neither the
+    // browser nor the proxy can reach it. The second door uses the host that answers.
+    const reachable = host === 'fal.media' ? raw.replace('://fal.media', '://v3.fal.media') : raw;
+    const doors: Array<() => Promise<Response>> = [() => fetch(raw)];
+    // A link carrying a key never goes into our query string (the proxy refuses it too).
+    if (remote && !new URL(raw).searchParams.has('key')) {
+        doors.push(() => fetchResult(`/api/proxy-media?url=${encodeURIComponent(reachable)}`, reachable));
+    }
+    let reason = '';
+    let gone = false;
+    for (let attempt = 0; attempt < DOWNLOAD_TRIES; attempt++) {
+        if (attempt) await new Promise((r) => setTimeout(r, attempt * 1000));
+        gone = false;
+        for (const [i, open] of doors.entries()) {
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            try {
+                return await Promise.race([
+                    open().then(async (res) => {
+                        if (!res.ok) {
+                            // 403 from the maker = an expired signed link; from our proxy it can also be our own refusal.
+                            if (res.status === 404 || res.status === 410 || (res.status === 403 && i === 0)) gone = true;
+                            throw new Error(`${host} answered ${res.status}`);
+                        }
+                        const blob = await res.blob();
+                        if (!blob.size) throw new Error(`${host} sent an empty file`);
+                        return blob;
+                    }),
+                    new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error(`${host} took too long`)), DOWNLOAD_TIMEOUT_MS); }),
+                ]);
+            } catch (err) {
+                reason = err instanceof TypeError ? `could not reach ${host}` : err instanceof Error ? err.message : String(err);
+                console.warn(`[download-result] ${host}: ${i === 0 ? 'direct' : 'proxy'} download failed (try ${attempt + 1} of ${DOWNLOAD_TRIES}): ${reason}`);
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+    }
+    throw new ResultDownloadError(reason, gone);
+}
+
 export class ComfyUnreachableError extends Error {}
 
 /** A page served over https cannot fetch an http:// endpoint — the browser blocks it as

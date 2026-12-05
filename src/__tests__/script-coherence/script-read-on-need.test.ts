@@ -2,7 +2,7 @@
 /* LOCK (owner 2026-11-27, script-read-on-need): "It should not be running automatically every time I pause writing …
    there'll be thousands of calls. It only runs once the page is saved, or you're out of the page, or there was a change.
    If I write three words and stop, then what?" → the automatic script read runs ONLY on: the screenplay's save, leaving
-   Write, opening a page that uses it (Storyboard / Story Bible / Coverage), the end of an AD job that changed lines.
+   Write, the end of an AD job that changed lines (script-read-locks 2026-11-30: opening a page no longer reads).
    It sends ONLY the scenes whose words changed (one call per scene), on the MIDDLE tier ('technical-script-auto');
    the director's own reads keep the top tier. */
 
@@ -25,7 +25,7 @@ import { act } from 'react';
 import { useProjectStore } from '@/stores/project-store';
 import { useScreenplayStore } from '@/stores/screenplay-store';
 import { parseScreenplayTextToLines, type ScreenplayLine } from '@/lib/screenplay-model';
-import { readIfScriptChanged, readTechnicalScript, _setTechPostForTests, type TechPost } from '@/lib/technical-script/run';
+import { readIfScriptChanged, readTechnicalScript, _setTechPostForTests, _setReadAskForTests, type TechPost } from '@/lib/technical-script/run';
 import { useAutoScriptRead } from '@/hooks/use-auto-script-read';
 import { TASK_TIERS } from '@/lib/llm/llmModels';
 import { TASK_DISPLAY_NAMES } from '@/lib/llm/llmPricing';
@@ -54,6 +54,7 @@ const edit = (find: string, to: string) => useScreenplayStore.getState().updateL
 describe('script-read-on-need — only the changed scenes, on the middle tier', () => {
     it('first read = whole; 2 of 10 changed → 2 calls with those scenes; same words → 0 calls', async () => {
         _setTechPostForTests(fakePost);
+        _setReadAskForTests(async () => true); // script-read-locks lock 4: the director says Go ahead (script-read-locks.test.ts tests Not now)
         useProjectStore.getState().newProject('Ten rooms');
         useScreenplayStore.getState().reset?.();
         useScreenplayStore.getState().updateLines(parseScreenplayTextToLines(TEN));
@@ -115,7 +116,7 @@ describe('script-read-on-need — only the changed scenes, on the middle tier', 
             _setTechPostForTests(fakePost);
             const host = document.createElement('div');
             const root = createRoot(host);
-            function Shell() { useAutoScriptRead(true, false); return null; }
+            function Shell() { useAutoScriptRead(true); return null; }
             await act(async () => { root.render(createElement(Shell)); });
             calls.length = 0;
             edit('A lamp flickers in room 1.', 'A lamp flickers in room 1. She sits down.');
@@ -132,11 +133,11 @@ describe('script-read-on-need — the triggers (grep lock)', () => {
         expect(hook).not.toMatch(/setTimeout|setInterval|\.subscribe\(/);
         expect(read('lib/technical-script/run.ts')).not.toMatch(/AUTO_READ_IDLE_MS|setTimeout/);
     });
-    it('triggers = exactly save / leave Write / open a result page / AD job end', () => {
-        expect(hook).toMatch(/export type AutoReadTrigger = 'save' \| 'leave-write' \| 'open-result-page' \| 'ad-job-end';/);
+    it('triggers = exactly save / leave Write / AD job end (script-read-locks lock 3: opening a page is never one)', () => {
+        expect(hook).toMatch(/export type AutoReadTrigger = 'save' \| 'leave-write' \| 'ad-job-end';/);
         expect(read('components/ScreenplayEditor.tsx')).toMatch(/readScriptNow\('save'\)/);
         expect(read('lib/assistant-director/use-assistant-director.ts')).toMatch(/readScriptNow\('ad-job-end'\)/);
-        expect(read('app/(pipeline)/layout.tsx')).toMatch(/pathname === '\/storyboard' \|\| pathname === '\/bible' \|\| pathname === '\/coverage'/);
+        expect(read('app/(pipeline)/layout.tsx')).not.toMatch(/useAutoScriptRead\([^;]*pathname === '\/storyboard'/);
         // the one caller of the automatic read is the hook file
         expect(hook).toMatch(/readIfScriptChanged\(\)/);
     });

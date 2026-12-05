@@ -17,6 +17,7 @@
 
 import type { Scene, ShotRow } from './schema';
 import { getActiveImageVersionIdx, getImageVersionCount } from './shot-display';
+import { sceneShotLetters } from './shot-letters';
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
@@ -40,10 +41,11 @@ function indexToLetter(index: number): string {
  */
 export function formatShotLabel(
     sceneNumber: number,
-    shotOrderInScene: number,
+    shotOrderInScene: number | string,
     take?: number,
 ): string {
-    const letter = indexToLetter(shotOrderInScene);
+    // shot-box-tie Part 3: a STORED letter (string) wins; a number = the old place-based letter
+    const letter = typeof shotOrderInScene === 'string' ? shotOrderInScene : indexToLetter(shotOrderInScene);
     const base = `${sceneNumber}${letter}`;
     if (take && take > 1) return `${base} T${take}`;
     return base;
@@ -80,11 +82,10 @@ export function buildShotLabelMap(
     // Sort each group by order and assign labels
     for (const [sceneId, rows] of shotsByScene) {
         const sceneNumber = sceneNumberMap.get(sceneId) ?? 0;
-        const sorted = rows.sort((a, b) => a.order - b.order);
-        for (let i = 0; i < sorted.length; i++) {
-            const row = sorted[i];
+        const letters = sceneShotLetters(rows);
+        for (const row of rows) {
             const take = getImageVersionCount(row) > 0 ? getActiveImageVersionIdx(row) + 1 : undefined;
-            labelMap.set(row.id, formatShotLabel(sceneNumber, i, take));
+            labelMap.set(row.id, formatShotLabel(sceneNumber, letters.get(row.id)!, take));
         }
     }
 
@@ -114,7 +115,7 @@ export function getShotLabel(
         .sort((a, b) => a.order - b.order);
     const shotOrder = sceneShotRows.findIndex(r => r.id === shotRow.id);
 
-    return formatShotLabel(sceneNumber, shotOrder >= 0 ? shotOrder : 0);
+    return formatShotLabel(sceneNumber, sceneShotLetters(sceneShotRows).get(shotRow.id) ?? (shotOrder >= 0 ? shotOrder : 0));
 }
 
 /**

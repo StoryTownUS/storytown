@@ -5,11 +5,14 @@
 import type { BibleEntity, ShotRow } from '@/lib/schema';
 import type { CoverageLine, SceneCoverage } from '@/lib/coverage/model';
 import type { WorldChange } from './ad-world';
+import { cameraMoveOf, holdsStill } from '@/lib/coverage/dance';
 import {
-    type Confirm, type ConfirmCtx, yes, no, arg, data, str, project, savedCoverage, plural, near, settle, parse,
+    type Confirm, type ConfirmCtx, withAgreement, yes, no, arg, data, str, project, savedCoverage, plural, near, settle, parse,
 } from './ad-read-back-kit';
 
 const actions = () => import('@/components/coverage/coverage-actions');
+const shotOutsideOf = async (id: string) => (await import('./ad-shot-agreement')).shotOutsideOf(id);
+const rowActions = () => import('@/components/coverage/shot-row-actions');
 const lib = () => import('@/lib/coverage');
 
 /* ── small readers, all by id ── */
@@ -74,13 +77,6 @@ const firstOpen = (ctx: ConfirmCtx | undefined, sceneId: string) => {
 };
 
 export const COVERAGE_READ_BACKS: Readonly<Record<string, Confirm>> = {
-    approveCoverageLine: async (_a, r) => {
-        const d = data(r), line = lineIn(savedCoverage(d.sceneId), d.lineId);
-        if (!line) return no('that line is not in the scene\'s saved lined script');
-        const n = await shotName(line.shotId);
-        return line.status === 'approved' ? yes(`line ${n} is solid in the saved lined script`) : no(`line ${n} is still dashed`);
-    },
-
     /* LIVE LIE: drawLine never looked for a twin, and a throw after the write kept the line → a retry duplicated it. */
     addCoverageLine: async (args, r, ctx) => {
         const s = sceneOf(r), d = data(r), L = await lib(), a = await actions();
@@ -90,7 +86,6 @@ export const COVERAGE_READ_BACKS: Readonly<Record<string, Confirm>> = {
         const shown = a.readSceneCoverage(s);   // sizes as the shot list shows them (withShotList)
         const line = lineIn(shown ?? undefined, d.lineId);
         if (!line) return no('the new line is not in the saved lined script');
-        if (line.status !== 'approved') return no('the new line is dashed, not solid');
         if (!line.shotId || !row(line.shotId)) return no('the new line has no shot in the shot list');
         const newRows = added(ctx, SHOTS);
         if (newRows.length > 1) return no(`${plural(newRows.length, 'shot')} were added to the shot list, not one`);
@@ -110,11 +105,18 @@ export const COVERAGE_READ_BACKS: Readonly<Record<string, Confirm>> = {
         return yes(`one new solid ${L.framingLabel(line.size)} line ${await shotName(line.shotId)} from ${want.start} to ${want.end}, no other line like it`);
     },
 
-    setShotSubjects: (args, r) => {
+    setShotSubjects: async (args, r) => {
         const d = data(r), setup = savedCoverage(d.sceneId)?.setups.find((x) => x.id === str(d.setupId));
         if (!setup) return no('that camera is not in the scene\'s saved coverage');
         const off = subjectsDiffer(arg(args, 'subjects'), setup.subjectIds);
-        return off ? no(off) : yes(`the saved camera is on ${setup.subjectIds.map((id) => entity(id)?.name ?? id).join(', ') || 'nobody in particular'}`);
+        if (off) return no(off);
+        // shot-agrees-words (A7): "on" is a label — who the FIRST FRAME sees is shotAgreement's answer
+        const shotIds = [...new Set((savedCoverage(d.sceneId)?.lines ?? []).flatMap((l) => (l.setupId === setup.id && l.shotId ? [l.shotId] : [])))];
+        const { shotAgreementWords } = await actions();
+        const unseen = [...new Set(shotIds.flatMap((id) => { const a = shotAgreementWords(id).agreement; return a ? setup.subjectIds.filter((x) => entity(x)?.type === 'character' && !entity(x)?.isGroup && !a.cameraSees.includes(x)) : []; }))];
+        const v = yes(`the saved camera is on ${setup.subjectIds.map((id) => entity(id)?.name ?? 'someone').join(', ') || 'nobody in particular'}`,
+            unseen.length ? `the first frame does not see ${unseen.map((id) => entity(id)?.name ?? 'someone').join(', ')} — they are named on the camera but not in the shot` : undefined);
+        return withAgreement(v, shotIds);
     },
 
     removeCoverageLine: (_a, r) => {
@@ -146,8 +148,8 @@ export const COVERAGE_READ_BACKS: Readonly<Record<string, Confirm>> = {
         const newIds = new Set(added(ctx, LINES(s)).map((c) => idOfKey(c.key)));
         if (ids.some((id) => !newIds.has(id))) return no('a line the tool names was not added to the scene');
         if (!ids.length) return yes('nothing was added — the scene already had every line it would suggest');
-        const bad = ids.filter((id) => lineIn(cov, id)?.status !== 'proposed');
-        return bad.length ? no(`${plural(bad.length, 'new line')} missing or not dashed in the saved lined script`) : yes(`${plural(ids.length, 'new dashed line')} in the saved lined script`);
+        const bad = ids.filter((id) => !lineIn(cov, id));
+        return bad.length ? no(`${plural(bad.length, 'new line')} missing in the saved lined script`) : yes(`${plural(ids.length, 'new line')} in the saved lined script`);
     },
 
     rebuildShotList: (_a, r, ctx) => {
@@ -178,13 +180,7 @@ export const COVERAGE_READ_BACKS: Readonly<Record<string, Confirm>> = {
         return cast.includes(c.id) ? yes(`${c.name} is in the scene's saved cast`) : no(`${c.name} is not in the scene's saved cast`);
     },
 
-    approveAllCoverageLines: (_a, r) => {
-        const lines = savedCoverage(sceneOf(r))?.lines ?? [];
-        const left = lines.filter((l) => l.status !== 'approved').length;
-        return left ? no(`${plural(left, 'line')} still dashed in the scene`) : yes(`all ${plural(lines.length, 'line')} in the scene are solid`);
-    },
-
-    /* LIVE LIE: the old check read only the target shot; followCone / followSize re-save other shots' sizes. */
+    /* LIVE LIE: the old check read only the target shot; followSize moves other shots' app-chosen sizes. */
     setShotCamera: async (args, r, ctx) => {
         const L = await lib(), d = data(r), shot = row(d.shotId);
         if (!shot) return no('that shot is not in the shot list');
@@ -209,7 +205,7 @@ export const COVERAGE_READ_BACKS: Readonly<Record<string, Confirm>> = {
             if (b.shotFraming !== a.shotFraming) others.push(`shot ${await shotName(id)}'s size also changed from ${L.framingLabel(b.shotFraming)} to ${L.framingLabel(a.shotFraming)}`);
         }
         const checked = `the saved shot reads as ${L.readsAs(shot)}`;
-        return others.length ? yes(checked, `${others.join('; ')}.`) : yes(checked);
+        return withAgreement(others.length ? yes(checked, `${others.join('; ')}.`) : yes(checked), [shot.id]);
     },
 
     deleteShot: (args, r, ctx) => {
@@ -230,7 +226,17 @@ export const COVERAGE_READ_BACKS: Readonly<Record<string, Confirm>> = {
         const names = await (async () => { try { return (await actions()).currentShotNames(); } catch { return new Map<string, string>(); } })();
         const src = row(want) ?? project()?.shotRows.find((x) => x.id !== copy.id && names.get(x.id)?.toUpperCase() === want.toUpperCase());
         if (!src) return yes(`the copy ${names.get(copy.id) ?? copy.id} is in the shot list`, `the shot "${want}" could not be found again to compare the copy with.`);
-        if (src.sceneId !== copy.sceneId || src.action !== copy.action || src.shotFraming !== copy.shotFraming) return no(`the copy is not the same shot as ${names.get(src.id) ?? src.id} (scene, words or size differ)`);
+        const atMove = String(args.atTheMove) === 'true', split = String(args.forWhatCameraSees) === 'true';
+        // Step 7: at the move, each still's app-chosen size follows its own camera
+        if (src.sceneId !== copy.sceneId || src.action !== copy.action || (!atMove && src.shotFraming !== copy.shotFraming)) return no(`the copy is not the same shot as ${names.get(src.id) ?? src.id} (scene, words or size differ)`);
+        if (atMove || split) {
+            if (JSON.stringify(src.techLineIds ?? []) !== JSON.stringify(copy.techLineIds ?? [])) return no('the two shots are not on the same script lines');
+            const moving = [src.id, copy.id].filter((id) => Object.values(project()?.coverage ?? {}).some((c) => c.lines.some((l) => l.shotId === id && c.cameraMoves?.[l.id] && !holdsStill(cameraMoveOf(c, l.id)))));
+            if (atMove && moving.length) return no(`${moving.map((id) => names.get(id) ?? 'a shot').join(' and ')} still moves, so the split did not make two stills`);
+            const { shotAgreementWords } = await actions();
+            const sees = shotAgreementWords(copy.id).agreement?.cameraSees.map((id) => entity(id)?.name ?? 'someone').join(', ');
+            return withAgreement(yes(`${names.get(copy.id) ?? 'the new shot'} is right after ${names.get(src.id) ?? 'the shot'} on the same script lines with the same words; its first frame sees ${sees || 'nobody'}`), [src.id, copy.id]);
+        }
         return yes(`the copy ${names.get(copy.id) ?? copy.id} is in the same scene with the same words and size as ${names.get(src.id) ?? src.id}`);
     },
 
@@ -244,8 +250,15 @@ export const COVERAGE_READ_BACKS: Readonly<Record<string, Confirm>> = {
         return yes(`shot ${name} has its line and camera in the saved coverage`);
     },
 
-    markCoverageRuleOnPurpose: (args, r) => {
+    markCoverageRuleOnPurpose: async (args, r) => {
         const d = data(r), cov = savedCoverage(d.sceneId);
+        if (d.shotId) {   // Step 7: a shot's own warning
+            const m = row(d.shotId)?.agreementOnPurpose?.find((x) => x.id === str(d.markId)), f = (await rowActions()).findingsOf(str(d.shotId), await shotOutsideOf(str(d.shotId))).find((x) => x.finding === d.finding);
+            if (!m || m.finding !== d.finding) return no('the "on purpose" mark is not saved on the shot');
+            if (m.reason !== arg(args, 'reason')) return no('the saved mark does not hold the director\'s reason');
+            if (f?.mark?.id !== m.id) return no('the shot still warns');
+            return yes(`${await shotName(str(d.shotId))} holds the mark with the director's reason, and that warning is quiet`);
+        }
         const b = (cov?.ruleBreaks ?? []).find((x) => x.id === str(d.breakId));
         if (!b) return no('the "on purpose" mark is not in the saved coverage');
         if (b.ruleId !== str(d.ruleId) || !sameSet(b.setupIds, (d.setupIds ?? []) as string[])) return no('the saved mark is for another rule or other cameras');
@@ -255,8 +268,14 @@ export const COVERAGE_READ_BACKS: Readonly<Record<string, Confirm>> = {
         return yes(`the "${b.ruleId}" mark is saved on ${plural(b.setupIds.length, 'camera')} with the director's reason`);
     },
 
-    undoCoverageRuleOnPurpose: (_a, r, ctx) => {
+    undoCoverageRuleOnPurpose: async (_a, r, ctx) => {
         const d = data(r), s = sceneOf(r);
+        if (d.shotId) {   // Step 7: a shot's own warning
+            const f = (await rowActions()).findingsOf(str(d.shotId), await shotOutsideOf(str(d.shotId))).find((x) => x.finding === d.finding);
+            if (row(d.shotId)?.agreementOnPurpose?.some((x) => x.finding === d.finding)) return no('the "on purpose" mark is still on the shot');
+            if (!f || f.mark) return no('the shot does not warn again');
+            return withAgreement(yes(`${await shotName(str(d.shotId))} warns again`), [str(d.shotId)]);
+        }
         const gone = removed(ctx, `project.coverage{${s}}.ruleBreaks[`).map((c) => parse<{ id: string; ruleId: string; setupIds: string[] }>(c.before)!);
         if (!gone.length) return no('no "on purpose" mark left the saved coverage');
         const left = (savedCoverage(s)?.ruleBreaks ?? []).filter((b) => gone.some((g) => g.id === b.id || (b.ruleId === g.ruleId && sameSet(b.setupIds, g.setupIds))));
@@ -375,6 +394,23 @@ export const COVERAGE_READ_BACKS: Readonly<Record<string, Confirm>> = {
         if (set.status === 'failed') return no(`${loc.name}'s 3D set failed: ${set.error || 'no reason given'}`);
         if (set.status === 'building' && !set.operationId) return no(`${loc.name}'s 3D set has no World Labs job saved — it is not really under way`);
         return yes(`${loc.name}'s 3D set is saved as ${set.status === 'ready' ? 'ready' : 'under way (World Labs job saved)'}`);
+    },
+
+    /* set-viewer: the picture is a Bin item (by its key) with its file in the vault, its pose kept, and on the
+       location's reference pictures unless the tool SAID the list was full. */
+    takeSetPicture: async (_a, r) => {
+        const d = data(r), key = str(d.mediaKey), loc = entity(d.locationId);
+        if (!key) return no('the tool gave no picture key');
+        if (!loc) return no('the location is not in the Story Bible');
+        const item = project()?.binAssets?.find((b) => b.mediaKey === key);
+        if (!item) return no('the picture is not in the Bin');
+        const pose = (item.lineage?.recipe?.params as { pose?: { locationId?: string } } | undefined)?.pose;
+        if (pose?.locationId !== loc.id) return no('the Bin item does not keep the camera pose for this location');
+        const onRefs = (loc.media?.locationRefs ?? []).includes(key);
+        if (d.onRefs === true && !onRefs) return no(`the picture is not on ${loc.name}'s reference pictures`);
+        if (typeof window === 'undefined' || typeof indexedDB === 'undefined') return yes(`the set picture is in the Bin${onRefs ? ` and on ${loc.name}'s reference pictures` : ''} (file not checked: no browser)`);
+        const file = await (await (await import('./ad-landing-check')).liveReaders()).readFile(key);
+        return file?.size ? yes(`the set picture is in the Bin with its file${onRefs ? ` and on ${loc.name}'s reference pictures` : ''}`) : no('the Bin item names a picture whose file is not in the media vault');
     },
 
     makeShotBackgroundCrop: (_a, r) => {

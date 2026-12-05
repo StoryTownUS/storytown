@@ -37,9 +37,14 @@ interface UseUsageDataReturn {
     stats: UsageStats | null;
     events: UsageEvent[];
     loading: boolean;
+    /** The read failed: the plain line to show (USAGE_READ_ERROR_LINE). null = the read answered. */
+    error: string | null;
     refresh: () => void;
     clear: () => Promise<void>;
 }
+
+/** Settings → Usage when the ledger read fails (loud, plain words; the detail goes to console.error). */
+export const USAGE_READ_ERROR_LINE = "Couldn't read your usage — check your connection, then press Refresh.";
 
 /** Max events to show in the recent-calls list */
 const MAX_RECENT = 30;
@@ -87,7 +92,8 @@ function buildProjectNameMap(): Map<string, string> {
 export function useUsageData(channelFilter?: string, period: UsagePeriod = 'month'): UseUsageDataReturn {
     const { user } = useAuth();
     const [allEvents, setAllEvents] = useState<UsageEvent[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true); // the first read starts at mount: never "no calls" before it answers
+    const [error, setError] = useState<string | null>(null);
 
     // Project name map (stable across renders unless projects change)
     const projectNameMap = useMemo(() => buildProjectNameMap(), []);
@@ -95,11 +101,24 @@ export function useUsageData(channelFilter?: string, period: UsagePeriod = 'mont
     const load = useCallback(async () => {
         setLoading(true);
         try {
+            // COST RECORDS NEVER VANISH: rows the server couldn't save are fetched + saved by this browser (usage-outbox.ts),
+            // in the background (the read never waits on it); when any landed, the list is read once more.
+            if (user?.id && !isPersonalMode()) {
+                const uid = user.id;
+                void import('@/lib/usage-outbox').then(async (m) => {
+                    await m.pullWaitingUsage();
+                    if ((await m.flushUsageOutbox()).sent > 0) setAllEvents(await loadUsageEvents({ userId: uid, channel: channelFilter }));
+                }).catch((e) => console.error('[usage] waiting cost rows could not be sent:', e));
+            }
             // ONE door — the plain loader the AD budget also calls.
             const events = await loadUsageEvents({ userId: user?.id, channel: channelFilter });
             setAllEvents(events);
-        } catch {
+            setError(null);
+        } catch (err) {
+            // never "no calls" for a read that failed (loading-everywhere leftover, owner 2026-11-29)
+            console.error('[usage] the usage read failed:', err);
             setAllEvents([]);
+            setError(USAGE_READ_ERROR_LINE);
         }
         setLoading(false);
     }, [user?.id, channelFilter]);
@@ -140,7 +159,7 @@ export function useUsageData(channelFilter?: string, period: UsagePeriod = 'mont
         setAllEvents([]);
     }, [user?.id]);
 
-    return { stats, events, loading, refresh: load, clear };
+    return { stats: error ? null : stats, events, loading, error, refresh: load, clear };
 }
 
 /* ─── Aggregation ─── */

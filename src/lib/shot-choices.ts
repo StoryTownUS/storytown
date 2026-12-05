@@ -8,7 +8,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { CAPABILITY_MAP } from '@/lib/menu-models'; // the ONE model list (manifests + research numbers)
-import { extraSupportFor, promptStrengthFor, plainModelName, LTX_GPU_BASE, type ExtraSupport, type KeyName } from '@/lib/capability-map';
+import { extraSupportFor, promptStrengthFor, takesNegativeAndSeed, plainModelName, LTX_GPU_BASE, type ExtraSupport, type KeyName } from '@/lib/capability-map';
 import { rankShotModels } from '@/lib/shot-video-plan';
 import { getProviderById } from '@/lib/studio-bridge/registry';
 import { isSoundJob, type Segment } from '@/lib/segments';
@@ -134,8 +134,8 @@ export function shotChoices(seg: Segment, keys: ReadonlySet<KeyName>): ShotChoic
         plainName: plainModelName(chosen.model),
         camera: ex.some(e => /camera/i.test(e)),
         refs: !!extras.refs,
-        negativePrompt: chosen.model.manifestId === 'comfyui',
-        seed: chosen.model.manifestId === 'comfyui',
+        negativePrompt: takesNegativeAndSeed(chosen.model.manifestId),
+        seed: takesNegativeAndSeed(chosen.model.manifestId),
         fps: spec.fps ?? null,
         aspects: spec.aspects?.filter(a => a !== 'auto') ?? null,
     };

@@ -102,7 +102,7 @@ describe('G6 — the Bin send\'s change check reads the same versions listClipVe
 
 describe('G7 / G4 — a switched-off clip is said with its action; the playhead goes to the clip', () => {
     it('setClipOn = the clip menu\'s Enable / Disable, appended last, read back, targeted by THE lookup', () => {
-        expect(AD_TOOLS.at(-1)?.key).toBe('setClipOn');
+        expect(AD_TOOLS.at(-17)?.key).toBe('setClipOn'); // shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2-play +2 2026-11-30 (playShotInRoom, playSceneInRoom); previs-1 +1 2026-11-30 (setPersonAction)
         expect(typeof CONFIRMS.setClipOn).toBe('function');
         expect((TARGET_PARAMS as Record<string, unknown>).setClipOn).toEqual({ clipId: 'clip' });
         expect(src('lib/assistant-director/ad-muybridge-doors.ts')).toMatch(/door\.setClipsEnabled\(\[id\], on\)/);

@@ -13,7 +13,9 @@ import { MediaKey } from '@/lib/schema';
 import { imageUrlToDataUrl } from '@/lib/image-utils';
 import { recordUsageFromResponse } from '@/lib/fetchAI';
 import { getAuthHeaders } from '@/lib/getAuthHeaders';
-import { fetchResult } from '@/lib/ai/comfyui-client';
+import { appToast } from '@/hooks/use-app-toast';
+import { downloadResult } from '@/lib/ai/comfyui-client';
+import { useMadePending, keepPending, dropPending, type MadeVideo } from '@/components/vpb/made-pending';
 
 export interface VideoGenerationDeps {
     shotList: ShotDisplayInput[];
@@ -40,7 +42,7 @@ export function useVideoGeneration(deps: VideoGenerationDeps) {
     // A1b: keyed by shotRowId (string), not positional index
     const hydratingVideos = useRef<Set<string>>(new Set());
 
-    const generateShotVideo = useCallback(async (shotIndex: number) => {
+    const generateShotVideo = useCallback(async (shotIndex: number, opts: { findingsAsked?: boolean } = {}) => {
         const imgState = shotStates[shotIndex];
         if (!imgState?.image?.url) {
             onToast?.('Generate an image first before creating video.', 'warning');
@@ -52,6 +54,12 @@ export function useVideoGeneration(deps: VideoGenerationDeps) {
         // this id, never by shotIndex — the array can lag shotList during the async call.
         const capturedRowId = getShotId(shot) || `legacy-${shotIndex}`;
 
+        // Shot plan Step 9 (decision 3): the shot's open warnings, then "Go ahead anyway" (a clip already made just lands)
+        if (!opts.findingsAsked && !useMadePending.getState().videos[capturedRowId]) {
+            const { goAheadAnyway } = await import('@/components/coverage/shot-findings-now');
+            if (!(await goAheadAnyway([capturedRowId], 'video'))) return;
+        }
+
         // A1b: write by id, not position — preserves shotRowId on every state object
         setVideoStates((prev) =>
             prev.map((v) => v.shotRowId === capturedRowId
@@ -60,8 +68,13 @@ export function useVideoGeneration(deps: VideoGenerationDeps) {
         );
         const jobId = `sbv:${capturedRowId}`;
         let jobSent = false;
+        const madeProjectId = useProjectStore.getState().project?.id;
+        // A clip already made for this shot (by id) that didn't land → land THAT one; no second paid call.
+        let made: MadeVideo | undefined = useMadePending.getState().videos[capturedRowId]?.made;
+        let downloaded = false;
 
         try {
+            if (!made) {
             // M3.3-fix: Use the shared normalizer for ALL URL types (blob:/data:/http:).
             // The old split(',') approach broke on blob: URLs (no comma → undefined base64).
             const imageDataUri = await imageUrlToDataUrl(imgState.image.url);
@@ -97,6 +110,12 @@ export function useVideoGeneration(deps: VideoGenerationDeps) {
             if ('error' in cell) throw new Error(cell.error);
             onToast?.(`Shot ${shotIndex + 1}: ${videoCellLine(cell)} — making it now.`, 'info');
             const durationSeconds = cell.send.seconds;
+            // decision 5: one look at the picture before a PAID video; its answer is shown first and never blocks
+            if (!cell.local) {
+                const { lookBeforeVideo } = await import('@/lib/shot-picture-check');
+                const look = await lookBeforeVideo(capturedRowId);
+                if (look) onToast?.(look.message, look.kind);
+            }
             // Honest job progress: this storyboard clip in the ONE job list (time + the user's own usual time).
             const jobSize = sizeKey({ ...cell.send });
             startJob({ id: jobId, kind: 'video', engine: cell.words, what: `Storyboard shot ${shotIndex + 1} (clip)`,
@@ -118,13 +137,13 @@ export function useVideoGeneration(deps: VideoGenerationDeps) {
                 }),
             });
 
-            const data = await res.json();
+            const answer = await res.json();
             // ── Usage tracking: record video generation cost ──
-            recordUsageFromResponse(data, { size: jobSize });
-            if (!res.ok) throw new Error(data.error || `${cell.words} failed`);
+            recordUsageFromResponse(answer, { size: jobSize });
+            if (!res.ok) throw new Error(answer.error || `${cell.words} failed`);
             reportJob(jobId, { phase: 'saving', note: 'downloading, saving and checking the clip' });
             // A different provider answered than the line showed → loud; the take is labelled with what really ran.
-            const swap = ranAnotherCell(cell, data.provider);
+            const swap = ranAnotherCell(cell, answer.provider);
             if (swap) onToast?.(swap, 'error');
 
             // ═══════════════════════════════════════════════════════════
@@ -141,47 +160,17 @@ export function useVideoGeneration(deps: VideoGenerationDeps) {
             // goes to IndexedDB / state / disk.
             // ═══════════════════════════════════════════════════════════
 
-            const rawUrl: string = data.videoUrl;
-            let videoBlob: Blob;
-
-            // ── Fetch the video binary exactly ONCE ──
-            const fetchVideoBlob = async (url: string, attempt = 0): Promise<Blob> => {
-                const MAX_FETCH_RETRIES = 2;
-                try {
-                    let fetchUrl: string;
-                    if (url.startsWith('data:')) {
-                        // Legacy: data URI from ltx-direct sync binary (rare)
-                        fetchUrl = url;
-                    } else if (url.includes('generativelanguage.googleapis.com')) {
-                        // Veo: self-authenticating URL (?key= embedded) — fetch directly
-                        fetchUrl = url;
-                    } else if (url.startsWith('http')) {
-                        // All other providers: proxy through our server (CORS-safe)
-                        fetchUrl = `/api/proxy-media?url=${encodeURIComponent(url)}`;
-                    } else {
-                        fetchUrl = url;
-                    }
-                    console.log(`[vpb-video-gen] Shot ${shotIndex}: fetching video (attempt ${attempt + 1})${fetchUrl !== url ? ` via proxy` : ''}`);
-                    const blobRes = await fetchResult(fetchUrl, url);
-                    if (!blobRes.ok) throw new Error(`Video fetch failed: HTTP ${blobRes.status}`);
-                    return await blobRes.blob();
-                } catch (err) {
-                    if (attempt < MAX_FETCH_RETRIES) {
-                        const backoff = (attempt + 1) * 2000;
-                        console.warn(`[vpb-video-gen] Shot ${shotIndex}: video fetch failed (attempt ${attempt + 1}), retrying in ${backoff}ms...`, err);
-                        await new Promise(r => setTimeout(r, backoff));
-                        return fetchVideoBlob(url, attempt + 1);
-                    }
-                    throw new Error(`Video download failed after ${MAX_FETCH_RETRIES + 1} attempts. The provider URL may have expired. Try re-generating.`);
-                }
-            };
-
-            videoBlob = await fetchVideoBlob(rawUrl);
+            if (!answer.videoUrl) throw new Error('The engine answered without a clip.');
+            made = { projectId: madeProjectId, data: answer, durationSeconds };
+            }
+            const { data, durationSeconds } = made;
+            // The ONE download (direct → proxy, 3 rounds). A failure keeps the made clip: Try again never pays twice.
+            const videoBlob = await downloadResult(data.videoUrl);
+            downloaded = true;
             console.log(`[vpb-video-gen] Shot ${shotIndex}: blob ready (${Math.round(videoBlob.size / 1024)}KB, ${videoBlob.type || 'video/mp4'})`);
 
             // ── Create ObjectURL for playback — reuse the ONE blob ──
             const blobUrl = URL.createObjectURL(videoBlob);
-            finishJob(jobId);
 
             // A1b: write by id, preserving shotRowId so entry stays in videoStateById map
             setVideoStates((prev) =>
@@ -199,15 +188,16 @@ export function useVideoGeneration(deps: VideoGenerationDeps) {
             );
 
             // ── Persist to IndexedDB — reuse the SAME blob (no re-fetch) ──
-            try {
+            // A failed save is loud (the catch below keeps the made clip) — never a green "ready".
+            {
                 const { putMediaToBin } = await import('@/lib/bin-media');
                 const { setCachedMediaUrl } = await import('@/lib/media-url-cache');
-                const { useProjectStore } = await import('@/stores/project-store');
                 const pStore = useProjectStore.getState();
                 const projectId = pStore.project?.id;
                 const shotId = capturedRowId;
-                
-                if (projectId) {
+                if (!projectId) throw new Error('no project is open');
+                if (projectId !== made.projectId) throw new Error('its project is not the one that is open');
+                {
                     const takeId = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
                     const mediaKey = MediaKey.shotVideoVersion(projectId, shotId, takeId);
                     
@@ -242,9 +232,9 @@ export function useVideoGeneration(deps: VideoGenerationDeps) {
                     
                     console.log(`[media-store] ✅ Video ${shotIndex} (${capturedRowId}) → ${mediaKey} (take ${String.fromCharCode(65 + existingVideoVersions.length)})`);
                 }
-            } catch (mediaErr) {
-                console.warn('[media-store] Non-fatal: failed to persist video:', mediaErr);
             }
+            dropPending('videos', capturedRowId);
+            finishJob(jobId);
 
             // Auto-save video to project folder on disk — reuse blob URL
             const projName = useProjectStore.getState().project?.name;
@@ -254,25 +244,31 @@ export function useVideoGeneration(deps: VideoGenerationDeps) {
 
             onToast?.(`Video clip for Shot ${shotIndex + 1} ready!`, 'success');
         } catch (err) {
-            const msg = err instanceof Error ? err.message : 'Video generation failed';
-            failJob(jobId, msg, jobSent ? 'unknown' : 'no');
+            const msg = made ? keepPending('videos', capturedRowId, made, err, downloaded)
+                : err instanceof Error ? err.message : 'Video generation failed';
+            failJob(jobId, msg, made ? 'yes' : jobSent ? 'unknown' : 'no');
             // A1b: error write by id
             setVideoStates((prev) =>
                 prev.map((v) => v.shotRowId === capturedRowId
                     ? { ...v, status: 'error' as const, error: msg }
                     : v)
             );
-            onToast?.(msg, 'error');
+            // A made clip must reach the Bell even when the page passed no onToast.
+            if (made) appToast.error(`Shot ${shotIndex + 1}: the clip did not land`, msg, 'vpb-generation');
+            else onToast?.(msg, 'error');
         }
     }, [shotStates, shotList, platform, onToast, videoStates, isLocal, comfyProvider, setVideoStates, selectedResolution]);
 
     const generateAllVideos = useCallback(async () => {
+        const toMake = shotList.flatMap((s, i) => (shotStates[i]?.image?.url && videoStates[i]?.status !== 'generated' ? [getShotId(s)] : [])).filter((id): id is string => !!id);
+        const { goAheadAnyway } = await import('@/components/coverage/shot-findings-now');
+        if (!(await goAheadAnyway(toMake, 'video'))) return;
         setGeneratingAllVideos(true);
         for (let i = 0; i < shotList.length; i++) {
             const imgState = shotStates[i];
             const vidState = videoStates[i];
             if (imgState?.image?.url && (!vidState || vidState.status !== 'generated')) {
-                await generateShotVideo(i);
+                await generateShotVideo(i, { findingsAsked: true });
             }
         }
         setGeneratingAllVideos(false);

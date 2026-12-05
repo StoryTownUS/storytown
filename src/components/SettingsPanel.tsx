@@ -38,6 +38,7 @@ import { useSettingsWindowSize } from '@/components/settings/useSettingsWindowSi
 import { overviewItems } from '@/lib/settings-ui';
 import '@/styles/settings-window.css';
 import { readBillingReturn } from '@/lib/billing/stripe-map';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 interface SettingsPanelProps {
     onClose: () => void;
@@ -87,7 +88,7 @@ export function settingsChanged(opened: SettingsSnapshot | null, now: SettingsSn
 
 export default function SettingsPanel({ onClose, onProfileUpdate }: SettingsPanelProps) {
     const { t, locale } = useI18n();
-    const { user: authUser, tier, proStorageGb, signOut } = useAuth();
+    const { user: authUser, tier, proStorageGb, planKnown, signOut } = useAuth();
     // Personal mode: no account — no name, Pro badge, Plan tab or Sign out; one plain line instead.
     const personal = isPersonalMode();
     const user = personal ? null : authUser;
@@ -154,7 +155,9 @@ export default function SettingsPanel({ onClose, onProfileUpdate }: SettingsPane
     const [channelFilter, setChannelFilter] = useState<string>('all');
     const [usagePeriod, setUsagePeriod] = useState<UsagePeriod>('month');
     const usageChannel = channelFilter === 'all' ? undefined : channelFilter;
-    const { stats: aiStats, events: aiLogEvents, loading: aiLoading, refresh: refreshUsage, clear: clearUsageData } = useUsageData(usageChannel, usagePeriod);
+    const { stats: aiStats, events: aiLogEvents, loading: aiLoading, error: usageError, refresh: refreshUsage, clear: clearUsageData } = useUsageData(usageChannel, usagePeriod);
+    /** An empty Usage list: wait line while reading, the plain error line when the read failed, else `none`. */
+    const usageEmpty = (none: string) => (aiLoading ? <LoadingLine /> : usageError ?? none);
     const aiLogs = aiLogEvents as any[];
 
     const clearAILogs = async () => {
@@ -487,6 +490,7 @@ export default function SettingsPanel({ onClose, onProfileUpdate }: SettingsPane
             <BrainAlarmField />
             <BrainAlarmBanner />
 
+            {usageError && !aiLoading && <p className="stw-err" role="alert" data-testid="usage-read-error">{usageError}</p>}
             <div className="stw-stats" data-testid="usage-stats">
                 <div><b>{aiStats ? formatEstCost(aiStats.totalEstCost) : '—'}</b>Spent</div>
                 <div><b>{aiStats ? aiStats.totalCalls : '—'}</b>Generations</div>
@@ -501,12 +505,12 @@ export default function SettingsPanel({ onClose, onProfileUpdate }: SettingsPane
                     ))}
                 </div>
             </div>
-            {aiLoading && !aiStats && <p className="stw-note">Loading…</p>}
+            
 
             <CloudStorageMeter />
 
             <Fold name="By provider" meta={byOrgMeta} testId="usage-by-provider">
-                {!aiStats || aiStats.byProvider.length === 0 ? <p className="stw-note">No calls in this time span.</p> : (
+                {!aiStats || aiStats.byProvider.length === 0 ? <p className="stw-note">{usageEmpty('No calls in this time span.')}</p> : (
                     aiStats.byProvider.map(p => {
                         const dashUrl = PROVIDER_DASHBOARDS[p.provider.toLowerCase()];
                         return (
@@ -522,7 +526,7 @@ export default function SettingsPanel({ onClose, onProfileUpdate }: SettingsPane
             </Fold>
 
             <Fold name="By project" meta={aiStats ? `${aiStats.byProject.length} project${aiStats.byProject.length === 1 ? '' : 's'}` : '—'} testId="usage-by-project">
-                {!aiStats || aiStats.byProject.length === 0 ? <p className="stw-note">No calls in this time span.</p> : (
+                {!aiStats || aiStats.byProject.length === 0 ? <p className="stw-note">{usageEmpty('No calls in this time span.')}</p> : (
                     aiStats.byProject.map(p => (
                         <div key={p.projectId} className="stw-row">
                             <span>{p.projectName}</span>
@@ -533,7 +537,7 @@ export default function SettingsPanel({ onClose, onProfileUpdate }: SettingsPane
                 )}
             </Fold>
 
-            <Fold name="Recent calls" meta={aiLogs.length ? `last ${aiLogs.length}` : 'none yet'} testId="usage-recent-calls">
+            <Fold name="Recent calls" meta={aiLogs.length ? `last ${aiLogs.length}` : aiLoading ? <LoadingLine /> : 'none yet'} testId="usage-recent-calls">
                 <div className="stw-tools">
                     <div className="stw-pick" role="radiogroup" aria-label="Kind">
                         {['all', 'text', 'image', 'video', 'audio'].map(ch => (
@@ -544,13 +548,13 @@ export default function SettingsPanel({ onClose, onProfileUpdate }: SettingsPane
                         ))}
                     </div>
                     <span className="stw-sp" />
-                    <button type="button" className="stw-link" onClick={() => refreshUsage()} disabled={aiLoading}>{aiLoading ? 'Loading…' : 'Refresh'}</button>
+                    <button type="button" className="stw-link" onClick={() => refreshUsage()} disabled={aiLoading}>{aiLoading ? <LoadingLine /> : 'Refresh'}</button>
                     <button type="button" className="stw-link" onClick={exportCSV} disabled={!aiLogs.length}>Export CSV</button>
                     {aiStats && aiStats.totalCalls > 0 && (
                         <button type="button" className="stw-link" onClick={clearAILogs}>{t('settings.clear')}</button>
                     )}
                 </div>
-                {aiLogs.length === 0 ? <p className="stw-note">No AI calls recorded yet.</p> : (
+                {aiLogs.length === 0 ? <p className="stw-note">{usageEmpty('No AI calls recorded yet.')}</p> : (
                     <table className="stw-calls">
                         <tbody>
                             {aiLogs.map((log: any) => (
@@ -774,7 +778,8 @@ export default function SettingsPanel({ onClose, onProfileUpdate }: SettingsPane
                 <div className="stw-hd" onPointerDown={win.onMoveStart} title="Drag to move">
                     <span className="app-header-brand" title={`Story Town ${APP_VERSION}`}>
                         <span className="app-header-brand__name">Story Town</span>
-                        {user && planFor(tier).name === 'Pro' && <ProBadge plan={planFor(tier, proStorageGb)} />}
+                        {user && !planKnown && <LoadingLine />}
+                        {user && planKnown && planFor(tier).name === 'Pro' && <ProBadge plan={planFor(tier, proStorageGb)} />}
                         <span className="app-header-brand__version">{APP_VERSION}</span>
                     </span>
                     <span className="stw-sp" />

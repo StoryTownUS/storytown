@@ -10,6 +10,7 @@ import {
 } from "@/hooks/use-keybindings";
 import { useEditorActions } from "@/hooks/actions/use-editor-actions";
 import { prefetchFontAtlas } from "@/lib/fonts/google-fonts";
+import { PageWaiting } from '@/components/ui/page-loader';
 
 interface EditorProviderProps {
 	projectId: string;
@@ -92,8 +93,7 @@ export function EditorProvider({ projectId, children }: EditorProviderProps) {
 		return (
 			<div className="bg-background flex h-screen w-screen items-center justify-center">
 				<div className="flex flex-col items-center gap-4">
-					<Loader2 className="text-muted-foreground size-8 animate-spin" />
-					<p className="text-muted-foreground text-sm">Loading project...</p>
+					<div style={{ position: 'relative', width: 320 }}><PageWaiting label="project" line="Opening your project…" /></div>
 				</div>
 			</div>
 		);

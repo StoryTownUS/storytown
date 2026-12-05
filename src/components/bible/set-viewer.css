@@ -1,0 +1,115 @@
+/* set-viewer (2026-11-29) + set-viewer-polish (owner 2026-11-29: "keep the top bar of the app", "polish it").
+   The viewer opens UNDER the Story Town header (SetViewer.tsx sets `top` from the header's measured bottom) and fills
+   the rest of the window. Its bar = the header's look (globals.css .app-header-bar: 38px, 1px line, DM Sans; tabs =
+   .app-header-nav-tab with the house --st-sel orange underline). Theme vars only — reads in dark AND light. */
+.set-viewer { position: fixed; left: 0; right: 0; bottom: 0; top: 0; z-index: 9000; display: flex; flex-direction: column;
+  background: var(--tc-bg-0e1014); color: rgba(var(--tint-rgb), 0.75); font-family: var(--font-sans, 'DM Sans', system-ui, sans-serif); }
+/* The header stays usable above the viewer (its own menus open over the picture). */
+body:has(.set-viewer) .app-header-bar { z-index: 9001; }
+
+/* ── the bar: one row, the header's height and line ── */
+.set-viewer__bar { box-sizing: border-box; display: flex; align-items: center; gap: 14px; height: 38px; min-height: 38px; padding: 0 8px 0 14px;
+  border-bottom: 1px solid rgba(var(--tint-rgb), 0.06); background: var(--tc-bg-0e1014); font-size: 12px; white-space: nowrap; overflow: hidden; }
+[data-theme="light"] .set-viewer__bar { border-bottom-color: rgba(0, 0, 0, 0.10); }
+.set-viewer__name { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: rgba(var(--tint-rgb), 0.95);
+  max-width: 28ch; overflow: hidden; text-overflow: ellipsis; }
+.set-viewer__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--st-location); flex: 0 0 auto; }
+.set-viewer__grow { flex: 1; }
+.set-viewer__label { color: rgba(var(--tint-rgb), 0.45); font-size: 11px; }
+.set-viewer__read { color: rgba(var(--tint-rgb), 0.45); font-size: 11px; font-variant-numeric: tabular-nums; }
+
+/* 360 / Walk in + the lens strip: plain words, the picked one = --st-sel (soft fill + orange underline) */
+.set-viewer__tabs, .set-viewer__lenses { display: flex; align-items: center; height: 100%; }
+.set-viewer__tab, .set-viewer__lens { height: 100%; padding: 0 10px; border: none; background: transparent; font: inherit; font-size: 12px; font-weight: 500;
+  color: rgba(var(--tint-rgb), 0.45); cursor: pointer; transition: color 150ms; }
+.set-viewer__lens { padding: 0 7px; font-variant-numeric: tabular-nums; }
+.set-viewer__tab:hover:not(:disabled), .set-viewer__lens:hover { color: rgba(var(--tint-rgb), 0.9); }
+.set-viewer__tab.is-on, .set-viewer__lens.is-on { color: rgba(var(--tint-rgb), 0.95); font-weight: 600; background: var(--st-sel); }
+.set-viewer__tab:disabled { opacity: 0.35; cursor: default; }
+.set-viewer__lenses .set-viewer__label:first-child { margin-right: 4px; }
+.set-viewer__lenses .set-viewer__label:last-child { margin-left: 2px; }
+
+/* right side: quiet words, the ONE orange main action (.st-btn, orange outline + words), one ✕ */
+.set-viewer__quiet { height: 24px; padding: 0 8px; border: none; border-radius: 4px; background: transparent; font: inherit; font-size: 12px;
+  color: rgba(var(--tint-rgb), 0.55); cursor: pointer; }
+.set-viewer__quiet:hover:not(:disabled), .set-viewer__quiet.is-on { color: rgba(var(--tint-rgb), 0.95); background: var(--st-sel-bg); }
+.set-viewer__quiet:disabled { opacity: 0.4; cursor: default; }
+.st-btn.set-viewer__take { border-color: var(--st-sel-line); color: var(--st-sel-line); }
+.st-btn.set-viewer__take:disabled { opacity: 0.55; cursor: default; }
+.set-viewer__x { width: 28px; height: 28px; border: none; border-radius: 4px; background: transparent; color: rgba(var(--tint-rgb), 0.55); font-size: 13px; cursor: pointer; }
+.set-viewer__x:hover { color: rgba(var(--tint-rgb), 0.95); background: var(--st-sel-bg); }
+
+.set-viewer__problems { padding: 6px 14px; font-size: 12px; color: var(--destructive); border-bottom: 1px solid rgba(var(--tint-rgb), 0.06);
+  display: flex; flex-direction: column; gap: 2px; }
+.set-viewer__stage { flex: 1; min-height: 0; position: relative; background: #000; overflow: hidden; }
+.set-viewer__stage > canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.set-viewer__wait { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: var(--tc-bg-0e1014); }
+
+/* ── the key guide: a solid control card, bottom-left. Values COPIED from the Settings window (styles/settings-window.css
+   .stw dark + [data-theme="light"] .stw); keycaps = globals.css .kbd-key (Keyboard shortcuts window). ── */
+.set-viewer__guide { --g-bg: #1c1c1f; --g-bg2: #232327; --g-line: #34343a; --g-tx: #e8e6e1; --g-tx2: #a5a19a; --g-tx3: #75716b;
+  position: absolute; left: 14px; bottom: 14px; z-index: 2; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; max-width: 320px;
+  background: var(--g-bg); border: 1px solid var(--g-line); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: var(--g-tx2); font-size: 12px; user-select: none; pointer-events: none; }
+[data-theme="light"] .set-viewer__guide { --g-bg: #f2f4f6; --g-bg2: #e8ebef; --g-line: #cdd2d9; --g-tx: #1c2330; --g-tx2: #4a5363; --g-tx3: #7b8594;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18); }
+.set-viewer__row { display: flex; align-items: center; gap: 4px; }
+.set-viewer__row > span:last-child { margin-left: 6px; }
+.set-viewer__sep { margin: 0 4px; color: var(--g-tx3); }
+.set-viewer__wasd { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; }
+.set-viewer__wasd > span { display: inline-flex; gap: 3px; }
+.set-viewer__cap { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 24px; height: 24px; padding: 0 6px;
+  font-family: inherit; font-size: 11px; font-weight: 600; color: var(--g-tx); background: var(--g-bg2); border: 1px solid var(--g-line);
+  border-radius: 4px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); transition: background 80ms, border-color 80ms, color 80ms; }
+.set-viewer__cap--wide { min-width: 44px; }
+.set-viewer__cap.is-held { border-color: var(--st-sel-line); color: var(--st-sel-line); background: var(--g-bg); }
+.set-viewer__note { color: var(--g-tx3); font-size: 11px; line-height: 1.4; }
+
+/* ── the location's "3D set ready" line (Bible LocationSetLine + Muybridge LocationSteps): plain words, middle dots,
+   clickable text, subtle hover — the house plain-text picker (ImageEditLightbox.css .iel-seg--plain) with theme vars. ── */
+.set-line { display: inline; font-size: 11px; line-height: 1.6; color: rgba(var(--tint-rgb), 0.75); }
+.set-line__dot { display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: var(--st-location); vertical-align: 1px; }
+.set-line__sep { margin: 0 5px; color: rgba(var(--tint-rgb), 0.35); }
+.set-line__do { display: inline; padding: 0; border: none; background: none; font: inherit; color: rgba(var(--tint-rgb), 0.6); cursor: pointer;
+  text-decoration: none; white-space: nowrap; }
+.set-line__do:hover, .set-line__do:focus-visible { color: rgba(var(--tint-rgb), 0.95); text-decoration: underline; text-underline-offset: 2px; }
+.set-line__do--quiet { color: rgba(var(--tint-rgb), 0.45); }
+
+/* blocking-3d (2026-11-29): Shot mode — the shot's name + arrows in the bar, the people's name tags over the picture.
+   --sv-mark = Blocking's people/camera colour (COPIED from coverage/plan-blueprint.css --fp-mark, dark + light). */
+.set-viewer { --sv-mark: #fbbf24; }
+[data-theme="light"] .set-viewer { --sv-mark: #d97706; }
+.set-viewer__shot { display: inline-flex; align-items: center; gap: 2px; }
+.set-viewer__tags { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.set-viewer__tag { position: absolute; left: 0; top: 0; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 600; white-space: nowrap;
+  background: var(--tc-bg-0e1014); color: var(--sv-mark); border: 1px solid var(--sv-mark); }
+.set-viewer__tag.is-faint { opacity: 0.55; font-weight: 500; }
+
+/* blocking-3d-fix (2026-11-29): a tag = a small chip in the person's OWN colour (--tag-c, lib/coverage/person-colour),
+   shown on hover / Tab only. Cameras = neutral chip. The legend (coloured dots + names, ▣ camera) sits in the guide card. */
+.set-viewer__tag { --tag-c: var(--sv-mark); border-color: var(--tag-c); color: var(--foreground); box-shadow: inset 3px 0 0 var(--tag-c); }
+.set-viewer__tag.is-camera { --tag-c: #7d8796; }
+.set-viewer__legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--g-line); }
+.set-viewer__legend-row { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--g-tx2); background: none; border: 0; padding: 1px 2px; cursor: pointer; border-radius: 3px; }
+.set-viewer__legend-row:hover { color: var(--g-tx); background: var(--g-bg2); }
+.set-viewer__legend-row.is-camera { cursor: default; color: var(--g-tx3); }
+.set-viewer__legend-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+
+/* set-viewer-loading (2026-11-29): Tab shows faces — a small round Bible picture in the name chip and the colour key. */
+.set-viewer__tag { display: inline-flex; align-items: center; gap: 4px; }
+.set-viewer__face { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; flex: none; }
+
+/* previs-1-movements: the picked person's card (Action row) — top-left of the stage, the guide card's look. */
+.set-viewer__person { --g-bg: #1c1c1f; --g-line: #34343a; --g-tx: #e8e6e1;
+  position: absolute; left: 14px; top: 14px; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+  background: var(--g-bg); border: 1px solid var(--g-line); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: var(--g-tx); font-size: 12px; }
+[data-theme="light"] .set-viewer__person { --g-bg: #f2f4f6; --g-line: #cdd2d9; --g-tx: #1c2330; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18); }
+.set-viewer__person-name { font-weight: 600; }
+/* previs-2b: the floor-click line ("Click the floor where Maya walks to · Esc cancels") and the two view buttons */
+.set-viewer__ask { --g-bg: #1c1c1f; --g-line: #34343a; --g-tx: #e8e6e1;
+  position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 3; padding: 5px 12px;
+  background: var(--g-bg); border: 1px solid var(--g-line); border-radius: 6px; color: var(--g-tx); font-size: 12px; pointer-events: none; }
+[data-theme="light"] .set-viewer__ask { --g-bg: #f2f4f6; --g-line: #cdd2d9; --g-tx: #1c2330; }
+.set-viewer__bar [data-set-view] button { height: 26px; font-size: 12px; gap: 4px; white-space: nowrap; }
+.set-viewer__bar [data-set-view] button[data-state='on'] { color: rgba(var(--tint-rgb), 0.95); font-weight: 600; background: var(--st-sel); }

@@ -19,6 +19,8 @@ import BibleCardNode from './BibleCardNode';
 import CoverageCardNode from './CoverageCardNode';
 import { BIBLE_NODE_TYPE } from './bible-canvas';
 import { COVERAGE_NODE_TYPE } from './coverage-card';
+import PrevisCardNode from './PrevisCardNode';
+import { PREVIS_NODE_TYPE } from './previs-card';
 
 export const nodeTypes = {
     cardNode: MuybridgeCardNode,              // Phase 1: universal media holder
@@ -46,4 +48,5 @@ export const nodeTypes = {
     gradeNode: MuybridgeGradeNode,
     [BIBLE_NODE_TYPE]: BibleCardNode,        // Story Bible card: saves only { kind, entityId } (bible-canvas.ts)
     [COVERAGE_NODE_TYPE]: CoverageCardNode,  // Coverage & Blocking card: saves only { sceneId, locationId } (coverage-card.ts)
+    [PREVIS_NODE_TYPE]: PrevisCardNode,      // previs-4-card: the Previs card: saves only { shotRowId } (its birth shot; previs-card.ts)
 };

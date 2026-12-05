@@ -1,4 +1,5 @@
 /* ─── Story Town — API Route: /api/extract-bibles ─── */
+import { aiSwitchFailure } from '@/lib/llm/bridge-text';
 import { canRun } from '@/lib/studio-bridge/key-access';
 import { buildKeyBag } from '@/lib/ai/key-bag';
 /* Extracts character/location/object bibles from a GeneratedConcept using LLM analysis. */
@@ -148,7 +149,7 @@ export async function POST(request: NextRequest) {
 
         const prompt = buildExtractionPrompt(concept);
 
-        const { text, _usage } = await generateText({
+        const { text, _usage, switched } = await generateText({
             task: 'bible-extractor',
             llmKeys,
             brain,
@@ -262,8 +263,10 @@ export async function POST(request: NextRequest) {
             },
         });
 
-        return NextResponse.json({ ...result, _usage });
+        return NextResponse.json({ ...result, _usage, ...(switched ? { switched } : {}) });
     } catch (error) {
+        const ai = aiSwitchFailure(error, 'extract-bibles');
+        if (ai) return ai;
         const guestResp = guestErrorResponse(error);
         if (guestResp) return guestResp;
         console.error('[extract-bibles] Error:', error);

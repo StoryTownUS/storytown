@@ -69,6 +69,9 @@ export function failureNoteLine(kind: ADErrorKind): string {
 export const isAskDirector = (message: string): boolean => /^Ask the director\b/.test(message.trim());
 /** MT-6: what the DIRECTOR reads for that stop — the question, without the brain-only hint naming tools. */
 export function askDirectorSay(message: string): string {
+    // ad-ask-not-retry FIX 1: a stop that carries its ONE question (Ask: "…") → the director reads only that question.
+    const q = /\bAsk: "([^"]+)"/.exec(message);
+    if (q) return q[1];
     return message.trim().replace(/^Ask the director:\s*/, '')
         .replace(/\s*Then pass their answer \([^)]*\)\./, '')
         .replace(/\s*—\s*\w+ with sort shows both lists/, '')

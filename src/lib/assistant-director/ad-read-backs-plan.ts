@@ -4,10 +4,10 @@
  *  resolver's label); a door / window the words name must really be where the saved spot is. Every camera link
  *  (chainFrom) that changed and was not asked is a flaw the director must hear. */
 import type { Confirm, ConfirmCtx, ChangeVerdict } from './ad-read-back-kit';
-import { yes, no, arg, data, str, savedCoverage, near, parse, plural, project, unlinkAsked } from './ad-read-back-kit';
+import { withAgreement, yes, no, arg, data, str, savedCoverage, near, parse, plural, project, unlinkAsked } from './ad-read-back-kit';
 import type { SceneCoverage } from '@/lib/coverage/model';
 import type { FloorPlan, Point, RoomOpening } from '@/lib/coverage/types';
-import { atPlaceWords, cameraMoveOf, holdsStill, nextShotOf, openingOfWords, placeOnPlan } from '@/lib/coverage/dance';
+import { DOOR_M, standWords as spotWords, cameraMoveOf, holdsStill, nextShotOf, openingOfWords, placeOnPlan } from '@/lib/coverage/dance';
 import { openingMid } from '@/lib/coverage/light-outside';
 import { hasSpot, insideRoom, roomBounds } from '@/lib/coverage/blocking';
 import { northDegOf, planSettingOf } from '@/lib/coverage/compass';
@@ -18,11 +18,11 @@ import { blockingLayerOf } from '@/lib/coverage/blocking-layers';
 import { moveTermInfo } from '@/lib/coverage/move-terms';
 import { moveDirection, parseMoveWithDirection, parseWalkShape, parseWalkWay } from '@/lib/coverage/move-direction';
 
-/** A spot "at the front door" must be this close to the door's middle (metres). */
-const DOOR_M = 1.5;
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const wrap = (d: number) => ((d % 360) + 360) % 360;
 const actions = () => import('@/components/coverage/coverage-actions');
+/** A spot's words after "toward" / "from" / "to" / "at": the place itself. */
+const placeOf = (t: string) => t.replace(/^(?:by|at|on|in|just inside) /, '');
 const plain = (t: string) => t.toLowerCase().replace(/^the\s+/, '').trim();
 
 /** The saved coverage of the result's scene, or a loud no. */
@@ -30,6 +30,13 @@ function covOf(r: Parameters<Confirm>[1]): { S: string; cov: SceneCoverage } | C
     const S = str(data(r).sceneId);
     const cov = savedCoverage(S);
     return cov ? { S, cov } : no(`scene ${S || '?'} has no saved coverage`);
+}
+/** A camera's name as the director sees it: its shot's name (the saved setup has no label of its own). Never empty. */
+async function cameraName(S: string, setupId: string): Promise<string> {
+    const L = savedCoverage(S)?.lines.filter((l) => l.setupId === setupId).sort((x, y) => (x.id < y.id ? -1 : 1))[0];
+    const label = savedCoverage(S)?.setups.find((s) => s.id === setupId)?.label;
+    const n = L ? await shotName(S, L.id) : label;
+    return n && n !== L?.id ? `camera ${n}` : 'the camera';
 }
 const isVerdict = (x: unknown): x is ChangeVerdict => !!x && typeof x === 'object' && 'ok' in x;
 
@@ -39,15 +46,6 @@ async function shotName(S: string, lineId: string): Promise<string> {
     if (n !== 'the line') return n;
     const cov = savedCoverage(S), l = cov?.lines.find((x) => x.id === lineId);
     return cov?.setups.find((s) => s.id === l?.setupId)?.label || lineId;
-}
-
-/** A saved spot in words: "just inside the front door" when it stands by a door / window, else the plan's place words. */
-function spotWords(cov: SceneCoverage, p: Point, actorId?: string): string {
-    if (cov.floorPlan.walls.length) {
-        const o = [...(cov.floorPlan.openings ?? [])].map((x) => ({ x, d: dist(openingMid(cov.floorPlan, x), p) })).sort((a, b) => a.d - b.d)[0];
-        if (o && o.d <= DOOR_M) return `just inside the ${plain(o.x.name)}`;
-    }
-    return atPlaceWords(cov, p, actorId);
 }
 
 /** The words named a door / window: the saved spot must be by THAT opening. problem → no(); flaw → yes(…, flaw). */
@@ -107,7 +105,7 @@ async function unlinkVerdict(S: string, cov: SceneCoverage, F: string, r: Parame
     }
     const setup = cov.setups.find((x) => x.id === cov.lines.find((l) => l.id === F)?.setupId);
     const m = now ? cameraMoveOf(cov, F) : null;
-    const at = m ? (holdsStill(m) ? `holds still at ${spotWords(cov, m.start)}` : `moves from ${spotWords(cov, m.start)} to ${spotWords(cov, m.end)}`)
+    const at = m ? (holdsStill(m) ? `holds still at ${spotWords(cov, m.start)}` : `moves from ${placeOf(spotWords(cov, m.start))} to ${placeOf(spotWords(cov, m.end))}`)
         : setup ? `holds still at its own spot, ${spotWords(cov, setup)}` : 'stands at its own spot';
     const back = data(r).restored === false
         ? `${fn} is unlinked; its camera still starts where the link put it — where it stood before the link was never saved`
@@ -115,6 +113,8 @@ async function unlinkVerdict(S: string, cov: SceneCoverage, F: string, r: Parame
     return yes(`${back}: it ${at}`, await linkFlaw(ctx, S, asked));
 }
 
+const shotsOf = (cov: SceneCoverage): string[] => [...new Set(cov.lines.flatMap((l) => (l.shotId ? [l.shotId] : [])))];
+const shotsOfSetup = (cov: SceneCoverage, setupId: string): string[] => shotsOf({ ...cov, lines: cov.lines.filter((l) => l.setupId === setupId) });
 const touched = (ctx: ConfirmCtx | undefined, prefix: string) => (ctx?.changes ?? []).some((c) => c.key.startsWith(prefix));
 const point = (a: Record<string, unknown>): Point | null => {
     const x = Number(a.x), y = Number(a.y);
@@ -151,7 +151,9 @@ export const PLAN_READ_BACKS: Readonly<Record<string, Confirm>> = {
             return hasSpot(b) && (!near(n.x, b.x) || !near(n.y, b.y));
         });
         if (moved.length) return no(`setting up the plan moved ${plural(moved.length, 'thing')} that already had a spot`);
-        return yes(`the plan has walls, ${plural(people.length, 'person')} placed and ${plural(cov.setups.filter(hasSpot).length, 'camera')} on it`);
+        const { personAtShot } = await actions();
+        const room = ROOM_LIBRARY.find((x) => x.id === cov.floorPlan.roomId), moon = (cov.floorPlan.lights ?? []).some((l) => l.kind === 'moon');
+        return yes(`the plan ${room ? `is the ${room.name}${moon ? ', moonlit' : ''}` : 'has walls'}, ${plural(people.length, 'person')} placed and ${plural(cov.setups.filter(hasSpot).length, 'camera')} on it${people.length ? `: ${people.map((x) => personAtShot(S, x.id, x).words).join('; ')}` : ''}`);
     },
 
     setFloorPlanRoomSize: (a, r) => {
@@ -193,9 +195,11 @@ export const PLAN_READ_BACKS: Readonly<Record<string, Confirm>> = {
             changed ? undefined : 'nothing on the floor plan changed — the read found what was already there');
     },
 
-    reblockFromScript: async (_a, r, ctx) => {
+    reblockFromScript: async (a, r, ctx) => {
         const g = covOf(r); if (isVerdict(g)) return g;
         const { S, cov } = g;
+        if (!cov.followsScript) return no('the scene is not saved as following the script for who comes in and goes out');
+        if (a.comingsOnly === true) return yes('the scene takes who comes in and goes out from the script now; nobody was moved');
         const { onScript } = await import('@/lib/coverage/script-staging');
         const spots = (await actions()).scriptSpotsOf(S).filter((s) => s.spot);
         const at = (s: (typeof spots)[number]) => cov.actorPositions[s.id] ?? Object.values(cov.actorPositions).find((x) => x.name.toLowerCase() === s.name.toLowerCase());
@@ -218,24 +222,35 @@ export const PLAN_READ_BACKS: Readonly<Record<string, Confirm>> = {
         const rows = (ctx?.changes ?? []).filter((c) => c.key.startsWith('project.shotRows[')).length;
         if (rows) extra.push(`${plural(rows, 'shot-list row')} changed or appeared`);
         // the reply IS this read-back: every scripted person's SAVED mark, in place words
-        const marks = spots.map((s) => `${s.name} stands ${spotWords(cov, at(s)!, s.id)}`);
+        const { personAtShot } = await actions();
+        const marks = spots.map((s) => personAtShot(S, at(s)!.id, at(s)!).words);
         return yes(`${marks.join('; ')}; no hand-placed camera moved`, extra.length ? `${extra.join('; ')} — re-block only moves marks` : undefined);
     },
 
-    moveCoverageCamera: (a, r, ctx) => {
+    moveCoverageCamera: async (a, r, ctx) => {
         const g = covOf(r); if (isVerdict(g)) return g;
         const id = str(data(r).setupId), s = g.cov.setups.find((x) => x.id === id), want = point(a);
         if (!s) return no('that camera is not in the saved scene');
-        if (!want || !near(s.x, want.x) || !near(s.y, want.y)) return no(`camera ${s.label} is saved at x ${r1(s.x)}, y ${r1(s.y)}, not where asked`);
+        const cam = await cameraName(g.S, s.id);
+        if (!want || !near(s.x, want.x) || !near(s.y, want.y)) return no(`${cam} is saved at x ${r1(s.x)}, y ${r1(s.y)}, not where asked`);
         const b = parse<{ x: number; y: number; aim: Point }>(ctx?.changes.find((c) => c.key === `project.coverage{${g.S}}.setups[${id}]`)?.before);
-        if (b && (!near(s.aim.x - s.x, b.aim.x - b.x, 0.02) || !near(s.aim.y - s.y, b.aim.y - b.y, 0.02))) return yes(`camera ${s.label} stands ${spotWords(g.cov, s)}`, 'it no longer looks the same way');
-        return yes(`camera ${s.label} stands ${spotWords(g.cov, s)}, looking the same way`);
+        if (b && (!near(s.aim.x - s.x, b.aim.x - b.x, 0.02) || !near(s.aim.y - s.y, b.aim.y - b.y, 0.02))) return withAgreement(yes(`${cam} stands ${spotWords(g.cov, s)}`, 'it no longer looks the same way'), shotsOfSetup(g.cov, s.id));
+        return withAgreement(yes(`${cam} stands ${spotWords(g.cov, s)}, looking the same way`), shotsOfSetup(g.cov, s.id));
     },
 
-    aimCoverageCamera: (a, r) => {
+    aimCoverageCamera: async (a, r) => {
         const g = covOf(r); if (isVerdict(g)) return g;
         const s = g.cov.setups.find((x) => x.id === str(data(r).setupId));
         if (!s) return no('that camera is not in the saved scene');
+        const cam = await cameraName(g.S, s.id);
+        if (data(r).shotId) {   // Step 7: holdEveryone / atShotStart — read who the first frame sees now
+            const shotId = str(data(r).shotId), got = (await actions()).shotAgreementWords(shotId).agreement, person = str(data(r).personId);
+            if (!got) return no('the shot could not be read back');
+            const want = person ? [person] : (data(r).held as string[]);
+            const lost = want.filter((id) => !got.cameraSees.includes(id)).map((id) => project()?.bibleEntities.find((e) => e.id === id)?.name ?? 'someone');
+            if (lost.length) return no(`the first frame does not see ${lost.join(', ')}`);
+            return withAgreement(yes(`the first frame sees ${want.map((id) => project()?.bibleEntities.find((e) => e.id === id)?.name ?? 'someone').join(', ')}`), [shotId]);
+        }
         let want = point(a), what = 'the asked spot';
         const who = arg(a, 'character');
         if (who) {
@@ -248,15 +263,15 @@ export const PLAN_READ_BACKS: Readonly<Record<string, Confirm>> = {
         }
         if (!want) return no('no character or spot was asked to aim at');
         return near(s.aim.x, want.x, 0.05) && near(s.aim.y, want.y, 0.05)
-            ? yes(`camera ${s.label} is saved looking at ${what}`)
-            : no(`camera ${s.label} is saved looking toward ${spotWords(g.cov, s.aim)}, not at ${what}`);
+            ? yes(`${cam} is saved looking at ${what}`)
+            : no(`${cam} is saved looking toward ${placeOf(spotWords(g.cov, s.aim))}, not at ${what}`);
     },
 
-    moveCoverageCharacter: (a, r) => {
+    moveCoverageCharacter: async (a, r) => {
         const g = covOf(r); if (isVerdict(g)) return g;
         const p = g.cov.actorPositions[str(data(r).actorId)], want = point(a);
         if (!p) return no('that character is not on the saved plan');
-        return want && near(p.x, want.x) && near(p.y, want.y) ? yes(`${p.name} stands ${spotWords(g.cov, p, p.id)}`) : no(`${p.name} is saved ${spotWords(g.cov, p, p.id)}, not where asked`);
+        return want && near(p.x, want.x) && near(p.y, want.y) ? yes((await actions()).personAtShot(g.S, p.id, p).words) : no(`${p.name} is saved ${spotWords(g.cov, p, p.id)}, not where asked`);
     },
 
     turnCoverageCharacter: (a, r) => {
@@ -309,8 +324,8 @@ export const PLAN_READ_BACKS: Readonly<Record<string, Confirm>> = {
         const target = placeOnPlan(cov, to, groupNames()).point;
         const door = doorCheck(cov, to, m.end.aim);
         if (door.problem) return no(`${name}'s move ends looking at ${door.problem}`);
-        if (!near(m.end.aim.x, target.x, 0.05) || !near(m.end.aim.y, target.y, 0.05)) return no(`${name}'s move ends looking toward ${spotWords(cov, m.end.aim)}, not at ${to}`);
-        return yes(`${name}'s camera moves from ${spotWords(cov, m.start)} to ${spotWords(cov, m.end)}, looking at ${spotWords(cov, m.end.aim)}`, [door.flaw, flaw].filter(Boolean).join('; ') || undefined);
+        if (!near(m.end.aim.x, target.x, 0.05) || !near(m.end.aim.y, target.y, 0.05)) return no(`${name}'s move ends looking toward ${placeOf(spotWords(cov, m.end.aim))}, not at ${to}`);
+        return yes(`${name}'s camera moves from ${placeOf(spotWords(cov, m.start))} to ${placeOf(spotWords(cov, m.end))}, looking at ${placeOf(spotWords(cov, m.end.aim))}`, [door.flaw, flaw].filter(Boolean).join('; ') || undefined);
     },
 
     flipCameraMove: async (_a, r, ctx) => {
@@ -406,9 +421,16 @@ export const PLAN_READ_BACKS: Readonly<Record<string, Confirm>> = {
         const { S, cov } = g, L = str(data(r).lineId), A = str(data(r).actorId);
         const who = cov.actorPositions[A]?.name ?? A, name = await shotName(S, L);
         const got = cov.actorStarts?.[L]?.[A];
+        if (/^(true|false)$/i.test(str(a.inRoom)) && !arg(a, 'at')) {
+            const { shotStartOf } = await import('@/components/coverage/dance-actions');
+            const off = shotStartOf(S, L).offSet.some((o) => o.id === A), want = /^true$/i.test(str(a.inRoom));
+            return off === want ? no(`${who} is saved ${off ? 'not in the room' : 'in the room'} in ${name}`) : yes(`${who} is ${want ? 'in the room' : 'not in the room'} in ${name}`);
+        }
         if (a.back === true || String(a.back) === 'true') return got ? no(`${who} still has a hand start saved in ${name}`) : yes(`${who} starts in ${name} where the shot before left them`);
         if (!got) return no(`no start is saved for ${who} in ${name}`);
-        return spotVerdict(cov, arg(a, 'at'), got, A, `in ${name} ${who} starts`);
+        const now = (await actions()).personAtShot(S, A, undefined, L);
+        const v = spotVerdict(cov, arg(a, 'at'), got, A, `in ${name} ${who} starts`);
+        return now.off && v.ok ? yes(`the start is saved, but ${now.words}`, now.words) : v;
     },
 
     moveCharacterDuringShot: async (a, r) => {
@@ -423,7 +445,9 @@ export const PLAN_READ_BACKS: Readonly<Record<string, Confirm>> = {
         if (from && !start) return no(`no start is saved for ${who} in ${name}, though they were to start at ${from}`);
         if (from && start) { const v = spotVerdict(cov, from, start, A, `in ${name} ${who} starts`); if (!v.ok) return v; }
         const to = arg(a, 'to'), place = to && !parseWalkWay(to) ? to : '';
-        return spotVerdict(cov, place, end, A, `in ${name} ${who}${start ? ` starts ${spotWords(cov, start, A)} and` : ''} ends`);
+        const now = (await actions()).personAtShot(S, A, undefined, L);
+        const v = spotVerdict(cov, place, end, A, `in ${name} ${who}${start ? ` starts ${spotWords(cov, start, A)} and` : ''} ends`);
+        return now.off && v.ok ? yes(`the walk is saved, but ${now.words}`, now.words) : v;
     },
 
     placeFloorPlanThing: (a, r) => {
@@ -431,7 +455,7 @@ export const PLAN_READ_BACKS: Readonly<Record<string, Confirm>> = {
         const { cov } = g, id = str(data(r).id), kind = arg(a, 'kind');
         const it = kind === 'light' ? (cov.floorPlan.lights ?? []).find((x) => x.id === id) : (cov.floorPlan.pieces ?? []).find((x) => x.id === id);
         if (!it) return no(`no ${kind} "${arg(a, 'name')}" is saved on the plan`);
-        if (it.name !== arg(a, 'name')) return no(`the saved ${kind} is called "${it.name}", not "${arg(a, 'name')}"`);
+        if (it.name.toLowerCase() !== arg(a, 'name').toLowerCase()) return no(`the saved ${kind} is called "${it.name}", not "${arg(a, 'name')}"`);
         if (kind === 'light' && arg(a, 'throughWindow')) {
             const w = (cov.floorPlan.openings ?? []).find((o) => o.id === (it as { windowId?: string }).windowId);
             return w && isWindow(w) ? yes(`the ${it.name} comes through the ${plain(w.name)} on the ${openingCompass(cov.floorPlan, w)} side`) : no(`the ${it.name} is not saved coming through a window`);
@@ -462,7 +486,12 @@ export const PLAN_READ_BACKS: Readonly<Record<string, Confirm>> = {
         return problems.length ? no(`the ${plain(o.name)}: ${problems.join('; ')}`) : yes(`the ${plain(o.name)} is saved on the ${compass} side, ${r1(o.w)} m wide, its middle ${r1(o.at)} m along it`);
     },
 
-    showInBlocking: async (a) => {
+    showInBlocking: async (a, r) => {
+        const view = (r.data as { scriptView?: boolean } | undefined)?.scriptView;
+        if (typeof view === 'boolean') {   // the "Script | Shot lines" switch: the store holds it
+            const now = (await import('@/stores/editor-prefs-store')).useEditorPrefsStore.getState().coverageScriptView;
+            return now === view ? yes(`Coverage shows ${now ? 'the Script' : 'the Shot lines'}`) : no(`Coverage still shows ${now ? 'the Script' : 'the Shot lines'}`);
+        }
         const layer = blockingLayerOf(a.layer);
         if (!layer) return no(`"${arg(a, 'layer')}" is not a Blocking layer`);
         const hidden = (await import('@/components/coverage/blocking-layer-actions')).blockingHiddenLayers();
@@ -497,10 +526,10 @@ export const PLAN_READ_BACKS: Readonly<Record<string, Confirm>> = {
             const { onScript } = await import('@/lib/coverage/script-staging');
             const s = (await actions()).scriptSpotsOf(S).find((x) => x.id === p.id || x.name.toLowerCase() === p.name.toLowerCase());
             if (s?.spot && !onScript(s, p)) return no(`${p.name} is saved ${spotWords(cov, p, p.id)}, not where the script says (${s.where})`);
-            return yes(`${p.name} stands ${spotWords(cov, p, p.id)}${s?.spot ? ', where the script says' : ''}`);
+            return withAgreement(yes(`${(await actions()).personAtShot(S, p.id, p).words}${s?.spot ? ', where the script says' : ''}`), shotsOf(cov));
         }
         if (!at && want && (!near(p.x, want.x) || !near(p.y, want.y))) return no(`${p.name} is saved ${spotWords(cov, p, p.id)}, not where asked`);
         const c = doorCheck(cov, at, p, p.id);
-        return c.problem ? no(`${p.name} — ${c.problem}`) : yes(`${p.name} stands ${spotWords(cov, p, p.id)}`, c.flaw);
+        return c.problem ? no(`${p.name} — ${c.problem}`) : withAgreement(yes((await actions()).personAtShot(S, p.id, p).words, c.flaw), shotsOf(cov));
     },
 };

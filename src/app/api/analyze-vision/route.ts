@@ -1,6 +1,7 @@
 /* ─── API Route: /api/analyze-vision ─── */
 /* Takes a story vision sentence and suggests all settings */
 
+import { aiSwitchFailure } from '@/lib/llm/bridge-text';
 import { NextRequest, NextResponse } from 'next/server';
 import { generateText } from '@/lib/llm';
 import { llmKeysFromBody } from '@/lib/llm/llm-keys-server';
@@ -48,7 +49,7 @@ export async function POST(request: NextRequest) {
         console.log('Analyzing vision...');
         const start = Date.now();
         const llmKeys = await resolveLLMKeyBag(request, llmKeysFromBody({ ...body, openaiKey })); // KEY-G1 guest pass; whole bag (Bridge S2)
-        const content = (await generateText({
+        const said = await generateText({
             task: 'vision-analyzer',
             llmKeys,
             brain: body.brain,
@@ -59,7 +60,8 @@ export async function POST(request: NextRequest) {
                 jsonMode: true, // the answer is JSON — every engine asked for JSON + fences/preamble stripped (Bridge S2)
                 timeoutMs: 180_000, // was generateTextSync's budget
                 request, // USAGE-BRAIN: the Settings → Usage row
-            })).text ?? '';
+            });
+        const content = said.text ?? '';
         console.log(`Vision analyzed in ${((Date.now() - start) / 1000).toFixed(1)}s`);
 
         const cleaned = content
@@ -68,8 +70,10 @@ export async function POST(request: NextRequest) {
             .trim();
         const suggestions = JSON.parse(cleaned);
 
-        return NextResponse.json(suggestions);
+        return NextResponse.json({ ...suggestions, ...(said.switched ? { switched: said.switched } : {}) });
     } catch (error) {
+        const ai = aiSwitchFailure(error, 'analyze-vision');
+        if (ai) return ai;
         const guestResp = guestErrorResponse(error);
         if (guestResp) return guestResp;
         console.error('Vision analysis error:', error);

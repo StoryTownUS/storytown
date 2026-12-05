@@ -100,11 +100,12 @@ describe('2 · the "+" inserts right after the named shot (both doors)', () => {
         const row = insertStoryboardShot({ afterShotId: 'r1' }, 'New beat');
         expect(rowsOf('sc1')).toEqual(['r1', row.id, 'r2']);
     });
-    it('tool: insertStoryboardShot after "1A" (the lookup gives the id) → 1B; read back', async () => {
+    // shot-box-tie Part 3 (owner 2026-11-30): names are STORED — the old 1B keeps its name, the new shot takes the next letter
+    it('tool: insertStoryboardShot after "1A" (the lookup gives the id) → right after it, named 1C (1B keeps its name); read back', async () => {
         expect(TARGET_PARAMS.insertStoryboardShot).toEqual({ after: 'storyboard-shot', scene: 'scene' });
         const r = await run('insertStoryboardShot', { after: 'r1', words: 'She smiles.' });
-        expect(r.message).toMatch(/Added Storyboard Shot 1B right after Storyboard Shot 1A/);
-        expect(r.message).toMatch(/Checked: Storyboard Shot 1B is on the Storyboard, right after Storyboard Shot 1A/);
+        expect(r.message).toMatch(/Added Storyboard Shot 1C right after Storyboard Shot 1A/);
+        expect(r.message).toMatch(/Checked: Storyboard Shot 1C is on the Storyboard, right after Storyboard Shot 1A/);
         expect(rowsOf('sc1')[1]).toBe((r.data as { shotId: string }).shotId);
         expect(rowsOf('sc1')[2]).toBe('r2');
     });

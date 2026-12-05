@@ -10,6 +10,7 @@ import { generateImageNanoBanana } from './nano-banana';
 import { generateImageKling } from './kling';
 import { generateImageReplicate } from './replicate';
 import { recordAICall, normalizeErrorCode } from '../llm/llmLogger';
+import type { KeyBag } from '../ai/key-bag';
 import { estimateImageCost } from '../llm/llmPricing';
 import type { AITask } from '../llm/llmTypes';
 
@@ -200,14 +201,14 @@ export const PROVIDER_CATALOG: ImageProviderConfig[] = [
 // ─── Runtime Helpers ───
 
 /**
- * Get available providers.
- * For cloud providers: checks env key exists.
- * For ComfyUI: checks if COMFYUI_URL is configured (reachability checked separately).
+ * Get available providers — "available" = the USER's key bag can run it (BYOK, ai-switch-offer 2026-11-29; was the
+ * SERVER's env, so the live site said "available" for the owner's own keys). ComfyUI: its URL is in the bag only when
+ * the user picked local (buildKeyBag); reachability is checked separately. No bag → nothing available.
  */
-export function getAvailableProviders(): ImageProviderConfig[] {
+export function getAvailableProviders(keyBag: KeyBag = {}): ImageProviderConfig[] {
     return PROVIDER_CATALOG.map((p) => ({
         ...p,
-        available: !!process.env[p.envKey] && process.env[p.envKey] !== '',
+        available: !!keyBag[p.envKey],
     }));
 }
 
@@ -367,8 +368,8 @@ export const REQUIRED_API_KEYS = {
     segmentation: ['FAL_KEY', 'REPLICATE_API_TOKEN', 'COMFYUI_URL'],
 } as const;
 
-/** Capability status checker — for settings UI */
-export function getCapabilityStatus(): Record<string, {
+/** Capability status checker — for settings UI. From the USER's key bag only (BYOK, never process.env). */
+export function getCapabilityStatus(keyBag: KeyBag = {}): Record<string, {
     available: boolean;
     providers: string[];
     missingKeys: string[];
@@ -376,8 +377,8 @@ export function getCapabilityStatus(): Record<string, {
     const result: Record<string, { available: boolean; providers: string[]; missingKeys: string[] }> = {};
 
     for (const [domain, keys] of Object.entries(REQUIRED_API_KEYS)) {
-        const available = keys.filter(k => process.env[k]?.length);
-        const missing = keys.filter(k => !process.env[k]?.length);
+        const available = keys.filter(k => !!keyBag[k]);
+        const missing = keys.filter(k => !keyBag[k]);
         result[domain] = {
             available: available.length > 0,
             providers: available,

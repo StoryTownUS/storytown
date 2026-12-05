@@ -6,6 +6,7 @@
    own toasts and its own page change after New.
    ═══════════════════════════════════════════════════════════════ */
 import { getRepository } from '@/lib/repository';
+import { runWithLoader } from '@/components/ui/page-loader-store';
 import { resetAllProjectScoped } from '@/lib/project-lifecycle';
 import { useProjectStore } from '@/stores/project-store';
 import { usePipelineUIStore } from '@/stores/pipeline-ui-store';
@@ -86,6 +87,11 @@ export async function listProjectsForMenu(): Promise<{ projects: ProjectMenuEntr
  * Returns the name that was opened.
  */
 export async function openProjectFromMenu(p: ProjectMenuEntry): Promise<{ name: string }> {
+    // Slow internet (owner 2026-11-29): the horse with "Opening <name>…" — for the menu AND the AD's openProject.
+    return runWithLoader(`Opening ${p.name}…`, () => openEntry(p));
+}
+
+async function openEntry(p: ProjectMenuEntry): Promise<{ name: string }> {
     const before = useProjectStore.getState().project;
     try {
         return await loadMenuEntry(p).then((r) => { syncChatNow(); welcomeIfEmpty(); return r; });
@@ -154,6 +160,10 @@ async function loadMenuEntry(p: ProjectMenuEntry): Promise<{ name: string }> {
  * start page; the AD stays where the director is. A blank project is saved once it has something in it.
  */
 export async function startNewProject(name = 'Untitled', opts?: { carry?: readonly ADTurn[] }): Promise<{ id: string; name: string }> {
+    return runWithLoader('Starting a new project…', () => startNew(name, opts));
+}
+
+async function startNew(name: string, opts?: { carry?: readonly ADTurn[] }): Promise<{ id: string; name: string }> {
     await resetAllProjectScoped(name);
     const p = useProjectStore.getState().project;
     if (!p) throw new Error('The new project did not open.');

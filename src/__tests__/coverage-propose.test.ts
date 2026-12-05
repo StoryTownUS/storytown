@@ -1,11 +1,11 @@
 /* Coverage C5 (t_067fe662): "Cover this scene" — the rule-based proposal (pure, free, no AI).
-   Triangle principle (§11b S14): a Wide master, a Medium per speaker, Close singles on the later
+   Triangle principle (§11b S14): a Medium per speaker, Close singles on the later
    half of each speaker's lines (C9: tighten as the scene builds). ADD, NEVER OVERRIDE. */
 
 import { describe, it, expect } from 'vitest';
 import {
-    applyCoverageProposal, approveLine, check180Line, dialogueBlocks, emptySceneCoverage, hasSpot,
-    proposeCoverage, sceneFloorPlan, simpleSizeOf, NO_TURN_NOTE, type SceneCoverage, type SceneScript, type CoverageLine,
+    applyCoverageProposal, check180Line, dialogueBlocks, emptySceneCoverage, hasSpot, updateLine,
+    proposeCoverage, sceneFloorPlan, simpleSizeOf, NO_TURN_NOTE, NO_WIDE_NOTE, type SceneCoverage, type SceneScript, type CoverageLine,
 } from '@/lib/coverage';
 import type { ScreenplayLine } from '@/lib/screenplay-model';
 
@@ -52,21 +52,20 @@ describe('dialogueBlocks', () => {
 describe('proposeCoverage: two speakers (triangle)', () => {
     const p = proposeCoverage(script(TWO), emptySceneCoverage('scene-1'), CHARS);
 
-    it('a Wide master, a Medium per speaker, a Close on the later half of each speaker', () => {
+    it('no Wide by itself (decision 4); a Medium per speaker, a Close on the later half of each speaker', () => {
         expect(described(p)).toEqual([
             // Film Rule −1 (owner 2026-10-30): no line starts on the heading or a cue — the edges snap inward
-            { label: '1A', size: 'wide', who: ['ent-maestro', 'ent-viola'], from: 'a1', to: 'd4' },
-            { label: '1B', size: 'medium', who: ['ent-maestro'], from: 'd1', to: 'd3' },
-            { label: '1C', size: 'medium', who: ['ent-viola'], from: 'd2', to: 'd4' },
-            { label: '1D', size: 'close', who: ['ent-maestro'], from: 'd3', to: 'd3' },
-            { label: '1E', size: 'close', who: ['ent-viola'], from: 'd4', to: 'd4' },
+            { label: '1A', size: 'medium', who: ['ent-maestro'], from: 'd1', to: 'd3' },
+            { label: '1B', size: 'medium', who: ['ent-viola'], from: 'd2', to: 'd4' },
+            { label: '1C', size: 'close', who: ['ent-maestro'], from: 'd3', to: 'd3' },
+            { label: '1D', size: 'close', who: ['ent-viola'], from: 'd4', to: 'd4' },
         ]);
     });
 
-    it('every line is dashed, inside the scene, on its own new setup; end = last sentence', () => {
+    it('every line is a plain shot (saved \'approved\', owner 2026-12-04), inside the scene, on its own new setup; end = last sentence', () => {
         const inScene = new Set(ids(TWO));
         for (const l of p.lines) {
-            expect(l.status).toBe('proposed');
+            expect(l.status).toBe('approved');
             expect(l.sceneId).toBe('scene-1');
             expect(inScene.has(l.start.lineId) && inScene.has(l.end.lineId)).toBe(true);
             expect(p.setups.some((s) => s.id === l.setupId)).toBe(true);
@@ -82,7 +81,7 @@ describe('proposeCoverage: two speakers (triangle)', () => {
 
     it('new cameras are placed, all on one side of the actor line (180° check passes)', () => {
         const next = applyCoverageProposal(emptySceneCoverage('scene-1'), { id: 'scene-1' }, p, CHARS);
-        expect(next.setups).toHaveLength(5);
+        expect(next.setups).toHaveLength(4);
         expect(next.setups.every(hasSpot)).toBe(true);
         expect(check180Line(sceneFloorPlan(next), 'ent-maestro', 'ent-viola', next.setups)).toEqual([]);
         expect(next.lines.map((l) => l.id).sort()).toEqual(p.lines.map((l) => l.id).sort());
@@ -90,17 +89,16 @@ describe('proposeCoverage: two speakers (triangle)', () => {
 });
 
 describe('proposeCoverage: one speaker, action only', () => {
-    it('one speaker → Wide + Medium + Close on them', () => {
+    it('one speaker → Medium + Close on them', () => {
         const lines = TWO.slice(0, 4);
         const p = proposeCoverage(script(lines), emptySceneCoverage('scene-1'), CHARS);
         expect(described(p)).toEqual([
-            { label: '1A', size: 'wide', who: ['ent-maestro', 'ent-viola'], from: 'a1', to: 'd1' },
-            { label: '1B', size: 'medium', who: ['ent-maestro'], from: 'd1', to: 'd1' },
-            { label: '1C', size: 'close', who: ['ent-maestro'], from: 'd1', to: 'd1' },
+            { label: '1A', size: 'medium', who: ['ent-maestro'], from: 'd1', to: 'd1' },
+            { label: '1B', size: 'close', who: ['ent-maestro'], from: 'd1', to: 'd1' },
         ]);
     });
 
-    it('no speakers → Wide over the scene + one Medium on the later half of the action', () => {
+    it('no speakers → one Medium on the later half of the action', () => {
         const lines: ScreenplayLine[] = [
             { id: 'h1', type: 'scene-heading', text: 'EXT. ROOF - DAWN' },
             { id: 'a1', type: 'action', text: 'Wind.' },
@@ -109,17 +107,16 @@ describe('proposeCoverage: one speaker, action only', () => {
         ];
         const p = proposeCoverage(script(lines), emptySceneCoverage('scene-1'), []);
         expect(described(p)).toEqual([
-            { label: '1A', size: 'wide', who: [], from: 'a1', to: 'a3' },
-            { label: '1B', size: 'medium', who: [], from: 'a2', to: 'a3' },
+            { label: '1A', size: 'medium', who: [], from: 'a2', to: 'a3' },
         ]);
     });
 
     it('labels follow the given scene number and skip letters already taken', () => {
         const p3 = proposeCoverage(script(TWO.slice(0, 4)), emptySceneCoverage('scene-1'), CHARS, { sceneNumber: 3 });
         const base: SceneCoverage = applyCoverageProposal(emptySceneCoverage('scene-1'), { id: 'scene-1' }, p3, CHARS);
-        expect(base.setups.map((s) => s.label).sort()).toEqual(['3A', '3B', '3C']);
+        expect(base.setups.map((s) => s.label).sort()).toEqual(['3A', '3B']);
         const more = proposeCoverage(script(TWO), base, CHARS, { sceneNumber: 3 });
-        expect(more.setups.every((s) => !['3A', '3B', '3C'].includes(s.label))).toBe(true);
+        expect(more.setups.every((s) => !['3A', '3B'].includes(s.label))).toBe(true);
     });
 });
 
@@ -130,17 +127,17 @@ describe('ADD, NEVER OVERRIDE', () => {
     it('running it twice adds nothing the second time (and the coverage is the same object)', () => {
         const again = proposeCoverage(script(TWO), once, CHARS);
         // t_8ca711a6: nothing added; the loud "no turn" note still rides along (never a silent run)
-        expect(again).toEqual({ setups: [], lines: [], notes: [NO_TURN_NOTE] });
+        expect(again).toEqual({ setups: [], lines: [], notes: [NO_TURN_NOTE, NO_WIDE_NOTE] });
         expect(applyCoverageProposal(once, { id: 'scene-1' }, again, CHARS)).toBe(once);
     });
 
-    it('approved lines and their setups are never changed or removed', () => {
-        const wide = once.lines.find((l) => l.start.lineId === 'a1' && l.end.lineId === 'd4')!;   // the Wide (Rule −1: never on h1)
-        const decided = approveLine(once, wide.id);
+    it('lines already there (an old save\'s \'proposed\' one too) and their setups are never changed or removed', () => {
+        const wide = once.lines.find((l) => l.start.lineId === 'd2' && l.end.lineId === 'd4')!;   // Viola's Medium (no Wide by itself)
+        const decided = updateLine(once, wide.id, { status: 'proposed' });
         const p = proposeCoverage(script(TWO), decided, CHARS);
         expect(p.lines).toEqual([]);
         const next = applyCoverageProposal(decided, { id: 'scene-1' }, p, CHARS);
-        expect(next.lines.find((l) => l.id === wide.id)).toEqual({ ...wide, status: 'approved' });
+        expect(next.lines.find((l) => l.id === wide.id)).toEqual({ ...wide, status: 'proposed' });
         expect(next.setups.find((s) => s.id === wide.setupId)).toEqual(decided.setups.find((s) => s.id === wide.setupId));
     });
 
@@ -168,6 +165,7 @@ describe('ADD, NEVER OVERRIDE', () => {
         const p = proposeCoverage(script(TWO), hand, CHARS);
         expect(described(p).map((d) => d.size)).toEqual(['medium', 'medium', 'close', 'close']);
         expect(p.setups.map((s) => s.label)).toEqual(['1B', '1C', '1D', '1E']);
+        expect(p.notes).not.toContain(NO_WIDE_NOTE);   // the scene has its wide
     });
 
     it('a script that is not this scene is a loud error', () => {

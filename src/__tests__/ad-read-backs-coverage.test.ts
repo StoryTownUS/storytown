@@ -27,7 +27,9 @@ import type { ScreenplayLine } from '@/lib/screenplay-model';
 import { __resetCoverageUndo } from '@/lib/undo/coverage-undo';
 import { __resetUndoOrder } from '@/lib/undo/undo-order';
 import { __resetADSteps } from '@/lib/undo/ad-step-undo';
-import { drawLine, openSceneCoverage, approveLine } from '@/components/coverage/coverage-actions';
+import { drawLine, openSceneCoverage } from '@/components/coverage/coverage-actions';
+import { READ_ONLY } from '@/lib/assistant-director/ad-change-check';
+import { getADTool } from '@/lib/assistant-director/ad-tools';
 import { setShotCamera as setShotCameraAction } from '@/components/coverage/camera-actions';
 import { deleteShot as deleteShotAction } from '@/components/coverage/shot-row-actions';
 import { createGroup, addSeatsToGroup, breakApartSection, setSeatLook } from '@/components/coverage/background-actions';
@@ -108,15 +110,19 @@ describe('addCoverageLine: exactly one solid line, no twin', () => {
     });
 });
 
-describe('approveCoverageLine reads the saved status', () => {
-    it('dashed = no, solid = yes', async () => {
+/* owner 2026-12-04: no keep step — the old approve tools change nothing, so they are read-only (no read-back). */
+describe('the old approve tools are read-only now', () => {
+    it('no read-back; both are READ_ONLY; running them changes nothing', async () => {
+        expect('approveCoverageLine' in RB).toBe(false);
+        expect('approveAllCoverageLines' in RB).toBe(false);
+        expect(READ_ONLY.has('approveCoverageLine') && READ_ONLY.has('approveAllCoverageLines')).toBe(true);
         const cov = openSceneCoverage('scene-1');
-        const line = cov.lines.find((l) => l.shotId === 'shot-b')!;
-        expect(line.status).toBe('proposed');
-        const r = ok({ sceneId: 'scene-1', lineId: line.id });
-        expect((await RB.approveCoverageLine({}, r, { changes: [] })).ok).toBe(false);
-        approveLine('scene-1', line.id);
-        expect((await RB.approveCoverageLine({}, r, { changes: [] })).ok).toBe(true);
+        const before = JSON.stringify(useProjectStore.getState().project);
+        const one = await getADTool('approveCoverageLine')!.run({ scene: '1', line: cov.lines[0].id });
+        const all = await getADTool('approveAllCoverageLines')!.run({ scene: '1' });
+        expect(one.ok && all.ok).toBe(true);
+        expect(one.message).toMatch(/Nothing changed/);
+        expect(JSON.stringify(useProjectStore.getState().project)).toBe(before);
     });
 });
 

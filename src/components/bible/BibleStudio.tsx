@@ -20,7 +20,8 @@ import { LOOK_PRESETS, matchesLookPreset } from '@/lib/imageTypes';
 import { DEFAULT_VISUAL_STYLE } from '@/lib/imageTypes';
 import { CAMERA_BODY_OPTIONS, LENS_TYPE_OPTIONS } from '@/lib/camera-vocabulary';
 import { getProviderConfig } from '@/lib/providerStore';
-import { getLLMKeyBag } from '@/lib/llm/llm-keys-client';
+import { getLLMKeyBag, getSelectedBrain } from '@/lib/llm/llm-keys-client';
+import { offerFromBody, saySwitched } from '@/lib/llm/brain-offer';
 import { ImageEditor } from '@/components/ImageEditor';
 import '@/components/ImageEditLightbox.css';
 import { appToast } from '@/hooks/use-app-toast';
@@ -40,6 +41,7 @@ import ScreenplayViewer from '@/components/bible/ScreenplayViewer';
 import ContinuityStrip from '@/components/bible/ContinuityStrip';
 import { DepartmentDesk, saveDeptBoard } from '@/components/bible/DepartmentDesk';
 import { CharacterProfileBlock, CastRefs } from '@/components/bible/CharacterProfile';
+import BodyRow from '@/components/bible/BodyRow';
 import { currentProfile } from '@/lib/script-to-card';
 import type { DeptKind } from '@/lib/department-board';
 import { characterPresence, castNumbers, storyDayPerScene, storyDaysAcross, deptMarksByScene } from '@/lib/character-breakdown';
@@ -910,6 +912,8 @@ export function BibleDetailPanel({
                                             onSave={(v) => { try { bibleActions.writeEntry(entityId, { innerLife: v }); } catch (err) { appToast.error('The inner life was not saved.', err instanceof Error ? err.message : String(err), 'Story Bible'); } }} />
                                     </div>
                                     <CharacterVoiceLine entityId={entityId} />
+                                    {/* previs-1b-bodies: their body in the 3D room (from the age / looks words unless set by hand) */}
+                                    {!voiceOnly && <div className="bdp-field"><span className="bdp-label">Body</span><BodyRow personId={entityId} /></div>}
                                 </div>
                             )}
 
@@ -996,11 +1000,21 @@ export function BibleDetailPanel({
                                         const dataUrl = await new Promise<string>(res => { const r = new FileReader(); r.onload = () => res(r.result as string); r.readAsDataURL(file); });
                                         const tempId = `zone-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
                                         addLocationZone(entityId, { id: tempId, label: '…analyzing', imageUrl: dataUrl, cameraPosition: '', framingType: 'wide', spatialKeywords: [], uploadedByUser: true });
-                                        try {
-                                            const resp = await fetch('/api/analyze-location-image', { method: 'POST', headers: await getAuthHeaders(), body: JSON.stringify({ imageBase64: dataUrl, locationName: loc.name, llmKeys: getLLMKeyBag() }) });
-                                            if (resp.ok) { const a = await resp.json(); updateLocationZone(entityId, tempId, { label: a.suggestedLabel || 'Zone', spatialKeywords: a.spatialKeywords || [], framingType: a.framingType || 'wide', cameraPosition: a.cameraPosition || '', cameraVector: a.cameraVector }); }
-                                            else updateLocationZone(entityId, tempId, { label: file.name.replace(/\.[^.]+$/, '') });
-                                        } catch { updateLocationZone(entityId, tempId, { label: file.name.replace(/\.[^.]+$/, '') }); }
+                                        const fallbackLabel = file.name.replace(/\.[^.]+$/, '');
+                                        const read = async (): Promise<void> => {
+                                            try {
+                                                const resp = await fetch('/api/analyze-location-image', { method: 'POST', headers: await getAuthHeaders(), body: JSON.stringify({ imageBase64: dataUrl, locationName: loc.name, llmKeys: getLLMKeyBag(), brain: getSelectedBrain() }) });
+                                                const a = await resp.json().catch(() => ({}));
+                                                if (resp.ok) { saySwitched(a); updateLocationZone(entityId, tempId, { label: a.suggestedLabel || 'Zone', spatialKeywords: a.spatialKeywords || [], framingType: a.framingType || 'wide', cameraPosition: a.cameraPosition || '', cameraVector: a.cameraVector }); }
+                                                else {
+                                                    // ai-switch-offer: the AI can't answer → [Use X] re-reads THIS zone picture; else the plain reason, said.
+                                                    const said = offerFromBody(a, 'The zone picture could not be read', () => { void read(); });
+                                                    if (!said) console.error('[BibleStudio] the zone picture could not be read:', a.error ?? resp.status);
+                                                    updateLocationZone(entityId, tempId, { label: fallbackLabel });
+                                                }
+                                            } catch (e) { console.error('[BibleStudio] the zone picture could not be read:', e); updateLocationZone(entityId, tempId, { label: fallbackLabel }); }
+                                        };
+                                        await read();
                                     }));
                                 };
                                 inp.click();

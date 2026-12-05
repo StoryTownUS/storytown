@@ -1,6 +1,8 @@
 # src/__tests__ — Test Suite
 
 ## Files
+- `record-never-silent-lock.test.ts` (rec-never-silent, 2026-12-01, jsdom, LOCK, free) — a Supabase that throws / returns `fetch failed` → status 503 recording:null (an expired token stays recording:false); the host's fetch wired to the REAL route: holds steps, ONE loud line, sends them + one green Bell line when back; non-owner held queue dropped on a real no, owner's kept; owner route 503 only for an admin claim; directing-signals 503 offline + authorship sender reads it as offline; static scan of the record files' catch / .catch( / if (error) (shrink-only allow-list, pinned 17).
+- `ai-switch-offer-lock.test.ts` (ai-switch-offer, 2026-11-29, LOCK, free) — on the REAL routes (only executeManifest + route() faked): each LLM door × a named brain out of credits → 402 + plain line + offers (one call); × Auto → the next brain answers; continuity-check (picked provider never switches) + read-set-room; grep: every LLM route is in `docs/ai/credit-switch-doors.md` + answers with the switch's words, no route has its own `isOutOfCredits` loop; BYOK availability (`getAvailableProviders` / `getCapabilityStatus` ignore process.env).
 - `slips-lock.test.ts` (slips, 2026-11-26, jsdom, LOCK, free) — the AD slip holes per class with their live r3 strings + TRUE same-shape sentences that must pass: A internal words (G-17 `plainStepTalk`, G-19 `dropSelfTalk`), B false ⚠ / mixed counts (G-16, G-30 `unprovenClaim`), C give-up (G-29 `countFromRead`, G-35 `notDoneFor`, runADLoop replays), D raw `<|…|>` tokens (G-36 `readADAction`), E page text (G-14).
 - `muybridge-playhead-lock.test.ts` (muybridge-playhead, 2026-11-26, jsdom, LOCK, free) — `setPlayhead` = the ruler's Move playhead here (atSec / after "Shot 1C", NaN / negative / ambiguous refused, read back ±1 frame); `addCardToTimeline`'s ask card names the card, the real playhead time and what it covers (no ids), its result the landed start.
 - `personal-account-lock.test.tsx` (2026-11-24, jsdom, LOCK) + `personal-account-live-token.test.ts` (node) — personal copy: first-launch sign-in screen, never locked out after, log/witness forwarded to the live URL with the token, token route = public-client PKCE form; SaaS unchanged (no gate, 404, no forward, fail-closed on Vercel); an OAuth token passes requireUser + the middleware JWT check.
@@ -142,7 +144,7 @@
 - `coverage-blocking.test.ts` / `coverage-plan-render.test.tsx` — Coverage C4 (t_83b7c3a8): default room, lens wedge,
   autoPlaceCameras one side (180° passes), panelsThatFit; actions round-trip, AD floor-plan tools, mode, plan render.
 - `coverage-model.test.ts` — Coverage C2 (t_407d4ceb): saved SceneCoverage ops, seedFromShots
-  (old shots → dashed), scriptChanged flags, store round-trip through a fake repository.
+  (old shots → lines), scriptChanged flags, store round-trip through a fake repository.
 - `worldlabs-generate.test.ts` — World Labs (Marble) route + manifest wire helpers (pure). Also t_0bab6b4b:
   `textPrompt` reaches `world_prompt.text_prompt` beside the image prompt; absent → no `text_prompt`; >2,000
   chars → loud 400 before any paid call; a RESUME-finish uses the operation's `cost.total_credits` for
@@ -163,6 +165,7 @@
 - `open-speed-lock.test.tsx` — LOCK (open-speed 2026-11-13): A windowed timeline (1000 clips → ≤ visible + overscan; only the
   drag previews look clips up in the DOM), B thumbs by key + time from the durable cache (no <video>), C 200 tool cards mount
   with 0 layout reads then measure in one batch, D PostHog recorder after interactive, E hidden canvas = light, no pictures.
+- `cost-records-never-vanish.test.ts` / `cloud-self-heal.test.ts` — COST RECORDS NEVER VANISH (2026-12-01): a usage row the cloud can't take is retried on a fresh connection, noted loud, kept (server + browser outbox), re-sent once, never doubled (row id = PK), RLS not retried; a simulated destroyed HTTP/2 session in Node's shared fetch pool heals without a restart.
 - `cloud-open-no-row.test.ts` — a dev-local film never asks the cloud on open; a real project with no cloud row opens locally, no error.
 
 ## Running Tests
@@ -188,6 +191,9 @@ npm test -- error-log    # Run specific test file
   `CLIENT_KEY_TO_ENV`, every door in `GRID` (`KNOWN_NOT_IN_GRID` shrink-only), and `scanText` proof that an unknown host fails check:bridge.
 
 - `leftovers-ad-lock.test.ts` (2026-11-26, LOCKS row "AD leftovers"): items 1–13 of autopilot step 7 part A (check before ask, real pixels, plain names, Coverage undo, keepShotTake, THE shape list); item 5 lives in `muybridge-playhead-lock`, item 14 in `take-settings` + `ad-step-line-names` (reasons in their comments).
+
+- `loading-everywhere.test.tsx` (busy door, PageWaiting, LoadingLine), `page-door-lock.test.ts` (every page door → goToPage / beginPageSwitch; no plain `<a href="/page">`), `plan-known-lock.test.tsx` (plan not known = waiting). Timings use `PAGE_LOADER_DELAY_MS`.
+- `menus-one-action-lock.test.tsx` (Muybridge top menu item = its key: source pairs + spies on undoTimelineEdit / deleteTimelineItems / rippleDeleteTimelineItems / clipsToCut / clipAtSpeed; one Add to timeline; no native boxes), `loading-leftovers-lock.test.tsx` (shadcn tokens at :root both themes + @theme; Usage read error line; Training plan error line).
 
 ## Traps
 - `finish-holes-lock.test.ts` = the paid live run's F-1..F-8, F-10 with the live strings; it mocks only `runFinishingTool` (finishing-tool) so the REAL `runFinishingCard` records ranWith / resultSize.
@@ -269,3 +275,9 @@ npm test -- error-log    # Run specific test file
 - `project-loras-lock.test.ts` (owner 2026-11-19) — project LoRAs: the ONE resolver `shotLora` (default / None / hand pick / old file names / no slot / install / train), `LORA_SLOT_RECIPES` = the manifests with style_lora, the run installs or stops, the card slot by id, trap 1 (merge keeps it, finders skip it), durable kept versions + cloud round trip, Pro read-only, Training in Settings not Visualize, AD doors + read-backs.
 - Leo follow-ups (2026-11-23): `gemini-thinking-room` (L-1), `typed-script-read` heading-only (L-2), `ad-heading-only-honesty` (L-3), `ad-read-job-done` (L-4), `ad-ask-card-engine` readScriptAgain (L-5), `ai-routes-never-502` + `ad-chat-summary` (shared switch), `speed-limiter-alarm`. A route test that mocks `@/lib/studio-bridge/registry` must also give `getProviderById` (credit-switch reads it) and `AllProvidersFailedError` from `@/lib/studio-bridge`.
 - `topaz-trio-wire.test.ts` (TOPAZ-TRIO 2026-11-23, LOCKS row): the three fal Topaz doors — exact body for a pick, exact price vs the page lines (10 s / 1 min, 1080p / 4K, 60 fps), grid placement, size → factor note, the AD's engine-own settings. Page copies in `fixtures/output-options/topaz-*.txt` (also read by `grid-output-options.test.ts`).
+- `marey-lock.test.ts` (owner GO 2026-11-29) — Marey Realism V1.5: each door's body (t2v / i2v / motion / pose) built from a shot vs fal's openapi field names + size enums, plain refusals for shapes / sizes / lengths it doesn't make, fal-page prices, grid + Recast listing, unproven, Avoid / Seed / Prompt strength on. No paid call (route stubbed). **OFF 2026-11-29 (owner): fal sunsets Marey Nov 30, 2026; Moonvalley API = waitlist. Unregistered; file moved to `studio-bridge/off-models/fal-marey.ts`; menu/route checks skipped, 'Marey is OFF' check added.**
+- `fixtures/previs-before-2c.ts` = a FROZEN copy of lib/set3d/previs.ts before previs-2c-steps; `previs-steps-lock` compares old shots against it frame by frame. Never edit it.
+- `previs-print-lock.test.ts` (previs-3-print) — Print: frames = length × fps, pixels, print figures carry no overlay, take numbers,
+- `previs-card-lock.test.ts` (previs-4-card) — Previs card auto-placed + cabled once, cable = ids, the PICKED take rides (mock vault; Seedance 2.5 request builder, no call), greyed by manifest flag (cable kept), length fit, "Print for 9:16", birth name kept, no blob:, AD cablePrevisToShot.
+  blockingKey, putMediaToBin, one at a time, AD = the same function, and a REAL 8-frame 64×36 encode through `encodeFramesToMp4` on the
+  @ffmpeg/core wasm in node (self/location shim + wasmBinary; exec → ret → reset like @ffmpeg/ffmpeg's worker), read back with mediabunny.

@@ -1,6 +1,7 @@
 import React, {
   forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState,
 } from 'react'
+import { askConfirm } from '@/components/ui/confirm-host'
 import {
   FolderPlus, Folder, Upload, ChevronLeft, ChevronDown, ChevronRight, ChevronUp,
   X, RefreshCw, Loader2, Trash2, Music, Layers, Video, Image,
@@ -17,7 +18,9 @@ import { announceMenuOpen, onOtherMenuOpen } from '@/lib/menu-bus'
 import { pathToFileUrl } from '../../lib/file-url'
 import type { AssetListFilters } from './editor-state'
 import { equalAssetBins, selectAssetBins, selectAssets, selectVisibleAssets } from './editor-selectors'
-import { useEditorActions, useEditorStore } from './editor-store'
+import { useEditorActions, useEditorGetState, useEditorStore } from './editor-store'
+import { overwriteAtPlayhead } from '@/components/vpb/ltx/overwrite-at-playhead'
+import { useToastStore } from '@/stores/toast-store'
 
 export interface VideoEditorAssetsPanelHandle {
   revealAsset: (assetId: string) => void
@@ -139,9 +142,16 @@ export const VideoEditorAssetsPanel = forwardRef<VideoEditorAssetsPanelHandle, V
     actions.setAssetActiveTake(assetId, takeIndex)
   }, [actions])
 
-  const addClipToTimeline = useCallback((asset: Asset, trackIndex = 0, startTime?: number) => {
-    actions.insertAssetsToTimeline({ assets: [asset], trackIndex, startTime })
-  }, [actions])
+  // ONE "Add to timeline" (muybridge-menus-one-action): the Bin's / a canvas card's door — Overwrite at the playhead on
+  // V1 / A1 (components/vpb/ltx/overwrite-at-playhead). Was: track 0 at 0 s. Says where it landed, or why not.
+  const getEditorState = useEditorGetState()
+  const addClipToTimeline = useCallback((asset: Asset) => {
+    try {
+      useToastStore.getState().showToast(overwriteAtPlayhead(getEditorState, actions, asset), 'success')
+    } catch (err) {
+      useToastStore.getState().showToast(err instanceof Error ? err.message : 'It was not put on the timeline. Nothing was added.', 'error')
+    }
+  }, [actions, getEditorState])
 
   const createAssetFromTake = useCallback((asset: Asset, take: NonNullable<Asset['takes']>[number]): Asset => ({
     id: `asset-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
@@ -725,9 +735,9 @@ export const VideoEditorAssetsPanel = forwardRef<VideoEditorAssetsPanelHandle, V
                       <Tooltip content="Delete take" side="right">
                         <button
                           className="absolute top-1.5 right-1.5 p-1 rounded-md bg-black/70 text-zinc-400 hover:text-red-400 hover:bg-red-900/60 opacity-0 group-hover:opacity-100 transition-all z-10"
-                          onClick={(e) => {
+                          onClick={async (e) => {
                             e.stopPropagation()
-                            if (confirm(`Delete take ${idx + 1}?`)) {
+                            if (await askConfirm({ message: `Delete take ${idx + 1}?`, okLabel: 'Delete', danger: true })) {
                               actions.deleteAssetTake(takesAsset.id, idx)
                             }
                           }}

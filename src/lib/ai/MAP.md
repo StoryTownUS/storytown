@@ -156,3 +156,6 @@ these legacy tables still dispatch the capabilities the bridge does not intercep
 - `comfyui-run.ts submitWorkflowGraph` uploads `type: 'audio'` inputs like pictures (/upload/image; LoadAudio reads input/) — a sound
   sent as a raw data:/https URL into LoadAudio never ran (2026-11-19, A2V music shot).
 - `video-provider-options.ts`: an unset Style LoRA strength = `STYLE_LORA_DEFAULT_STRENGTH` (lib/project-lora, Lightricks' 1.0; was 0.8 before 2026-11-19).
+- comfyui-client `downloadResult(raw)`: THE download of a paid result. Direct link, then /api/proxy-media, 3 rounds. Logs the host only.
+  Trap (2026-12-02): bare `fal.media` has no DNS address, so the proxy door asks `v3.fal.media` (same paths). Never send a `key=` link to the proxy.
+  Trap: this file also loads in plain Node (headless AD server), so no constructor parameter properties (`ad-mcp-offline-server.test.ts`).

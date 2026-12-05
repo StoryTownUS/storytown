@@ -8,6 +8,8 @@ The Visualize/Write page shells the pipeline routes render.
 | `GeneratePage.tsx` | The concept-generation page shell. |
 | `PhaseBar.tsx` | The phase strip. |
 
+- `ReviewPage.tsx`: its 4 lazy rooms' Suspense fallbacks are `PageWaiting` (horse in place, nothing while a switch horse covers it) — never a second loading look.
+
 ## Traps
 - storyboard-doors-3 (owner ruling 2026-11-25): the Storyboard LIST view is retired — no Cards/List switch, no `storyboardViewMode`; `?tab=shots` opens the cards (slide 3). Slide 1 (Shot List) stays in the code but `reviewStep` is never 1 (unreachable; kept, not deleted). ShotListPanel lives on in Coverage + Write's navigator.
 - ReviewPage draws ONLY the active slide (speed card t_9e393d67). The others are empty `.generate-slide` boxes, kept so

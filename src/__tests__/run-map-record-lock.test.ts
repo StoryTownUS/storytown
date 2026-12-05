@@ -30,7 +30,7 @@ import { setADRecordSink, setADRecordContext, recordAD, resetADRecorder, noteADB
 import { executeADTool } from '@/lib/assistant-director/ad-executor';
 import { verdictStep } from '@/lib/assistant-director/ad-honesty';
 import { AD_TOOLS } from '@/lib/assistant-director/ad-tools';
-import { buildToolCodeMap } from '@/lib/observability/run-map-code-gen';
+import { buildToolCodeMap, buildToolPartMap } from '@/lib/observability/run-map-code-gen';
 import { getTurn, STEP_CODE, toolCode, type RunEventRow } from '@/lib/observability/run-map';
 
 const ROOT = process.cwd();
@@ -152,7 +152,8 @@ describe('getTurn — one turn, in order, right levels', () => {
 
 describe('code: every step links to the code it ran', () => {
     const wanted = new Set(AD_TOOLS.map((t) => t.key));
-    const fresh = buildToolCodeMap(ROOT, wanted);
+    const systems = JSON.parse(read('xray/systems.json')).systems;
+    const fresh = buildToolPartMap(ROOT, buildToolCodeMap(ROOT, wanted), systems);
     const file = path.join(ROOT, 'src/lib/observability/run-map-tool-code.json');
     if (process.env.RUN_MAP_WRITE === '1') fs.writeFileSync(file, `${JSON.stringify(fresh, null, 2)}\n`);
     it('the committed tool → code map is fresh (regenerate: RUN_MAP_WRITE=1)', () => {

@@ -20,12 +20,15 @@
   check: a run that won't fit asks "Add N hours and start" (store `extend` = the GPU clock's `extendCloudGpu`) — SetupStage uses it.
 - `TrainingGpu.tsx` — "Ready to train?"'s GPU line: "Training GPU: not rented — [Rent a training GPU]" → the SAME
   `RentForm` Settings uses (role training, PROFILE=train); rented → the SAME `RentalCard` (setup display, Add 2 h, Stop).
-- `ResultStage.tsx` — pick a version, put it on the SHOTS GPU from storage (no shots GPU → "Rent a shots GPU to use it"), name it, Use this one (re-read from storage).
+- `ResultStage.tsx` — pick a version, put it on the SHOTS GPU from storage (no shots GPU → "Rent a shots GPU to use it"), name it, Use this one (re-read from storage). Clicking a step slides every preview row sideways to that step and outlines it (`PreviewPanels focus`, `.trs-card--pick`); rows never move by themselves.
 - `Help.tsx` — the "?" (shared `ui/tooltip`, opens to the SIDE, collision padding) with `training-choices HELP` words.
 
 Styles: `.trs*` in `src/styles/st-design.css` (dark default, `[data-theme="light"]` set). State/actions: `stores/training-store.ts`.
 
+- `TrainingStudio` waits (`PageWaiting`) until `planKnown` AND the project store `isHydrated` (and the target effect ran) — never "part of the Pro plan" or "not in the open project" before the reads answered; it renders `<PageReadySignal pageKey="/training">` itself (CONTENT_READY_PAGES). `SetupStage` clip waits = `LoadingLine`.
+
 ## Traps
+- "Ready" for /training = its content: every return path renders the ready signal, or the switch horse waits for the 15 s cap.
 - Never list the presets (`PRESET_CHOICES`) in Settings again — the kind is picked once in "What do you want to train?".
 - A music clip still waiting to upload has `hasSound` undefined (read when its turn comes) — `clipFlag` must not flag it.
 - Card flags = `clipFlag` (lib/training/training-readiness) only — never a flag rule in the component. Actor-only bits
@@ -36,3 +39,4 @@ Styles: `.trs*` in `src/styles/st-design.css` (dark default, `[data-theme="light
 - The caption box placeholder has NO trigger word — the trainer adds it (it must appear exactly once).
   Drafts are captionBy ai + never reviewed; a clip's failure shows on its card (`captionError`), the rest go on.
 - Never window.prompt / confirm / alert here: `askText` / `askConfirm` (ui/confirm-host). Guard: training-captions.test.ts.
+- Plan read failed (`tierError`) → the page shows only `PLAN_READ_ERROR_LINE` (lib/plans); the detail goes to console.error (2026-11-29). "Go to the Story Bible" = `<Link>` + `beginPageSwitch`.

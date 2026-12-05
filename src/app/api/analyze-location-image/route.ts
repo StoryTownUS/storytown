@@ -4,6 +4,7 @@
    returns spatial metadata for the Zone Library system.
    ═══════════════════════════════════════════════════════════════ */
 
+import { aiSwitchFailure } from '@/lib/llm/bridge-text';
 import { NextRequest, NextResponse } from 'next/server';
 import { generateText, LLMError } from '@/lib/llm';
 import { resolveLLMKeyBag, guestErrorResponse } from '@/lib/studio-bridge/guest-pass';
@@ -71,8 +72,9 @@ export async function POST(request: NextRequest) {
         ];
 
         let content: string;
+        let switched: string | undefined;
         try {
-            content = (await generateText({
+            const said = await generateText({
                 task: 'photo-analyzer',
                 llmKeys: await resolveLLMKeyBag(request, llmKeysFromBody({ ...body, openaiKey })),
                 brain: body.brain,
@@ -82,8 +84,12 @@ export async function POST(request: NextRequest) {
                 temperature: 0.4,
                 jsonMode: true, // the answer is JSON — every engine asked for JSON + fences/preamble stripped (Bridge S2)
                 timeoutMs: 180_000, // was generateTextSync's budget
-            })).text ?? '';
+            });
+            content = said.text ?? '';
+            switched = said.switched;
         } catch (err: unknown) {
+            const ai = aiSwitchFailure(err, 'analyze-location-image');
+            if (ai) return ai;
             const msg = err instanceof LLMError ? err.message : (err instanceof Error ? err.message : String(err));
             console.error('[analyze-location-image] LLM error:', msg);
             return NextResponse.json({ error: `Analysis failed: ${msg.slice(0, 200)}` }, { status: 503 });
@@ -108,7 +114,7 @@ export async function POST(request: NextRequest) {
             productionNotes: raw.productionNotes || '',
         };
 
-        return NextResponse.json(result);
+        return NextResponse.json({ ...result, ...(switched ? { switched } : {}) });
     } catch (err) {
         const guestResp = guestErrorResponse(err);
         if (guestResp) return guestResp;

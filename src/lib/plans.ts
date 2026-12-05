@@ -166,6 +166,9 @@ export function priceWords(p: Plan): string {
 /** user_tiers.tier (+ user_tiers.pro_storage_gb) → plan.
  *  'free' → Free; 'pro' and legacy 'solo'/'studio' → Pro at the chosen stop (missing/unknown stop → 10 GB).
  *  Unknown / missing tier → Free (never hand out Pro by accident). */
+/** The tier read failed (owner 2026-11-29: said plainly, never a silent fall back to Free). */
+export const PLAN_READ_ERROR_LINE = "Couldn't read your plan — check your connection";
+
 export function planFor(tier: string | null | undefined, storageGb?: number | null): Plan {
     switch (tier) {
         case 'pro':

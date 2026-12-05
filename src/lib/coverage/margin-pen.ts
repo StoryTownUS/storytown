@@ -4,7 +4,7 @@
      press on a script line in the margin → drag down → the line grows (whole script lines)
      → release → the size menu opens at the line's end → pick a size (the page calls drawLine)
      drag an existing line's end tick → release → the line ends there (the page calls resizeLine)
-     click an existing line → the same size menu (+ Approve, Remove) at that line
+     click an existing line → the same size menu (+ Remove) at that line
      Esc / click away → back to nothing. Esc NEVER makes or removes a line.
 
    PURE: no React, no DOM, no store. Script lines by id, never by position.
@@ -18,7 +18,7 @@ export type PenState =
     | { kind: 'menu'; from: string; to: string }
     /** Dragging the end (or, `edge` 'start', the start) tick of an existing line: `start` = the edge that stays put. */
     | { kind: 'resizing'; lineId: string; start: string; to: string; edge?: 'start' | 'end' }
-    /** An existing line was clicked: its size menu (+ Approve, Remove). */
+    /** An existing line was clicked: its size menu (+ Remove). */
     | { kind: 'line-menu'; lineId: string };
 
 export type PenEvent =

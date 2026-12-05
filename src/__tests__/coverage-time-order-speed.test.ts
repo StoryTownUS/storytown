@@ -81,6 +81,7 @@ describe('timeSpan / timeOrder: a Map lookup, same answers as before', () => {
     it('everything built on time order gives the outputs recorded from the old code', () => {
         const golden = join(__dirname, 'coverage-time-order-golden.json');
         expect(existsSync(golden)).toBe(true);                    // recorded once, on the old code (02f24831)
-        expect(JSON.parse(JSON.stringify(outputs()))).toEqual(JSON.parse(readFileSync(golden, 'utf8')));
+        // shot-agrees-words added `offSet` (who is not in the room): nobody here, so it must be empty everywhere
+        expect(JSON.parse(JSON.stringify(outputs(), (k, v) => (k === 'offSet' && Array.isArray(v) && !v.length ? undefined : v)))).toEqual(JSON.parse(readFileSync(golden, 'utf8')));
     });
 });

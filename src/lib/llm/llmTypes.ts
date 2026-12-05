@@ -81,6 +81,8 @@ export interface NormalizedLLMResponse {
     raw: unknown;
     /** Why the model stopped (e.g., 'stop', 'length') */
     finishReason?: string | null;
+    /** Brain: Auto moved on (the first brain is out of credits / bad key / no access): the plain line to show. */
+    switched?: string;
     /** Usage metadata for client-side recording (auto-populated by generateText) */
     _usage?: {
         channel: 'text';

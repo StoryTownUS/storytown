@@ -18,6 +18,7 @@
    `primeBinNames()` so the MCP child never loads the store at startup.
    ═══════════════════════════════════════════════════════════════ */
 
+import { shotLetterOf } from '@/lib/shot-letters';
 import { useSegmentWired } from '@/stores/segment-wired-store';
 import { useProjectStore } from '@/stores/project-store';
 import { nameShots, pickModelName } from '@/lib/segments';
@@ -159,9 +160,8 @@ export function storyboardShotName(rowId: string, p: { scenes: readonly Scene[];
     // ponytail: shot-label.ts's getShotLabel formula (scene number + letter), inlined because shot-label pulls posthog.tsx
     // into the headless MCP child. muybridge-bin-holes.test.ts pins this equal to getShotLabel.
     const sceneNo = [...p.scenes].sort((a, b) => a.order - b.order).findIndex((s) => s.id === row.sceneId) + 1;
-    const i = p.shotRows.filter((r) => r.sceneId === row.sceneId).sort((a, b) => a.order - b.order).findIndex((r) => r.id === rowId);
-    const letter = (n: number): string => (n < 26 ? String.fromCharCode(65 + n) : letter(Math.floor(n / 26) - 1) + String.fromCharCode(65 + (n % 26)));
-    return sceneNo > 0 ? `Storyboard Shot ${sceneNo}${letter(i)}` : `Storyboard Shot ${p.shotRows.findIndex((r) => r.id === rowId) + 1}`;
+    // shot-box-tie Part 3: the STORED letter (lib/shot-letters) — a deleted / added shot never renames this one
+    return sceneNo > 0 ? `Storyboard Shot ${sceneNo}${shotLetterOf(rowId, p.shotRows)}` : `Storyboard Shot ${p.shotRows.findIndex((r) => r.id === rowId) + 1}`;
 }
 
 /** G2 (KR3-6): a linked Storyboard shot's bare code ("1A") — the name its Muybridge shot carries. */

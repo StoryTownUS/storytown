@@ -27,6 +27,14 @@ export const BIBLE_READ_BACKS: Readonly<Record<string, Confirm>> = {
         const { readBibleEntry } = await import('@/lib/bible-actions');
         return yes(readBibleEntry(e.id));
     },
+    setPersonBody: async (_a, r) => {
+        const d = data(r), e = entry(d.id);
+        if (!e) return no('that person is not in the Story Bible any more');
+        const { personBody } = await import('@/lib/set3d/bodies');
+        const b = personBody(e);
+        if (b.kind !== d.kind || b.heightM !== d.heightM || b.byHand !== d.byHand) return no(`${e.name}'s saved body is ${b.kind}, ${b.heightM} m${b.byHand ? ' (by hand)' : ''}`);
+        return yes(`${e.name}'s saved body is ${b.kind}, ${b.heightM} m${b.byHand ? ' (by hand)' : ' (from the description)'}`);
+    },
     setPersonOnScreen: async (_a, r) => {
         const d = data(r), e = entry(d.id);
         if (!e) return no('that person is not in the Story Bible any more');

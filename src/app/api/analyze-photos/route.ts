@@ -2,6 +2,7 @@
 /* Accepts multiple photos, analyzes each with Vision, returns
    per-photo analysis + an overall event summary */
 
+import { aiSwitchFailure } from '@/lib/llm/bridge-text';
 import { NextRequest, NextResponse } from 'next/server';
 import { generateText, LLMError } from '@/lib/llm';
 import { llmKeysFromBody } from '@/lib/llm/llm-keys-server';
@@ -91,8 +92,9 @@ export async function POST(request: NextRequest) {
 
         // Call LLM via gateway — content array for multi-image vision
         let content: string;
+        let switched: string | undefined;
         try {
-            content = (await generateText({
+            const said = await generateText({
                 task: 'photo-analyzer',
                 llmKeys: await resolveLLMKeyBag(request, llmKeysFromBody({ ...body, openaiKey })),
                 brain: body.brain,
@@ -102,9 +104,13 @@ export async function POST(request: NextRequest) {
                 temperature: 0.5,
                 jsonMode: true, // the answer is JSON — every engine asked for JSON + fences/preamble stripped (Bridge S2)
                 timeoutMs: 180_000, // was generateTextSync's budget
-            })).text ?? '';
+            });
+            content = said.text ?? '';
+            switched = said.switched;
             console.log(`Photos analyzed in ${((Date.now() - start) / 1000).toFixed(1)}s`);
         } catch (err: unknown) {
+            const ai = aiSwitchFailure(err, 'analyze-photos');
+            if (ai) return ai;
             const errMsg = err instanceof LLMError ? err.message : (err instanceof Error ? err.message : String(err));
             console.error('Photo analysis failed:', errMsg.substring(0, 300));
             return NextResponse.json(
@@ -139,7 +145,7 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        return NextResponse.json(result);
+        return NextResponse.json({ ...result, ...(switched ? { switched } : {}) });
     } catch (error) {
         const guestResp = guestErrorResponse(error);
         if (guestResp) return guestResp;

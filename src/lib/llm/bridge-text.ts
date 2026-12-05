@@ -123,3 +123,11 @@ export function bridgeTextFailure(err: unknown, tag: string, noReason: string): 
     if (typeof said === 'string') return NextResponse.json({ error: said, said, detail: message, ...aiErrorKind(err), fix: (err as { fix?: unknown }).fix, retryable: true }, { status: 429 });
     return NextResponse.json({ error: message || noReason, ...aiErrorKind(err) }, { status: 500 });
 }
+
+/** ai-switch-offer (owner GO 2026-11-29): the switch's own final answer (out of credits / bad key / no access → 402 +
+ *  `offers` + `fix`; a maker still busy → 429) as `bridgeTextFailure` says it — else undefined (the route words it).
+ *  Every generateText route's catch asks this FIRST, so the client gets the plain line + [Use X] (brain-offer.ts). */
+export function aiSwitchFailure(err: unknown, tag: string): NextResponse | undefined {
+    const said = err instanceof OutOfCreditsError || typeof (err as { said?: unknown } | null)?.said === 'string';
+    return said ? bridgeTextFailure(err, tag, '') : undefined;
+}

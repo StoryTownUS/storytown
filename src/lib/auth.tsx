@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { User, Session } from '@supabase/supabase-js';
 import { identifyUser, resetUser, trackEvent } from '@/lib/posthog';
@@ -57,6 +57,11 @@ interface AuthState {
     /** Re-read tier + storage stop from user_tiers (after Stripe sends the user back, Job 54).
      *  Resolves to the tier read ('free' when signed out or unreadable). */
     refreshTier: () => Promise<UserTier>;
+    /** The plan is KNOWN (owner 2026-11-29): the tier read has answered, or there is no user, or personal mode.
+     *  false = still reading → every plan door WAITS (horse / loading line), never shows "upgrade" or hides a paid button. */
+    planKnown: boolean;
+    /** The tier read itself failed (network / database): said plainly, never a silent fall back to Free. */
+    tierError: string | null;
     loading: boolean;
     signInWithGoogle: () => Promise<void>;
     /** captchaToken = the Turnstile answer (turnstileSiteKey() set); Supabase checks it. */
@@ -75,6 +80,8 @@ const AuthContext = createContext<AuthState>({
     giftNoticeDue: false,
     giftError: null,
     refreshTier: async () => 'free',
+    planKnown: false,
+    tierError: null,
     loading: true,
     signInWithGoogle: async () => {},
     signInWithEmail: async () => ({ error: null }),
@@ -98,10 +105,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [giftNoticeDue, setGiftNoticeDue] = useState(false);
     const [giftError, setGiftError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    const [planKnown, setPlanKnown] = useState(false);
+    const [tierError, setTierError] = useState<string | null>(null);
+    /** Whose plan the last read was for (a token refresh for the same user keeps the known plan). */
+    const lastTierUser = useRef<string | null>(null);
 
     // Fetch user tier from Supabase
     const fetchTier = useCallback(async (userId: string): Promise<UserTier> => {
         let read: UserTier = 'free';
+        let readError: string | null = null;
         try {
             const { data, error } = await supabase
                 .from('user_tiers')
@@ -110,9 +122,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 .single();
 
             if (!error && data?.tier) read = data.tier as UserTier;
-        } catch {
+            // PGRST116 = no row yet = a Free account (not a failure). Anything else = the read failed: say so.
+            else if (error && error.code !== 'PGRST116') readError = error.message || 'the plan read failed';
+        } catch (err) {
             read = 'free';
+            readError = err instanceof Error ? err.message : String(err);
         }
+        if (readError) console.error('[auth] Could not read your plan (user_tiers.tier):', readError);
         // Pro storage stop (Job 53, migration 011) — a SEPARATE read so a missing column never
         // breaks the tier. Failure is loud (console + proStorageError, shown on the Plan tab);
         // the quota then falls back to the 10 GB minimum (planFor), never more.
@@ -154,6 +170,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setGiftError(msg);
         }
         setTier(read);
+        setTierError(readError);
+        setPlanKnown(true);
         return read;
     }, []);
 
@@ -168,6 +186,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             resetRepository();
             setUser({ ...PERSONAL_USER, id });
             setTier('pro');
+            setPlanKnown(true);
             setLoading(false);
             return;
         }
@@ -179,6 +198,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setUser(s?.user ?? null);
             initUserScope(s?.user?.id ?? null);
             if (s?.user) {
+                lastTierUser.current = s.user.id;
                 fetchTier(s.user.id);
                 resetRepository();
                 // Sweep any orphaned anon-scoped data into this user's scope BEFORE cloud migration
@@ -187,7 +207,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 import('@/lib/media-cloud').then(m => m.initCloudSync()).catch(() => {});
                 // KEY-G1c B1: so getProviderConfig() can hide "add a key" for a guest from the first render.
                 refreshGuestPassStatus().catch(() => {});
-            }
+            } else setPlanKnown(true); // signed out: nothing to read
             setLoading(false);
         });
 
@@ -198,6 +218,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setUser(s?.user ?? null);
             initUserScope(s?.user?.id ?? null);
             if (s?.user) {
+                // A different account signed in: its plan is unknown until its own read answers.
+                if (s.user.id !== lastTierUser.current) setPlanKnown(false);
+                lastTierUser.current = s.user.id;
                 fetchTier(s.user.id);
                 // Reset repository so next access uses SupabaseRepository
                 resetRepository();
@@ -215,7 +238,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     provider: s.user.app_metadata?.provider,
                 });
             } else {
+                lastTierUser.current = null;
                 setTier('free');
+                setTierError(null);
+                setPlanKnown(true);
                 setProStorageGb(null);
                 setProStorageError(null);
                 setGiftUntil(null);
@@ -272,7 +298,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await supabase.auth.signOut();
         setUser(null);
         setSession(null);
+        lastTierUser.current = null;
         setTier('free');
+        setTierError(null);
+        setPlanKnown(true);
         setProStorageGb(null);
         setProStorageError(null);
         setGiftUntil(null);
@@ -281,7 +310,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }, []);
 
     return (
-        <AuthContext.Provider value={{ user, session, tier, proStorageGb, proStorageError, giftUntil, giftNoticeDue, giftError, refreshTier, loading, signInWithGoogle, signInWithEmail, signUpWithEmail, signOut }}>
+        <AuthContext.Provider value={{ user, session, tier, proStorageGb, proStorageError, giftUntil, giftNoticeDue, giftError, refreshTier, planKnown, tierError, loading, signInWithGoogle, signInWithEmail, signUpWithEmail, signOut }}>
             {children}
         </AuthContext.Provider>
     );

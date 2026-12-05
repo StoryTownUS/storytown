@@ -18,7 +18,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { NextRequest, NextResponse, after } from 'next/server';
-import { recordUsageToSupabase } from '@/lib/usage-recorder';
+import { recordUsageToSupabase, waitingUsageCountFor } from '@/lib/usage-recorder';
 
 export interface UsageMeta {
     channel: 'text' | 'image' | 'video' | 'audio';
@@ -89,5 +89,9 @@ export function respondWithUsage(
         ? { ...(result as Record<string, unknown>), _usage }
         : { result, _usage };
 
-    return NextResponse.json(body, status ? { status } : undefined);
+    const res = NextResponse.json(body, status ? { status } : undefined);
+    // COST RECORDS NEVER VANISH: earlier rows of this user the server couldn't save → the browser pulls them (usage-outbox.ts).
+    const waiting = waitingUsageCountFor(request);
+    if (waiting > 0) res.headers.set('x-usage-waiting', String(waiting));
+    return res;
 }

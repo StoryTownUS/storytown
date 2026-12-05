@@ -211,7 +211,12 @@ export interface PersonMenuInput {
     /** The shot before's name when they start somewhere by hand (\"Start where 1P left them\"); null = hidden. */
     resetTo: string | null;
     advanced: boolean;
+    /** shot-agrees-words: are they in the room when this shot starts? Missing = no row (no shot picked). */
+    inRoom?: boolean;
 }
+
+/** Someone who is NOT in the room in this shot: the only things to do with them. */
+export const awayMenu = (): MenuNode[] => [{ id: 'room:in', label: 'In the room' }, { id: 'room:script', label: 'As the script says' }];
 
 export function personMenu(p: PersonMenuInput): MenuNode[] {
     const faces: MenuNode[] = [
@@ -226,6 +231,7 @@ export function personMenu(p: PersonMenuInput): MenuNode[] {
     if (p.walks && p.advanced) out.push({ id: '', label: 'Walk shape', children: p.walkShapes.map((w) => ({ id: `walkShape:${w.id}`, label: w.label, checked: (p.walkShape ?? 'straight') === w.id })) });
     if (p.walks) out.push({ id: 'stay', label: 'Stays put', hint: 'double-click the end' });
     if (p.resetTo) out.push({ id: 'resetStart', label: `Start where ${p.resetTo} left them`, hint: 'continuity' });
+    if (p.inRoom) out.push({ id: 'room:out', label: 'Not in the room in this shot' });
     out.push({ id: 'card', label: 'Settings…', hint: 'double-click', sep: true });
     out.push({ id: 'takeOut', label: 'Take out of this shot', hint: 'Del', danger: true, disabled: !p.canFrame || !p.inFrame });
     return out;

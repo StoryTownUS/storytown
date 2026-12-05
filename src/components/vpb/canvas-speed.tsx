@@ -142,6 +142,7 @@ const KIND: Record<string, { name: string; colour: string }> = {
     stickyNote: { name: 'Note', colour: '#e8d27a' },
     bibleNode: { name: 'Story Bible', colour: '#a3e635' },            // = --mb-bible (BibleCardNode)
     coverageNode: { name: 'Coverage & Blocking', colour: '#f472b6' }, // = --mb-coverage (CoverageCardNode)
+    previsNode: { name: 'Previs', colour: '#f472b6' },               // = --mb-coverage (PrevisCardNode)
 };
 
 /** The light look follows the FULL card's kind, not just the node type (owner 2026-11-13, "you're calling the

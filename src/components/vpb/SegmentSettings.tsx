@@ -23,7 +23,7 @@ import { setMakerChoice, shotRecipeId } from '@/lib/maker-choices';
 import { useJobFor } from '@/stores/job-status-store';
 import { ShotPromptBox } from './shot-words';
 import './take-settings.css';
-import { JOB_LABEL, JOB_MEDIUM, TOOL_NAME, rankModels, modelsForJob, makesMedium, cantMakeReasonAt, extraSupportFor, promptStrengthFor, chosenModel, isGpuModel, gpuModelName, plainModelName, maxKeyframesOf, LTX_GPU_BASE as LTX_BASE, type Job, type JobSpec, type KeyName, type ModelCapability, type ExtraSupport, type RankedModel } from '@/lib/capability-map';
+import { JOB_LABEL, JOB_MEDIUM, TOOL_NAME, rankModels, modelsForJob, makesMedium, cantMakeReasonAt, extraSupportFor, promptStrengthFor, takesNegativeAndSeed, chosenModel, isGpuModel, gpuModelName, plainModelName, maxKeyframesOf, LTX_GPU_BASE as LTX_BASE, type Job, type JobSpec, type KeyName, type ModelCapability, type ExtraSupport, type RankedModel } from '@/lib/capability-map';
 export { plainModelName, gpuModelName, isGpuModel };
 import { CAPABILITY_MAP, NOT_WIRED_NOTE } from '@/lib/menu-models'; // the ONE model list (manifests + research numbers)
 import { getProviderById } from '@/lib/studio-bridge/registry';
@@ -44,6 +44,7 @@ import { getProviderConfig, getComfyMachines, COMFY_MACHINE_LABEL, type ComfyMac
 import { comfyReachableAt, listLoras } from '@/lib/ai/comfyui-client';
 import { useToastStore } from '@/stores/toast-store';
 import { useProjectStore } from '@/stores/project-store';
+import { clipLengthsOf, setClipLength } from '@/components/coverage/shot-length-actions';
 import { setShotStyleLora, styleLoraEngineOk, isStyleLoraFile, STYLE_LORA_DEFAULT_STRENGTH, type StyleLoraAsk } from '@/lib/style-lora';
 import { GPU_ONLY_HINT, NO_SLOT_LINE, STYLE_LORA_MAX_STRENGTH, installLoraVersion, loraRef, loraSlotOk, projectLoras, shotLora } from '@/lib/project-lora';
 import { useOutputAspect } from '@/stores/output-aspect-store';
@@ -1072,11 +1073,18 @@ export function ModelMenu({ seg, plan, tool, fit }: { seg: Segment; plan: Pick<S
         onPick={v => update(seg.id, { modelPick: String(v) })} />;
 }
 
-/** DURATION — the shot's own seconds (the field the timeline edge-drag writes) + `durationAuto:false`. */
+/** DURATION — the shot's own seconds via setClipLength (THE door; the AD's setShotFormat seconds calls it too):
+ *  `duration` + `durationAuto:false`. shot-lengths: `LengthsNote` under it says the previs vs clip note. */
 export function DurationPicker({ seg, plan }: { seg: Segment; plan: Pick<ShotPlan, 'durationRows' | 'lengthMade'> }) {
-    const update = useSegments(s => s.update);
     return <CardPicker value={plan.lengthMade} rows={plan.durationRows as PickChoice<PickValue>[]} label={`${plan.lengthMade} s`} className="seg-pick"
-        onPick={v => update(seg.id, { duration: canonicalLength(seg.job, Number(v)), durationAuto: false })} />;
+        onPick={v => { try { setClipLength(seg.id, Number(v)); } catch (e) { useToastStore.getState().showToast(e instanceof Error ? e.message : String(e), 'error'); } }} />;
+}
+
+/** shot-lengths: "Previs is 8 s · clip is 10 s — the model makes up the last 2 s." under Duration (never a block). */
+export function LengthsNote({ segId }: { segId: string }) {
+    useSegments(s => segmentById(s.segments, segId)?.duration);
+    const note = useProjectStore(() => clipLengthsOf(segId)?.note ?? null);
+    return note ? <div className="seg-notice" role="status" data-lengths-note="">{note}</div> : null;
 }
 
 /** ASPECT RATIO — shows the shape the shot is REALLY asked at (its own override, else the film's); picks via `pickShotShape`. */
@@ -1189,8 +1197,8 @@ export default function SegmentSettings({ segmentId }: { segmentId: string }) {
     const strayFile = !!seg.styleLora && seg.styleLora !== 'none' && !seg.styleLora.startsWith('bible:') && !styleLoras.includes(seg.styleLora) ? seg.styleLora : null;
     const setLora = (ask: StyleLoraAsk) => void setShotStyleLora(seg.id, ask, { engineName: name })
         .then(r => { if (!r.ok) useToastStore.getState().showToast(r.error, 'error'); });
-    const canNeg = chosen?.model.manifestId === 'comfyui';
-    const canSeed = chosen?.model.manifestId === 'comfyui';   // fal manifests roll their own random seed
+    const canNeg = takesNegativeAndSeed(chosen?.model.manifestId);
+    const canSeed = takesNegativeAndSeed(chosen?.model.manifestId);   // other fal manifests roll their own random seed
     const canCuts = hasExtra(/multi-shot/i) || chosen?.model.manifestId === 'comfyui';
     const strengthSpec = promptStrengthFor(chosen?.model.manifestId ?? '');
     const fpsList = spec?.fps ?? null;
@@ -1264,6 +1272,7 @@ export default function SegmentSettings({ segmentId }: { segmentId: string }) {
                             {/* A spoken line: words (the box above) → voice → length (owner 2026-11-14). */}
                             {seg.job === 'text-to-speech' && <VoiceBlock seg={seg} engine={chosen?.model.manifestId ?? ''} update={update} />}
                             {plan.durationRows.length > 0 && <Row k="Duration"><DurationPicker seg={seg} plan={plan} /></Row>}
+                            {plan.durationRows.length > 0 && <LengthsNote segId={seg.id} />}
                             {!sound && <Row k="Aspect ratio"><AspectPicker seg={seg} plan={plan} /></Row>}
                             {!sound && plan.resolutionRows.length > 0 && <Row k="Resolution"><ResolutionPicker seg={seg} plan={plan} /></Row>}
                         </>}

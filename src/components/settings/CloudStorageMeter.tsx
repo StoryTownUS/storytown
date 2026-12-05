@@ -12,6 +12,7 @@ import Fold from '@/components/settings/Fold';
 import { useAuth } from '@/lib/auth';
 import { planFor, formatBytes as fmt, storageLine } from '@/lib/plans';
 import { isPersonalMode } from '@/lib/personal-mode';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 interface UsageRow {
     project_id: string;
@@ -26,7 +27,7 @@ export default function CloudStorageMeter(props: { testId?: string }) {
 }
 
 function CloudMeter({ testId = 'usage-cloud-storage' }: { testId?: string }) {
-    const { tier, proStorageGb } = useAuth();
+    const { tier, proStorageGb, planKnown } = useAuth();
     const plan = planFor(tier, proStorageGb); // Pro: "of 10 GB / 50 GB / 100 GB" follows the stop (Job 53)
     const [rows, setRows] = useState<UsageRow[] | null>(null);
     const [readError, setReadError] = useState<string | null>(null);
@@ -87,9 +88,10 @@ function CloudMeter({ testId = 'usage-cloud-storage' }: { testId?: string }) {
     const total = (rows ?? []).reduce((s, r) => s + Number(r.bytes), 0);
     const line = storageLine(total, plan, (rows ?? []).length > 0);
     const { pct, over } = line;
+    // the quota ("of 10 GB") is the PLAN's: until the plan is read, the number waits too (never Free's quota)
     const meta = rows === null
-        ? (readError ? "Couldn't read (signed in?)" : 'Loading…')
-        : line.text;
+        ? (readError ? "Couldn't read (signed in?)" : <LoadingLine />)
+        : planKnown ? line.text : <LoadingLine text={fmt(total)} />;
 
     return (
         <Fold name="Cloud storage" meta={meta} testId={testId}>

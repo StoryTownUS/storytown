@@ -59,8 +59,13 @@ describe('Bridge S2 — writing through the Bridge executor', () => {
     });
 
     it('a maker error stays a loud LLMError with its code', async () => {
-        vi.stubGlobal('fetch', async () => ({ ok: false, status: 401, headers: new Headers(), text: async () => '{"error":{"message":"bad key"}}', json: async () => ({}) }));
-        await expect(generateText({ prompt: 'x', llmKeys: { openaiKey: 'bad' } })).rejects.toMatchObject({ code: 'UPSTREAM_FAILURE' });
+        vi.stubGlobal('fetch', async () => ({ ok: false, status: 400, headers: new Headers(), text: async () => '{"error":{"message":"bad request shape"}}', json: async () => ({}) }));
+        await expect(generateText({ prompt: 'x', llmKeys: { openaiKey: 'k' } })).rejects.toMatchObject({ code: 'UPSTREAM_FAILURE' });
+    });
+
+    it('ai-switch-offer: a bad key (one key, nothing to switch to) = the switch\'s plain line, not a code', async () => {
+        vi.stubGlobal('fetch', async () => ({ ok: false, status: 401, headers: new Headers(), text: async () => '{"error":{"message":"Incorrect API key provided"}}', json: async () => ({}) }));
+        await expect(generateText({ prompt: 'x', llmKeys: { openaiKey: 'bad' } })).rejects.toMatchObject({ name: 'OutOfCreditsError', reason: 'key', said: expect.stringMatching(/Add a key in Settings/) });
     });
 
     it('no writing key at all → MISSING_KEY', async () => {

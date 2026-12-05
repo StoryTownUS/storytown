@@ -217,7 +217,7 @@ function usedEntryIds(p: Pick<Project, 'scenes' | 'shotRows'>): Set<string> {
         add(sc.characterIds);
         for (const t of sc.techLines ?? []) add([...Object.keys(t.presence ?? {}), t.speaker]);
     }
-    for (const r of p.shotRows) { add(r.characterIds); add(r.propIds); add([r.locationId]); }
+    for (const r of p.shotRows) { add(r.characterIds); add(r.castAddIds ?? []); add(r.propIds); add([r.locationId]); }
     return ids;
 }
 

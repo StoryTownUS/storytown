@@ -94,7 +94,7 @@ async function logAdminAction(
 }
 
 export async function GET(req: NextRequest) {
-    if (!(await isOwnerRequest(req))) return notFoundResponse();
+    if (!(await isOwnerRequest(req))) return notFoundResponse(req);
 
     const svc = ownerServiceClient();
     if ('error' in svc) return ownerError(500, svc.error);
@@ -142,7 +142,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-    if (!(await isOwnerRequest(req))) return notFoundResponse();
+    if (!(await isOwnerRequest(req))) return notFoundResponse(req);
 
     const svc = ownerServiceClient();
     if ('error' in svc) return ownerError(500, svc.error);
@@ -192,7 +192,9 @@ export async function POST(req: NextRequest) {
         const addCents = Number(body.cents);
         if (!userId || !Number.isFinite(addCents) || addCents <= 0) return ownerError(400, 'userId and a positive cents are required.');
         const { data: current, error: readErr } = await svc.sb.from('guest_passes').select('budget_cents').eq('user_id', userId).maybeSingle<{ budget_cents: number }>();
-        if (readErr || !current) return ownerError(404, 'No guest pass for that userId.');
+        // obs-buttons: never 404 after the owner check — guests-actions reads a 404 as "not the owner".
+        if (readErr) return ownerError(502, `Reading the guest's budget failed: ${readErr.message}`);
+        if (!current) return ownerError(400, 'No guest pass for that userId.');
         const { error } = await svc.sb.from('guest_passes').update({ budget_cents: current.budget_cents + addCents }).eq('user_id', userId);
         if (error) return ownerError(502, `addBudget failed: ${error.message}`);
         // Negative cents = a top-up, so summing guest_spend_log.cents still nets to net spend.

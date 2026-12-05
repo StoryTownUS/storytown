@@ -81,7 +81,7 @@ describe('F-9 — the AD opens a timeline by name, the same switch as its tab', 
         expect(findTimeline({ timelines: [{ id: 'a', name: 'Cut' }, { id: 'b', name: 'Cut' }] }, 'b')).toEqual({ id: 'b', name: 'Cut' });
     });
     it('is appended at the END of AD_TOOLS and is a timeline tool with a read-back', () => {
-        expect(AD_TOOLS[AD_TOOLS.length - 25].key).toBe('switchTimeline'); // coat-versions +1 2026-11-26 (setBiblePictureVersion); leftovers-ad +1 2026-11-26 (keepShotTake); muybridge-playhead +1 2026-11-26 (setPlayhead); bible-page +4 2026-11-26 (renameBibleCard, setPersonOnScreen, setLocationDetails, setLookRows); coverage-page +4 2026-11-25; rehearsal-5 +1 2026-11-28 (setClipOn)
+        expect(AD_TOOLS[AD_TOOLS.length - 41].key).toBe('switchTimeline'); // shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2-play +2 2026-11-30 (playShotInRoom, playSceneInRoom); coat-versions +1 2026-11-26 (setBiblePictureVersion); leftovers-ad +1 2026-11-26 (keepShotTake); muybridge-playhead +1 2026-11-26 (setPlayhead); bible-page +4 2026-11-26 (renameBibleCard, setPersonOnScreen, setLocationDetails, setLookRows); coverage-page +4 2026-11-25; rehearsal-5 +1 2026-11-28 (setClipOn); set-viewer +2 2026-11-29 (openLocationSet, takeSetPicture); previs-1 +1 2026-11-30 (setPersonAction)
         expect(switchTimeline.area).toBe('muybridge');
         expect(CONFIRMS.switchTimeline).toBeTruthy();
     });

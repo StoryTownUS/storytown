@@ -5,11 +5,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'fs';
 
 const routeSpy = vi.fn();
-vi.mock('@/lib/studio-bridge', () => ({ route: (...a: unknown[]) => routeSpy(...a) }));
-vi.mock('@/lib/studio-bridge/registry', () => ({
+// ai-switch-offer: the route goes through the ONE switch (credit-switch.ts), which needs the real AllProvidersFailedError.
+vi.mock('@/lib/studio-bridge', async (orig) => ({ ...(await orig<typeof import('@/lib/studio-bridge')>()), route: (...a: unknown[]) => routeSpy(...a) }));
+vi.mock('@/lib/studio-bridge/registry', async (orig) => ({
+    ...(await orig<typeof import('@/lib/studio-bridge/registry')>()),
     getVerifiedProvidersForCapability: (cap: string, keys: Record<string, string>) =>
         cap === 'llm-vision' ? [...(keys.OPENAI_API_KEY ? [{ id: 'openai-llm' }] : []), ...(keys.GOOGLE_AI_API_KEY ? [{ id: 'google-llm' }] : [])] : [],
-    getProviderById: (id: string) => ({ organization: id === 'openai-llm' ? 'OpenAI' : 'Google' }),
+    getProviderById: (id: string) => ({ organization: id === 'openai-llm' ? 'OpenAI' : 'Google', auth: { envVar: id === 'openai-llm' ? 'OPENAI_API_KEY' : 'GOOGLE_AI_API_KEY' } }),
 }));
 const usage = vi.fn();
 vi.mock('@/lib/usage-recorder', () => ({ recordTextUsage: (...a: unknown[]) => usage(...a) }));
@@ -36,7 +38,7 @@ describe('/api/continuity-check rides the Studio Bridge', () => {
         expect(parts.filter((p) => p.type === 'image_url')).toHaveLength(2);
         expect(keyBag).toEqual({ GOOGLE_AI_API_KEY: 'g-key' });   // BYOK: only the user's key
         expect(opts).toEqual({ preferredProvider: 'google-llm' });
-    });
+    }, 30_000); // first load of the real Studio Bridge package (the switch's errors)
 
     it('with no key that can see pictures, says so plainly (no call)', async () => {
         const { POST } = await import('@/app/api/continuity-check/route');
@@ -53,7 +55,7 @@ describe('/api/continuity-check rides the Studio Bridge', () => {
         const res = await POST(req({ mode: 'bible', pictures: [{ label: 'a', dataUrl: PIC }, { label: 'b', dataUrl: PIC }], llmKeys: { openaiKey: 'k', googleKey: 'g' } }));
         const j = await (res as Response).json();
         expect(routeSpy.mock.calls.map((c) => c[2].preferredProvider)).toEqual(['openai-llm', 'google-llm']);
-        expect(j.switched).toMatch(/^OpenAI is out of credits — the continuity check ran on .+ via Google\.$/);
+        expect(j.switched).toMatch(/^OpenAI is out of credits — using Gemini/); // the ONE switch's line (ai-switch-offer)
         expect(usage.mock.calls.map((c) => [c[1].provider, c[1].success])).toEqual([['openai-llm', false], ['google-llm', true]]);
     });
 
@@ -64,7 +66,7 @@ describe('/api/continuity-check rides the Studio Bridge', () => {
         const res = await POST(req({ mode: 'bible', pictures: [{ label: 'a', dataUrl: PIC }, { label: 'b', dataUrl: PIC }], llmKeys: { openaiKey: 'k' } }));
         const j = await (res as Response).json();
         expect(j.noKey).toBe(true);
-        expect(j.error).toMatch(/OpenAI is out of credits, and no other key can look at pictures/);
+        expect(j.error).toMatch(/OpenAI says your credits ran out, and none of your other keys can look at pictures\. Add a key in Settings/);
     });
 
     it('the AD says it once: a second automatic check with no key stays quiet (autoLine), and says "Story Bible"', async () => {

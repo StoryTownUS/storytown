@@ -1,30 +1,18 @@
+# Dependabot for the PUBLIC copy (copied over .github/dependabot.yml by make-public-copy.sh).
+# The public copy is only ever made by the release script, so routine version-bump PRs there are
+# pointless: the next release overwrites them. Updates land in the private repo and ride the release.
+# open-pull-requests-limit: 0 turns OFF routine version updates only. Security updates are NOT affected
+# (GitHub gives them their own limit) and stay on via the repo's "Dependabot security updates" setting.
 version: 2
 updates:
-  # npm dependencies
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "monthly"
-    open-pull-requests-limit: 10
-    labels:
-      - "dependencies"
-    # Group routine/low-risk bumps into fewer PRs; security updates still come
-    # through immediately and separately regardless of grouping.
-    groups:
-      minor-and-patch:
-        update-types:
-          - "minor"
-          - "patch"
-    # Next.js majors have been bumpy — review those deliberately, one at a time.
-    ignore:
-      - dependency-name: "next"
-        update-types: ["version-update:semver-major"]
+    open-pull-requests-limit: 0
 
-  # Keep the GitHub Actions used in workflows (e.g. CodeQL) up to date too.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "monthly"
-    labels:
-      - "dependencies"
-      - "github-actions"
+    open-pull-requests-limit: 0

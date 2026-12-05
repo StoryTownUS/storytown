@@ -7,6 +7,7 @@ Owned by the X-Ray (branch `xray`). Rules: `xray/README.md`. Never imported by t
   (`subscribePipeline` in `src/lib/pipeline-bus.ts`); `stopTrace({dir?})` unsubscribes and writes
   `xray/traces/<UTC stamp>-<name>.json` (format `xray-trace/1`: events in order with `seq`, `t` ms since start).
   `isRecording()`, `abortTrace()`. `sanitize()` / `summarizeText()` = the safety filter. State on `globalThis`.
+- `secret-name.ts` — `SECRET_NAME` (moved from trace-recorder, which re-exports it) so live code can use the rule.
 - `trace-recorder.test.ts` — job 4 check (3 events between start/stop → exactly those 3, in order, no secrets).
   Run: `npx vitest run --config xray/vitest.config.mts` (the app's vitest config only runs `src/__tests__/`).
 
@@ -23,6 +24,9 @@ Owned by the X-Ray (branch `xray`). Rules: `xray/README.md`. Never imported by t
   viewer check). Development → `loadXRayData()` (live files); live site → `xray/snapshot.json` (frozen with
   `xray/tools/snapshot.mts`; Vercel can only read files shipped with the release and never records).
   `tab-data.test.ts` checks both sources and that the snapshot matches `systems.json`.
+
+- The owner's X-Ray tab numbers (AD turns, app records) are NOT here: `src/lib/observability/run-map.ts` (`adTurnCounts`,
+  `partUsage`) and `app-events-read.ts`. The top line's "recorded sessions / traces" shows only off the owner's page.
 
 ## How it connects
 - Driven by `src/app/dev/xray/trace/route.ts` (GET status, POST start/stop). Browser code reaches the same bus through

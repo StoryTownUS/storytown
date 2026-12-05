@@ -54,6 +54,7 @@ import { askRetake } from './retake-ask';
 import { TakeSettingsList } from '@/components/vpb/TakeSettingsList';
 import { DraftFinishLine } from '@/components/vpb/DraftFinish';
 import { LtxToolsButton } from '@/components/vpb/ltx/LtxToolsButton';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 /** The result's record: a picture's run record, or a video take's OWN record read off its clip (the card back's record). */
 function resultRecord(r: MakeResult): Record<string, string> | null {
@@ -338,7 +339,7 @@ function FrameSlot({ name, url, onKey }: { name: string; url?: string; onKey: (m
                 } catch { useToastStore.getState().showToast('That drop could not be read — drag the picture from the Bin.', 'error'); }
             }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {shown ? <img src={shown} alt={name} className="mk-slot__pic" /> : url ? <span className="mk-slot__empty">Loading the picture…</span> : <span className="mk-slot__empty">Drop a Bin picture</span>}
+            {shown ? <img src={shown} alt={name} className="mk-slot__pic" /> : url ? <span className="mk-slot__empty"><LoadingLine text="Loading the picture…" /></span> : <span className="mk-slot__empty">Drop a Bin picture</span>}
             <span className="mk-slot__name">{name}</span>
         </div>
     );
@@ -365,7 +366,7 @@ function RefChip({ id, entity, onRemove }: { id: string; entity?: BibleEntity; o
             {entity && (
                 <HoverCardContent side="top" align="start" className="mk-pop mk-ref-preview" data-testid="mk-ref-preview">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {url ? <img src={url} alt={entity.name} className="mk-ref-preview__pic" /> : none ? <div className="mk-ref-preview__none">No picture yet.</div> : <div className="mk-pop__unlock">Loading the picture…</div>}
+                    {url ? <img src={url} alt={entity.name} className="mk-ref-preview__pic" /> : none ? <div className="mk-ref-preview__none">No picture yet.</div> : <div className="mk-pop__unlock"><LoadingLine text="Loading the picture…" /></div>}
                     <div className="mk-ref-preview__name">{entity.name}</div>
                 </HoverCardContent>
             )}
@@ -476,11 +477,11 @@ export function ActBtn({ why, title, ...p }: React.ButtonHTMLAttributes<HTMLButt
 
 /** The thumbnail = a still frame (a video is muted, never the browser's own controls / ⋮ menu) with a small ▶;
  *  its click opens the Bin's OWN viewer (BinQuickLook) on that Bin item by id (ad-drawer-5). */
-export function ViewerThumb({ binId, play, children }: { binId: string | null; play?: boolean; children: React.ReactNode }) {
+export function ViewerThumb({ binId, play, onOpen, children }: { binId: string | null; play?: boolean; onOpen?: () => void; children: React.ReactNode }) {
     return (
         <button type="button" className="ad-dt__open" data-testid="ad-drawer-open" data-bin-id={binId ?? ''} disabled={!binId}
             title={binId ? 'Open it in the viewer' : 'Not in the Bin yet, so the viewer can\'t open it'}
-            onClick={(e) => { e.stopPropagation(); try { openBinQuickLook(binId!); } catch (err) { useToastStore.getState().showToast(err instanceof Error ? err.message : String(err), 'error'); } }}>
+            onClick={(e) => { e.stopPropagation(); if (onOpen) { onOpen(); return; } try { openBinQuickLook(binId!); } catch (err) { useToastStore.getState().showToast(err instanceof Error ? err.message : String(err), 'error'); } }}>
             {children}
             {play && <span className="ad-dt__play" aria-hidden>▶</span>}
         </button>

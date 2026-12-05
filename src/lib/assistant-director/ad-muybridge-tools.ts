@@ -24,7 +24,7 @@ import { gpuToolRows, gpuToolsLine, gpuToolNames } from '@/lib/clip-tools';
 /** A GPU tool's plain name (its menu row, minus "(your GPU)") — what the director reads, never the id. */
 const plainToolName = (id: string): string => (gpuToolRows().find((r) => r.id === id)?.name ?? id).replace(/\s*\(your GPU\)\s*$/i, '');
 import type { ClipToolId } from '@/lib/clip-tools';
-import { useProjectStore } from '@/stores/project-store';
+import { useProjectStore } from '@/stores/project-store'; import { acceptVideoWarn, noteVideoWarn, videoWarn, warnOnlyAsk } from './ad-pay-warnings';
 import { toolEngines, type ToolEnginesOptions } from '@/lib/studio-bridge/tool-engines';
 import { browserTruthContext } from '@/lib/studio-bridge/browser-truth';
 import { doorTruth, doorPriceWords, hasNoCanvasCard, noCardYetWords, jobWords as catalogJobWords } from './ad-model-catalog';
@@ -177,8 +177,11 @@ export const listBin: ADTool = {
         // MediaKey + id it needs for its calls; the director's line (`say`) has neither.
         const { readBinAssets: readNow } = await import('@/lib/bin-store');
         const labelOf = new Map(readNow().map((a) => [a.id, a.label]));
+        const locOf = new Map(readNow().map((a) => [a.id, a.entityId]));
         const nameOf = (id: string) => binItemName({ label: labelOf.get(id) });
         const lines = rows.map((r) => {
+            // bin-3d-sets: ONE row per 3D set, the Bin card's own words ("Rosie's Diner — 3D set · 360 + walk-in · 21 MB").
+            if (r.set3dLine) return { model: `${nameOf(r.id)} · ${r.set3dLine} — 3D set (open it with openLocationSet, location ${locOf.get(r.id) ?? 'unknown'}) [id ${r.id}]`, said: `${nameOf(r.id)} · ${r.set3dLine}` };
             const size = r.sizeBytes != null ? `${(r.sizeBytes / 1024 / 1024).toFixed(2)} MB` : 'size unknown';
             const dur = r.durationSec != null ? `, ${r.durationSec.toFixed(1)} s` : '';
             const px = r.kind !== 'still' ? ''
@@ -510,8 +513,8 @@ export const makeSegment: ADTool = {
     // S25: the ask card lists what the engine will use and skip (the SAME plan the run sends); '' = the plain ask.
     ask: (args) => {
         const id = typeof args.segmentId === 'string' ? args.segmentId.trim() : ''; const p = id ? planAsks.get(id) : undefined;
-        if (!p) return '';
-        const q = `Make ${p.name} with ${p.model}? ${p.words} Go ahead?`;
+        if (!p) return warnOnlyAsk(args);
+        const q = `Make ${p.name} with ${p.model}? ${p.words} Go ahead${videoWarn(args) ? ' anyway' : ''}?`;
         shownPlans.set(id, { q, sig: p.sig });
         return q;
     },
@@ -797,15 +800,15 @@ const planAsks = new Map<string, { name: string; model: string; words: string; s
  *  the shot's own). A stop (no picture for First frame) refuses before any card; else the Uses / Skips go on the card. */
 export async function planPrecheck(args: Record<string, unknown>): Promise<string | null> {
     const segmentId = typeof args.segmentId === 'string' ? args.segmentId.trim() : '';
-    if (!segmentId || typeof window === 'undefined') return null;
-    const [{ useSegments }, { segmentVideoPlan }, { effectivePick }, { planLine }] = await Promise.all([import('@/stores/segment-store'),
+    if (!segmentId || typeof window === 'undefined') { await noteVideoWarn(args); return null; }
+    const [{ useSegments }, { segmentVideoPlan, segmentShotRowId }, { effectivePick }, { planLine }] = await Promise.all([import('@/stores/segment-store'),
         import('@/components/vpb/ltx/shot-video-plan-now'), import('@/components/vpb/ltx/segment-provider-pick'), import('@/lib/shot-video-plan')]);
     const saved = useSegments.getState().segments.find((x) => x.id === segmentId);
     if (!saved) return null;
     const named = namedPicks.get(segmentId); namedPicks.delete(segmentId);
     const picked = named ? { ...saved, modelPick: named } : saved;
     const seg = args.startFrom === 'first-frame' || args.startFrom === 'ingredients' ? { ...picked, startFrom: args.startFrom as 'first-frame' | 'ingredients' } : picked;
-    const plan = segmentVideoPlan(seg, effectivePick(seg));
+    const plan = segmentVideoPlan(seg, effectivePick(seg)), warn = await noteVideoWarn(args, segmentShotRowId(seg, useProjectStore.getState().project?.shotRows ?? []) ?? '');
     if (!plan) { planAsks.delete(segmentId); return null; }
     // connector-director-cards: the ask names the engine the call PASSED (live: "MiniMax H3 Max" for a passed Turbo).
     if (!plan.startFrom && plan.tools.every((t) => t.endpoint)) return askDirectorStart(namedEngineArg(args) || plan.modelName);
@@ -815,7 +818,7 @@ export async function planPrecheck(args: Record<string, unknown>): Promise<strin
     // own words (`pastRunsWait` → job-status `waitRuns`, the ONE wait source) — never a price.
     const wait = await pastWaitFor(segmentId, effectivePick(seg));
     const waitLine = wait ? ` Wait: ${wait.replace(/^no past runs — /, '')}.` : '';
-    planAsks.set(segmentId, { name: await liveShotName(segmentId), model: plan.modelName || 'its engine', words: planLine(plan, true) + waitLine, sig: plan.signature });
+    planAsks.set(segmentId, { name: await liveShotName(segmentId), model: plan.modelName || 'its engine', words: planLine(plan, true) + warn + waitLine, sig: plan.signature });
     return null;
 }
 
@@ -1008,7 +1011,7 @@ async function placeAndMake(
         // VIDEO-GRID: `cell` = the grid cell the director's pay card showed; the runner refuses to run another one.
         // A LONG JOB NEVER HOLDS THE AD CHAT (owner 2026-11-14): wait only until the maker ACCEPTED it (its row on the job
         // list = the clip shows "Making"), then return "Started —"; the take lands later through `finish` (ad-background-job).
-        const since = Date.now();
+        const since = Date.now(); await acceptVideoWarn(segmentId, card);
         const run = make(segmentId, typeof args.cell === 'string' && args.cell ? args.cell : undefined);
         const jobId = shotJobId(segmentId);
         const first = await withProgress(segmentId, untilJobAccepted(run, jobId, since));
@@ -3027,11 +3030,12 @@ export const setShotFormat: ADTool = {
       if (typeof args.beatSync !== 'boolean') return { ok: false, message: 'beatSync must be true or false.' };
       patch.beatSync = args.beatSync;
     }
+    // shot-lengths: seconds = THE Duration picker's door (setClipLength), run after the rest of the patch below.
+    let clipSeconds: number | null = null;
     if (args.seconds != null) {
       const s = Number(args.seconds);
       if (!Number.isFinite(s) || s < 0.1) return { ok: false, message: 'Seconds must be a positive number (at least 0.1 s).' };
-      patch.duration = s;
-      patch.durationAuto = false;
+      clipSeconds = s;
     }
     // AD-DOOR-1: Advanced ▸ Frame rate — the model's own list (spec.fps), the SAME update the row makes
     // ({ fps: v || undefined }); a model that picks its own refuses in the greyed row's words.
@@ -3069,8 +3073,13 @@ export const setShotFormat: ADTool = {
         filmShape = want;
       } else patch.aspect = want && want !== film ? want : undefined;
     }
-    if (Object.keys(patch).length === 0 && jobDone == null && filmShape == null && args.aspect == null) return { ok: false, message: 'Give at least one setting: job (the shot\'s kind), resolution, bitrateMode, beatSync, seconds, frameRate or aspect.' };
+    if (Object.keys(patch).length === 0 && jobDone == null && filmShape == null && args.aspect == null && clipSeconds == null) return { ok: false, message: 'Give at least one setting: job (the shot\'s kind), resolution, bitrateMode, beatSync, seconds, frameRate or aspect.' };
     if (Object.keys(patch).length) useSegments.getState().update(segmentId, patch as any);
+    let lengthNote: string | null = null;
+    if (clipSeconds != null) {
+      const { setClipLength } = await import('@/components/coverage/shot-length-actions');
+      try { lengthNote = setClipLength(segmentId, clipSeconds).note; } catch (e) { return { ok: false, message: e instanceof Error ? e.message : String(e) }; }
+    }
 
     // Re-read the segment so we report the live state — the size as the REAL pixels (TOOLS-AD4).
     const { shotChoices: chNow, resolutionLabel } = await import('@/lib/shot-choices');
@@ -3099,7 +3108,7 @@ export const setShotFormat: ADTool = {
     const name = shotName(segmentId, useSegments.getState().segments);
     const said = jobDone != null ? `${cap(name)} is now ${jobDone}.` : `Format for ${name}:`;
     const locked = (await import('@/stores/segment-store')).takeLengthNotice(segmentId);
-    const tail = `${filmShape ? ` The whole film is now ${filmShape} (every shot that doesn't have its own shape follows).` : ''} frame shape ${shapeNow}${updated?.aspect ? ' (this shot\'s own)' : ' (the film\'s)'}, size ${sizeNow ?? 'auto (the engine\'s own default)'}, ${current.bitrate ?? 'auto'} bitrate, beat sync ${current.beatSync ?? 'auto'}, ${current.length != null ? `${current.length.toFixed(1)} s` : 'auto'} length, frame rate ${current.frameRate}. Every take asks the model for exactly the shot's own length.${locked ? ` ${locked}` : ''}`;
+    const tail = `${filmShape ? ` The whole film is now ${filmShape} (every shot that doesn't have its own shape follows).` : ''} frame shape ${shapeNow}${updated?.aspect ? ' (this shot\'s own)' : ' (the film\'s)'}, size ${sizeNow ?? 'auto (the engine\'s own default)'}, ${current.bitrate ?? 'auto'} bitrate, beat sync ${current.beatSync ?? 'auto'}, ${current.length != null ? `${current.length.toFixed(1)} s` : 'auto'} length, frame rate ${current.frameRate}. Every take asks the model for exactly the shot's own length.${locked ? ` ${locked}` : ''}${lengthNote ? ` ${lengthNote}` : ''}`;
     return {
       ok: true,
       message: `${lead}${tail}`,

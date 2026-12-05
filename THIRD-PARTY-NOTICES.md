@@ -2052,6 +2052,11 @@ Some of these are also npm packages listed above; models are downloaded from the
 - Licence: MIT
 - Link: https://github.com/microsoft/onnxruntime
 
+### Universal Animation Library (Standard) — the jointed mannequin and its 45 movements
+- By: Quaternius
+- Licence: CC0 1.0
+- Link: https://quaternius.com/packs/universalanimationlibrary.html
+
 ### LTX Desktop, by Lightricks
 - Licence: Apache-2.0
 - Link: https://github.com/Lightricks/LTX-Desktop
@@ -2084,6 +2089,10 @@ Some of these are also npm packages listed above; models are downloaded from the
 - Licence: MIT
 - Link: https://github.com/supabase/supabase-js
 
+### undici, by Matteo Collina and the Undici contributors (Node.js’s built-in fetch)
+- Licence: MIT
+- Link: https://github.com/nodejs/undici/blob/main/lib/global.js
+
 ### Supabase OAuth 2.1 Server + UI Library “OAuth consent” block
 - Licence: Apache-2.0
 - Link: https://supabase.com/ui/docs/nextjs/oauth-consent
@@ -2108,6 +2117,14 @@ Some of these are also npm packages listed above; models are downloaded from the
 - Licence: MIT
 - Link: https://github.com/mrdoob/three.js
 
+### Okabe–Ito colour-blind-safe palette (Masataka Okabe & Kei Ito) + Paul Tol's olive
+- Licence: free to use (published colour values)
+- Link: https://jfly.uni-koeln.de/color/
+
+### three.js GLTFLoader, SkeletonUtils and AnimationMixer
+- Licence: MIT
+- Link: https://github.com/mrdoob/three.js/blob/dev/examples/jsm/loaders/GLTFLoader.js
+
 ### React Three Fiber and Drei (Poimandres)
 - Licence: MIT
 - Link: https://github.com/pmndrs/react-three-fiber
@@ -2119,6 +2136,22 @@ Some of these are also npm packages listed above; models are downloaded from the
 ### Spark
 - Licence: MIT
 - Link: https://github.com/sparkjs-dev/spark
+
+### three.js CatmullRomCurve3
+- Licence: MIT
+- Link: https://github.com/mrdoob/three.js/blob/dev/src/extras/curves/CatmullRomCurve3.js
+
+### three.js MeshDepthMaterial
+- Licence: MIT
+- Link: https://github.com/mrdoob/three.js/blob/dev/src/renderers/shaders/ShaderLib/depth.glsl.js
+
+### three.js CameraHelper
+- Licence: MIT
+- Link: https://github.com/mrdoob/three.js/blob/dev/src/helpers/CameraHelper.js
+
+### three.js panorama example (webgl_panorama_equirectangular)
+- Licence: MIT
+- Link: https://github.com/mrdoob/three.js/blob/dev/examples/webgl_panorama_equirectangular.html
 
 ### React Flow (xyflow)
 - Licence: MIT
@@ -2187,6 +2220,14 @@ Some of these are also npm packages listed above; models are downloaded from the
 ### cmdk, Sonner and Vaul (Paco Coursey, Emil Kowalski)
 - Licence: MIT
 - Link: https://github.com/emilkowalski/sonner
+
+### cmdk (Paco Coursey)
+- Licence: MIT
+- Link: https://github.com/pacocoursey/cmdk
+
+### shadcn/ui Command (shadcn)
+- Licence: MIT
+- Link: https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/command.tsx
 
 ### react-rnd, react-resizable-panels, hello-pangea/dnd
 - Licence: MIT · Apache-2.0

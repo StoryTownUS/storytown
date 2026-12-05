@@ -12,23 +12,24 @@
    and the choice is recorded on the result.
    ═══════════════════════════════════════════════════════════════ */
 
-import { ENGINE_PARAM } from './ad-picture-tools';
+import { ENGINE_PARAM } from './ad-picture-tools'; import { acceptPictureWarn, notePictureWarn, pictureWarnAsk } from './ad-pay-warnings';
 import type { ADTool, ADToolResult } from './ad-types';
 import { useProjectStore } from '@/stores/project-store';
 import { waitStoppable } from './ad-wait';
 import { storyboardShotName } from './ad-plain-names';
-import { offScreenKinds } from '@/lib/character-kind';
+import { readShot } from '@/lib/shot-read'; import { offScreenKinds } from '@/lib/character-kind';
+import { useMadePending, dropPending } from '@/components/vpb/made-pending';
 // shot-picture-edit is imported LAZILY inside run() (like editShotPictureArea): a static import pulls the
 // image-editor + media-store chain into the AD tool registry and breaks registry tests' mocks.
 
 const SHOT_TIMEOUT_MS = 150_000;
 
 /** The Bible cards a shot uses that still have no picture (by id). */
-export function shotCardsWithoutPictures(shotId: string): string[] {
+export async function shotCardsWithoutPictures(shotId: string): Promise<string[]> {
     const p = useProjectStore.getState().project;
     const row = p?.shotRows.find((r) => r.id === shotId);
     if (!p || !row) return [];
-    const ids = [...(row.characterIds ?? []), ...(row.locationId ? [row.locationId] : []), ...(row.propIds ?? [])];
+    const ids = [...(readShot(p, shotId, (await import('@/stores/screenplay-store')).useScreenplayStore.getState().document?.lines ?? [])?.picture ?? []), ...(row.locationId ? [row.locationId] : []), ...(row.propIds ?? [])];
     // AD-FIX F1: a voice / mentioned-only person is never in the picture → never "missing" (a photo-only one keeps a face).
     const off = offScreenKinds(p.bibleEntities, p.scenes);
     return ids
@@ -85,6 +86,14 @@ export function resolveShotArgs(args: Record<string, unknown>): { id: string } |
     if (!id || !p?.shotRows.some((r) => r.id === id)) return { error: "That shot isn't on the storyboard." };
     return { id };
 }
+
+/** ad-diner-slips P-2: this call's shot has a picture that was made (paid) but did not land — the card's "Try again" state. */
+export function waitingShotPicture(args: Record<string, unknown>): { id: string; name: string } | null {
+    const r = resolveShotArgs(args);
+    return 'id' in r && useMadePending.getState().pictures[r.id] ? { id: r.id, name: shotLabel(r.id).replace(/^s/, 'S') } : null;
+}
+/** The call fetches that made picture (free); newOne = the card's "Make a new one instead". */
+const fetchesMade = (args: Record<string, unknown>) => !yes(args.newOne) && !!waitingShotPicture(args);
 
 /** How long the AD waits for a background re-cut (a 3D set view) before it says so loudly. */
 const CROP_WAIT_MS = 120_000;
@@ -153,7 +162,7 @@ async function askedSize(id: string, size: string | undefined) {
 
 /** The shot's fresh Prompt Composer paragraph as last checked (by shot id) — what the card shows (KR-12). null = the
  *  Composer writes it at the run. ponytail: filled by the async check, read by the sync ask(). */
-const composedFor = new Map<string, string | null>();
+const composedFor = new Map<string, string | null>(), missingFor = new Map<string, string[]>(); // missingFor: the cards without a picture, filled and read the same way
 
 /** Every reason this call can't run, in the order a director fixes them — or null. Never writes, never spends. */
 export async function shotPictureStop(raw: Record<string, unknown>): Promise<{ message: string; data?: Record<string, unknown> } | null> {
@@ -162,8 +171,9 @@ export async function shotPictureStop(raw: Record<string, unknown>): Promise<{ m
     if ('error' in r) return { message: r.error };
     const id = r.id;
     const code = shotCode(id) ?? '';
+    if (fetchesMade(args)) return storyboardOpenStop(id, code); // P-2: nothing is made — only the page has to be open
     const p = useProjectStore.getState().project!;
-    const missing = shotCardsWithoutPictures(id);
+    const missing = await shotCardsWithoutPictures(id); missingFor.set(id, missing);
     if (missing.length && !args.anyway) {
         return {
             message: `${missing.join(', ')} ${missing.length === 1 ? 'has' : 'have'} no Bible picture yet, so ${shotLabel(id)} may not match the other shots. Nothing was made. ` +
@@ -180,7 +190,12 @@ export async function shotPictureStop(raw: Record<string, unknown>): Promise<{ m
     const { pictureGateStop } = await import('@/lib/shot-description/write');
     const gate = await pictureGateStop(id, { anyway: args.anyway });
     if (!gate.ok) return { message: `${shotLabel(id)}: ${gate.message}`, data: { shotId: id, packageStop: gate.message, ...(gate.fix ? { fix: gate.fix.label } : {}) } };
-    composedFor.set(id, gate.text);
+    composedFor.set(id, gate.text); await notePictureWarn(id); // decision 3: the card says its open warnings
+    return storyboardOpenStop(id, code);
+}
+
+/** The storyboard is open (opened here when it isn't), or the plain reason it can't be. */
+async function storyboardOpenStop(id: string, code: string): Promise<{ message: string; data?: Record<string, unknown> } | null> {
     if (typeof window === 'undefined') return { message: 'Pictures are made in the browser.' };
     if (!window.location.pathname.startsWith('/storyboard')) {
         // AD-FIX F4 (H7/KR-13): one ask from the director — the tool opens the Storyboard itself with the SAME
@@ -210,13 +225,16 @@ export const makeShotPicture: ADTool = {
         "A storyboard label like 1A is ALWAYS looked up by makeShotPicture directly — never via readTimeline, Muybridge or Coverage setups. A refusal is a plain answer: say it and its fix, nothing was spent. " +
         "Missing Bible pictures: offer them first (makeBiblePicture); pass anyway=true only when the director says go ahead regardless. " +
         "A size the director asks for goes in `size` (\"smallest\", \"largest\", \"1K\", \"2K\", \"4K\" or pixels) — the engine's real size, or a plain refusal naming what it can make. " +
-        "The Prompt Composer writes the shot's paragraph (the card shows it) — do NOT write your own shot paragraph or describe the picture before the card. Spends, so it asks first.",
+        "The Prompt Composer writes the shot's paragraph (the card shows it) — do NOT write your own shot paragraph or describe the picture before the card. Spends, so it asks first. " +
+        "When the result says the picture was made but couldn't be downloaded / saved, call it again for the same shot: it fetches THAT picture (the card's Try again), free, no card — never offer a new paid one.",
     classification: 'costly',
+    freeWhen: fetchesMade,
     params: [
         { id: 'shot', type: 'string', required: false, description: 'The storyboard label the director said, e.g. "1A" (readProject shotRows[].label). Pass it whenever the director named one.' },
         { id: 'shotId', type: 'string', required: false, description: 'The storyboard shot id (from readProject shotIds / shotRows[].id).' },
         { id: 'anyway', type: 'boolean', required: false, description: 'true = the director chose to go ahead without all Bible pictures.' },
         { id: 'size', type: 'string', required: false, description: 'Only when the director asked for a size: "smallest", "largest", "1K", "2K", "4K" or pixels like "1584x672". Left out = the film\'s usual size.' },
+        { id: 'newOne', type: 'boolean', required: false, description: 'true ONLY when a made picture is waiting to be fetched and the director asked for a NEW one instead (paid). Left out = the waiting picture is fetched, free.' },
     ],
     // F1 × F3: the executor refuses unknown setting names BEFORE the tool runs, so the names the brains really sent
     // (Klotho rerun 2: Sonnet `goAhead`, Haiku `resolution`) must be declared here to reach shotPictureArgs.
@@ -229,13 +247,13 @@ export const makeShotPicture: ADTool = {
         const args = shotPictureArgs(raw);
         const r = resolveShotArgs(args);
         if ('error' in r) return r.error;
-        const missing = shotCardsWithoutPictures(r.id);
+        const missing = missingFor.get(r.id) ?? [];
         const label = shotNamed(r.id);
         // KR-12: the card shows the Prompt Composer's REAL paragraph (the one the picture uses), never the AD's own words.
         const text = composedFor.get(r.id);
-        const said = text ? ` Prompt Composer: “${firstWordsOf(text, 40)}”` : text === null ? ' The Prompt Composer writes its paragraph from the shot first.' : '';
-        if (missing.length && args.anyway) return `Make ${label} without pictures for ${missing.join(', ')}? It may not match the other shots.${said}`;
-        return `Make the picture for ${label}, using its Bible pictures?${said}`;
+        const said = text ? ` Prompt Composer: “${firstWordsOf(text, 40)}”` : text === null ? ' The Prompt Composer writes its paragraph from the shot first.' : '', open = fetchesMade(args) ? '' : pictureWarnAsk(r.id);
+        if (missing.length && args.anyway) return `Make ${label} without pictures for ${missing.join(', ')}? It may not match the other shots.${said}${open}`;
+        return `Make the picture for ${label}, using its Bible pictures?${said}${open}`;
     },
     run: async (raw, ctx): Promise<ADToolResult> => {
         const args = shotPictureArgs(raw);
@@ -243,36 +261,39 @@ export const makeShotPicture: ADTool = {
         const stop = await shotPictureStop(args);
         if (stop) return { ok: false, message: stop.message, ...(stop.data ? { data: stop.data } : {}) };
         const id = (resolveShotArgs(args) as { id: string }).id;
+        const fetching = fetchesMade(args);
         const p = useProjectStore.getState().project!;
-        const missing = shotCardsWithoutPictures(id);
-        const size = await askedSize(id, args.size);
+        const missing = await shotCardsWithoutPictures(id);
+        const size = fetching ? null : await askedSize(id, args.size);
         const sized = size && 'resolution' in size ? size : null;
         // Step 4 (owner 2026-11-16): THE picture gate the Generate button uses (one action, two doors) — the shot's
         // package (words, a location, only present people with cards) or ONE plain stop; the Prompt Composer ALWAYS
         // runs (written now when missing / out of date). Never the old prompt.
         const { composeForPicture } = await import('@/lib/shot-description/write');
-        const gate = await composeForPicture(id);
+        const gate = fetching ? { ok: true as const } : await composeForPicture(id);
         if (!gate.ok) return { ok: false, message: `${shotLabel(id)}: ${gate.message}`, data: { shotId: id, packageStop: gate.message, ...(gate.fix ? { fix: gate.fix.label } : {}) } };
         const { pinShotPictureSize } = await import('@/lib/image-tools/picture-cell');
         const before = p.shotRows.find((r) => r.id === id)?.media?.imageRef;
         const signal = ctx?.signal;
         // AD-P1 (live hole, Maya 1A/1B): an out-of-date background cut BLOCKS the picture (owner rule) — so the
         // AD cuts it again FIRST with the button's own function, says so, then makes the picture. Never a hang.
-        const cut = await recutStaleBackground(id, signal);
+        const cut: Awaited<ReturnType<typeof recutStaleBackground>> = fetching ? { line: '' } : await recutStaleBackground(id, signal);
         if (cut.stop) return cut.stop;
         const said = (m: string) => (cut.line ? `${cut.line} ${m}` : m);
+        // P-2: the director asked for a new one → let the made one go, as the card's "Make a new one instead" does.
+        if (!fetching && waitingShotPicture(args)) dropPending('pictures', id);
         // Watch the app's own warnings while this shot renders (e.g. "couldn't load 1 Bible picture —
         // rendering without it"). the owner 2026-10-15: the AD said "made it with its Bible pictures"
         // while the app was warning the face was missing. The AD must catch what the app says.
         const { useErrorLogStore } = await import('@/stores/error-log-store');
-        const startedAt = Date.now();
+        const startedAt = Date.now(), dropAccepted = await acceptPictureWarn(id, fetching ? undefined : ctx?.card);
         // One wait, three plain ends: the storyboard's answer (word for word), Stop (listener + timer cleared
         // at once), or the time limit (said loudly). Never a silent spinner.
         const result = await new Promise<{ ok: boolean; message?: string; stopped?: boolean }>((resolve) => {
             let t: ReturnType<typeof setTimeout> | undefined;
             const end = (d: { ok: boolean; message?: string; stopped?: boolean }) => {
                 if (t !== undefined) clearTimeout(t);
-                pinShotPictureSize(id, null);
+                pinShotPictureSize(id, null); dropAccepted();
                 window.removeEventListener('storytown:shot-picture-result', on);
                 signal?.removeEventListener('abort', onStop);
                 resolve(d);
@@ -291,6 +312,10 @@ export const makeShotPicture: ADTool = {
             window.dispatchEvent(new CustomEvent('storytown:make-shot-picture', { detail: { shotId: id } }));
         });
         if (result.stopped) return { ok: false, message: `${result.message ?? 'Stopped.'}${cut.line ? ` (Before that: ${cut.line})` : ''}`, errorKind: 'stopped' };
+        if (!result.ok && waitingShotPicture({ shotId: id })) {
+            return { ok: false, say: said(result.message!), data: { shotId: id, waiting: true },
+                message: said(`${result.message} Your next step for ${shotLabel(id)} is makeShotPicture { "shotId": "${id}" } again: it fetches this same picture — free, no card. Never offer a new paid one unless the director asks for a new one.`) };
+        }
         if (!result.ok) return { ok: false, message: said(result.message || "The shot's picture didn't come back."), ...(cut.line ? { data: { shotId: id, recut: true } } : {}) };
         const warnings = useErrorLogStore.getState().entries
             .filter((e) => e.timestamp >= startedAt && /Bible|reference|picture|rendering without/i.test(e.message))
@@ -298,6 +323,7 @@ export const makeShotPicture: ADTool = {
         // Check our own work: did a NEW picture actually land on the card?
         const after = useProjectStore.getState().project?.shotRows.find((r) => r.id === id)?.media?.imageRef;
         const landed = !!after && after !== before;
+        if (fetching && landed) return { ok: true, data: { shotId: id }, message: `The picture already made for ${shotNamed(id)} is now on its card. Nothing new was made and nothing was spent.${warnings.length ? ` The app warned: ${warnings.join(' ')}` : ''}` };
         const label = shotNamed(id); // Step 4b: the REAL shot (code + first words), never the model's guess
         if (landed && warnings.length) {
             return {

@@ -171,8 +171,8 @@ describe('the request sent carries the derived endpoint + inputs (request builde
     it('source video → reference-to-video with video_urls; refs + sound → image_urls + audio_urls (no first frame)', () => {
         const v = build(shot({ inputVideoKey: 'vid:1' }));
         expect(v.capability).toBe('video-to-video');
-        expect(v.url).toContain('bytedance/seedance-2.5/reference-to-video');
-        expect(v.body._endpoint).toBe('bytedance/seedance-2.5/reference-to-video');
+        expect(v.url).toContain('bytedance/seedance-2.5/us/reference-to-video');
+        expect(v.body._endpoint).toBe('bytedance/seedance-2.5/us/reference-to-video');
         expect(v.body.video_urls).toEqual(['data:video/mp4;base64,VlZW']);
         const m = build(shot({ refKeys: ['pic:1', 'pic:2'], inputAudioKey: 'aud:1', firstKey: 'pic:0' }));
         expect(m.capability).toBe('video-to-video');

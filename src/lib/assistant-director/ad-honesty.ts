@@ -434,6 +434,7 @@ export const LOOK_ONLY_TOOLS: ReadonlySet<string> = new Set([
     'listPictureModels', 'listVideoEngines', 'listModels', 'readToolEngines', 'readPlayOrder', 'lookUpPrice', 'findInScript', 'scriptMap', 'bibleStatus',
     'classifyDocument', 'runFilmCheck', 'readFilmCheck', 'openSection', 'showShot', 'readActionLog', 'planJob', 'readCoverage', 'readFloorPlan', 'readTechScript',
     'checkCoverageRules', 'explainFilmRule', 'describeShotPlacement', 'readBackgroundCast', 'readLocationSet3D', 'readShotBackgroundCrop',
+    'approveCoverageLine', 'approveAllCoverageLines', // owner 2026-12-04: no keep step any more — they answer that and change nothing
     'readTrainingStudio', 'explainTrainingSetting', // Training Studio: read the store + GPU / the help text — change nothing
     'listLineReads', // AD-FIX F2 H3: the takes of a line in words — changes nothing
     'readMakeBox', // Make box phase 2: reads the box's state — changes nothing
@@ -459,6 +460,10 @@ export const LOOK_ONLY_TOOLS: ReadonlySet<string> = new Set([
     'authorshipStatus', // reads Settings → Authorship only
     'proposeForDirectorSheet', // only shows "Add to your director sheet? · Yes · No"; Yes saves through saveNotebookLine (reads the row back)
     'openBibleCard', // opens one card in the Story Bible view; the story is unchanged
+    'openLocationSet', // set-viewer: opens a location's 3D set viewer (a window, waited until drawn); the story is unchanged
+    'seeShotInRoom', // blocking-3d: opens the set viewer at a shot's camera (a window, waited until drawn); the story is unchanged
+    'playShotInRoom', 'playSceneInRoom', // previs-2-play: play a shot / a scene in the room (waited until it IS playing); the story is unchanged
+    'listPrevisTakes', // previs-3-print: a shot's printed previs takes as words — changes nothing
     'listGpuTools', // LTX-6: the ONE GPU tool table (ltx-gpu-tools) as words — changes nothing
     'checkClipTakes', // LTX-8: reads a clip's saved takes from the vault (getMedia + decode) — changes nothing
     'readRecipeSettings', 'readTakeWords', // maker transparency: the Maker settings rows / a take's words record — change nothing
@@ -1410,7 +1415,8 @@ export function giveUpMessage(v: Extract<HonestyVerdict, { ok: false }>, label?:
     if (v.kind === 'stale-outcome' && v.fact === NEW_TAKE_FACT) return 'Heads-up from the app: nothing was made this time. A new take can be made — takes go to Versions, nothing is replaced. Say "make a new take" and its card comes up.';
     if (v.kind === 'stale-outcome') {
         // AD-FIX L1 (KC7-1): the app's own "Ask the director" stop in this message → the director gets THAT question.
-        const ask = v.receipts.map((r) => /^Ask the director:\s*([^?]{3,160}\?)/.exec(r.message)?.[1]).find(Boolean);
+        // ad-ask-not-retry: the "Ask the director first: … Ask: "<question>"" form too (its quoted question).
+        const ask = v.receipts.map((r) => /\bAsk: "([^"]{3,200}\?)"/.exec(r.message)?.[1] ?? /^Ask the director:\s*([^?]{3,160}\?)/.exec(r.message)?.[1]).find(Boolean);
         if (ask) return `Waiting for your choice: ${ask} Nothing was made or spent.`;
         // KC7-3: never a false "nothing was tried" when this message DID read — say what was read.
         const read = [...new Set(v.receipts.filter((r) => r.ok).map((r) => (label ? label(r.tool) : r.tool)))];
@@ -1473,6 +1479,7 @@ export function verdictStep(v: HonestyVerdict, retry: 'first' | 'second' | 'none
         return line;
     }
     // AD CLAIM PROOF: the line says what happened in plain words ("sent back once: card count had no read").
+    if (v.kind === 'no-proof' && v.proof?.kind === 'shot-frame') return `Honesty check · ${v.proof.what} → held back, the app's own line is shown`;
     if (v.kind === 'no-proof') {
         return retry === 'second'
             ? `Honesty check · still no proof after one send-back: ${v.proof?.what ?? 'a claim had no tool'} → shown with ⚠ Check this`

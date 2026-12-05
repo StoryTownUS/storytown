@@ -22,7 +22,7 @@ const NOISE = /^(updatedAt|modifiedAt|lastModified|savedAt|lastSavedAt|lastOpene
  *  'leaf' = each entry is one thing (its JSON) · 'object' = each entry has fields of its own (a scene's coverage)
  *  · 'idmap' = each entry is again a map by id (actorMoves{line}{actor}). */
 const ID_MAPS: ReadonlyMap<string, 'leaf' | 'object' | 'idmap'> = new Map([
-    ['coverage', 'object'], ['cameraMoves', 'leaf'], ['actorMoves', 'idmap'], ['actorStarts', 'idmap'],
+    ['coverage', 'object'], ['cameraMoves', 'leaf'], ['actorMoves', 'idmap'], ['actorStarts', 'idmap'], ['offSet', 'idmap'], ['actorActions', 'idmap'], ['actorSteps', 'idmap'], ['cameraKeys', 'leaf'],
     ['actorPositions', 'leaf'], ['groupAreas', 'leaf'], ['backgroundCrops', 'leaf'],
 ]);
 const MAX_DEPTH = 8;
@@ -160,7 +160,7 @@ export function withSubjectsSplit(changes: readonly WorldChange[]): WorldChange[
         const b = JSON.parse(c.before) as { subjectIds?: string[] }, a = JSON.parse(c.after) as { subjectIds?: string[] };
         const bs = JSON.stringify(b.subjectIds ?? []), as = JSON.stringify(a.subjectIds ?? []);
         if (bs === as) return [c];
-        const rest = (x: Record<string, unknown>) => { const { subjectIds: _s, ...o } = x; void _s; return JSON.stringify(o); };
+        const rest = (x: Record<string, unknown>) => { const { subjectIds: _s, subjectsByHand: _h, ...o } = x; void _s; void _h; return JSON.stringify(o); };
         const out: WorldChange[] = [{ key: c.key + SUBJECTS_SUFFIX, before: bs, after: as }];
         if (rest(b) !== rest(a)) out.push({ key: c.key, before: rest(b), after: rest(a) });
         return out;
@@ -192,6 +192,10 @@ const KIND: Array<[RegExp, string]> = [
     [/\.cameraMoves\{/, 'camera move'],
     [/\.actorMoves\{/, 'character walk'],
     [/\.actorStarts\{/, 'character start mark'],
+    [/\.offSet\{/, 'who is in the room mark'],
+    [/\.actorActions\{/, 'character action'],
+    [/\.actorSteps\{/, 'character step'],
+    [/\.cameraKeys\{/, 'camera key'],
     [/\.actorPositions\{/, 'character spot'],
     [/\.floorPlan\.lights\[/, 'light'],
     [/\.floorPlan\.pieces\[/, 'set piece'],

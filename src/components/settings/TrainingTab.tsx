@@ -5,7 +5,8 @@
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
 import { isPersonalMode, PERSONAL_TRAINING_LINE } from '@/lib/personal-mode';
-import { planFor } from '@/lib/plans';
+import { planFor, PLAN_READ_ERROR_LINE } from '@/lib/plans';
+import { beginPageSwitch, PageWaiting } from '@/components/ui/page-loader';
 import { useTrainingStore } from '@/stores/training-store';
 import Fold from './Fold';
 import { usePipelineUIStore } from '@/stores/pipeline-ui-store';
@@ -16,14 +17,17 @@ const desc = { marginTop: 0, marginBottom: 12, fontSize: 12.5, color: 'var(--mut
 export const TRAINING_DOORS_LINE = 'Train a LoRA for this project. Actors train from their card in the Story Bible.';
 
 export default function TrainingTab() {
-    const { tier, proStorageGb } = useAuth();
+    const { tier, proStorageGb, planKnown, tierError } = useAuth();
     const paid = planFor(tier, proStorageGb).trainingStudio;
     const target = useTrainingStore((s) => s.target);
+    // plan not read yet = the window waits (horse in the content area), never "Pro" as if it were Free
+    if (!isPersonalMode() && !planKnown) return <PageWaiting label="Training" line="Reading your plan…" />;
+    const backHref = target ? `/training?entity=${encodeURIComponent(target.entityId)}&kind=${target.kind}` : '';
     return (
         // a door out of the window (Train, Train more, the studio) closes Settings so the page is seen
         <div data-testid="training-settings" onClickCapture={(e) => { if ((e.target as HTMLElement).closest('a')) usePipelineUIStore.getState().setShowSettings(false); }}>
             <div className="stw-ov">
-                <span><span className="stw-dot" /><strong>Training</strong> · {isPersonalMode() ? PERSONAL_TRAINING_LINE : paid ? 'your own cloud GPU' : 'Pro'}</span>
+                <span><span className="stw-dot" /><strong>Training</strong> · {isPersonalMode() ? PERSONAL_TRAINING_LINE : paid ? 'your own cloud GPU' : tierError ? `${PLAN_READ_ERROR_LINE}.` : 'Pro'}</span>
                 {target && <span>Last opened: {target.name}</span>}
             </div>
             <Fold name="This project's LoRAs" defaultOpen>
@@ -32,7 +36,7 @@ export default function TrainingTab() {
                 <ProjectLorasList onAdd={() => { usePipelineUIStore.getState().setShowSettings(false); openTrainKindMenu(); }} />
             </Fold>
             {paid && target && (
-                <p style={desc}><Link className="st-btn" href={`/training?entity=${encodeURIComponent(target.entityId)}&kind=${target.kind}`}>Back to the Training Studio · {target.name}</Link></p>
+                <p style={desc}><Link className="st-btn" href={backHref} onClick={() => beginPageSwitch(backHref)}>Back to the Training Studio · {target.name}</Link></p>
             )}
             {/* Credits (owner 2026-11-19) — the ONE public list is src/lib/credits.ts (/credits); dev notes docs/training/REFERENCES.md */}
             <p style={{ ...desc, marginTop: 16, marginBottom: 0 }} data-testid="training-credits">

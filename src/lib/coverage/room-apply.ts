@@ -16,10 +16,10 @@
 
 import { LIGHT_KINDS, type Actor, type PlanSetting, type FloorPlan, type LightKind, type Point, type RoomLight, type RoomOpening, type RoomPiece, type RoomSide } from './types';
 import type { SceneCoverage } from './model';
-import { defaultRoomSize, hasRoom, hasSpot, roomBounds } from './blocking';
-import { COMPASS_SIDES, compassOfDeg, northDegOf, rectSides, type Box, type CompassSide } from './compass';
+import { defaultFloorPlan, defaultRoomSize, hasRoom, hasSpot, roomBounds } from './blocking';
+import { COMPASS_SIDES, compassOfDeg, northDegOf, rectSides, sceneSettingOf, type Box, type CompassSide } from './compass';
 import { ROOM_LIBRARY, ROOM_SHELF, type LibraryLight, type LibraryOpening, type LibraryPiece, type LibraryRoom } from './room-library';
-import { presetOfLight } from './light-library';
+import { lightPreset, presetOfLight } from './light-library';
 
 /** Room things laid by applyRoom carry this id prefix; anything else was placed by the director. */
 export const ROOM_ID_PREFIX = 'room-';
@@ -72,12 +72,42 @@ export function setLibraryRoom(src: { locationId: string; w: number; d: number; 
  *  no room picked, nothing the director placed, no side words typed, and either no walls or the untouched
  *  default size for this heading. Anything the director did → false (the room is theirs; the list asks). */
 export function planWaitsForSetRoom(plan: FloorPlan, heading: string | null | undefined): boolean {
-    if (plan.roomId) return false;
+    if (plan.roomId) return untouchedHeadingRoom(plan);
     if (placedByDirector(plan).length) return false;
     if (plan.walls.some((w) => (w.description ?? '').trim())) return false;
     if (!hasRoom(plan)) return true;
     const b = roomBounds(plan), def = defaultRoomSize(heading);
     return Math.abs(b.maxX - b.minX - def.widthM) < 0.01 && Math.abs(b.maxY - b.minY - def.depthM) < 0.01;
+}
+
+const rectOf = (p: FloorPlan) => { const b = roomBounds(p); return [b.minX, b.minY, b.maxX, b.maxY, p.walls.map((w) => w.description ?? '').sort()]; };
+
+/** A room the heading picked, exactly as it was laid (by day or by night): nothing of it is the director's yet. */
+function untouchedHeadingRoom(plan: FloorPlan): boolean {
+    if (plan.roomFrom !== 'heading' || !roomOfPlan(plan)) return false;
+    const bare: SceneCoverage = { sceneId: '', floorPlan: { id: plan.id, walls: [], actors: [] }, setups: [], lines: [], actorPositions: {} };
+    // by id: an undo puts things back in another order
+    const byId = (xs: readonly { id: string }[] | undefined) => [...(xs ?? [])].sort((a, b) => (a.id < b.id ? -1 : 1)).map((x) => JSON.stringify(x, Object.keys(x).sort()));
+    const of = (p: FloorPlan) => JSON.stringify([rectOf(p), byId(p.pieces), byId(p.openings), byId(p.lights), p.setting, p.northDeg ?? 0]);
+    return [false, true].some((night) => of(applyRoom(bare, plan.roomId!, null, { night }).floorPlan) === of(plan));
+}
+
+/** Step 5 (R6): the ready room a scene heading means — its `keywords` as whole words, the longest one wins, then the
+ *  library's order; only a room on the heading's side of the door (EXT. DINER is not the diner). null = none. */
+export function roomForHeading(heading: string | null | undefined): LibraryRoom | null {
+    const words = (t: string) => ` ${t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+    const place = words(heading ?? ''), setting = sceneSettingOf(heading);
+    let best: { room: LibraryRoom; n: number } | null = null;
+    for (const room of ROOM_LIBRARY) if (room.setting === setting) for (const k of room.keywords) {
+        if (place.includes(words(k)) && k.length > (best?.n ?? 0)) best = { room, n: k.length };
+    }
+    return best?.room ?? null;
+}
+
+/** The scene with the heading's ready room laid by the SAME applyRoom the room picker uses (night light and all). */
+export function layHeadingRoom(cov: SceneCoverage, scene: { id: string; heading?: string | null }, room: { id: string; night: boolean }): SceneCoverage {
+    const next = applyRoom({ ...cov, floorPlan: defaultFloorPlan(scene) }, room.id, null, { night: room.night });
+    return { ...next, floorPlan: { ...next.floorPlan, roomFrom: 'heading' } };
 }
 
 /** The room a plan was laid from (null = none picked, or an id no longer in the library). */
@@ -139,16 +169,26 @@ export interface ApplyRoomReport {
 }
 
 /** Lay a ready room onto the scene (a NEW object; the input is never changed). Throws on an unknown room. */
-export function applyRoom(cov: SceneCoverage, roomId: string, setRoom?: LibraryRoom | null): SceneCoverage {
-    return applyRoomReport(cov, roomId, setRoom).next;
+export function applyRoom(cov: SceneCoverage, roomId: string, setRoom?: LibraryRoom | null, opts: { night?: boolean } = {}): SceneCoverage {
+    return applyRoomReport(cov, roomId, setRoom, opts).next;
 }
 
-export function applyRoomReport(cov: SceneCoverage, roomId: string, setRoom?: LibraryRoom | null): ApplyRoomReport {
+/** shot-agrees-words: a ready room's daylight in a NIGHT scene = the library's moonlight, at the same window. */
+function moonlit(l: RoomLight): RoomLight {
+    const p = lightPreset('moonlight');
+    const { above: _a, ...rest } = l;
+    void _a;
+    return { ...rest, name: p.name, preset: p.id, kind: p.kind, warmth: p.warmth, quality: p.quality };
+}
+
+/** `night` = the scene's heading says NIGHT: window daylight is laid as moonlight (lamps stay as the room has them). */
+export function applyRoomReport(cov: SceneCoverage, roomId: string, setRoom?: LibraryRoom | null, opts: { night?: boolean } = {}): ApplyRoomReport {
     const room = libraryRoom(roomId, setRoom);
     if (!room) throw new Error(`There is no ready room "${roomId}". Pick one of: ${ROOM_LIBRARY.map((r) => r.name).join(', ')}.`);
     // t_6e5c9cf8: a room read from the set was re-origined — every spot moves with it (same place in the set)
     if (room.shift && (room.shift.x || room.shift.y)) cov = shiftCoverage(cov, -room.shift.x, -room.shift.y);
-    const plan = cov.floorPlan;
+    const { roomFrom: _from, ...plan } = cov.floorPlan;
+    void _from;
     // the room keeps the plan's corner (old plans may not start at 0,0); an empty plan starts at 0,0
     const xs = plan.walls.flatMap((w) => [w.a.x, w.b.x]), ys = plan.walls.flatMap((w) => [w.a.y, w.b.y]);
     const ox = xs.length ? Math.min(...xs) : 0, oy = ys.length ? Math.min(...ys) : 0;
@@ -178,7 +218,8 @@ export function applyRoomReport(cov: SceneCoverage, roomId: string, setRoom?: Li
     const lights: RoomLight[] = [];
     room.lights.forEach((l, i) => {
         if (!l.on) { lightsOff.push(l.name); return; }
-        lights.push(lightOf(room, l, `${ROOM_ID_PREFIX}light-${room.id}-${i + 1}`, box, openings));
+        const laid = lightOf(room, l, `${ROOM_ID_PREFIX}light-${room.id}-${i + 1}`, box, openings);
+        lights.push(opts.night && laid.kind === 'sun' ? moonlit(laid) : laid);
     });
 
     const nextPlan: FloorPlan = {

@@ -65,7 +65,7 @@ async function readAll<T>(make: () => { range(from: number, to: number): Promise
 
 export async function GET(req: NextRequest) {
     const ownerId = await ownerRequestUserId(req);
-    if (!ownerId) return notFoundResponse();
+    if (!ownerId) return notFoundResponse(req);
 
     const range = req.nextUrl.searchParams.get('range') ?? '7d';
     if (!isReportRange(range)) return answer(400, { ok: false, error: `The range must be 24h, 7d or 30d (got "${range.slice(0, 20)}").` });

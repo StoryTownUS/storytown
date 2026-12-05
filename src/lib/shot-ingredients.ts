@@ -23,6 +23,9 @@ import { useProjectStore } from '@/stores/project-store';
 import type { ShotRow } from '@/lib/schema';
 import type { PlacementParts } from '@/lib/coverage/placement-words';
 import type { ShotFacts } from '@/lib/shot-description/facts';
+import { CAST_PREFIX, castIngredientId, isIngredientOn } from '@/lib/shot-ingredient-ids';
+
+export { castIngredientId, isIngredientOn };   // pure (no store): shot-read.ts reads them too
 
 export const FIXED_INGREDIENTS = ['background', 'set', 'lens', 'lights', 'script'] as const;
 export type FixedIngredient = (typeof FIXED_INGREDIENTS)[number];
@@ -36,12 +39,6 @@ export const INGREDIENT_NAMES: Record<FixedIngredient, string> = {
     script: 'Script line',
 };
 
-const CAST_PREFIX = 'cast:';
-
-/** The ingredient id of one character (Bible id). */
-export function castIngredientId(entityId: string): string {
-    return `${CAST_PREFIX}${entityId}`;
-}
 
 /** Bible id inside a cast ingredient id, or null. */
 export function castEntityOf(ingredientId: string): string | null {
@@ -59,10 +56,6 @@ type OffRow = Pick<ShotRow, 'ingredientsOff'> | null | undefined;
 /** The off set of a shot row (empty = all on). */
 export function ingredientsOffOf(row: OffRow): Set<string> {
     return new Set(row?.ingredientsOff ?? []);
-}
-
-export function isIngredientOn(row: OffRow, ingredientId: string): boolean {
-    return !(row?.ingredientsOff ?? []).includes(ingredientId);
 }
 
 /** Pure: the new off list after switching one id. Same list back when nothing changes. */
@@ -131,7 +124,7 @@ export function factsWithoutOff(facts: ShotFacts, off: ReadonlySet<string>): Sho
     if (!off.size) return facts;
     return {
         ...facts,
-        ...(off.has('background') ? { behind: '' } : {}),
+        ...(off.has('background') ? { behind: '', room: undefined } : {}),
         ...(off.has('lights') ? { light: '' } : {}),
         ...(off.has('script') ? { moment: '' } : {}),
         ...(off.has('lens') ? { lensMm: 0 } : {}),

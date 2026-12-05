@@ -75,6 +75,25 @@ function mapSeedanceError(status: number, body?: string): MappedError {
 }
 
 // ─── Endpoint Resolution ───
+/** previs-5-true-price: the input video's seconds when a VIDEO reference rides (the shot's video-to-video / conditioning
+ *  send with `providerOptions.sourceSeconds` — the runner sends the take's length, the quote prices the same). 0 = none. */
+function videoInputSeconds(req: GenerationRequest): number {
+    const o = (req as unknown as { providerOptions?: { sourceSeconds?: unknown } }).providerOptions;
+    const s = Number(o?.sourceSeconds);
+    return (req.capability === 'video-to-video' || req.capability === 'video-conditioning') && s > 0 ? s : 0;
+}
+
+/** THE Seedance 2.5 price — the card's estimate AND the Usage record (responseTransformer). A video reference switches
+ *  fal's whole request to the video-reference rate, billed on input + output seconds (video-pricing 'seedance-2.5-video-ref').
+ *  ponytail: each length rounded UP to a whole second (fal says nothing of rounding — never under-states). */
+function seedance25Usd(req: GenerationRequest): number {
+    const providerOptions = (req as unknown as Record<string, unknown>).providerOptions as Record<string, unknown> | undefined;
+    const durationSec = (req as VideoGenerationRequest).duration ?? (providerOptions?.durationSec as number | undefined) ?? 5;
+    const resolution = seedance25Res((req as VideoGenerationRequest).resolution as string | undefined);
+    const input = videoInputSeconds(req);
+    return input ? videoCostUsd('seedance-2.5-video-ref', Math.ceil(durationSec) + Math.ceil(input), resolution) : videoCostUsd('seedance-2.5', durationSec, resolution);
+}
+
 // Determines which fal.ai endpoint to use based on request mode.
 function resolveEndpoint(req: GenerationRequest): string {
     const providerOptions = (req as unknown as Record<string, unknown>).providerOptions as Record<string, unknown> | undefined;
@@ -94,8 +113,11 @@ function resolveEndpoint(req: GenerationRequest): string {
 
     // Video-conditioning uses the reference-to-video endpoint — and so does a shot on its reference / video mode
     // (owner GO 2026-11-14: a source video / reference pictures / sound + refs put the shot on reference-to-video).
+    // Owner 2026-11-30: a Previs movement riding with the shot's first frame was 422'd on the PRIMARY deployment
+    // ("likenesses of real people", image_urls[0] = our own AI-made character picture). Same fix as audio-to-video
+    // above: the US deployment (same schema, same price — fal llms.txt checked 2026-11-30), different moderation stack.
     if (conditioningVideo || req.capability === 'video-conditioning' || req.capability === 'video-to-video') {
-        return 'bytedance/seedance-2.5/reference-to-video';
+        return 'bytedance/seedance-2.5/us/reference-to-video';
     }
 
     // Text to Video: nothing plugged in. fal's own endpoint (https://fal.ai/models/bytedance/seedance-2.5/text-to-video:
@@ -293,7 +315,12 @@ export const FAL_SEEDANCE_2_5_MANIFEST: ProviderManifest = {
 
             const refDirective = [
                 videoUrls.length ? 'Follow the exact camera movement and actor blocking from @Video1.' : '',
-                imageUrls.length ? 'Match the visual style and look of @Image1.' : '',
+                // The shot's start picture rides as @Image1: say it IS the opening frame (not just a style hint —
+                // a style hint let run 2 drift to the picture's own framing). Extra reference pictures stay style/look.
+                referenceImage ? 'Start the video on exactly @Image1 — it is the opening frame; keep its framing, room and people.' : '',
+                imageUrls.length > (referenceImage ? 1 : 0)
+                    ? `Match the look of ${imageUrls.slice(referenceImage ? 1 : 0).map((_, i) => `@Image${i + (referenceImage ? 2 : 1)}`).join(', ')}.`
+                    : '',
                 audioUri ? 'Sync the motion to @Audio1.' : '',
             ].filter(Boolean).join(' ');
 
@@ -371,7 +398,7 @@ export const FAL_SEEDANCE_2_5_MANIFEST: ProviderManifest = {
             capability: req.capability,
             outputUrl: result.video.url,
             cdnUrl: result.video.url,
-            cost: videoCostUsd('seedance-2.5', durationSec, resolution),
+            cost: seedance25Usd(req),
             metadata: { model: 'seedance-2.5', durationSec, resolution, responseMode: 'async-queue' },
         };
     },
@@ -496,11 +523,14 @@ export const FAL_SEEDANCE_2_5_MANIFEST: ProviderManifest = {
         const providerOptions = (req as unknown as Record<string, unknown>).providerOptions as Record<string, unknown> | undefined;
         const durationSec = vidReq.duration ?? (providerOptions?.durationSec as number | undefined) ?? 5;
         const resolution = seedance25Res(vidReq.resolution as string | undefined);
-        const cost = videoCostUsd('seedance-2.5', durationSec, resolution);
+        const cost = seedance25Usd(req);
+        const input = videoInputSeconds(req);
         return {
             min: cost,
             max: cost,
-            unit: `${durationSec}s @ ${resolution} — token-priced (fal: w×h×s×24/1024 tokens; $0.0214/1k 480p/720p, $0.0234/1k 1080p)`,
+            ...(input ? { videoInputSeconds: input } : {}),
+            unit: input ? `${durationSec}s + ${input}s input video @ ${resolution} — token-priced with a video reference ($0.0128/1k 480p/720p, $0.0140/1k 1080p)`
+                : `${durationSec}s @ ${resolution} — token-priced (fal: w×h×s×24/1024 tokens; $0.0214/1k 480p/720p, $0.0234/1k 1080p)`,
         };
     },
 

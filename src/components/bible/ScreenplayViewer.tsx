@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom';
 import { useScreenplayStore } from '@/stores/screenplay-store';
 import { segmentIntoScenes } from '@/lib/screenplay-model';
 import '@/styles/screenplay.css';
+import { LoadingLine } from '@/components/ui/loading-line';
 const NO_LINES: never[] = []; // stable empty — a fresh [] in a store selector loops React forever
 
 interface ScreenplayViewerProps {
@@ -88,7 +89,7 @@ export default function ScreenplayViewer({ isOpen, onClose }: ScreenplayViewerPr
                 onWheel={(e) => { e.stopPropagation(); }}
             >
                 {!isHydrated && (
-                    <div className="sp-viewer-empty">Loading screenplay…</div>
+                    <div className="sp-viewer-empty"><LoadingLine text="Loading screenplay…" /></div>
                 )}
 
                 {isHydrated && !hasContent && (

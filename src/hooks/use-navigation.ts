@@ -17,7 +17,7 @@ import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { STEP_TO_ROUTE, STEP_MAP } from '@/lib/routes';
 import type { StepDestination } from '@/lib/routes';
-import { beginPageSwitch } from '@/components/ui/page-loader';
+import { goToPage } from '@/components/ui/page-loader';
 
 export function useNavigation() {
     const router = useRouter();
@@ -33,8 +33,7 @@ export function useNavigation() {
             return;
         }
         const url = target.tab ? `${target.route}?tab=${target.tab}` : target.route;
-        beginPageSwitch(url);   // page-switch loader: horse only if the page isn't drawn in 2 s
-        router.push(url);
+        goToPage(router, url);   // page-switch loader: horse only if the page isn't drawn in time
     }, [router]);
 
     /**

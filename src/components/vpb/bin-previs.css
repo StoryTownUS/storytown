@@ -1,0 +1,21 @@
+/* previs-3-print: a printed previs take's Previs / Guide switch on its Bin card (top-left of the picture). */
+.bin-previs-switch {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    display: inline-flex;
+    border-radius: 4px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.55);
+}
+.bin-previs-switch__opt {
+    padding: 1px 5px;
+    font-size: 8px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.7);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+.bin-previs-switch__opt.is-on { color: #fff; background: var(--accent, #e8833a); }

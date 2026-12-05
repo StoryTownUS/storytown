@@ -3,6 +3,7 @@
 import { useInternalNode, EdgeLabelRenderer, type EdgeProps, type Edge } from '@xyflow/react';
 import { floatingPoints, type Rect } from './floating-edge';
 import { cableMetal, frameChoiceLabel } from './muybridge-edges';
+import { usePrevisCableGreyed } from './PrevisCardNode';
 
 /* ── Metallic wire palette (guitar-string register): each signal is a real metal,
    rendered as stacked strokes — soft halo → dark rim → metal body → bright core —
@@ -78,6 +79,8 @@ export default function SmoothBezierEdge({
        ⚠️ TRAP — a `<div>` inside an `<svg>` is NOT rendered, so an inline `<text>` would
        be invisible. That is why this rides React Flow's `EdgeLabelRenderer` (a portal to
        the edge-label layer), never a bare `<text>` sibling of the paths. */
+    // previs-4-card: a Previs cable whose Movement this shot's model can't take is DIMMED (kept, not sent, not cut).
+    const greyed = usePrevisCableGreyed(sourceHandleId, target);
     const isVideoCable = sourceHandleId === 'image-out'
         && !!(data as { videoSource?: boolean } | undefined)?.videoSource;
 
@@ -85,6 +88,7 @@ export default function SmoothBezierEdge({
         <>
             {/* wide invisible hit area so the edge stays clickable */}
             <path d={path} fill="none" stroke="transparent" strokeWidth={18} className="react-flow__edge-interaction" />
+            <g opacity={greyed ? 0.3 : 1} data-previs-cable={greyed ? 'greyed' : undefined}>
             {/* soft glow halo — keeps it lit + translucent, not harsh */}
             <path d={path} fill="none" stroke={m.body} strokeWidth={w + 6} strokeLinecap="round" opacity={0.12} />
             {/* dark rim — gives the cable depth */}
@@ -93,6 +97,7 @@ export default function SmoothBezierEdge({
             <path d={path} fill="none" stroke={m.body} strokeWidth={w} strokeLinecap="round" strokeDasharray={dash} markerEnd={markerEnd} />
             {/* bright core highlight — the sheen running down the string */}
             <path d={path} fill="none" stroke={m.core} strokeWidth={Math.max(w * 0.3, 1)} strokeLinecap="round" strokeDasharray={dash} opacity={0.6} />
+            </g>
             {isVideoCable && (
                 /* The bezier's own midpoint: t = 0.5 on the cubic gives
                    (s + 3·c1 + 3·c2 + t)/8, which is exactly the four-term average below.

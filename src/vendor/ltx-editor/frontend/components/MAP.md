@@ -44,3 +44,4 @@ back to the legacy "fill the box with this clip's slice" behaviour. The layer ca
   re-render. Add any new prop to both the props interface and the comparator.
 - The canvas is capped at `MAX_CANVAS_PX` (16384) — over that the browser refuses the
   bitmap; draw at reduced density and let CSS scale it.
+- `KeyboardShortcutsModal.tsx` — Delete preset asks with `askConfirm` (never the native confirm box).

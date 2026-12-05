@@ -299,7 +299,7 @@ export async function videoAskFor(tool: Pick<ADTool, 'key'>, args: Record<string
         const sf = args.startFrom === 'first-frame' || args.startFrom === 'ingredients' ? args.startFrom : undefined;
         const fromPlan = planVideoAsk(sf ? { ...saved, startFrom: sf } : saved);
         return { ...(take ? { take } : {}), startPicture: shotHasStartPicture(saved), startPictureSize: startPictureSize(shotStartKey(saved)), job: seg.job,
-            ...(fromPlan ?? {}), want: str(args.cell) ?? str(args.engine) ?? str(args.model) ?? seg.modelPick, seconds: canonicalLength(seg.job, seg.duration), resolution: str(args.resolution) ?? seg.size ?? seg.resolution, aspect: seg.aspect || film, fps: seg.fps, names: fromPlan?.names ?? names, ...(seg.dfrSpatial ? { spatial: seg.dfrSpatial } : {}) };
+            ...(fromPlan ?? {}), want: str(args.cell) ?? str(args.engine) ?? str(args.model) ?? seg.modelPick, seconds: canonicalLength(seg.job, seg.duration), resolution: str(args.resolution) ?? seg.size ?? seg.resolution, aspect: seg.aspect || film, fps: seg.fps, names: fromPlan?.names ?? names, ...(seg.dfrSpatial ? { spatial: seg.dfrSpatial } : {}), shotId: segmentId };
     }
     const wired = str(args.pictureShotId) || str(args.pictureKey);
     const job = str(args.job) ?? (wired ? 'image-to-video' : 'text-to-video');
@@ -368,16 +368,16 @@ async function resolveAndPriceVideo(
     try {
         const ask = await videoAskFor(tool, args);
         if ('error' in ask) return { usd: null, quote: null, refusal: ask.error };
-        const { videoCell, cellSizeWords } = await import('@/components/vpb/ltx/video-cell');
+        const { videoCell, cellSizeWords, cellEngineWords } = await import('@/components/vpb/ltx/video-cell');
         const cell = await videoCell(ask);
         if ('error' in cell) return { usd: null, quote: null, refusal: cell.error };
         const lengthNote = [...cell.notes, ...(ask.note ? [ask.note] : [])].join(' ') || undefined;
         const quote: JobQuote | null = cell.usd == null ? null : {
-            usd: cell.usd, sizeText: cellSizeWords(cell), seconds: cell.send.seconds, engine: cell.words,
+            usd: cell.usd, sizeText: cellSizeWords(cell), seconds: cell.send.seconds, engine: cellEngineWords(cell),
             ...(cell.send.resolution ? { setting: cell.send.resolution } : {}), ...(lengthNote ? { lengthNote } : {}),
         };
         // No money price (the maker publishes none, e.g. Akool / LivePortrait): the card says so and ALWAYS asks.
-        return { usd: cell.usd, quote, engine: cell.usd == null && cell.priceNote ? `${cell.words} · ${cell.priceNote}` : cell.words, engineModel: cell.modelId, cellId: cell.pick,
+        return { usd: cell.usd, quote, engine: cell.usd == null && cell.priceNote ? `${cellEngineWords(cell)} · ${cell.priceNote}` : cellEngineWords(cell), engineModel: cell.modelId, cellId: cell.pick,
             ...(lengthNote ? { notes: lengthNote } : {}), ...(cell.usd == null && !cell.local ? { mustClick: cell.priceNote ?? 'no published price for this send' } : {}),
             // DFR: $0 but it holds your GPU for a long time — the card always asks (never approval Off, never "free").
             ...(cell.send.dfr ? { mustClick: 'Fidelity (DFR) spends your GPU time and is slow by design' } : {}) };

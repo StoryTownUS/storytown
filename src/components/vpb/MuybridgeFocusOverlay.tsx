@@ -12,6 +12,7 @@ import { appToast } from '@/hooks/use-app-toast';
 import { digitalSourceForMediaKey, saveExport } from '@/lib/authorship/app/export-door';
 
 import { StSelect } from '@/components/ui/select';
+import { LoadingLine } from '@/components/ui/loading-line';
 /** Referentially-stable empty array — prevents Zustand selector infinite-loop
  *  (returning a new `[]` on each call makes useSyncExternalStore re-render forever). */
 const EMPTY_VIDEO_VERSIONS: string[] = [];
@@ -256,8 +257,7 @@ export default function MuybridgeFocusOverlay({ shotLabel, shotCode, approvedIma
                 <div className="muybridge-focus-preview">
                     {resolving ? (
                         <div className="muybridge-focus-loading">
-                            <div className="vpb-spinner-sm" />
-                            <span style={{ marginTop: 8, opacity: 0.6, fontSize: 12 }}>Loading clip…</span>
+                            <LoadingLine text="Loading clip…" />
                         </div>
                     ) : hasVideo ? (
                         <video

@@ -13,14 +13,15 @@
        If the step's things are gone now, it says so plainly (never a silent "done").
    ═══════════════════════════════════════════════════════════════ */
 import { useProjectStore } from '@/stores/project-store';
-import type { Project } from '@/lib/schema';
+import type { BibleEntity, Project } from '@/lib/schema';
 import { markUndoable, unmarkUndoable, mayUndo, rivalsOf, isTypingTarget, reportUndo, onUndoReport } from './undo-order';
 import { isADStepOpen } from './ad-step-undo';
 import { applyPatch, diffById, type PatchOp } from './id-patch';
+import { watchAgreement } from '@/lib/shot-agreement-news';
 
 /** The project fields a coverage step may change. t_6e5c9cf8: + each location's measured set room (set3d.room) —
  *  "Read the room" moves the set camera's spot together with the plans (one step, or backgrounds stop lining up). */
-type Watched = { coverage: Project['coverage']; shotRows: Project['shotRows']; setRooms: Record<string, unknown>; techLines: Record<string, unknown> };
+type Watched = { coverage: Project['coverage']; shotRows: Project['shotRows']; setRooms: Record<string, unknown>; techLines: Record<string, unknown>; bodies: Record<string, unknown> };
 interface CoverageStep { projectId: string; label: string; ops: PatchOp[] }
 
 const MAX = 100;
@@ -38,7 +39,10 @@ const setRoomsOf = (p: Project): Record<string, unknown> =>
 /** Step 3: each scene's technical-script lines (edit / split / join / who's here = ONE Ctrl+Z with the shots they move). */
 const techLinesOf = (p: Project): Record<string, unknown> =>
     Object.fromEntries((p.scenes ?? []).filter((s) => !!s.techLines).map((s) => [s.id, s.techLines]));
-const watched = (p: Project): Watched => ({ coverage: p.coverage ?? {}, shotRows: p.shotRows, setRooms: setRoomsOf(p), techLines: techLinesOf(p) });
+/** previs-1b-bodies: each person's saved body (Bible `body`; null = automatic) — the Body row's change = ONE Ctrl+Z. */
+const bodiesOf = (p: Project): Record<string, unknown> =>
+    Object.fromEntries((p.bibleEntities ?? []).filter((e) => e.type === 'character').map((e) => [e.id, e.body ?? null]));
+const watched = (p: Project): Watched => ({ coverage: p.coverage ?? {}, shotRows: p.shotRows, setRooms: setRoomsOf(p), techLines: techLinesOf(p), bodies: bodiesOf(p) });
 /** The open step's starting point (null when no step is open). An auto fill inside the step moves it forward. */
 let stepBefore: Watched | null = null;
 
@@ -62,6 +66,10 @@ export function autoFill<T>(fn: () => T): T {
 
 /** Run one coverage change as ONE undo step (label = film words: "Add a line", "Move a camera"…). */
 export function coverageStep<T>(label: string, fn: () => T): T {
+    return watchAgreement(() => undoStep(label, fn));   // shot-agrees-words: who each shot sees changed → it is said
+}
+
+function undoStep<T>(label: string, fn: () => T): T {
     if (depth > 0 || isADStepOpen()) return fn();
     const p0 = useProjectStore.getState().project;
     if (!p0) return fn();
@@ -106,6 +114,15 @@ function put(step: CoverageStep, dir: 'undo' | 'redo'): CoverageUndoResult {
             const { room: _old, ...rest } = e.set3d;
             void _old;
             return { ...e, set3d: room ? { ...rest, room } : rest };
+        });
+    }
+    if (step.ops.some((o) => o.path[0] === 'bodies')) {
+        fields.bibleEntities = (fields.bibleEntities ?? p.bibleEntities).map((e) => {
+            if (!(e.id in value.bodies)) return e;
+            const body = value.bodies[e.id] as BibleEntity['body'] | null;
+            const { body: _old, ...rest } = e;
+            void _old;
+            return body ? { ...rest, body } : rest;
         });
     }
     if (step.ops.some((o) => o.path[0] === 'techLines')) {

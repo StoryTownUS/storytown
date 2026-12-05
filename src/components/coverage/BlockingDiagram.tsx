@@ -44,7 +44,7 @@ import {
     bearing, roomBounds, sceneFloorPlan, sizeColor, sizeLabel, wedgePoints, clampToRoom, PATH_SHAPES, newCameraMove, linkedPathOf, actorWalkWords,
     curveControl, zigzagPoints, walkArrow, WALK_SHAPES, type WalkShape, grabCamera, dragCamera, dragMoved, moveDirection, moveWords, pathArrow, circleSweep, moveTermInfo,
     type Grab, type CameraPose, type CameraMove, type PathShape, type Point, type SceneCoverage, type ShotStartState, type DanceCamera,
-    type TogetherState, type DanceActor, type RoomLight, castFold, isWindow, openingCompass,
+    postureLabel, type TogetherState, type DanceActor, type DanceOff, type RoomLight, castFold, isWindow, openingCompass,
     LIGHT_LIBRARY, LIGHT_SHELVES, presetOfLight, libraryLightProblem, type FloorPlan, lightWords, lensMm, lensAngleLabel, sizeFromPose, framingLabel,
     spreadOfLight, bankShape, clampLightPoint, windowShafts, standsOutside, outsideLightWarning, outsideBandOf, SPREAD_LABEL, seenBy,
 } from '@/lib/coverage';
@@ -53,7 +53,7 @@ import { planViewTurn, turnedView, turnTransform, viewToPlan, viewDeltaToPlan, u
 import { northDegOf } from '@/lib/coverage/compass';
 import {
     gestureOf, selectOnClick, selectOnPress, boxSelect, groupMove, keyCommand, escapeStep, duplicateLight, lightColor,
-    turnAim, wrap360, personMenu, lightMenu, floorMenu, groupMenu, addLightMenu, placeMenu, hintFor, pickKey, parsePickKey,
+    turnAim, wrap360, personMenu, awayMenu, lightMenu, floorMenu, groupMenu, addLightMenu, placeMenu, hintFor, pickKey, parsePickKey,
     PICKED_COLOR, KEY_SHEET, doubleClickOpens, type Hover, type LibraryShelf, type MenuNode, type Mods, type LastPress,
 } from '@/lib/coverage/blocking-controls';
 import { isTypingTarget } from '@/lib/undo/undo-order';
@@ -65,6 +65,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StSelect, Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import CameraCard from './CameraCard';
+import SeeInRoomButton from './SeeInRoomButton';
+import ActionPick, { DirectBox } from './ActionPick';
+import { addPersonStepAtEnd } from './step-actions';
+import { appToast } from '@/hooks/use-app-toast';
+import { personColourOf } from '@/lib/coverage/person-colour';
+import { useProjectStore } from '@/stores/project-store';
+import { keepPersonColours } from './blocking-3d-actions';
 import { seesLine } from '@/lib/coverage/camera-card';
 import BackgroundCropStrip, { type BackgroundCropViews } from './BackgroundCropStrip';
 import type { CropFrame } from '@/lib/coverage/background-crop';
@@ -138,6 +145,8 @@ export interface BlockingDiagramProps {
     onMoveAcross?: (lineIds: string[], move: { start: CameraPose; end: CameraPose; path: PathShape }) => void;
     /** STEP 6: where a character STARTS in this shot, by hand (drag them); null = where the shot before left them. */
     onSetActorStart?: (lineId: string, actorId: string, at: { x: number; y: number; facingDeg: number } | null) => void;
+    /** shot-agrees-words: in / not in the room in one shot (coverage-actions setShotActorInRoom — the AD's door too). */
+    onSetActorInRoom?: (lineId: string, actorId: string, inRoom: boolean | null) => void;
     /** §1d: the people's SCENE spot / facing (coverage-actions moveActor / turnActor — the AD's moveCoverageCharacter /
      *  turnCoverageCharacter). Used for a start in the scene's first shot (nobody before, no hand start). */
     onMoveActor?: (actorId: string, to: Point) => void;
@@ -204,7 +213,7 @@ type Drag =
 
 /** Blocking v2: an open right-click menu — what was right-clicked (by id) and where (box px + plan metres). */
 export type Ctx =
-    | { x: number; y: number; kind: 'actor' | 'light'; id: string }
+    | { x: number; y: number; kind: 'actor' | 'light' | 'away'; id: string }
     | { x: number; y: number; kind: 'floor'; at: Point }
     | { x: number; y: number; kind: 'group' }
     | { x: number; y: number; kind: 'addLight' };
@@ -252,6 +261,11 @@ function arrowHead(at: Point, fromDeg: number, size = 0.28): string {
 
 export default function BlockingDiagram(props: BlockingDiagramProps) {
     const { coverage, start, shot } = props;
+    // blocking-3d-polish: each person's saved mark colour (Bible markColour); the ones placed for the first time get saved
+    const bible = useProjectStore((s) => s.project?.bibleEntities);
+    const castKey = Object.keys(coverage.actorPositions ?? {}).sort().join('|');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- castKey = the scene's people
+    useEffect(() => { keepPersonColours(coverage); }, [castKey]);
     const svgRef = useRef<SVGSVGElement | null>(null);
     const boxRef = useRef<HTMLDivElement | null>(null);
     // t_f0a9ede0: the room box's size → a long room in a wide box is drawn turned 90° (view only)
@@ -327,6 +341,9 @@ export default function BlockingDiagram(props: BlockingDiagramProps) {
     const camKey = (c: DanceCamera) => (together ? c.lineId : c.selected ? '__sel' : '');
     const canDrag = (c: DanceCamera) => (together ? true : c.selected);
     const actorsShown = together ? together.actors : start?.actors ?? [];
+    // shot-agrees-words: who is NOT in the room when the shot starts — drawn faded outside their door / window
+    const awayShown = (together ? together.offSet : start?.offSet) ?? [];
+    const awayWords = (o: DanceOff) => (o.comesIn ? `${o.name} comes in during ${nameOf(o.comesIn)}` : `${o.name} is not in the room in this shot`);
     // t_bf38c5aa: a camera's size = its lens + its distance to the first person it sees (or the wall down its aim),
     // worked out live from where it is drawn (a drag shows the new size before the drop saves it). Nobody placed →
     // the saved size (old shots keep theirs).
@@ -657,10 +674,11 @@ export default function BlockingDiagram(props: BlockingDiagramProps) {
         setMenu(boxPx(e));
     };
     /** Right-click a person / a light: its own menu, or the group's when it is one of several picked. */
-    const openCtx = (kind: 'actor' | 'light', id: string) => (e: React.MouseEvent) => {
+    const openCtx = (kind: 'actor' | 'light' | 'away', id: string) => (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
         setMenu(null); setCard(null);
+        if (kind === 'away') { setCtx({ ...boxPx(e), kind, id }); return; }   // not in the room: nothing to pick or drag
         const key = pickKey({ kind, id });
         if (selected.has(key) && selected.size > 1) { setCtx({ ...boxPx(e), kind: 'group' }); return; }
         setSelected(new Set([key]));
@@ -753,14 +771,19 @@ export default function BlockingDiagram(props: BlockingDiagramProps) {
     const personMenuOf = (a: DanceActor): MenuNode[] => personMenu({
         name: a.name, inFrame: onIdsNow().has(a.id), canFrame: !!selSetup && !!props.onSetSubjects, walks: !!a.end && !!lineId,
         walkShape: a.end?.path, walkShapes: WALK_SHAPES, others: actorsShown.filter((o) => o.id !== a.id).map((o) => ({ id: o.id, name: o.name })),
-        hasCamera: !!sel, resetTo: a.byHand && lineId ? (a.from ? nameOf(a.from) : 'the shot before') : null, advanced: true,   // t_0f8c7b74: no Simple/Advanced — always everything
+        hasCamera: !!sel, inRoom: !!lineId && !!props.onSetActorInRoom, resetTo: a.byHand && lineId ? (a.from ? nameOf(a.from) : 'the shot before') : null, advanced: true,   // t_0f8c7b74: no Simple/Advanced — always everything
     });
+    /** previs-2b: the person menu's rows as the directing box's commands ("Faces: Maya" → "Face Maya"). */
+    const directCommandsOf = (nodes: MenuNode[]) => nodes.flatMap((n) => n.children
+        ? n.children.filter((c) => !c.disabled && c.id).map((c) => ({ id: c.id, label: `${n.label === 'Faces' ? 'Face' : n.label}: ${c.label}`, keywords: [n.label.toLowerCase()] }))
+        : n.id && !n.disabled ? [{ id: n.id, label: n.label, keywords: n.hint ? [n.hint.toLowerCase()] : [] }] : []);
     const lightMenuOf = (l: RoomLight): MenuNode[] => lightMenu({
         name: l.name, off: !!l.off, warmth: l.warmth, above: !!l.above, shelves, windows: windowsFor(l), windowId: l.windowId ?? null, canRemove: !!props.onRemoveLight,
     });
     const onIdsNow = () => new Set(selSetup?.subjectIds ?? []);
     const pickedOf = (kind: 'actor' | 'light') => [...selected].map(parsePickKey).filter((p) => p?.kind === kind).map((p) => p!.id);
     const ctxItems = (c: Ctx): { nodes: MenuNode[]; title: string } | null => {
+        if (c.kind === 'away') { const o = awayShown.find((x) => x.id === c.id); return o ? { nodes: awayMenu(), title: o.name } : null; }
         if (c.kind === 'actor') { const a = actorsShown.find((x) => x.id === c.id); return a ? { nodes: personMenuOf(a), title: a.name } : null; }
         if (c.kind === 'light') { const l = lightsShown.find((x) => x.id === c.id); return l ? { nodes: lightMenuOf(l), title: l.name } : null; }
         if (c.kind === 'addLight') return { nodes: addLightMenu(shelves), title: 'Add a light' };
@@ -788,9 +811,11 @@ export default function BlockingDiagram(props: BlockingDiagramProps) {
             else if (verb === 'remove') deletePicked(pickedOf('light').map((lid) => pickKey({ kind: 'light', id: lid })));
             return;
         }
+        if (c.kind === 'away') { if (lineId && verb === 'room') props.onSetActorInRoom?.(lineId, c.id, arg === 'in' ? true : null); return; }
         if (c.kind === 'actor') {
             const a = actorsShown.find((x) => x.id === c.id);
             if (!a) return;
+            if (verb === 'room') { if (lineId) props.onSetActorInRoom?.(lineId, a.id, false); return; }
             if (verb === 'inFrame') setInShot([a.id], !onIdsNow().has(a.id));
             else if (verb === 'face') facePeople([a.id], arg);
             else if (verb === 'walk') {
@@ -848,6 +873,7 @@ export default function BlockingDiagram(props: BlockingDiagramProps) {
                         {faces.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
                     </StSelect>
                 ), 'faces')}
+                {lineId && cardRow('Action', <ActionPick sceneId={coverage.sceneId} lineId={lineId} personId={a.id} />, 'action')}
                 {lineId && cardRow('Walks', a.end
                     ? <span className="flex items-center gap-1"><span>{actorWalkWords(coverage, a)}</span>
                         <Button variant="text" size="sm" className="h-5 px-1 text-[11px]" onClick={() => props.onSetActorMove(lineId, a.id, null)}>Stays put</Button></span>
@@ -1034,6 +1060,7 @@ export default function BlockingDiagram(props: BlockingDiagramProps) {
                     {actorsShown.filter((a) => a.jumpFrom).map((a) => `${a.name} jumps from ${nameOf(a.jumpFrom!)}`).join(' · ')}
                 </div>
             )}
+            {awayShown.length > 0 && <div className="px-1 text-muted-foreground" data-blocking-away="">{awayShown.map(awayWords).join(' · ')}</div>}
             {together && (
                 <div className="flex flex-wrap items-center gap-2 px-1" data-blocking-together={together.lineIds.join(',')}>
                     <span className="text-muted-foreground">Blocking together:</span>
@@ -1077,7 +1104,8 @@ export default function BlockingDiagram(props: BlockingDiagramProps) {
             })()}
             {/* Job 17b (backlog #7): what the diagram shows — plain words, each one a button (on = plain, off = dimmed and
                 struck through). Only HIDES a layer here; no shot, room or picture prompt changes. Same setBlockingLayer as the AD's showInBlocking. */}
-            <div className="flex min-w-0 items-center gap-1 whitespace-nowrap px-1 text-[11px] text-muted-foreground" data-blocking-show="">
+            <div className="flex min-w-0 items-center gap-2 whitespace-nowrap text-[11px] text-muted-foreground">
+            <div className="flex min-w-0 items-center gap-1 whitespace-nowrap px-1" data-blocking-show="">
                 <span className="shrink-0">Show:</span>
                 {BLOCKING_LAYERS.map((l, i) => {
                     const on = shown(l);
@@ -1093,6 +1121,10 @@ export default function BlockingDiagram(props: BlockingDiagramProps) {
                         </React.Fragment>
                     );
                 })}
+            </div>
+            {/* blocking-3d: beside the Show: row (never inside it — the row is the six layers only): stand at this shot's
+                camera inside the location's 3D set (blocking-3d-actions seeShotInRoom) */}
+            <SeeInRoomButton sceneId={coverage.sceneId} shotId={shot?.id ?? null} />
             </div>
             {/* STEP 4: who walks during this shot, in places (never metres) */}
             {(start?.actors ?? []).some((a) => a.end) && (
@@ -1327,6 +1359,20 @@ export default function BlockingDiagram(props: BlockingDiagramProps) {
                     </g>
                 ))}
 
+                {/* shot-agrees-words: not in the room yet — faded, outside the opening, never draggable (right-click = In the room) */}
+                {shown('people') && awayShown.map((o) => {
+                    const at = o.outside ?? o.start;
+                    return (
+                        <g key={`away-${o.id}`} data-actor-away={o.id} opacity={0.4} color={personColourOf(props.coverage, o.id, bible)}
+                            {...(lineId && props.onSetActorInRoom ? { onContextMenu: openCtx('away', o.id) } : {})}>
+                            <title>{awayWords(o)}</title>
+                            {o.end && <path d={walkD(at, o.end, o.end.path ?? 'straight')} fill="none" stroke="currentColor" strokeWidth={0.05 * k} strokeDasharray={`${0.16 * k} ${0.1 * k}`} style={{ pointerEvents: 'none' }} />}
+                            <circle cx={at.x} cy={at.y} r={0.24 * k} fill="var(--fp-paper)" stroke="currentColor" strokeWidth={0.05 * k} strokeDasharray={`${0.08 * k} ${0.06 * k}`} />
+                            <text x={at.x} y={at.y + 0.58 * k} transform={up(at.x, at.y + 0.58 * k)} fontSize={0.24 * k} textAnchor="middle" fill="currentColor" style={{ pointerEvents: 'none' }}>{o.name}</text>
+                        </g>
+                    );
+                })}
+
                 {/* characters where they are when the shot starts; an arrow to where they walk during it */}
                 {shown('people') && actorsShown.map((a) => {
                     const ak = pickKey({ kind: 'actor', id: a.id });
@@ -1340,17 +1386,19 @@ export default function BlockingDiagram(props: BlockingDiagramProps) {
                     const facingTip = along(startAt, facingDeg, 0.6 * k);
                     const canTurn = !!actorLine && (actorStartDoor(a) === 'scene' ? !!props.onTurnActor : !!props.onSetActorStart);
                     const inFrame = onIds.has(a.id);
+                    const posture = postureLabel(props.coverage, startAt, a.id, lineId ?? undefined);
                     const picked = selected.has(ak);
                     return (
                         <g key={a.id} data-blocking-actor={a.id} data-in-frame={inFrame ? 'true' : undefined} opacity={onIds.size === 0 || inFrame ? 1 : 0.45}
                             {...(a.byHand ? { 'data-start-by-hand': 'true' } : {})} {...(picked ? { 'data-picked': 'true' } : {})}
+                            color={personColourOf(props.coverage, a.id, bible)} data-person-colour={personColourOf(props.coverage, a.id, bible)}
                             onPointerEnter={() => setHover({ kind: 'actor', name: a.name })}
                             {...(actorLine ? { onContextMenu: openCtx('actor', a.id) } : {})}>
                             {to && (
                                 <g data-actor-move={a.id} data-walk-shape={walkShape} style={{ pointerEvents: 'none' }}>
                                     {/* cov-walks: the walk drawn by its shape (straight / curve / zigzag), arrowhead along its last bit */}
-                                    <path d={walkD(startAt, to, walkShape)} fill="none" stroke="var(--fp-mark)" strokeOpacity={0.8} strokeWidth={0.05 * k} strokeDasharray={`${0.16 * k} ${0.1 * k}`} />
-                                    <polygon data-walk-arrow={a.id} points={arrowHead(to, walkArrow(startAt, to, walkShape).deg, 0.26 * k)} fill="var(--fp-mark)" fillOpacity={0.9} />
+                                    <path d={walkD(startAt, to, walkShape)} fill="none" stroke="currentColor" strokeOpacity={0.8} strokeWidth={0.05 * k} strokeDasharray={`${0.16 * k} ${0.1 * k}`} />
+                                    <polygon data-walk-arrow={a.id} points={arrowHead(to, walkArrow(startAt, to, walkShape).deg, 0.26 * k)} fill="currentColor" fillOpacity={0.9} />
                                 </g>
                             )}
                             {/* STEP 4: the faint copy at the END spot — drag it to change where they walk to (same function as the AD) */}
@@ -1360,18 +1408,18 @@ export default function BlockingDiagram(props: BlockingDiagramProps) {
                                     onPointerDown={lineId ? (e) => { begin({ kind: 'actor', id: a.id, at: { x: to.x, y: to.y }, walk: true })(e); lastPress.current = { kind: 'ghost', id: a.id }; } : (e) => e.stopPropagation()}
                                     onClick={(e) => e.stopPropagation()}>
                                     <title>{`Where ${a.name} ends — drag to change, double-click to stay put`}</title>
-                                    <circle cx={to.x} cy={to.y} r={0.24 * k} fill="var(--fp-paper)" stroke="var(--fp-mark)" strokeWidth={0.05 * k} strokeDasharray={`${0.08 * k} ${0.06 * k}`} />
-                                    <text x={to.x} y={to.y + 0.58 * k} transform={up(to.x, to.y + 0.58 * k)} fontSize={0.24 * k} textAnchor="middle" fill="var(--fp-mark)" stroke="var(--fp-paper)" strokeWidth={0.07 * k} paintOrder="stroke" style={{ pointerEvents: 'none' }}>{a.name}</text>
+                                    <circle cx={to.x} cy={to.y} r={0.24 * k} fill="var(--fp-paper)" stroke="currentColor" strokeWidth={0.05 * k} strokeDasharray={`${0.08 * k} ${0.06 * k}`} />
+                                    <text x={to.x} y={to.y + 0.58 * k} transform={up(to.x, to.y + 0.58 * k)} fontSize={0.24 * k} textAnchor="middle" fill="currentColor" stroke="var(--fp-paper)" strokeWidth={0.07 * k} paintOrder="stroke" style={{ pointerEvents: 'none' }}>{a.name}</text>
                                 </g>
                             )}
-                            <line x1={startAt.x} y1={startAt.y} x2={facingTip.x} y2={facingTip.y} stroke="var(--fp-mark)" strokeWidth={0.06 * k} style={{ pointerEvents: 'none' }} />
+                            <line x1={startAt.x} y1={startAt.y} x2={facingTip.x} y2={facingTip.y} stroke="currentColor" strokeWidth={0.06 * k} style={{ pointerEvents: 'none' }} />
                             {/* §1d: drag the facing tip = which way they face when the shot starts */}
-                            {canTurn && <circle cx={facingTip.x} cy={facingTip.y} r={0.1 * k} fill="var(--fp-mark)" fillOpacity={0.85} style={{ cursor: 'crosshair' }} data-actor-facing={a.id}
+                            {canTurn && <circle cx={facingTip.x} cy={facingTip.y} r={0.1 * k} fill="currentColor" fillOpacity={0.85} style={{ cursor: 'crosshair' }} data-actor-facing={a.id}
                                 onPointerEnter={() => setHover({ kind: 'aim', name: `${a.name}'s facing` })}
                                 onPointerDown={begin({ kind: 'facing', id: a.id, at: facingTip })} onClick={(e) => e.stopPropagation()}><title>{`Drag to turn ${a.name}`}</title></circle>}
                             {picked && <circle cx={startAt.x} cy={startAt.y} r={0.34 * k} fill="none" stroke={PICKED_COLOR} strokeWidth={0.05 * k} style={{ pointerEvents: 'none' }} />}
                             {sel && inCone.has(a.id) && <circle data-in-cone={sel.setupId} cx={startAt.x} cy={startAt.y} r={0.3 * k} fill="none" stroke={camColor(sel)} strokeWidth={0.035 * k} style={{ pointerEvents: 'none' }} />}
-                            <circle cx={startAt.x} cy={startAt.y} r={0.24 * k} fill={inFrame ? 'var(--fp-mark)' : 'var(--fp-paper)'} stroke={a.byHand ? '#f08a3c' : inFrame ? 'var(--fp-mark-ink)' : 'var(--fp-mark)'} strokeWidth={(inFrame ? 0.06 : 0.07) * k}
+                            <circle cx={startAt.x} cy={startAt.y} r={0.24 * k} fill={inFrame ? 'currentColor' : 'var(--fp-paper)'} stroke={a.byHand ? '#f08a3c' : inFrame ? 'var(--fp-mark-ink)' : 'currentColor'} strokeWidth={(inFrame ? 0.06 : 0.07) * k}
                                 style={{ cursor: actorLine ? 'grab' : 'default' }} onClick={(e) => e.stopPropagation()}
                                 onPointerDown={actorLine ? press(ak, { kind: 'actor', id: a.id, at: { x: a.start.x, y: a.start.y }, walk: false }) : (e) => e.stopPropagation()}>
                                 <title>{a.byHand ? `${a.name} starts here by hand — drag to change · right-click: start where the shot before left them`
@@ -1380,7 +1428,9 @@ export default function BlockingDiagram(props: BlockingDiagramProps) {
                             </circle>
                             {/* the orange dot: a start set by hand (it wins over continuity) */}
                             {a.byHand && <circle cx={startAt.x + 0.2 * k} cy={startAt.y - 0.2 * k} r={0.07 * k} fill="#f08a3c" style={{ pointerEvents: 'none' }} data-orange-dot={a.id} />}
-                            <text x={startAt.x} y={startAt.y + 0.58 * k} transform={up(startAt.x, startAt.y + 0.58 * k)} fontSize={0.28 * k} textAnchor="middle" fill="var(--fp-mark)" stroke="var(--fp-paper)" strokeWidth={0.07 * k} paintOrder="stroke" fontWeight={600} style={{ pointerEvents: 'none' }}>{a.name}</text>
+                            <text x={startAt.x} y={startAt.y + 0.58 * k} transform={up(startAt.x, startAt.y + 0.58 * k)} fontSize={0.28 * k} textAnchor="middle" fill="currentColor" stroke="var(--fp-paper)" strokeWidth={0.07 * k} paintOrder="stroke" fontWeight={600} style={{ pointerEvents: 'none' }}>{a.name}</text>
+                            {/* Step 5: lying / sitting, read from the script's line (owner decision 9: a small label, on the plan only) */}
+                            {posture && <text data-posture={a.id} x={startAt.x} y={startAt.y + 0.84 * k} transform={up(startAt.x, startAt.y + 0.84 * k)} fontSize={0.2 * k} textAnchor="middle" fill="currentColor" stroke="var(--fp-paper)" strokeWidth={0.06 * k} paintOrder="stroke" style={{ pointerEvents: 'none' }}>{posture}</text>}
                         </g>
                     );
                 })}
@@ -1394,7 +1444,16 @@ export default function BlockingDiagram(props: BlockingDiagramProps) {
             </div>
             {/* the camera's right-click menu: same settings + same function as the shot list's pull-downs */}
             {/* Blocking v2: the right-click menu (house .st-ctx) — person, light, empty floor, several picked, "+ Light" */}
-            {ctx && (() => {
+            {/* previs-2b: a person's right-click on a shot = THE directing box (type an action; the person menu's rows are in it) */}
+            {ctx?.kind === 'actor' && lineId && actorsShown.some((a) => a.id === ctx.id) && (() => {
+                const a = actorsShown.find((x) => x.id === ctx.id)!;
+                const r = boxRef.current?.getBoundingClientRect();
+                return <DirectBox sceneId={coverage.sceneId} lineId={lineId} personId={a.id} at={{ x: (r?.left ?? 0) + ctx.x, y: (r?.top ?? 0) + ctx.y }}
+                    commands={directCommandsOf(personMenuOf(a))} onCommand={pickMenu} onClose={() => setCtx(null)}
+                    // previs-2c-steps: no clock here → the pick is a new step 1 s after their last (the Action row changes step 1)
+                    onMovement={(mid) => { try { addPersonStepAtEnd(coverage.sceneId, lineId, a.id, { movementId: mid }); } catch (err) { appToast.error('The step did not save.', err instanceof Error ? err.message : String(err), 'Blocking'); } }} />;
+            })()}
+            {ctx && !(ctx.kind === 'actor' && lineId) && (() => {
                 const items = ctxItems(ctx);
                 if (!items) return null;
                 // t_5ea0789b: stay inside the WINDOW — open upward near the bottom (anchored at the click), max-height =
@@ -1433,6 +1492,7 @@ export default function BlockingDiagram(props: BlockingDiagramProps) {
                                     onChain={(from) => { if (from) props.onChain(from, lineId); else if (props.onUnchain) props.onUnchain(lineId); else if (sel.end && sel.path) props.onSetMove(lineId, { start: sel.start, end: sel.end, path: sel.path }); }} />}
                             </>}
                             footer={<>
+                                <div className="camera-card-sum" data-camera-see-in-room=""><SeeInRoomButton sceneId={coverage.sceneId} shotId={shot.id} /></div>
                                 <div className="camera-card-sum" data-model-gets="">Model gets: <b>{props.modelGets ?? '—'}</b></div>
                                 <BackgroundCropStrip views={props.backgroundCrop ?? null} error={props.backgroundCropError ?? null}
                                     {...(props.onMakeBackgroundCrop ? { onMake: (f: CropFrame) => props.onMakeBackgroundCrop!(lineId, f) } : {})} />

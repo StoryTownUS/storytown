@@ -34,6 +34,8 @@ export interface TechBody {
     brain?: string;
     projectId?: string;
     auto?: boolean;
+    /** shot-box-tie Part 1: the whole scene, read-only context around `lines` (= only the changed lines). */
+    context?: Array<{ id: string; type: string; text: string }>;
 }
 
 /**
@@ -79,11 +81,12 @@ export interface TechCallResult { text: string; provider: string; model: string;
  * loudly. `call` = one route() call (the route file wires
  * it, with Usage per call). Returns the checked answer with REAL line ids.
  */
-export async function readWithLock(lines: readonly ScreenplayLine[], entities: TechBody['entities'], call: (system: string, user: string) => Promise<TechCallResult>): Promise<{ answer: TechAnswer; repairs: string[]; tries: number; model: string; provider: string }> {
+export async function readWithLock(lines: readonly ScreenplayLine[], entities: TechBody['entities'], call: (system: string, user: string) => Promise<TechCallResult>, context?: TechBody['context']): Promise<{ answer: TechAnswer; repairs: string[]; tries: number; model: string; provider: string }> {
     let problems: string[] = [];
     let last: TechCallResult | null = null;
+    const ctx = Array.isArray(context) ? context.filter((l) => l && typeof l.id === 'string' && typeof l.type === 'string' && typeof l.text === 'string') as ScreenplayLine[] : undefined;
     for (let tries = 1; tries <= 2; tries++) {
-        const { system, user } = buildTechScriptRequest(lines, (entities ?? []).filter((e) => e && e.name), problems);
+        const { system, user } = buildTechScriptRequest(lines, (entities ?? []).filter((e) => e && e.name), problems, ctx);
         last = await call(system, user);
         if (/length|max_tokens/i.test(last.finishReason ?? '')) {
             problems = ['your answer was cut off before the end - answer with the whole JSON (no spaces or line breaks needed)'];

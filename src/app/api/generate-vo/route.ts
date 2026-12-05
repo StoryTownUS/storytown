@@ -2,6 +2,7 @@
 /* Pass 3: Generate voiceover narration from screenplay + scene structure. */
 /* Only called for content types that benefit from narration. */
 
+import { aiSwitchFailure } from '@/lib/llm/bridge-text';
 import { NextRequest, NextResponse } from 'next/server';
 import { GeneratedConcept, VOBlock } from '@/lib/types';
 import { generateText } from '@/lib/llm';
@@ -129,8 +130,10 @@ Write compelling narration that a spokesperson or narrator would read. Every sce
 
         console.log(`[VO] Pass 3 complete — ${voBlocks.length} VO blocks generated`);
 
-        return NextResponse.json({ voBlocks, skipped: false });
+        return NextResponse.json({ voBlocks, skipped: false, ...(result.switched ? { switched: result.switched } : {}) });
     } catch (error) {
+        const ai = aiSwitchFailure(error, 'generate-vo');
+        if (ai) return ai;
         const guestResp = guestErrorResponse(error);
         if (guestResp) return guestResp;
         console.error('[VO] Generation error:', error);

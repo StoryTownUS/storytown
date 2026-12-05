@@ -414,11 +414,19 @@ export function extraSupportFor(spec: JobSpec | undefined | null): ExtraSupport 
  */
 export function promptStrengthFor(manifestId: string): { min: number; max: number; step: number; def: number } | null {
     if (manifestId === 'fal-kling-v3') return { min: 0, max: 1, step: 0.05, def: 0.5 };
+    // Marey Realism V1.5 guidance_scale 0–20 (fal openapi); fal publishes no default — centred on 10, the default of
+    // ComfyUI's official Moonvalley node (comfy_api_nodes/nodes_moonvalley.py). Unset = nothing sent (fal decides).
+    if (manifestId === 'fal-marey') return { min: 0, max: 20, step: 0.5, def: 10 };
     if (manifestId === 'fal-ltx-a2v' || manifestId === 'fal-ltx-pro-a2v' || manifestId === 'fal-ltx-fast-a2v') {
         return { min: 1, max: 20, step: 0.5, def: 5 };
     }
     return null;
 }
+
+/** Advanced ▸ Avoid (negative prompt) and Seed: the engines that really send them (your GPU; Marey's
+ *  negative_prompt + seed, fal-marey.ts). The panel and the AD's setShotSettings both read this. */
+const NEGATIVE_SEED_ENGINES = new Set(['comfyui', 'fal-marey']);
+export const takesNegativeAndSeed = (manifestId: string | undefined): boolean => NEGATIVE_SEED_ENGINES.has(manifestId ?? '');
 
 /**
  * Models this user can use for `job`, best first: unlocked first, then the ones that fit

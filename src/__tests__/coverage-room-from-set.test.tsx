@@ -93,7 +93,7 @@ import type { ScreenplayLine } from '@/lib/screenplay-model';
 import FloorPlanPanel from '@/components/coverage/FloorPlanPanel';
 import {
     blockScene, laySetRoomIfWaiting, openSceneSetRoom, pickRoom, readSceneCoverage, RoomReplaceNeeded, sceneSetRoom, setRoomSize,
-} from '@/components/coverage/coverage-actions';
+    openSceneCoverage, sceneCharacters } from '@/components/coverage/coverage-actions';
 import { placePiece } from '@/components/coverage/dance-actions';
 import * as A from '@/components/coverage/location-set-actions';
 import { locationSetRoom, setStatusWords, type LocationSet3D } from '@/lib/coverage/location-set';
@@ -132,6 +132,9 @@ beforeEach(() => {
         isHydrated: true,
     });
 });
+
+/** The plain room of a scene whose heading means no ready room (shot plan Step 5 lays the heading's room; these tests are not about it). */
+const plainRoom = () => { openSceneCoverage('scene-1'); useProjectStore.getState().blockSceneCoverage('scene-1', sceneCharacters('scene-1')); };
 
 describe('set ready → the room is measured from the collider and saved on set3d.room', () => {
     it('a resumed build that finishes measures the room (Rosie\'s 7.7 × 20.2 m) and the line says it', async () => {
@@ -180,6 +183,7 @@ describe('the room source: "From the 3D set"', () => {
     });
 
     it('the Ready room list shows "From the 3D set (7.7 × 20.2 m)" FIRST only when the location has a room', async () => {
+        plainRoom();
         blockScene('scene-1');
         const cov = readSceneCoverage('scene-1')!;
         const panel = (setRoom: ReturnType<typeof sceneSetRoom>) => renderToStaticMarkup(

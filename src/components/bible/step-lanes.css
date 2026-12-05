@@ -1,0 +1,20 @@
+/* previs-2c-steps — the lanes under the set viewer's play bar (theme vars: reads in dark and light). Lanes ≤ 14 px. */
+.st-lanes { display: flex; align-items: flex-start; gap: 6px; padding: 3px 8px 4px 6px; background: var(--tc-bg-0e1014);
+  border-bottom: 1px solid rgba(var(--tint-rgb), 0.06); font-size: 10px; }
+[data-theme="light"] .st-lanes { border-bottom-color: rgba(0, 0, 0, 0.10); }
+.st-lanes.is-shut { padding-bottom: 0; }
+.st-lanes__chev { width: 18px; height: 14px; min-height: 0; padding: 0; font-size: 10px; }
+.st-lanes__area { position: relative; flex: 1; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+.st-lanes__lane { position: relative; height: 12px; border-radius: 2px; background: rgba(var(--tint-rgb), 0.05); }
+.st-lanes__name { position: absolute; right: 2px; top: 0; line-height: 12px; color: rgba(var(--tint-rgb), 0.45); pointer-events: none; z-index: 1; }
+.st-lanes__block { position: absolute; top: 0; height: 12px; box-sizing: border-box; padding: 0 4px; line-height: 12px; overflow: hidden;
+  white-space: nowrap; text-overflow: ellipsis; border-radius: 2px; border-left: 2px solid var(--lane-c);
+  background: color-mix(in srgb, var(--lane-c) 28%, transparent); color: rgba(var(--tint-rgb), 0.9); cursor: grab; user-select: none; }
+.st-lanes__block:hover { background: color-mix(in srgb, var(--lane-c) 42%, transparent); }
+.st-lanes__block.is-drag { cursor: grabbing; outline: 1px solid var(--lane-c); }
+.st-lanes__block.is-fast { color: var(--sv-mark, #fbbf24); }
+.st-lanes__lane.is-camera { --lane-c: var(--st-bd-set, #94a3b8); }
+.st-lanes__key { position: absolute; top: 0; transform: translateX(-50%); line-height: 12px; color: var(--lane-c); cursor: grab; user-select: none; }
+.st-lanes__key.is-drag { cursor: grabbing; }
+.st-lanes__now { position: absolute; top: -2px; bottom: -2px; width: 1px; background: var(--st-sel-line, #f97316); pointer-events: none; }
+.st-lanes__warn { color: var(--sv-mark, #fbbf24); white-space: nowrap; line-height: 14px; }

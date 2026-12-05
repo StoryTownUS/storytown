@@ -39,6 +39,7 @@ import { BRIDGE_PROVIDER_ALIASES, bestRow } from './ltx/segment-provider-pick';
 import { rankModels, type Job } from '@/lib/capability-map';
 import { CAPABILITY_MAP } from '@/lib/menu-models';
 import { userKeySet } from '@/lib/capability-keys';
+import { OrangeHorse } from '@/components/ui/HorseLoading'; // owner 2026-11-30: ONE loading horse — the orange film strip
 const NO_ROWS: never[] = [];
 
 /** VIDEO-GRID: this panel's provider pick (a /api/capabilities provider id, not an engine) → the engine videoCell
@@ -494,21 +495,10 @@ export default function MuybridgePanel({
             );
         });
 
-        // ── Task #9: Persist duration to ShotRow when user selects it ──
-        // This keeps the timeline in sync even before a video is generated.
-        if (updates.duration !== undefined) {
-            // Q2 FIX: look up by shotRowId (identity), not by shotRows[shotIndex] (position).
-            const capturedRowId = orderedShots.find(s => s.shotIndex === shotIndex)?.shotRowId;
-            const currentProject = useProjectStore.getState().project;
-            const shotRow = capturedRowId
-                ? currentProject?.shotRows.find(sr => sr.id === capturedRowId)
-                : currentProject?.shotRows[shotIndex]; // fallback for legacy shots without shotRowId
-            if (shotRow) {
-                updateShotRow(shotRow.id, { durationSeconds: updates.duration });
-                DEBUG_MUYBRIDGE && console.log(`[updateMotion] Persisted durationSeconds=${updates.duration} to ShotRow ${shotRow.id}`);
-            }
-        }
-    }, [updateShotRow]);
+        // shot-lengths (owner 2026-12-01): a clip length is the Muybridge shot's own — it never writes the storyboard
+        // shot's seconds any more (they are the previs default), and never finds a row by POSITION (the old
+        // row-by-shot-position fallback is gone: identity by id).
+    }, []);
 
 
     // ─── Video Generation (Phase 2 — routes through /api/generate-video) ───
@@ -1869,7 +1859,7 @@ export default function MuybridgePanel({
         const shownCount = shotsWithImages ?? approvedShots.length;
         return (
             <div className="muybridge-empty">
-                <img src="/muybridge-horse.gif" alt="Muybridge galloping horse" style={{ width: '120px', height: 'auto', opacity: 0.85, filter: 'sepia(0.3)' }} />
+                <OrangeHorse />
                 <h3>Muybridge</h3>
                 <p>
                     Generate pictures in the Storyboard, or open the editor and bring in your own footage.

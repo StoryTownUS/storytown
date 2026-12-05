@@ -22,10 +22,13 @@ import { seenBy } from './geometry';
 import { castTierOf, isBackgroundGroup } from '@/lib/background-cast';
 import { screenLineCounts, voiceOnlyIds } from '@/lib/character-kind';
 import { castOfLines } from '@/lib/technical-script/tech-lines';
-import { CAST_RULE_WORDS, COVERAGE_RULE_IDS } from './film-rules';
+import { CAST_RULE_WORDS, COVERAGE_RULE_IDS, filmRule } from './film-rules';
 import { findRuleBreak, ruleBreakKey, sceneFloorPlan, type SceneCoverage } from './model';
 import { highlightedLineIds } from './lining';
 import { hasSpot, type SceneCharacter } from './blocking';
+import { lightSourceOf } from './room-apply';
+import { isNightScene } from '@/lib/shot-description/facts';
+import type { FloorPlan } from './types';
 import { dialogueBlocks } from './propose';
 
 export interface SceneFinding extends CoverageFinding {
@@ -40,6 +43,8 @@ export interface SceneFinding extends CoverageFinding {
     characterId?: string;
     /** t_15ae9f00: true = this line stops the picture for the scene's shots (a cast member with no spot). */
     blocks?: true;
+    /** night-sun: the light to change (its id) — the fix button swaps it for moonlight. */
+    lightId?: string;
 }
 
 /** Script lines that need a picture: action, dialogue, visual description (with words in them).
@@ -164,6 +169,22 @@ export function checkScene(
     const ruleOrder = (id: string) => COVERAGE_RULE_IDS.indexOf(id as never);
     const setKey = (f: SceneFinding) => [...f.setupIds].sort(cmp).join('+');
     return out.sort((x, y) => ruleOrder(x.ruleId) - ruleOrder(y.ruleId) || cmp(setKey(x), setKey(y)));
+}
+
+/** shot-agrees-words: a NIGHT scene lit by the sun (a lit sun light in its room) → one warning per sun. Never changed
+ *  by itself: the fix (swap for moonlight) is a click / the AD's swapCoverageLight. */
+export function checkNightLight(cov: SceneCoverage, scene: { heading?: string | null; timeOfDay?: string }): SceneFinding[] {
+    if (!isNightScene(scene)) return [];
+    const plan = cov.floorPlan as FloorPlan, mark = findRuleBreak(cov, 'night-sun', []);
+    return (plan.lights ?? []).filter((l) => !l.off && lightSourceOf(plan, l).kind === 'sun').sort((a, b) => cmp(a.id, b.id)).map((l) => {
+        const through = !!lightSourceOf(plan, l).window;
+        return {
+            ruleId: 'night-sun', severity: 'warn', setupIds: [], lightId: l.id,
+            message: through ? filmRule('night-sun').warning! : `This scene is NIGHT but the ${l.name.replace(/^the\s+/i, '')} is sunlight.`,
+            fix: 'Change it to moonlight',
+            ...(mark ? { onPurpose: true, breakId: mark.id, by: mark.by, ...(mark.reason ? { reason: mark.reason } : {}) } : { onPurpose: false }),
+        };
+    });
 }
 
 /* ─── t_15ae9f00: the loud cast checks (P1 no spot · P2 not in the cast · P3 named move, no move set) ───

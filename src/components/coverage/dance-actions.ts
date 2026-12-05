@@ -21,7 +21,7 @@ import { useProjectStore } from '@/stores/project-store';
 import type { Project } from '@/lib/schema';
 import {
     shotStartState, shotFrameWords, placeOnPlan, poseToward, isPathShape, PATH_SHAPES,
-    lensMm, sizeFillOf, type ActorSpot, type CameraMove, type PathShape, type ShotStartState, type RoomLight, type RoomPiece, type RoomOpening,
+    lensMm, sizeFillOf, type ActorSpot, type CameraMove, type PathShape, type ShotStartState, type DanceActor, type RoomLight, type RoomPiece, type RoomOpening,
     type SceneCoverage, type MoveTerm, type FloorPlan, lightThroughWindow, lightFromLibrary, lightPreset, type LibraryLightOpts,
     setMoveTermOp, moveForTerm, linkNextOp, linkedNextOf, unlinkNextOp, unchainOp, linkedTakes,
     cameraMoveOf, alignTerm, flipMove, moveDirection, moveWords, moveTermInfo, type MoveDirection,
@@ -29,8 +29,15 @@ import {
 } from '@/lib/coverage';
 import { coverageStep } from '@/lib/undo/coverage-undo';
 import { appToast } from '@/hooks/use-app-toast';
+import { withFocus } from '@/lib/coverage/prompt-bridge';
 import { outsideLightWarning } from '@/lib/coverage/light-outside';
-import { currentShotNames, followCone, openSceneCoverage, readSceneCoverage, sceneScriptOf } from './coverage-actions';
+import { personMovement, type Movement } from '@/lib/set3d/movements';
+import { ROOM_SHELF } from '@/lib/coverage/room-library';
+import { freeFloor, headNoun, roomThing } from '@/lib/coverage/script-staging';
+import { pieceRect } from '@/lib/coverage/piece-rect';
+import { insideRoom, roomBounds } from '@/lib/coverage/blocking';
+import { currentShotNames, followSize, openSceneCoverage, readSceneCoverage, sceneScriptOf, scriptSpotsOf } from './coverage-actions';
+import { hasSavedSteps, personStepsInShot, saveStepsInside, walkEndOfSteps } from './step-actions';
 
 function project() {
     const p = useProjectStore.getState().project;
@@ -80,6 +87,15 @@ export function shotStartOf(sceneId: string, lineId: string): ShotStartState {
     return shotStartState(covOf(sceneId), lineId, scriptLineIdsOf(sceneId));
 }
 
+/** shot-agrees-words: one person of a shot — in the room, or the one who is not in it (yet): giving them a spot or a walk
+ *  is how they come in. Every per-shot person door finds them here. */
+export function personOfShot(sceneId: string, lineId: string, actorId: string): DanceActor | undefined {
+    const st = shotStartOf(sceneId, lineId);
+    const off = st.offSet.find((x) => x.id === actorId);
+    // not in the room: their own spot in this shot is always the SHOT's door (never their scene spot)
+    return st.actors.find((x) => x.id === actorId) ?? (off ? { id: off.id, name: off.name, start: off.start, ...(off.end ? { end: off.end } : {}), from: lineId } : undefined);
+}
+
 function readBack(sceneId: string, lineId: string, want: CameraMove | null): void {
     const got = covOf(sceneId).cameraMoves?.[lineId];
     if (want === null ? !!got : !got || got.path !== want.path || (want.chainFrom ?? null) !== (got.chainFrom ?? null)) {
@@ -97,7 +113,7 @@ export function setShotCameraMove(sceneId: string, lineId: string, move: CameraM
         st.setCoverageCameraMove(sceneId, lineId, move);
         readBack(sceneId, lineId, move);
         alignShotTerm(sceneId, lineId);
-        followCone(sceneId); // t_4dcfdfab: who the camera sees follows its move
+        followSize(sceneId);
         return covOf(sceneId).cameraMoves![lineId];
     });
 }
@@ -145,7 +161,7 @@ export function flipShotCameraMove(sceneId: string, lineId: string): { direction
         const direction = got ? moveDirection(got) : null;
         if (!got || !direction || direction === moveDirection(m)) throw new Error(`The camera move of ${labelOf(cov, lineId)} did not flip.`);
         if (got.term) syncShotMovement(sceneId, lineId, got.term);
-        followCone(sceneId);
+        followSize(sceneId);
         return { direction, words: moveWords(got) };
     });
 }
@@ -161,7 +177,7 @@ export function clearShotCameraMove(sceneId: string, lineId: string): void {
         const cov = covOf(sceneId);
         const mine = new Set([lineId, ...Object.entries(cov.cameraMoves ?? {}).filter(([, m]) => m.chainFrom === lineId).map(([id]) => id)]);
         const lines = cov.lines.filter((l) => mine.has(l.id));
-        followCone(sceneId, { setups: new Set(lines.map((l) => l.setupId)), shots: new Set(lines.flatMap((l) => (l.shotId ? [l.shotId] : []))) });
+        followSize(sceneId, new Set(lines.flatMap((l) => (l.shotId ? [l.shotId] : []))));
     });
 }
 
@@ -171,7 +187,7 @@ export function chainShotCameraMove(sceneId: string, fromLineId: string, toLineI
         useProjectStore.getState().chainCoverageCameraMove(sceneId, fromLineId, toLineId);
         const got = covOf(sceneId).cameraMoves?.[toLineId];
         if (got?.chainFrom !== fromLineId) throw new Error('The camera moves did not link.');
-        // H-RT-19 (2026-11-13, owner): a link writes ONLY the link — the old whole-scene followCone re-saved 1D's
+        // H-RT-19 (2026-11-13, owner): a link writes ONLY the link — the old whole-scene follow re-saved 1D's
         // subjects, size and composition when 1C was chained to 1B.
         return got;
     });
@@ -199,9 +215,9 @@ export function applyMoveTerm(sceneId: string, lineId: string, term: MoveTerm): 
         else st.clearCoverageCameraMove(sceneId, lineId);
         const got = covOf(sceneId).cameraMoves?.[lineId];
         if (want ? got?.term !== want.term : !!got) throw new Error(`The camera move of ${labelOf(covOf(sceneId), lineId)} did not save.`);
-        // H-RT-4: a camera-card write follows THIS shot only (never re-saves a sibling's subjects / size)
+        // H-RT-4: a camera-card write follows THIS shot only (never re-saves a sibling's size)
         const line = covOf(sceneId).lines.find((l) => l.id === lineId);
-        followCone(sceneId, line ? { setups: new Set([line.setupId]), shots: new Set(line.shotId ? [line.shotId] : []) } : undefined);
+        followSize(sceneId, line ? new Set(line.shotId ? [line.shotId] : []) : undefined);
     });
 }
 
@@ -215,7 +231,7 @@ export function linkShotToNext(sceneId: string, lineId: string): string {
         if (was && was !== next) unlinkShotFromNext(sceneId, lineId);
         useProjectStore.getState().chainCoverageCameraMove(sceneId, lineId, next);
         if (linkedNextOf(covOf(sceneId), lineId) !== next) throw new Error('The shots did not link.');
-        return next;   // H-RT-19: a link writes only the link (no followCone)
+        return next;   // H-RT-19: a link writes only the link (no followSize)
     });
 }
 
@@ -233,7 +249,7 @@ export function unlinkShotFromNext(sceneId: string, lineId: string): { next: str
 }
 
 /** H-RT-23/24 (owner 2026-11-13): take THIS shot's camera link off. Writes ONLY that shot's camera move: back to what
- *  it was before the link (its own move, or none = its setup spot). No followCone — who a camera is on, sizes and
+ *  it was before the link (its own move, or none = its setup spot). No followSize — who a camera is on, sizes and
  *  compositions never move on an unlink. The camera card's "Starts: —" and the AD's unlink both land here. ONE undo step. */
 export function unchainShotCameraMove(sceneId: string, lineId: string): { restored: boolean } {
     return coverageStep('Unlink a camera move', () => {
@@ -274,10 +290,38 @@ export function moveCameraBetween(sceneId: string, lineId: string, fromWords: st
 /** A character's own move during a shot (their start = where they are when it starts). null = they stay. */
 export function setShotActorMove(sceneId: string, lineId: string, actorId: string, to: ActorSpot | null): void {
     coverageStep('Move a character during a shot', () => {
-        useProjectStore.getState().setCoverageActorMove(sceneId, lineId, actorId, to);
+        if (hasSavedSteps(sceneId, lineId, actorId)) { walkEndOfSteps(sceneId, lineId, actorId, to); followSize(sceneId); return; } // previs-2c
+        const mine = !!project().coverage?.[sceneId]?.actorMoves?.[lineId]?.[actorId];
+        if (to || mine || !covOf(sceneId).actorMoves?.[lineId]?.[actorId]) useProjectStore.getState().setCoverageActorMove(sceneId, lineId, actorId, to);
+        // "stays put" over the SCRIPT's walk (read live, not saved): the director's own steps say so, standing
+        if (!to && covOf(sceneId).actorMoves?.[lineId]?.[actorId]) {
+            saveStepsInside(sceneId, lineId, actorId, personStepsInShot(sceneId, lineId, actorId).steps.map(({ walkTo: _w, walkShape: _s, ...s }) => ({ ...s, movementId: personMovement(null, false).id })));
+        }
         const got = covOf(sceneId).actorMoves?.[lineId]?.[actorId];
         if (to === null ? !!got : !got || (got.path ?? 'straight') !== (to.path ?? 'straight')) throw new Error('The character\'s move did not save.');
-        followCone(sceneId);
+        followSize(sceneId);
+    });
+}
+
+/** previs-1-movements: what a person DOES in a shot (their Action) — the saved one or the automatic default
+ *  (walks in this shot → Walk, else Stand). */
+export function shotPersonAction(sceneId: string, lineId: string, personId: string): Movement {
+    const cov = covOf(sceneId);
+    return personMovement(cov.actorActions?.[lineId]?.[personId], !!cov.actorMoves?.[lineId]?.[personId]);
+}
+
+/** previs-1-movements: a person's ONE Action in a shot (a movement id; null = back to automatic). ONE undo step.
+ *  The Blocking person card, the 3D room's person card AND the AD's setPersonAction all call this. Reads it back. */
+export function setShotPersonAction(sceneId: string, lineId: string, personId: string, movementId: string | null): Movement {
+    return coverageStep('Change what a character does in a shot', () => {
+        if (hasSavedSteps(sceneId, lineId, personId)) { // previs-2c: the Action = step 1 of their list
+            const first = personStepsInShot(sceneId, lineId, personId).steps[0];
+            saveStepsInside(sceneId, lineId, personId, personStepsInShot(sceneId, lineId, personId).steps.map((s) => (s.id === first.id ? { ...s, movementId: movementId ?? personMovement(null, !!s.walkTo).id } : s)));
+            return shotPersonAction(sceneId, lineId, personId);
+        }
+        useProjectStore.getState().setCoverageActorAction(sceneId, lineId, personId, movementId);
+        if ((covOf(sceneId).actorActions?.[lineId]?.[personId] ?? null) !== movementId) throw new Error('The character\'s action did not save.');
+        return shotPersonAction(sceneId, lineId, personId);
     });
 }
 
@@ -332,6 +376,41 @@ export function placePiece(sceneId: string, piece: RoomPiece): RoomPiece {
     });
 }
 
+export interface MissingPiece { noun: string; who: string[]; offer: string }
+
+/** Step 5: the things the script puts someone at that this room does not have, each with its plain offer. */
+export function missingPieces(sceneId: string): MissingPiece[] {
+    const out = new Map<string, MissingPiece>();
+    for (const s of scriptSpotsOf(sceneId)) {
+        if (!s.missing || !s.relation) continue;
+        const noun = s.missing.toLowerCase();
+        const one = out.get(noun) ?? { noun, who: [], offer: `Add ${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun} to the room` };
+        one.who.push(s.name);
+        out.set(noun, one);
+    }
+    return [...out.values()];
+}
+
+/** "Add a bed to the room" — the Floor plan's button AND the AD (placeFloorPlanThing): a shelf-sized piece on free floor,
+ *  through placePiece. Only a thing the script names that the room lacks. Nobody is moved. */
+export function addMissingPiece(sceneId: string, noun: string): RoomPiece {
+    const want = noun.trim().toLowerCase().replace(/^(?:the|an?) /, '');
+    const plan = covOf(sceneId).floorPlan as FloorPlan;
+    if (roomThing(plan, want)) throw new Error(`The room already has a ${want}.`);
+    if (!missingPieces(sceneId).some((m) => m.noun === want)) throw new Error(`The script puts nobody at a ${want} in this scene.`);
+    const shelf = Object.values(ROOM_SHELF.pieces);
+    const size = shelf.find((x) => x.label.toLowerCase() === want) ?? shelf.find((x) => headNoun(x.label) === headNoun(want)) ?? { w: 1, d: 1 };
+    const r = roomBounds(plan);
+    const fits = (p: { x: number; y: number }) => p.x - size.w / 2 >= r.minX && p.x + size.w / 2 <= r.maxX && p.y - size.d / 2 >= r.minY && p.y + size.d / 2 <= r.maxY
+        && insideRoom(plan, p)
+        && (plan.pieces ?? []).every((x) => { const b = pieceRect(x); return p.x + size.w / 2 <= b.x || p.x - size.w / 2 >= b.x + b.w || p.y + size.d / 2 <= b.y || p.y - size.d / 2 >= b.y + b.d; });
+    const people = Object.values(covOf(sceneId).actorPositions);
+    // ponytail: it may stand in front of a door; the director drags it
+    const at = freeFloor(plan, { x: (r.minX + r.maxX) / 2, y: (r.minY + r.maxY) / 2 }, people, fits);
+    if (!at) throw new Error(`There is no free floor for a ${want} in this room — make the room bigger or move something first.`);
+    return placePiece(sceneId, { id: `piece-${crypto.randomUUID().slice(0, 8)}`, name: want, x: at.x, y: at.y, w: size.w, d: size.d });
+}
+
 /** Job 17a: move / resize ONE door, window or arch (found by id) — the Floor plan drag AND the AD's moveDoorOrWindow.
  *  ONE undo step; read back; throws in plain words when the id is not in the room or it falls outside its wall. */
 export function placeOpening(sceneId: string, opening: RoomOpening): RoomOpening {
@@ -376,7 +455,7 @@ export function modelGetsOf(sceneId: string, lineId: string): string {
 export function modelGetsFor(p: Pick<Project, 'shotRows' | 'bibleEntities'>, cov: SceneCoverage, lineId: string, scriptLineIds: readonly string[]): string {
     const line = cov.lines.find((l) => l.id === lineId);
     if (!line) throw new Error('That shot is not on this scene\'s lined script.');
-    const setup = cov.setups.find((s) => s.id === line.setupId);
+    const setup = withFocus(cov, scriptLineIds, p.bibleEntities ?? []).setups.find((s) => s.id === line.setupId);
     const shot = line.shotId ? p.shotRows.find((r) => r.id === line.shotId) : undefined;
     // C16c / STEP 4: everyone the shot is ON goes into the words ("on the conductor and the orchestra")
     const names = (setup?.subjectIds ?? [])

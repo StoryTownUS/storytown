@@ -16,7 +16,7 @@ import {
     type ActorSpot, type CameraPose, type PathShape, type MoveTerm, type SceneCoverage, type TogetherState,
 } from '@/lib/coverage';
 import { coverageStep } from '@/lib/undo/coverage-undo';
-import { followCone, readSceneCoverage } from './coverage-actions';
+import { followSize, readSceneCoverage } from './coverage-actions';
 import { lineIdOfShot, scriptLineIdsOf, setShotActorMove } from './dance-actions';
 
 function covOf(sceneId: string): SceneCoverage {
@@ -112,7 +112,7 @@ export function moveCameraAcrossShots(sceneId: string, lineIds: readonly string[
         for (let i = 0; i < ids.length - 1; i++) {
             if (linkedNextOf(after, ids[i]) !== ids[i + 1]) throw new Error('The move did not save across the shots.');
         }
-        followCone(sceneId); // t_4dcfdfab: who each camera sees follows the move
+        followSize(sceneId);
         return ids;
     });
 }
@@ -140,7 +140,7 @@ export function setShotActorStart(sceneId: string, lineId: string, actorId: stri
         useProjectStore.getState().setCoverageActorStart(sceneId, lineId, actorId, at);
         const got = covOf(sceneId).actorStarts?.[lineId]?.[actorId];
         if (at === null ? !!got : !got) throw new Error('Where the character starts did not save.');
-        followCone(sceneId);
+        followSize(sceneId);
     });
 }
 

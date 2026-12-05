@@ -32,7 +32,8 @@ import Toast from '@/components/Toast';
 import KeyboardShortcutsModal from '@/components/KeyboardShortcutsModal';
 import ErrorLogPanel from '@/components/ErrorLogPanel';
 import ErrorBoundary from '@/components/ErrorBoundary';
-import { PageLoaderHost, PageReadySignal, beginPageSwitch, pageKeyOf, pageSwitchFailed } from '@/components/ui/page-loader';
+import { SetViewerHost } from '@/components/bible/SetViewer';
+import { PageLoaderHost, PageReadySignal, PageWaiting, goToPage, pageKeyOf, pageSwitchFailed } from '@/components/ui/page-loader';
 import { sendBinAssetToCanvas } from '@/components/vpb/use-bin-item-actions';
 import BinDrawer from '@/components/vpb/BinDrawer';
 import { useI18n } from '@/lib/i18n';
@@ -62,9 +63,9 @@ function PipelineLayoutInner({ children }: { children: React.ReactNode }) {
   const project = useProjectStore((s) => s.project);
   const { handleGenerate } = useGenerationActions();
   useAuthorshipCapture(); // the creator's authorship record (Write, Visualize, Bible); no UI
-  // script-read-on-need: the ONE script read runs on leaving Write / opening a page that uses it (never on a typing pause)
-  useAutoScriptRead(pathname === '/develop' && !['story', 'concepts', 'console'].includes(searchParams.get('tab') ?? 'write'),
-    pathname === '/storyboard' || pathname === '/bible' || pathname === '/coverage');
+  // script-read-on-need: the ONE script read runs on leaving Write (never on a typing pause; script-read-locks lock 3:
+  // opening Storyboard / Bible / Coverage never reads)
+  useAutoScriptRead(pathname === '/develop' && !['story', 'concepts', 'console'].includes(searchParams.get('tab') ?? 'write'));
   useNavigation();
   const { setLocale } = useI18n();
 
@@ -207,7 +208,7 @@ function PipelineLayoutInner({ children }: { children: React.ReactNode }) {
   const search = searchParams.toString();
   const pageKey = pageKeyOf(search ? `${pathname}?${search}` : pathname);
   /** Every top-nav door: start the 2-second page-switch clock, then navigate. */
-  const goPage = (href: string) => { beginPageSwitch(href); router.push(href); };
+  const goPage = (href: string) => goToPage(router, href);
 
   // Derive phase from project-store (canonical SSoT)
   const currentPhase = toLegacyPhase(derivePhase(project));
@@ -283,9 +284,7 @@ function PipelineLayoutInner({ children }: { children: React.ReactNode }) {
         >
           <ErrorBoundary onError={pageSwitchFailed}>
             {hydrationStatus === 'loading' ? (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', opacity: 0.5, fontSize: 14 }}>
-                Loading project...
-              </div>
+              <div style={{ position: 'relative', height: '60vh' }}><PageWaiting label="project" line="Opening your project…" /></div>
             ) : (
               children
             )}
@@ -296,6 +295,7 @@ function PipelineLayoutInner({ children }: { children: React.ReactNode }) {
           {hydrationStatus !== 'loading' && <PageReadySignal pageKey={pageKey} source="route" />}
         </div>
         <PageLoaderHost />
+        <SetViewerHost />
       </div>
 
       {/* 5c: toast from toast-store (canonical) */}

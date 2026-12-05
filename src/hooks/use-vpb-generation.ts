@@ -53,7 +53,9 @@ import { recordUsageFromResponse } from '@/lib/fetchAI';
 import { getAuthHeaders } from '@/lib/getAuthHeaders';
 import { getFilmLook } from '@/stores/look-store';
 import { planLook } from '@/lib/look-apply';
-import { runWorkflow } from '@/lib/ai/comfyui-client';
+import { storyboardShotName } from '@/lib/assistant-director/ad-plain-names';
+import { runWorkflow, downloadResult } from '@/lib/ai/comfyui-client';
+import { useMadePending, keepPending, dropPending, type MadePicture } from '@/components/vpb/made-pending';
 import { projectFrameSize } from '@/components/look/look-frame';
 import { PROVIDERS } from '@/lib/studio-bridge/registry';
 import { notifyNoImageEngine } from '@/lib/image-engine';
@@ -527,7 +529,9 @@ export function useVpbGeneration(props: VpbGenerationProps): VpbGenerationState 
                 if (existing) {
                     if (existing.image?.url) return existing; // keep existing image
                     changed = true;
-                    return { ...hydrated, shotIndex: existing.shotIndex };
+                    // Saved pictures arriving late never wipe a run in progress or the reason it failed.
+                    const live = existing.status === 'generating' || existing.status === 'error';
+                    return { ...hydrated, shotIndex: existing.shotIndex, ...(live ? { status: existing.status, error: existing.error } : {}) };
                 }
                 changed = true;
                 return hydrated;
@@ -561,11 +565,118 @@ export function useVpbGeneration(props: VpbGenerationProps): VpbGenerationState 
         syncVpbStates(shotStates, videoStates);
     }, [shotStates, videoStates, onStateSync]);
 
+    // ─── Land a made picture on its shot: download → exact shape → Bin → the shot's take ───
+    // The ONE door for a new picture, an orbit picture and "Try again" after a failed download. By shot id.
+    // Any failure keeps the made picture (made-pending) and throws the plain reason — a paid picture is never lost quietly.
+    const landShotPicture = useCallback(async (rowId: string, made: MadePicture): Promise<void> => {
+        let downloaded = false;
+        try {
+            const { putMediaToBin } = await import('@/lib/bin-media');
+            const { setCachedMediaUrl } = await import('@/lib/media-url-cache');
+            const pStore = useProjectStore.getState();
+            const projectId = pStore.project?.id;
+            if (!projectId) throw new Error('no project is open');
+            if (projectId !== made.projectId) throw new Error('its project is not the one that is open');
+
+            let blob = await downloadResult(made.image.url);
+            downloaded = true;
+            let shapeNote: string | undefined;
+            const { fitSize, takeModel: takeModelRec, madeWith } = made;
+            if (fitSize?.trimTo) {
+                const outUrl = URL.createObjectURL(blob);
+                try {
+                    const t = await trimUrlToShape(outUrl, fitSize.send.aspectRatio, fitSize.trimTo);
+                    shapeNote = t.note;
+                    blob = await fetch(t.url).then((r) => r.blob());
+                } finally { URL.revokeObjectURL(outUrl); }
+            }
+
+            // A4: unique per-take key — never overwrite a prior take's blob; old takes are kept.
+            const mediaKey = MediaKey.shotImageVersion(projectId, rowId, `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`);
+            const rowNow = () => useProjectStore.getState().project?.shotRows.find((r) => r.id === rowId);
+            const before = rowNow();
+            await putMediaToBin(blob, {
+                mediaKey,
+                type: 'shot',
+                label: `${before?.beatLabel || before?.action?.slice(0, 30) || 'Shot'} — ${made.takeWord ?? ''}Take ${String.fromCharCode(65 + (before?.media?.imageVersions?.length ?? 0))}`,
+                shotRowId: rowId,
+            });
+            // The picture is in the Bin: show it and write the take (read the row again — it may have gained a take).
+            const url = URL.createObjectURL(blob);
+            setCachedMediaUrl(mediaKey, url);
+            const versions = rowNow()?.media?.imageVersions ?? [];
+            useProjectStore.getState().updateShotRow(rowId, {
+                media: {
+                    imageRef: mediaKey,
+                    imageVersions: [...versions, mediaKey],
+                    imageVersionMeta: [...(rowNow()?.media?.imageVersionMeta ?? []), {
+                        ref: mediaKey,
+                        generatedAt: Date.now(),
+                        provider: made.image.provider || '',
+                        label: `Take ${String.fromCharCode(65 + versions.length)}`,
+                        prompt: made.image.promptUsed,
+                        ...takeModelRec,
+                        ...(shapeNote ? { shapeNote } : {}),
+                        ...(madeWith ? { entityVersions: madeWith } : {}),
+                        ...(made.madeFrom ? { madeFrom: made.madeFrom } : {}),
+                    }],
+                },
+                status: 'done',
+            });
+            // The public link rides along (session only) for engines that need one — never for a trimmed picture.
+            const image: GeneratedImage = { ...made.image, url, ...(!shapeNote && made.image.url.startsWith('http') ? { cdnUrl: made.image.url } : {}) };
+            setShotStates((prev) => prev.map((s) => s.shotRowId === rowId ? {
+                ...s,
+                status: 'generated' as ShotImageStatus,
+                image,
+                error: null,
+                // Version history: save the old image before replacing
+                imageHistory: s.image ? [...(s.imageHistory || []), s.image] : (s.imageHistory || []),
+                activeVersion: -1,
+            } : s));
+            if (useMadePending.getState().pictures[rowId]?.made === made) dropPending('pictures', rowId);
+
+            // Auto-save to the project folder on disk
+            const projName = useProjectStore.getState().project?.name;
+            const at = shotStatesRef.current.find((s) => s.shotRowId === rowId)?.shotIndex;
+            if (projName && at !== undefined) autoSaveShotImage(projName, at, url);
+        } catch (err) {
+            throw new Error(keepPending('pictures', rowId, made, err, downloaded));
+        }
+    }, []);
+
+    /** Loud: the card, a red Bell line, the job list and the AD all get the same sentence, by shot id. */
+    const showMadeNotLanded = useCallback((rowId: string, err: unknown) => {
+        const message = err instanceof Error ? err.message : String(err);
+        clientPipelineError('gen-text-to-image', 'Image Generator', message);
+        failJob(`sb:${rowId}`, message, 'yes');
+        setShotStates((prev) => prev.map((s) => s.shotRowId === rowId ? { ...s, status: 'error' as ShotImageStatus, error: message } : s));
+        appToast.error(`${storyboardShotName(rowId, useProjectStore.getState().project) ?? 'Storyboard shot'}: the picture did not land`, message, 'vpb-generation');
+        window.dispatchEvent(new CustomEvent('storytown:shot-picture-result', { detail: { shotId: rowId, ok: false, message } }));
+    }, []);
+
+    /** "Try again" on a made picture that didn't land. Never a paid call. */
+    const landPendingPicture = useCallback(async (rowId: string, made: MadePicture): Promise<void> => {
+        if (shotStatesRef.current.find((s) => s.shotRowId === rowId)?.status === 'generating') return;
+        setShotStates((prev) => prev.map((s) => s.shotRowId === rowId ? { ...s, status: 'generating' as ShotImageStatus, error: null } : s));
+        try {
+            await landShotPicture(rowId, made);
+            finishJob(`sb:${rowId}`);
+        } catch (err) {
+            showMadeNotLanded(rowId, err);
+        }
+    }, [landShotPicture, showMadeNotLanded]);
+
     // ─── Generate single shot ───
-    const generateShotImage = useCallback(async (shotIndex: number, overridePrompt?: string) => {
+    const generateShotImage = useCallback(async (shotIndex: number, overridePrompt?: string, opts: { findingsAsked?: boolean } = {}) => {
         const shot = shotList[shotIndex];
         const state = shotStatesRef.current[shotIndex];
         if (!shot || !state) return;
+        // A picture already made for this shot (by id) that didn't land → land THAT one; no second paid call.
+        // A director's own typed prompt is a new picture.
+        const pendingRowId = shot.shotId || state.shotRowId;   // the same id as capturedRowId below
+        const pending = pendingRowId && !overridePrompt ? useMadePending.getState().pictures[pendingRowId] : undefined;
+        if (pending && pendingRowId) return landPendingPicture(pendingRowId, pending.made);
         if (!activeProvider) { warnNoImageEngine(); return; } // Job 36: loud, never a silent no-op
 
         // Skip photo-backed shots — real photos don't need AI generation
@@ -581,6 +692,18 @@ export function useVpbGeneration(props: VpbGenerationProps): VpbGenerationState 
         // A1: prefer the clicked card's own shotId (gold source) over the positionally-resolved
         // state.shotRowId, which can lag behind shotList after a reorder.
         const capturedRowId = (shot as any).shotId || state.shotRowId;
+        const madeProjectId = useProjectStore.getState().project?.id;
+
+        // Shot plan Step 9 (decision 3): the shot's open warnings, then "Go ahead anyway". The AD's approved card counts.
+        if (!opts.findingsAsked && capturedRowId) {
+            const { goAheadAnyway } = await import('@/components/coverage/shot-findings-now');
+            if (!(await goAheadAnyway([capturedRowId], 'picture'))) {
+                window.dispatchEvent(new CustomEvent('storytown:shot-picture-result', { detail: { shotId: capturedRowId, ok: false, message: 'Not made: you chose not to go ahead with the open warnings.' } }));
+                return;
+            }
+            // a second click while the card was up must not pay twice
+            if (shotStatesRef.current.find((s) => s.shotRowId === capturedRowId)?.status === 'generating') return;
+        }
 
         console.log(`[Q2-CLICK] generateShotImage called: shotIndex=${shotIndex} state.shotRowId=${state?.shotRowId} shot.shotId=${(shot as any)?.shotId} capturedRowId=${capturedRowId} shot.action="${(shot as any)?.action?.slice(0, 40)}"`);
 
@@ -636,6 +759,10 @@ export function useVpbGeneration(props: VpbGenerationProps): VpbGenerationState 
             const { madeWithVersions } = await import('@/lib/bible-versions');
             const liveP = useProjectStore.getState().project;
             const madeWith = shotRow && liveP ? madeWithVersions(liveP.bibleEntities, liveP.shotRows.find(r => r.id === shotRow.id) ?? shotRow) : undefined;
+
+            // Shot plan Step 9 (A4): the shot as it is at make time; a typed prompt is not made from the shot
+            const readNow = liveP && shotRow && !overridePrompt ? (await import('@/lib/shot-read')).readShot(liveP, shotRow.id, (await import('@/stores/screenplay-store')).useScreenplayStore.getState().document?.lines ?? []) : null;
+            const madeFrom = readNow ? (await import('@/lib/shot-picture-agreement')).madeFromOf(readNow) : undefined;
 
             // Bible text metadata (for prompt expansion, placement, etc.) — from project-store adapter
             const { bibleEntitiesToProductionBibles } = await import('@/lib/project-bible-adapter');
@@ -988,7 +1115,6 @@ export function useVpbGeneration(props: VpbGenerationProps): VpbGenerationState 
             const model = (modelOverrideId && activeProvider.models.find(m => m.id === modelOverrideId)) || activeProvider.models[0];
             // Honest job progress: this storyboard picture in the ONE job list (time + the user's own usual time).
             if (capturedRowId) {
-                const { storyboardShotName } = await import('@/lib/assistant-director/ad-plain-names');
                 startJob({ id: `sb:${capturedRowId}`, kind: 'picture', engine: chosenEngine?.modelName ?? model?.name ?? activeProvider.name,
                     what: storyboardShotName(capturedRowId, useProjectStore.getState().project) ?? `Storyboard shot ${shotIndex + 1}`,
                     target: { kind: 'storyboard-shot', id: capturedRowId, page: 'storyboard' }, estimate: { channel: 'image', ...(model?.id ? { model: model.id } : {}) } });
@@ -1172,7 +1298,7 @@ export function useVpbGeneration(props: VpbGenerationProps): VpbGenerationState 
             // t_88288b47: the take's recipe records the model the RESPONSE says answered.
             let takeModelRec: TakeModelRecord = {};
             // shapes-menu: "made at 21:9 (…), trimmed to 2.39:1 (…)" — on the take's record when the picture was trimmed.
-            let shapeNote: string | undefined;
+            let madeFit: MadePicture['fitSize'];
             if (lookPlan.graph) {
                 const outs = await runWorkflow(lookPlan.graph.workflowId, lookPlan.graph.inputs);
                 const img = outs.find(o => o.type === 'image');
@@ -1277,14 +1403,10 @@ export function useVpbGeneration(props: VpbGenerationProps): VpbGenerationState 
                 if (allReferenceImages.length > 0 && sentInfo && (sentInfo.imageCount ?? 0) < allReferenceImages.length) {
                     appToast.warning(`Shot ${shotIndex + 1}: ${sentInfo.provider || 'this model'} ignored some reference images — pick a model that takes references (e.g. Nano Banana) and try again.`, 'vpb-generation');
                 }
-                let outUrl = bridgeData.outputBase64 ? `data:image/png;base64,${bridgeData.outputBase64}`
+                const outUrl = bridgeData.outputBase64 ? `data:image/png;base64,${bridgeData.outputBase64}`
                     : (bridgeData.cdnUrl || bridgeData.outputUrl || bridgeData.url || '');
                 if (!outUrl) throw new Error('Studio Bridge returned no image data');
-                if (fitSize.trimTo) {
-                    const t = await trimUrlToShape(outUrl, fitSize.send.aspectRatio, fitSize.trimTo);
-                    outUrl = t.url;
-                    shapeNote = t.note;
-                }
+                madeFit = fitSize;   // the trim to the exact shape happens in landShotPicture, before the save
                 // t_88288b47: which model ANSWERED comes from the response (metadata.model = Gemini's
                 // modelVersion), never from what we asked for. Asked ≠ answered → a plain warning
                 // on the take + the Bell. Never fall back to the asked id as "the model".
@@ -1301,30 +1423,6 @@ export function useVpbGeneration(props: VpbGenerationProps): VpbGenerationState 
                 };
             }
 
-            // Preserve the original public CDN URL (e.g. https://v3b.fal.media/...)
-            // before we convert to a local blob: URL for display.
-            // LTX-direct and other providers need a publicly-accessible URL for image_uri.
-            if (resData.url && resData.url.startsWith('http')) {
-                resData.cdnUrl = resData.url;
-            }
-
-            // Convert ALL incoming URLs (base64 data: or remote http:) into lightweight
-            // local Blob URIs for instant display. Without this, remote CDN URLs stream
-            // progressively ("fax machine" effect) because the browser renders as it receives.
-            if (resData.url && resData.url.startsWith('data:')) {
-                const bRes = await fetch(resData.url);
-                const bBlob = await bRes.blob();
-                resData.url = URL.createObjectURL(bBlob);
-            } else if (resData.url && resData.url.startsWith('http')) {
-                try {
-                    const bRes = await fetch(resData.url);
-                    const bBlob = await bRes.blob();
-                    resData.url = URL.createObjectURL(bBlob);
-                } catch (blobErr) {
-                    // If blob conversion fails (CORS, network), keep the CDN URL as fallback
-                    console.warn('[VPB] Blob conversion failed for CDN URL, using remote URL:', blobErr);
-                }
-            }
             data = resData as GeneratedImage;
 
             clearTimeout(timeoutId);
@@ -1346,104 +1444,24 @@ export function useVpbGeneration(props: VpbGenerationProps): VpbGenerationState 
                 console.warn('[shot-trace] Failed to log trace:', traceErr);
             }
 
-            // Clear watchdog tracking on success
+            // The maker answered: the render watchdog is done (the download has its own time limit).
             generatingStartTimes.current.delete(shotIndex);
-            if (capturedRowId) finishJob(`sb:${capturedRowId}`);
-
-            // Q2: write back by captured shotRowId, not by shotIndex
-            setShotStates((prev) =>
-                prev.map((s) => s.shotRowId === capturedRowId ? {
-                    ...s,
-                    status: 'generated' as ShotImageStatus,
-                    image: data,
-                    error: null,
-                    // Version history: save the old image before replacing
-                    imageHistory: s.image ? [...(s.imageHistory || []), s.image] : (s.imageHistory || []),
-                    activeVersion: -1,
-                } : s)
-            );
-
-            // ── WRITE-AT-GENERATION: persist blob to IndexedDB + Bin index ──
+            if (!capturedRowId) throw new Error("The picture was made but this shot has no id, so it couldn't be saved.");
+            const made: MadePicture = {
+                projectId: madeProjectId, image: { ...data, provider: data.provider || activeProvider.id, promptUsed: fullPrompt },
+                fitSize: madeFit, takeModel: takeModelRec, madeWith, ...(madeFrom ? { madeFrom } : {}),
+            };
             try {
-                const { putMediaToBin } = await import('@/lib/bin-media');
-                const { setCachedMediaUrl } = await import('@/lib/media-url-cache');
-                const { useProjectStore } = await import('@/stores/project-store');
-                const pStore = useProjectStore.getState();
-                const projectId = pStore.project?.id;
-                // Q2 FIX: use capturedRowId (identity), NOT shotList[shotIndex] (position).
-                // shotList[shotIndex] re-reads at async completion time — if the list shifted
-                // during the API call, it points at a different shot.
-                if (!capturedRowId) {
-                    console.warn('[media-store] No capturedRowId — skipping persist for shotIndex', shotIndex);
-                    return;
-                }
-                const shotId = capturedRowId;
-                
-                if (projectId && data?.url) {
-                    // A4: unique per-take key — never overwrite a prior take's blob.
-                    const takeId = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
-                    const mediaKey = MediaKey.shotImageVersion(projectId, shotId, takeId);
-                    
-                    // A4: do NOT delete the old blob — prior takes are kept as version history.
-                    const existingRow = pStore.project?.shotRows.find(r => r.id === shotId);
-                    
-                    // Store blob in IndexedDB + mint BinAsset
-                    const blob = await fetch(data.url).then(r => r.blob());
-                    await putMediaToBin(blob, {
-                        mediaKey,
-                        type: 'shot',
-                        label: `${existingRow?.beatLabel || existingRow?.action?.slice(0, 30) || 'Shot'} — Take ${String.fromCharCode(65 + (existingRow?.media?.imageVersions?.length ?? 0))}`,
-                        shotRowId: shotId,
-                    });
-                    
-                    // Seed the runtime URL cache so UI has it immediately
-                    setCachedMediaUrl(mediaKey, data.url);
-                    
-                    // Write ref to project-store (persistent — tiny string, safe in JSON)
-                    // Phase 3B: reads canonical imageVersions only.
-                    // Migration function (migrateV1ToV2) handles old field names at load time.
-                    const existingVersions = existingRow?.media?.imageVersions ?? [];
-                    const existingMeta = existingRow?.media?.imageVersionMeta ?? [];
-                    pStore.updateShotRow(shotId, {
-                        media: {
-                            imageRef: mediaKey,
-                            // NOTE: imageVersions[] append has a theoretical read-modify-write
-                            // race if two generations complete simultaneously on the same
-                            // shot. Acceptable because generation is user-triggered and
-                            // rarely concurrent. If "generated N takes, only N-1 saved"
-                            // is ever reported, the fix is either a functional update
-                            // (updateShotRow(id, prev => ...)) or a dedicated
-                            // appendShotVersion(id, ref, meta) API in the store.
-                            imageVersions: [...existingVersions, mediaKey],
-                            imageVersionMeta: [...existingMeta, {
-                                ref: mediaKey,
-                                generatedAt: Date.now(),
-                                provider: data.provider || activeProvider?.id || '',
-                                label: `Take ${String.fromCharCode(65 + existingVersions.length)}`,
-                                prompt: fullPrompt,
-                                ...takeModelRec,
-                                ...(shapeNote ? { shapeNote } : {}),
-                                ...(madeWith ? { entityVersions: madeWith } : {}),
-                            }],
-                        },
-                        status: 'done',
-                    });
-                    
-                    console.log(`[media-store] ✅ Shot ${shotIndex} → ${mediaKey} (version ${existingVersions.length + 1})`);
-                }
-            } catch (mediaErr) {
-                console.warn('[media-store] Non-fatal: failed to persist image:', mediaErr);
+                await landShotPicture(capturedRowId, made);
+            } catch (err) {
+                showMadeNotLanded(capturedRowId, err);
+                return;
             }
+            finishJob(`sb:${capturedRowId}`);
 
             // Store placements on shot for carry-forward continuity
             if (resolvedPlacements && shotList[shotIndex]) {
                 (shotList[shotIndex] as any).characterPlacements = resolvedPlacements;
-            }
-
-            // Auto-save image to project folder on disk
-            const projName = useProjectStore.getState().project?.name;
-            if (projName && data?.url) {
-                autoSaveShotImage(projName, shotIndex, data.url);
             }
         } catch (err) {
             // Clear watchdog tracking on error
@@ -1462,7 +1480,7 @@ export function useVpbGeneration(props: VpbGenerationProps): VpbGenerationState 
             );
             appToast.error(`Shot ${shotIndex + 1} failed`, errorMessage);
         }
-    }, [shotList, activeProvider, modelOverrideId, isLocal, comfyStatus, comfyProvider, aspectRatio, userConfig, failoverNotified, onToast, locationContext, visualTone, timeOfDay, visualPackIndex]);
+    }, [shotList, activeProvider, modelOverrideId, isLocal, comfyStatus, comfyProvider, aspectRatio, userConfig, failoverNotified, onToast, locationContext, visualTone, timeOfDay, visualPackIndex, landShotPicture, landPendingPicture, showMadeNotLanded]);
 
     // ─── Generate ALL ───
     const generateAllShots = useCallback(async () => {
@@ -1484,13 +1502,21 @@ export function useVpbGeneration(props: VpbGenerationProps): VpbGenerationState 
             if (!confirmed) return;
         }
 
+        const toMake = shotList.flatMap((s, i) => {
+            const st = shotStatesRef.current[i];
+            const id = (s as { shotId?: string }).shotId || st?.shotRowId;
+            return id && !(st?.status === 'approved' || st?.status === 'generating' || st?.image?.url) && s.assetSource !== 'photo' ? [id] : [];
+        });
+        const { goAheadAnyway } = await import('@/components/coverage/shot-findings-now');
+        if (!(await goAheadAnyway(toMake, 'picture'))) return;
+
         setGeneratingAll(true);
         for (let i = 0; i < shotList.length; i++) {
             const state = shotStatesRef.current[i];
             // Skip shots that already have an image, are in progress, or are photo-backed
             if (state?.status === 'approved' || state?.status === 'generating' || state?.image?.url) continue;
             if (shotList[i]?.assetSource === 'photo') continue;
-            await generateShotImage(i);
+            await generateShotImage(i, undefined, { findingsAsked: true });
         }
         setGeneratingAll(false);
         // Summary toast
@@ -1527,18 +1553,18 @@ export function useVpbGeneration(props: VpbGenerationProps): VpbGenerationState 
 
         // Q2: capture ID at start for async write-back
         const capturedRowId = state.shotRowId;
+        const madeProjectId = useProjectStore.getState().project?.id;
 
         // Record the start time for the watchdog
         generatingStartTimes.current.set(shotIndex, Date.now());
 
-        // Save current image to history before regenerating
+        // (The current image joins the history when the new one LANDS — a failed orbit adds no take.)
         setShotStates((prev) =>
             prev.map((s) =>
                 s.shotRowId === capturedRowId
                     ? {
                         ...s,
                         status: 'generating' as ShotImageStatus,
-                        imageHistory: s.image ? [...(s.imageHistory || []), s.image] : (s.imageHistory || []),
                     }
                     : s
             )
@@ -1584,6 +1610,8 @@ export function useVpbGeneration(props: VpbGenerationProps): VpbGenerationState 
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), GENERATION_TIMEOUT_MS);
 
+            let madeFit: MadePicture['fitSize'];
+            let takeModel: TakeModelRecord | undefined;
             let data: GeneratedImage;
             if (useLocal) {
                 const model = activeProvider?.models[0];
@@ -1641,11 +1669,12 @@ export function useVpbGeneration(props: VpbGenerationProps): VpbGenerationState 
                 }
                 // Lost-clip fix follow-up (t_2185e90a, Hole #3): see the non-orbit branch above.
                 if (bridgeData.pending) throw new Error(bridgeData.message);
-                let outUrl = bridgeData.outputBase64 ? `data:image/png;base64,${bridgeData.outputBase64}`
+                const outUrl = bridgeData.outputBase64 ? `data:image/png;base64,${bridgeData.outputBase64}`
                     : (bridgeData.cdnUrl || bridgeData.outputUrl || bridgeData.url || '');
                 if (!outUrl) throw new Error('Studio Bridge returned no image data');
-                if (orbitFit?.trim) outUrl = (await trimUrlToShape(outUrl, orbitFit.request, orbitFit.target)).url;
+                if (orbitFit?.trim) madeFit = { send: { aspectRatio: orbitFit.request }, trimTo: orbitFit.target };
                 const orbitModel = takeModelFromResponse(bridgeData, pickedOptions?.model as string | undefined);
+                takeModel = orbitModel;
                 if (orbitModel.modelWarning) {
                     appToast.warning(`Shot ${shotIndex + 1}: ${orbitModel.modelWarning}`, 'vpb-generation');
                 }
@@ -1659,74 +1688,16 @@ export function useVpbGeneration(props: VpbGenerationProps): VpbGenerationState 
             }
             clearTimeout(timeoutId);
 
-            // Clear watchdog tracking on success
+            // The maker answered: the render watchdog is done (the download has its own time limit).
             generatingStartTimes.current.delete(shotIndex);
-
-            // Q2: write back by capturedRowId
-            setShotStates((prev) =>
-                prev.map((s) =>
-                    s.shotRowId === capturedRowId
-                        ? {
-                            ...s,
-                            status: 'generated' as ShotImageStatus,
-                            image: data,
-                            error: null,
-                            activeVersion: -1,
-                        }
-                        : s
-                )
-            );
-
-            // ── WRITE-AT-GENERATION: persist orbit image to IndexedDB + Bin index ──
+            if (!capturedRowId) throw new Error("The picture was made but this shot has no id, so it couldn't be saved.");
             try {
-                const { putMediaToBin } = await import('@/lib/bin-media');
-                const { setCachedMediaUrl } = await import('@/lib/media-url-cache');
-                const { useProjectStore: projStore } = await import('@/stores/project-store');
-                const pStore = projStore.getState();
-                const projectId = pStore.project?.id;
-                // Q2 FIX: use capturedRowId (identity), NOT shotList[shotIndex] (position).
-                if (!capturedRowId) {
-                    console.warn('[media-store] No capturedRowId — skipping orbit persist for shotIndex', shotIndex);
-                    return;
-                }
-                const shotId = capturedRowId;
-                
-                if (projectId && data?.url) {
-                    // A4: unique per-take key — never overwrite a prior take's blob.
-                    const takeId = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
-                    const mediaKey = MediaKey.shotImageVersion(projectId, shotId, takeId);
-                    const existingRow = pStore.project?.shotRows.find((r: { id: string; media?: { imageRef?: string; videoRef?: string } }) => r.id === shotId);
-                    // A4: keep prior takes — no delMedia.
-                    
-                    const blob = await fetch(data.url).then((r: Response) => r.blob());
-                    await putMediaToBin(blob, {
-                        mediaKey,
-                        type: 'shot',
-                        label: `${existingRow?.beatLabel || 'Shot'} — Orbit Take ${String.fromCharCode(65 + (existingRow?.media?.imageVersions?.length ?? 0))}`,
-                        shotRowId: shotId,
-                    });
-                    setCachedMediaUrl(mediaKey, data.url);
-                    // Phase 3B: reads canonical imageVersions only.
-                    const existingVersions = existingRow?.media?.imageVersions ?? [];
-                    const existingMeta = existingRow?.media?.imageVersionMeta ?? [];
-                    pStore.updateShotRow(shotId, {
-                        media: {
-                            imageRef: mediaKey,
-                            imageVersions: [...existingVersions, mediaKey],
-                            imageVersionMeta: [...existingMeta, {
-                                ref: mediaKey,
-                                generatedAt: Date.now(),
-                                provider: data.provider || activeProvider?.id || '',
-                                label: `Take ${String.fromCharCode(65 + existingVersions.length)}`,
-                                prompt: orbitPrompt,
-                            }],
-                        },
-                        status: 'done',
-                    });
-                    console.log(`[media-store] ✅ Orbit ${shotIndex} → ${mediaKey} (version ${existingVersions.length + 1})`);
-                }
-            } catch (mediaErr) {
-                console.warn('[media-store] Non-fatal: orbit image persist failed:', mediaErr);
+                await landShotPicture(capturedRowId, {
+                    projectId: madeProjectId, image: { ...data, provider: data.provider || activeProvider.id, promptUsed: orbitPrompt },
+                    fitSize: madeFit, takeModel, takeWord: 'Orbit ',
+                });
+            } catch (err) {
+                showMadeNotLanded(capturedRowId, err);
             }
         } catch (err) {
             // Clear watchdog tracking on error
@@ -1735,6 +1706,7 @@ export function useVpbGeneration(props: VpbGenerationProps): VpbGenerationState 
             const msg = err instanceof Error
                 ? (err.name === 'AbortError' ? 'Orbit generation timed out (90s) — try again' : err.message)
                 : 'Orbit regeneration failed';
+            appToast.error('Camera orbit failed', msg, 'vpb-generation');
             // Q2: write back by capturedRowId
             setShotStates((prev) =>
                 prev.map((s) =>

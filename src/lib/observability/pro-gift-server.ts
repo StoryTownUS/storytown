@@ -35,7 +35,8 @@ async function readRow(sb: SupabaseClient, userId: string): Promise<GiftResult<{
 
 async function emailOf(sb: SupabaseClient, userId: string): Promise<GiftResult<{ email: string }>> {
     const { data, error } = await sb.auth.admin.getUserById(userId);
-    if (error || !data?.user) return no(404, `No StoryTown account with that id${error ? ` (${error.message})` : ''}.`);
+    // obs-buttons: never 404 here — the page reads a 404 as "not the owner" (the owner guard's own answer).
+    if (error || !data?.user) return no(error ? 502 : 400, `No StoryTown account with that id${error ? ` (${error.message})` : ''}.`);
     return { ok: true, email: data.user.email ?? '(no email)' };
 }
 

@@ -196,7 +196,7 @@ describe('VIDEO-GRID — Recast models are sent by their own manifests, never bo
         for (const id of ['fal-minimax-h3-max-recast|minimax-h3-max-recast', 'wan-replicate|wan-2.2-animate-replace', 'fal-live-portrait|fal-ai/live-portrait', 'akool|akool-premium-multi-person']) {
             expect(ids.has(id), id).toBe(true);
         }
-        expect(engines.length).toBe(10); // + Wan 2.2 Animate Replace's fal door (same-model-doors-tools 2026-11-27)
+        expect(engines.length).toBe(10); // + Wan 2.2 Animate Replace's fal door (same-model-doors-tools 2026-11-27); + Marey Realism V1.5 Motion / Pose Transfer (2026-11-29)
     });
 
     it('the old short engine ids still have their selection rows (Settings capability discovery reads them)', () => {

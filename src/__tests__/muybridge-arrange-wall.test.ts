@@ -146,7 +146,7 @@ describe('every registered canvas node type gets a place (guard)', () => {
     const src = readFileSync(resolve(__dirname, '../components/vpb/canvas-node-types.ts'), 'utf8');
     const block = src.slice(src.indexOf('const nodeTypes = {'), src.indexOf('};', src.indexOf('const nodeTypes = {')));
     const types = [...block.matchAll(/^\s*(\w+|\[\w+\]):/gm)].map(m => m[1])
-        .map(t => t === '[BIBLE_NODE_TYPE]' ? BIBLE_NODE_TYPE : t === '[COVERAGE_NODE_TYPE]' ? COVERAGE_NODE_TYPE : t);
+        .map(t => t === '[BIBLE_NODE_TYPE]' ? BIBLE_NODE_TYPE : t === '[COVERAGE_NODE_TYPE]' ? COVERAGE_NODE_TYPE : t === '[PREVIS_NODE_TYPE]' ? 'previsNode' : t); // previs-4-card
 
     it('reads the registry', () => {
         expect(types).toContain('segmentNode');

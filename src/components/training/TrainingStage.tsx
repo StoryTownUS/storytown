@@ -168,7 +168,7 @@ export function TrainingStage({ onDone }: { onDone: () => void }) {
 
 /** The previews column — one panel per test, S / M / L. Shared by Training and Result (same right column on both tabs);
  *  its heading sits in the page header's right half, level with the stage tabs (owner 2026-11-21). */
-export function PreviewPanels() {
+export function PreviewPanels({ focus }: { focus?: { step: number; nonce: number } } = {}) {
   const job = useTrainingStore((s) => s.job);
   const slot = useContext(HeadSlot);
   const [size, setSize] = useState<PreviewSize>('M');
@@ -196,7 +196,7 @@ export function PreviewPanels() {
       {/* narrow window: the header's right half is hidden, so the heading sits right above its panels */}
       <div className={slot ? 'trs-head-inline' : undefined}>{head}</div>
       {!rows.length && <p className="trs-hint trs-panel" style={{ margin: 0 }}>No previews yet{job.tests?.length === 0 ? ': no test clips set aside for this run' : ''}.</p>}
-      {rows.map((r) => <Filmstrip key={r.index} row={r} fileUrl={fileUrl} saved={job.previewsSaved ?? {}} cell={cellOf(size)} />)}
+      {rows.map((r) => <Filmstrip key={r.index} row={r} fileUrl={fileUrl} saved={job.previewsSaved ?? {}} cell={cellOf(size)} focus={focus} />)}
     </div>
   );
 }
@@ -217,10 +217,18 @@ function readPreviewSize(): PreviewSize {
 }
 
 /** One test: the original (the stored clip it was made from, else the prompt) then step 0 → 250 → 500 …, newest scrolled in. */
-function Filmstrip({ row, fileUrl, saved, cell }: { row: PreviewRow; fileUrl: (rel: string) => string; saved: Record<string, { path: string }>; cell: Cell }) {
+function Filmstrip({ row, fileUrl, saved, cell, focus }: { row: PreviewRow; fileUrl: (rel: string) => string; saved: Record<string, { path: string }>; cell: Cell; focus?: { step: number; nonce: number } }) {
   const strip = useRef<HTMLDivElement>(null);
-  // never moves by itself (owner 2026-11-21: "the page jumps side to side") — the user scrolls, or asks for the newest
+  // never moves by itself (owner 2026-11-21: "the page jumps side to side") — the user scrolls, asks for the newest,
+  // or clicks a step in Pick a version (owner 2026-11-29): then every row slides sideways to that step (never the page).
   const toNewest = () => strip.current?.scrollTo({ left: strip.current.scrollWidth, behavior: 'smooth' });
+  useEffect(() => {
+    const el = strip.current;
+    if (!focus || !focus.nonce || !el) return;
+    const target = el.querySelector<HTMLElement>(`[data-step="${focus.step}"]`);
+    if (!target) return; // no preview at that step in this row: stay put (the cell list says which steps exist)
+    el.scrollTo({ left: Math.max(0, target.offsetLeft - el.offsetLeft - (el.clientWidth - target.offsetWidth) / 2), behavior: 'smooth' });
+  }, [focus?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps -- only a click moves it
   return (
     <div className="trs-panel trs-col" style={{ gap: 8 }} data-testid={`filmstrip-${row.index}`}>
       <div className="trs-row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap', alignItems: 'flex-start' }}>
@@ -230,9 +238,9 @@ function Filmstrip({ row, fileUrl, saved, cell }: { row: PreviewRow; fileUrl: (r
       <div ref={strip} className="trs-row" style={{ gap: 8, overflowX: 'auto', flexWrap: 'nowrap', paddingBottom: 4 }}>
         <Original row={row} cell={cell} />
         {row.cells.map((c) => (
-          <div key={c.step} className="trs-card" style={cell}>
+          <div key={c.step} data-step={c.step} className={`trs-card ${focus?.step === c.step ? 'trs-card--pick' : ''}`} style={cell}>
             <div className="trs-thumb"><PreviewVideo stored={saved[previewFile(c.url)]?.path} live={fileUrl(c.url)} /></div>
-            <div className="trs-mono trs-hint" style={{ padding: '6px 8px' }}>step {c.step}{saved[previewFile(c.url)] ? '' : ' · on the GPU only'}</div>
+            <div className="trs-mono trs-hint" style={{ padding: '6px 8px', ...(focus?.step === c.step ? { color: 'var(--trs-char)' } : {}) }}>step {c.step}{saved[previewFile(c.url)] ? '' : ' · on the GPU only'}</div>
           </div>
         ))}
         {row.making !== null && (

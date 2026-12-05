@@ -16,6 +16,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation';
 import { getProviderConfig } from '@/lib/providerStore';
 import { getLLMKeyBag, getSelectedBrain } from '@/lib/llm/llm-keys-client';
+import { aiBodyError, offerFromError, saySwitched } from '@/lib/llm/brain-offer';
 import { createEditor, Descendant, Editor, Element, Transforms, Node, Range, Path, Point, Text } from 'slate';
 import { Slate, Editable, withReact, RenderElementProps, RenderLeafProps, ReactEditor } from 'slate-react';
 import { withHistory } from 'slate-history';
@@ -87,6 +88,7 @@ import type { Framing } from '@/lib/schema';
 import { IconlyHoverIcon } from '@/components/icons/IconlyHoverIcon';
 import { ICONLY_PICKS } from '@/components/icons/iconly-picks-data';
 import { sizeMenu } from '@/lib/coverage/lining';
+import { goToPage } from '@/components/ui/page-loader';
 
 
 
@@ -1287,7 +1289,8 @@ export default function ScreenplayEditor({
                 body: JSON.stringify({ concept: tempConcept, gapAnswers, openaiKey: getProviderConfig().openaiKey, ...getLLMKeyBag(), brain: getSelectedBrain() }),
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Enrichment failed');
+            if (!res.ok) throw aiBodyError(data, 'Enrichment failed');
+            saySwitched(data);
             // Record usage for the enrich-story call
             try { const { recordUsageFromResponse } = await import('@/lib/fetchAI'); recordUsageFromResponse(data); } catch { /* best-effort */ }
 
@@ -1304,6 +1307,8 @@ export default function ScreenplayEditor({
             console.log('[ScreenplayEditor] Story enriched with vision check answers');
         } catch (enrichErr) {
             console.warn('[ScreenplayEditor] Enrichment failed:', enrichErr);
+            // ai-switch-offer: an AI that can't answer says why + [Use X] (re-runs this same enrich on the new brain).
+            offerFromError(enrichErr, 'Reading your answers into the story failed', () => { void handleEnrichWithAnswers(); });
         }
 
         setAnalysisState('done');
@@ -1339,7 +1344,7 @@ export default function ScreenplayEditor({
     const handleGoToStoryBible = useCallback(() => {
         onClose?.();
         // 5c-7-fixup: client-side navigation (no full-page reload)
-        router.push('/bible');
+        goToPage(router, '/bible');
     }, [onClose, router]);
 
     /* ─── Save-only handler (Cmd+S): flush debounced autosave + cloud sync ─── */

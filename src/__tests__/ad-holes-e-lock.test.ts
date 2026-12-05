@@ -100,8 +100,8 @@ describe('H-RT-23 / H-RT-24 removing a camera link', () => {
     it('the unlink doors never re-derive the scene (no followCone) and the card\'s "Starts: —" uses the same door', () => {
         const d = src('src/components/coverage/dance-actions.ts');
         const body = (name: string) => d.slice(d.indexOf(`export function ${name}`), d.indexOf('\n}\n', d.indexOf(`export function ${name}`)));
-        expect(body('unlinkShotFromNext')).not.toMatch(/followCone/);
-        expect(body('unchainShotCameraMove')).not.toMatch(/followCone/);
+        expect(body('unlinkShotFromNext')).not.toMatch(/followCone|followSize\(/);
+        expect(body('unchainShotCameraMove')).not.toMatch(/followCone|followSize\(/);
         expect(body('unlinkShotFromNext')).toMatch(/unchainShotCameraMove\(/);
         expect(src('src/components/coverage/BlockingDiagram.tsx')).toMatch(/props\.onUnchain\(lineId\)/);
         expect(src('src/components/coverage/CoveragePage.tsx')).toMatch(/onUnchain=\{\(lineId: string\) => run\('Could not unlink the camera move', \(\) => \{ unchainShotCameraMove\(/);

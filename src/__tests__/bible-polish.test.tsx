@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
+vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: null, tier: 'free', proStorageGb: null, planKnown: true, tierError: null }) })); // plan read (planKnown) — else the list waits
 
 import BibleDock from '@/components/bible/BibleDock';
 import ProjectLorasDockButton from '@/components/bible/ProjectLorasPanel';

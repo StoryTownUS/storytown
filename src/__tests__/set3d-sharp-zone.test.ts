@@ -103,12 +103,12 @@ describe('auto camera placement prefers spots that rate good', () => {
         const cam = (id: string, framing: string, extra: Partial<CameraSetup> = {}): CameraSetup =>
             ({ id, label: '', order: 1, x: 0, y: 0, aim: { x: 0, y: -1 }, subjectIds: [], framing, ...extra }) as unknown as CameraSetup;
         const hand = cam('hand', 'MS', { order: 0, x: 6, y: 18, aim: { x: 3, y: 11 } });
-        const spots = autoPlaceCameras(plan, actors, [hand, cam('wide', 'WS')], { sharp: zone });
+        const spots = autoPlaceCameras(plan, actors, [hand, cam('wide', 'FS')], { sharp: zone });
         expect(spots.hand).toBeUndefined();
         const w = spots.wide;
         expect(viewSharpness(zone, w)).toBe('good');
-        // without the zone the Wide stands at its plain distance, too far from the set camera (soft)
-        const plain = autoPlaceCameras(plan, actors, [hand, cam('wide', 'WS')]).wide;
+        // without the zone the Full stands at its plain distance, too far from the set camera (soft)
+        const plain = autoPlaceCameras(plan, actors, [hand, cam('wide', 'FS')]).wide;
         expect(viewSharpness(zone, plain)).toBe('soft');
     });
 });

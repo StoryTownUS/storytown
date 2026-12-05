@@ -13,7 +13,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { beginPageSwitch } from '@/components/ui/page-loader';
+import { goToPage } from '@/components/ui/page-loader';
 import { useJobStatus, dismissJob } from '@/stores/job-status-store';
 import { jobsSummary, phaseLine, isActive, shownJobs, type GpuSent, type Job } from '@/lib/job-status/job-status';
 import { withComfyAccessTokenParam } from '@/lib/studio-bridge/comfy-auth';
@@ -70,7 +70,7 @@ export function JobsIndicator() {
     const go = (j: Job) => {
         setOpen(false);
         const href = j.target.page ? ROUTES[j.target.page] : null;
-        if (href && window.location.pathname !== href) { beginPageSwitch(href); router.push(href); }
+        if (href && window.location.pathname !== href) goToPage(router, href);
         if (j.target.kind === 'shot') void import('@/stores/segment-store').then((m) => m.useSegments.getState().open(j.target.id));
     };
 

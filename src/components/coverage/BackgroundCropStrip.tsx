@@ -1,4 +1,6 @@
 'use client';
+import Link from 'next/link';
+import { beginPageSwitch } from '@/components/ui/page-loader-store';
 
 /* ═══════════════════════════════════════════════════════════════
    t_fecded87 → t_673ac818 — the shot card's "Background" line: "3D set view (35mm)", the picture made from the
@@ -60,7 +62,7 @@ export function BackgroundCropRow({ frameName, view, onMake }: { frameName: stri
                 {/* t_d80c22d5: ONE line + "Bible ▸" (the full reason on hover) */}
                 {warning && (
                     <span className="block truncate text-amber-500" data-bg-crop-missing="" title={missing.join(' ')}>
-                        {warning} — <a href="/bible" className="underline hover:opacity-100" data-bg-crop-bible="">Bible ▸</a>
+                        {warning} — <Link href="/bible" className="underline hover:opacity-100" data-bg-crop-bible="" onClick={() => beginPageSwitch('/bible')}>Bible ▸</Link>
                     </span>
                 )}
                 {/* t_673ac818: no 3D set → the SAME "Build 3D set" line as the Bible's (buildLocationSet = the AD's door) */}

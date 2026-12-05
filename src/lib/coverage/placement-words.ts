@@ -18,7 +18,7 @@
    PURE: no React, no store, no randomness. Ids everywhere; array order means nothing.
    ═══════════════════════════════════════════════════════════════ */
 
-import type { Actor, FrameThird, Pronoun } from './types';
+import type { Actor, CameraSetup, FloorPlan, FrameThird, Pronoun } from './types';
 import type { SceneCoverage } from './model';
 import { sceneFloorPlan } from './model';
 import {
@@ -28,6 +28,7 @@ import {
 import { backgroundWords } from './compass';
 import { sizeLabel } from './lining';
 import { hasRoom, hasSpot } from './blocking';
+import { openingMid } from './light-outside';
 
 export type DepthLayer = 'foreground' | 'middle' | 'background';
 export type PlacementMissing = 'floor plan' | 'camera spot' | 'actor spots';
@@ -64,11 +65,40 @@ export interface PlacementParts {
     background: { people: PlacedPerson[]; sideIds: string[]; text: string; groups: BackgroundGroupLayer[] };
     outOfFrame: { id: string; name: string; behindCamera: boolean; text: string }[];
     missing: PlacementMissing[];
+    /** Shot plan Step 9: the room's doors, windows and pieces inside this frame (roomThirds). */
+    room?: RoomInFrame[];
     /** Subjects (ids) with no spot on the plan yet. */
     unplaced: string[];
     /** One sentence per missing thing. */
     missingText: string[];
 }
+
+/** One of the room's things inside a frame: which third its middle is in. */
+export interface RoomInFrame { name: string; third: FrameThird }
+/** How many room things are said (doors and windows first, then the biggest pieces). */
+const ROOM_SAID = 8;
+
+/** Shot plan Step 9 (decision 6): the room's things in frame thirds, measured like the people (frameX, the camera's own
+ *  lens), left to right. Same name + same third = said once.
+ *  ponytail: a thing's MIDDLE is measured; a wide counter half in frame whose middle is out is not said. */
+export function roomThirds(plan: FloorPlan, cam: CameraSetup): RoomInFrame[] {
+    if (!hasRoom(plan) || !hasSpot(cam)) return [];
+    const at = [
+        ...[...(plan.openings ?? [])].sort((a, b) => (a.id < b.id ? -1 : 1)).map((o) => ({ name: o.name, x: frameX(cam, openingMid(plan, o)) })),
+        ...[...(plan.pieces ?? [])].sort((a, b) => (b.w ?? 0.6) * (b.d ?? 0.6) - (a.w ?? 0.6) * (a.d ?? 0.6) || (a.id < b.id ? -1 : 1)).map((p) => ({ name: p.name, x: frameX(cam, p) })),
+    ];
+    const out = new Map<string, RoomInFrame & { x: number }>();
+    for (const { name, x } of at) {
+        const plain = name.trim().toLowerCase().replace(/^the /, '');
+        if (x === null || !plain) continue;
+        const third = frameThird(x), key = `${plain}|${third}`;
+        if (!out.has(key) && out.size < ROOM_SAID) out.set(key, { name: plain, third, x });
+    }
+    return [...out.values()].sort((a, b) => a.x - b.x || (a.name < b.name ? -1 : 1)).map(({ name, third }) => ({ name, third }));
+}
+
+/** "the window is in the left third of the frame". */
+export const roomThirdWords = (r: RoomInFrame): string => `the ${r.name} is in the ${r.third === 'centre' ? 'middle' : r.third} third of the frame`;
 
 export interface PlacementWords { text: string; parts: PlacementParts }
 
@@ -229,6 +259,7 @@ export function placementWords(scene: SceneCoverage, setupId: string, ctx: Place
         parts.camera = PLACEMENT_WORDS.camera(size, joinAnd(subjectsInFrame.map((p) => p.name)), angle, metres(near!), mm);
     }
 
+    parts.room = roomThirds(plan, cam);
     // Background: the wall / side crop (C1 rays) in the one wall/side text table.
     parts.background.sideIds = backgroundSideIds(plan, cam);
     parts.background.text = backgroundWords(plan, parts.background.sideIds);

@@ -307,7 +307,7 @@ describe('9–10. the page: no floating "not on the script yet"; side = name onl
         const rowB = html.slice(html.indexOf('data-shot-row="shot-b"'), html.indexOf('data-shot-row="shot-c"'));
         expect(rowB).not.toContain('no lines');
     });
-    it('no "WIDE · SINGLE" side text, no ✎, no "Shot" placeholder — just the name (+ suggested)', () => {
+    it('no "WIDE · SINGLE" side text, no ✎, no "Shot" placeholder — just the name', () => {
         const p = klotho();
         p.shotRows.push(createShotRow('scene-k', 3, 'Shot', { id: 'shot-d', source: 'user', sourceLineIds: ['d1'] }));
         p.coverage!['scene-k'].lines.push({ id: 'line-d', sceneId: 'scene-k', setupId: 'setup-u', start: at('d1'), end: at('d1'), status: 'proposed', shotId: 'shot-d' } as never);
@@ -321,7 +321,7 @@ describe('9–10. the page: no floating "not on the script yet"; side = name onl
         expect(html).not.toContain('data-shot-on');
         const rowD = html.slice(html.indexOf('data-shot-row="shot-d"'));
         expect(rowD).toContain('Again.');      // its own script words instead of "Shot"
-        expect(rowD).toContain('suggested');
+        expect(rowD).not.toContain('suggested'); // owner 2026-12-04: an old 'proposed' line is just a shot
     });
 });
 

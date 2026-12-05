@@ -6,7 +6,7 @@
                        use sceneFloorPlan() to get a plan with the actors placed.
      · setups          camera setups 1A, 1B… (C1's CameraSetup: spot, aim, size, lens)
      · lines           lined-script lines, each anchored to script line IDS + sentence
-                       index; 'proposed' = dashed (machine's guess), 'approved' = solid
+                       index; every line is a shot (status kept for old saves only)
      · actorPositions  ONE spot per actor for the scene, keyed by Bible entity id
 
    PURE: no React, no store, no randomness. Every op returns a NEW SceneCoverage and
@@ -14,11 +14,12 @@
    Identity is by id everywhere; array order means nothing.
    ═══════════════════════════════════════════════════════════════ */
 
-import type { Framing, Project, ShotRow } from '@/lib/schema';
+import type { Framing, Project, ShotRow, TechStaging } from '@/lib/schema';
 import type { Actor, CameraSetup, FloorPlan } from './types';
 import { filmRule, isCoverageRuleId, SINGLE_SETUP_RULE_IDS, type CoverageRuleId } from './film-rules';
 import type { GroupArea, WalkPath } from './background';
-import { dropShotMoves, type ActorSpot, type CameraMove } from './dance';
+import { dropShotMoves, type ActorSpot, type CameraMove, type OffSetMark } from './dance';
+import type { CameraKey, PersonStep } from '@/lib/set3d/steps';
 
 /**
  * Setup label "1A", "1B" … "1AA" — the SAME naming as shot-label.ts formatShotLabel (no take).
@@ -37,7 +38,7 @@ export interface ScriptAnchor {
     sentenceIndex: number;
 }
 
-/** 'proposed' = drawn dashed (a guess); 'approved' = drawn solid (decided). */
+/** Kept so old saves load unchanged. Owner 2026-12-04: nothing shows or counts it — every line draws solid; new lines save 'approved'. */
 export type CoverageLineStatus = 'proposed' | 'approved';
 
 /** One line in the lined script: setup `setupId` covers the script from `start` to `end`. */
@@ -54,6 +55,9 @@ export interface CoverageLine {
     /** The storyboard shot this line came from / feeds (ShotRow.id), when there is one. */
     shotId?: string;
 }
+
+/** One line's staging of one person, on the scene clock. */
+export type StagedAt = TechStaging & { tick: number };
 
 export interface SceneCoverage {
     sceneId: string;
@@ -82,6 +86,25 @@ export interface SceneCoverage {
     /** STEP 6: a start spot set BY HAND for one shot (line id → actor id → spot) — the orange dot. It wins over
      *  continuity (where the previous shot left them); a disagreement shows as "jumps from 1B". Optional. */
     actorStarts?: Record<string, Record<string, ActorSpot>>;
+    /** shot-agrees-words: who is NOT in the room when a shot starts (line id → actor id → mark), or comes in through an
+     *  opening as it starts. Read ONLY through shotStartState. Missing = in the room (old saves unchanged). Optional. */
+    offSet?: Record<string, Record<string, OffSetMark>>;
+    /** Shot plan Step 4: who comes in and goes out is read LIVE from the script (arrivals.withScript). Read it through
+     *  dance.followsScript (an old save with script marks counts). Missing = everyone is in the room, as before. Optional. */
+    followsScript?: true;
+    /** NOT saved: each shot's place on the scene clock (line id → [from, to]), laid on by arrivals.withScript. */
+    ticks?: Readonly<Record<string, [number, number]>>;
+    /** NOT saved: who the script's lines put where and how, by tick (Step 5), laid on by arrivals.withScript. */
+    scriptStaging?: readonly StagedAt[];
+    /** previs-1-movements (owner GO 2026-11-29): each person's ONE Action per shot (line id → actor id → movement id
+     *  from lib/set3d/movements, e.g. 'ual:Sitting_Idle_Loop'). Missing = the automatic default (walks → Walk, else
+     *  Stand). Optional. */
+    actorActions?: Record<string, Record<string, string>>;
+    /** previs-2c-steps (owner GO 2026-11-30): each person's STEPS per shot (line id → actor id → steps in time order —
+     *  lib/set3d/steps PersonStep). Missing = derived from actorActions + actorMoves (old shots play unchanged). Optional. */
+    actorSteps?: Record<string, Record<string, PersonStep[]>>;
+    /** previs-2c-steps: a shot's middle camera keys (line id → keys between the move's START and END). Optional. */
+    cameraKeys?: Record<string, CameraKey[]>;
     /** t_fecded87 / t_673ac818: the background made from the location's 3D set, per shot (line id) and frame. A cache:
      *  used only while its `poseKey` still matches cropForShot (camera, lens, angle, set). Optional. */
     backgroundCrops?: Record<string, Partial<Record<'start' | 'end', SavedBackgroundCrop>>>;
@@ -222,11 +245,6 @@ export function removeLine(cov: SceneCoverage, lineId: string): SceneCoverage {
     return { ...c, lines: c.lines.filter((l) => l.id !== lineId) };
 }
 
-/** Dashed → solid: the machine's guess is now decided. */
-export function approveLine(cov: SceneCoverage, lineId: string): SceneCoverage {
-    return updateLine(cov, lineId, { status: 'approved' });
-}
-
 /** t_8ca711a6: set (or clear with null) the line where the scene turns. Which lines may be the turn (action or
  *  dialogue, Film Rule −1) is checked by the caller against the script (propose.ts checkTurnLine). */
 export function setTurnLine(cov: SceneCoverage, lineId: string | null): SceneCoverage {
@@ -311,7 +329,7 @@ export function linesWithScriptState(cov: SceneCoverage, scriptLineIds: Iterable
     }));
 }
 
-/* ─── Old projects: today's shots → dashed lines ─── */
+/* ─── Old projects: today's shots → lines ─── */
 
 /** Stable ids derived from the shot's id (never its position). */
 export const seededSetupId = (shotId: string) => `setup-${shotId}`;
@@ -336,7 +354,7 @@ function shotAnchors(shot: ShotRow): { start: ScriptAnchor; end: ScriptAnchor; l
 
 /**
  * The scene's coverage. If the scene has NONE yet, it is built from today's shot rows: one setup and one
- * PROPOSED (dashed) line per shot, linked by the shot's id. STEP 1: NO copy of the shot's name, size or
+ * line per shot, linked by the shot's id. STEP 1: NO copy of the shot's name, size or
  * lens is made — the shot list keeps them (show it through withShotList). Existing coverage is returned
  * untouched — never overwritten. Throws if the scene is not in the project.
  */
@@ -350,7 +368,7 @@ export function seedFromShots(project: Pick<Project, 'scenes' | 'shotRows' | 'co
 
     let cov = emptySceneCoverage(sceneId);
     shots.forEach((shot, i) => {
-        const { setup, line } = shotCameraOf(sceneId, shot, i + 1, 'proposed');
+        const { setup, line } = shotCameraOf(sceneId, shot, i + 1, 'approved');
         cov = addLine(addSetup(cov, setup), line);
     });
     return cov;

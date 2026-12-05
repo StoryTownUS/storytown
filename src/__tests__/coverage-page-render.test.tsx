@@ -1,5 +1,5 @@
 /* Coverage C3 (t_95ce3065): the Coverage page renders the REAL scene script read-only with its
-   lined margin. Fixture project: two shots → dashed seed; approve → solid; hand line; remove. */
+   lined margin. Fixture project: two shots → seed (every bar solid, owner 2026-12-04: no approve step); hand line; remove. */
 
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -28,7 +28,7 @@ import { useScreenplayStore } from '@/stores/screenplay-store';
 import { createProject, createScene, createShotRow, type Project } from '@/lib/schema';
 import type { ScreenplayLine } from '@/lib/screenplay-model';
 import { CoverageWorkspace } from '@/components/coverage/CoveragePage';
-import { openSceneCoverage, approveLine, drawLine, removeLine, readSceneCoverage } from '@/components/coverage/coverage-actions';
+import { openSceneCoverage, drawLine, removeLine, readSceneCoverage } from '@/components/coverage/coverage-actions';
 
 const LINES: ScreenplayLine[] = [
     { id: 'h1', type: 'scene-heading', text: 'INT. CONCERT HALL - NIGHT' },
@@ -76,14 +76,21 @@ beforeEach(() => {
 });
 
 describe('two doors: the AD tools call the same functions', () => {
-    it('readCoverage changes nothing; approveCoverageLine by setup label turns it solid; remove asks first', async () => {
+    it('readCoverage changes nothing (and has no "decided" field); the old approveCoverageLine changes nothing; remove asks first', async () => {
         const { executeADTool } = await import('@/lib/assistant-director/ad-executor');
         const read = await executeADTool({ tool: 'readCoverage', args: { scene: '1' } });
         expect(read.status).toBe('done');
         expect(readSceneCoverage('scene-1')).toBeNull();          // a look never saves
+        const lines = (read.result?.data as { lines: Record<string, unknown>[] }).lines;
+        expect(lines.length).toBe(2);
+        for (const l of lines) expect('decided' in l).toBe(false);   // owner 2026-12-04: no dashed/solid step
+        expect(read.result?.message).not.toMatch(/decided/);
         const out = await executeADTool({ tool: 'approveCoverageLine', args: { scene: '1', line: '1B' } });
         expect(out.status).toBe('done');
-        expect(readSceneCoverage('scene-1')!.lines.find((l) => l.id === 'cline-shot-b')!.status).toBe('approved');
+        expect(readSceneCoverage('scene-1')).toBeNull();          // no keep step: nothing changed
+        // the director opens the page first (the old test's approve did this). NOTE: addCoverageLine on a NEVER-opened
+        // scene fails its own read-back (the first open's seeded lines count as "added") — a separate, older gap.
+        openSceneCoverage('scene-1');
         const add = await executeADTool({ tool: 'addCoverageLine', args: { scene: '1', fromLineId: 'a1', toLineId: 'a2', size: 'Extreme Close' } });
         expect(add.status).toBe('done');
         expect(readSceneCoverage('scene-1')!.lines.filter((l) => l.size === 'ECU')).toHaveLength(1);
@@ -106,23 +113,24 @@ describe('Coverage page', () => {
         expect(h).not.toContain('Edit in Write'); // C14: people go to the Writer's Room tab
     });
 
-    it('first open seeds dashed lines from the old shots (1A Wide, 1B Close) and counts them', () => {
+    it('first open seeds lines from the old shots (1A Wide, 1B Close), every bar solid, no decided count', () => {
         openSceneCoverage('scene-1');
         const h = html();
-        expect(count(h, /data-coverage-line="cline-shot-a"[^>]*data-status="proposed"/g)).toBeGreaterThan(0);
+        expect(count(h, /data-coverage-line="cline-shot-a"/g)).toBeGreaterThan(0);
         expect(h).toContain('1A');
         expect(h).toContain('1B');
-        expect(h).toContain('0 of 2 decided');
+        expect(h).not.toMatch(/decided|Approve|suggested|dashed/);
         // the close sits beside the wide (two margin columns)
         expect(h).toContain('data-column="1"');
     });
 
-    it('approve flips a dashed line to solid (same function the button calls)', () => {
+    it('an OLD save\'s \'proposed\' line loads unchanged and draws SOLID like any shot (no migration)', () => {
         openSceneCoverage('scene-1');
-        approveLine('scene-1', 'cline-shot-b');
+        useProjectStore.getState().updateCoverageLine('scene-1', 'cline-shot-b', { status: 'proposed' });
+        expect(readSceneCoverage('scene-1')!.lines.find((l) => l.id === 'cline-shot-b')!.status).toBe('proposed');
         const h = html();
-        expect(h).toMatch(/data-coverage-line="cline-shot-b"[^>]*data-status="approved"/);
-        expect(h).toContain('1 of 2 decided');
+        expect(h).toMatch(/data-coverage-line="cline-shot-b"[\s\S]*?border-left:2px solid/);
+        expect(h).not.toMatch(/dashed|decided|Approve|suggested/);
     });
 
     it('a hand-drawn line is solid with the next letter; removing it takes it off', () => {
@@ -132,7 +140,7 @@ describe('Coverage page', () => {
         expect(line.status).toBe('approved');
         expect(line.size).toBe('MS');
         expect(line.start).toEqual({ lineId: 'a1', sentenceIndex: 0 });
-        expect(html()).toContain('1 of 3 decided');
+        expect(html()).toContain('1C');
         removeLine('scene-1', line.id);
         expect(readSceneCoverage('scene-1')!.lines.map((l) => l.id).sort()).toEqual(['cline-shot-a', 'cline-shot-b']);
         expect(readSceneCoverage('scene-1')!.setups.some((s) => s.label === '1C')).toBe(false);
@@ -157,7 +165,6 @@ describe('Coverage page', () => {
     it('loud: a scene that is not in the screenplay says so; drawing on a foreign line throws', () => {
         openSceneCoverage('scene-1');
         expect(() => drawLine({ sceneId: 'scene-1', fromLineId: 'a1', toLineId: 'a3', size: 'wide' })).toThrow(/not in this scene/);
-        expect(() => approveLine('scene-1', 'nope')).toThrow();
         useScreenplayStore.setState({
             document: { version: 1, conceptId: 0, title: 'K', lines: LINES.slice(5), lastModifiedAt: 0, hasUserEdits: true, source: 'manual' } as never,
         });

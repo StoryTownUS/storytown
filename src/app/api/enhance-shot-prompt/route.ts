@@ -19,6 +19,8 @@ Write ONE paragraph, present tense, 90–160 words, plain film English:
 - Use every fact and keep its meaning. Never move a person to another side. Never add a person who isn't listed.
   A person with no screenplay action gets small everyday business that fits the place (never a new story event).
 - Weave the light and what's behind them in briefly. Don't describe faces or clothes — the pictures show them.
+- When the facts give the room in frame, keep its sides: say each door, window or piece you mention on ITS side ("the
+  window is on the left"), never swapped; name every door and window listed.
 - Never write "left third of the frame", "frame-left", coordinates or metres.
 Output ONLY the paragraph.`;
 

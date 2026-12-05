@@ -1,0 +1,18 @@
+/* previs-4-card — the Previs card (PrevisCardNode). Accent = --mb-coverage (born from the Blocking; both themes). */
+.react-flow__node .st-card.previs-card { width: 320px; }
+.previs-card__mark { color: var(--mb-coverage); font-weight: 600; }
+.previs-card__body { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px; font-size: 12px; }
+.previs-card__line { color: var(--sp-tx-dim, inherit); }
+.previs-card__row { display: flex; align-items: center; gap: 8px; }
+.previs-card__switch { display: inline-flex; border: 1px solid var(--mb-coverage); border-radius: 6px; overflow: hidden; }
+.previs-card__switch button { padding: 2px 8px; font-size: 11px; background: transparent; color: inherit; border: 0; cursor: pointer; }
+.previs-card__switch button.is-on { background: var(--mb-coverage); color: var(--mb-card-bg); }
+.previs-card__hint { opacity: 0.75; font-style: italic; }
+.previs-card__empty { padding: 12px; font-size: 12px; opacity: 0.8; }
+.tool-card .react-flow__handle.previs-card__port, .previs-card .react-flow__handle.previs-card__port { background: var(--mb-coverage); }
+/* The shot card's Movement line (ShotMovementLine) — an overlay at the top of the shot's picture, where the cable lands. */
+.shot-movement { position: absolute; top: 4px; left: 4px; right: 4px; display: flex; align-items: center; gap: 6px; padding: 2px 6px;
+    font-size: 11px; line-height: 16px; border-radius: 4px; background: var(--mb-card-bg); color: var(--sp-tx, inherit);
+    border-left: 3px solid var(--mb-coverage); z-index: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shot-movement.is-greyed { opacity: 0.45; border-left-style: dashed; }
+.shot-movement__print { margin-left: auto; font-size: 11px; padding: 0 6px; border: 1px solid var(--mb-coverage); border-radius: 4px; background: transparent; color: inherit; cursor: pointer; opacity: 1; }

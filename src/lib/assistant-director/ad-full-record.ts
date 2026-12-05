@@ -28,12 +28,8 @@ import { redactKeys } from '@/lib/redact-keys';
 import { scrubForRecord, SCRUBBED } from './ad-secret-scrub';
 import type { ADSystemPartChars } from './ad-metrics';
 
-/** Accounts whose AD sessions are ALWAYS fully recorded (the owner). Mirrored in migration 018's SQL (a test pins it). */
-export const RECORDED_ACCOUNTS: readonly string[] = ['ale@thinkingmonkeys.us'];
-
-export function isRecordedAccount(email: string | null | undefined): boolean {
-    return !!email && RECORDED_ACCOUNTS.includes(email.trim().toLowerCase());
-}
+/* RECORDED_ACCOUNTS + isRecordedAccount live in recorded-accounts.ts (pure: the browser's record host reads them). */
+export { RECORDED_ACCOUNTS, isRecordedAccount } from './recorded-accounts';
 
 /** The prompt's parts in send order (same names as the AD numbers, AD-O1a), + the chat and the tool list. */
 export const FULL_RECORD_PARTS = ['voice', 'character', 'operations', 'storyCraft', 'language', 'rulesAndTools', 'memory', 'pageContext'] as const;

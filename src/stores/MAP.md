@@ -34,7 +34,7 @@
     reference as `prev.cut`, so its savedAt carries over untouched.
   Coverage (C2): `seedSceneCoverage` + `*Coverage*` actions are thin wrappers over
   `lib/coverage/model.ts`, saved via `_mutate` on `project.coverage[sceneId]`; they throw on bad ids.
-  C4 `blockSceneCoverage(sceneId, characters)` = `autoBlockScene` (room + spots where missing) in ONE change.
+  C4 `blockSceneCoverage(sceneId, characters)` = `autoBlockScene` (room + spots where missing) in ONE change; Step 6 `_keepNewLenses`: a lens picked while placing goes on shot rows that have none.
   t_a57584dd: `syncCoverageLineLinks(sceneId, sceneLines)` = shot-truth `withLineLinks` (line ends by Film Rule −1 + each row's
   sourceLineIds/scriptSpans = its margin line) in ONE change, none when in step; `addCoverageProposal(..., sceneLines)` does it in its change.
   C10: `set/clearCoverageGroupArea`, `add/removeCoverageWalkPath` (lib/coverage/background.ts) and the Story Bible ops
@@ -67,6 +67,11 @@
 - `ai-chat-store.ts` — AI chat conversations (partitioned by surface). The legacy `chat-store.ts` was
   deleted 2026-10-24 (its sessions/messages moved to `ai-chat-store`; migration skips if already migrated).
 - `bible-store.ts` — Bible Studio state
+- `set-viewer-store.ts` (set-viewer, 2026-11-29) — `useSetViewer` {locationId, door, error}: which location's 3D set is open in
+  bible/SetViewer + the open viewer's door (pose / goTo / renderPicture). A view, never saved. Opened only via set-viewer-actions.
+  blocking-3d: + `shot` {sceneId, lineId} (Shot mode) and `openShot(locationId, shot)`; `open()` clears it.
+  previs-2-play: + `play` (the latest Play request {sceneId, lineIds, n}), `playing` (the line the viewer IS playing — the AD
+  waits for it), `playError`; `requestPlay` / `setPlaying`. `close()` clears them.
 - `bible-view-store.ts` — how the Story Bible is VIEWED, never the story: `hiddenTiers` (arrange menu Show = AD showCastTiers,
   saved) and `openCardId` (the open card's page, by entity id; double-click = AD openBibleCard, both call `openCard(id)`;
   NOT saved — `partialize: savedBibleView` keeps hiddenTiers only). `openCardOf(id, lists)` = the card's type by id.
@@ -98,7 +103,10 @@
 - `error-log-store.ts` uses `persist` middleware → localStorage key `st:error-log`
 - Stores are imported by components/hooks that need state
 
+- `project-store.ts` `_mutate` + the three load paths stamp every storyboard shot's letter (`stampShotLetters`, shot-box-tie Part 3): before the change (an old project keeps what it shows) and after (new shots get the next letter).
+
 ## Traps
+- shot-box-tie: never name a storyboard shot by its place (`order` index) — read the stored letter (lib/shot-letters).
 - A shot's letter is `Segment.shotLetter`, given once — never recompute names by timeline position (stable-shot-names lock).
 - The Bell is per project: never read `useErrorLogStore.getState().entries` raw for the AD or the icon — use `bellForAD` / `bellFor` (F3, Klotho H10: another project's reds leaked into the AD).
 - segment-store reads/writes `st:segments:<id>` through `lib/project-data-store` (never localStorage); its `useProject` must

@@ -9,7 +9,7 @@ vi.mock('next/server', async (importOriginal) => {
     const actual = await importOriginal<typeof import('next/server')>();
     return { ...actual, after: (fn: () => unknown) => { void fn(); } };
 });
-vi.mock('@/lib/usage-recorder', () => ({ recordUsageToSupabase: recordUsage }));
+vi.mock('@/lib/usage-recorder', () => ({ recordUsageToSupabase: recordUsage, waitingUsageCountFor: () => 0 }));
 
 import { quoteVideoJob, quoteLine, pricedQuoteLine } from '@/lib/assistant-director/ad-job-quote';
 import { snappedLengthWords, doorSeconds, doorDurations } from '@/lib/studio-bridge/reference-images';

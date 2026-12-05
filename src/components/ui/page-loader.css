@@ -20,6 +20,10 @@
 }
 
 /* Sign-in / first load (no top bar, nothing underneath yet): the whole window, the welcome page's dark colour. */
+/* A window's content area (a Settings tab still reading): drawn IN the content area instead of the content,
+   so it covers that area only, never the whole app (no stacking needed). */
+.st-page-loader--inside { position: relative; inset: auto; z-index: auto; min-height: 220px; height: 100%; background: transparent; }
+
 .st-page-loader--full { inset: 0; z-index: 99999; background: var(--tc-bg-0b1018, #0b1018); }
 
 .st-page-loader-horse {            /* the window: one frame wide */

@@ -1,5 +1,6 @@
 'use client';
 
+import { offerFromError } from '@/lib/llm/brain-offer';
 import { useCallback } from 'react';
 
 import { usePipelineUIStore } from '@/stores/pipeline-ui-store';
@@ -58,19 +59,20 @@ export function useCampaignActions() {
                 municipalityContext: locationData || undefined,
             };
 
-            Promise.all(
-                needScreenplay.map(async (concept) => {
-                    try {
-                        const result = await generateScreenplay(concept, config);
-                        useProjectStore.getState().updateConcept(concept.id, { screenplay: result.screenplay });
-                    } catch (err) {
-                        console.error(`Screenplay generation failed for concept ${concept.id}:`, err);
-                        const { screenplayAlarm } = await import('@/lib/screenplay-alarm');
-                        screenplayAlarm(`The screenplay for \u201c${concept.title}\u201d could not be written.`,
-                            err instanceof Error ? err.message : String(err));
-                    }
-                })
-            ).finally(() => {
+            const write = async (concept: (typeof needScreenplay)[number]): Promise<void> => {
+                try {
+                    const result = await generateScreenplay(concept, config);
+                    useProjectStore.getState().updateConcept(concept.id, { screenplay: result.screenplay });
+                } catch (err) {
+                    console.error(`Screenplay generation failed for concept ${concept.id}:`, err);
+                    // ai-switch-offer: [Use X] re-writes THIS concept's screenplay on the chosen brain.
+                    offerFromError(err, `The screenplay for \u201c${concept.title}\u201d could not be written`, () => { void write(concept); });
+                    const { screenplayAlarm } = await import('@/lib/screenplay-alarm');
+                    screenplayAlarm(`The screenplay for \u201c${concept.title}\u201d could not be written.`,
+                        err instanceof Error ? err.message : String(err));
+                }
+            };
+            Promise.all(needScreenplay.map(write)).finally(() => {
                 setIsGeneratingScreenplay(false);
                 showToast(`Campaign screenplays generated (${selectedCampaignIds.length} videos)!`);
             });

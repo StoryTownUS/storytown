@@ -3,7 +3,8 @@
    fold to one line with a small "Change":
      no world, no room   [Build the world] (price first)  ·  [Use a ready room] (free → the floor plan window's Room list)
      building            "Building the world… about 5 minutes (started N min ago)" — from the SAVED set3d, never invented
-     world ready         "World ✓ built · Change"   + [Floor plan] until a room is on the plan
+     world ready         "● 3D set ready · Open the set · Rebuild · Open in Marble ↗" (set-viewer.css .set-line, = the Bible's line)
+                         + [Floor plan] until a room is on the plan
      room on the plan    "Room 6.2 × 4.8 m · Change"
    Build = buildLocationSet (the Bible's "Build 3D set", AD buildLocationSet3D). Price = ad-budget estimateADJobAsync for
    buildLocationSet3D (the same number the AD's ask card shows; WORLDLABS_USD_PER_WORLD). The floor plan = the REAL
@@ -21,6 +22,13 @@ import * as C from '@/components/coverage/coverage-actions';
 import * as D from '@/components/coverage/dance-actions';
 import { pickRoomAsking, readRoomAsking } from '@/components/coverage/replace-asks';
 import { buildLocationSet, resumeLocationSetBuilds } from '@/components/coverage/location-set-actions';
+import { openLocationSetViewer } from '@/components/coverage/set-viewer-actions';
+import '@/components/bible/set-viewer.css';
+
+/** set-viewer: the SAME open as the Bible's "Open the set" and the AD's openLocationSet; a failure is said loudly. */
+function openSet(locationId: string): void {
+    try { openLocationSetViewer(locationId); } catch (err) { appToast.error('The 3D set did not open.', err instanceof Error ? err.message : String(err), 'muybridge'); }
+}
 import { locationPlanOf, locationPlanScene, madeSceneWords, roomLine } from './location-steps';
 import { putCoverageCardOnCanvas } from './coverage-card';
 
@@ -106,9 +114,12 @@ export default function LocationSteps({ e, cardId }: { e: BibleEntity; cardId?: 
             {/* the world */}
             {ready && (
                 <div className="bible-card__done" data-step="world" data-world="ready">
-                    <span>World ✓ built</span>
-                    {set.worldUrl && <a className="bible-card__link nodrag" href={set.worldUrl} target="_blank" rel="noreferrer">Open</a>}
-                    <button type="button" className="bible-card__link nodrag" onClick={() => price(true)}>Change</button>
+                    <span className="set-line" data-set-ready="">
+                        <span className="set-line__dot" aria-hidden="true" />3D set ready
+                        <span className="set-line__sep">·</span><button type="button" className="set-line__do nodrag" data-set-viewer-open="" onClick={() => openSet(e.id)}>Open the set</button>
+                        <span className="set-line__sep">·</span><button type="button" className="set-line__do nodrag" onClick={() => price(true)}>Rebuild</button>
+                        {set.worldUrl && <><span className="set-line__sep">·</span><a className="set-line__do set-line__do--quiet nodrag" href={set.worldUrl} target="_blank" rel="noreferrer">Open in Marble ↗</a></>}
+                    </span>
                 </div>
             )}
             {ready && set.roomError && <div className="bible-card__err" role="alert">The room could not be measured from the world: {set.roomError}</div>}

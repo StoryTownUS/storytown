@@ -111,6 +111,7 @@ export function sceneHoldsUserWork(project: { scenes: Scene[]; shotRows: ShotRow
         || sr.cameraSetBy === 'user'
         || !!(sr.castChoice && Object.keys(sr.castChoice).length)
         || !!sr.castExcludeIds?.length
+        || !!sr.castAddIds?.length
         || !!sr.aspectRatioOverride
         || (sr.source !== 'auto' && !!sr.scriptSpans?.length)   // an auto shot is BORN with its spans (R5) — not user work
         || !!sr.shotDescription?.text?.trim()

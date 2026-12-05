@@ -300,6 +300,11 @@ export const FINISHING_JOBS: readonly string[] = [
     'upscale-video', 'refine', 'decompress', 'clean-plate', 'video-matte', 'remove-background', 'grade', 'hdr', 'colorize',
 ];
 const FINISHING = new Set(FINISHING_JOBS);
+/** Jobs whose engines share ONE compact shelf line: the finishing jobs + Recast (restyle a clip that exists; it runs
+ *  from the clip menu, so it is NOT a canvas-card job: hasNoCanvasCard stays on FINISHING). Marey's two transfers
+ *  pushed the video shelf over its fold room (2026-11-29). */
+export const SHELF_FOLD_JOBS: readonly string[] = [...FINISHING_JOBS, 'video-to-video'];
+const SHELF_FOLD = new Set(SHELF_FOLD_JOBS);
 
 /** TOOLS-AD1: the Matte card's job (`MuybridgeMatteNode` asks `toolEngines('video-matte', ctx)`; the
  *  TOOLS-G3 lock reads that source for PICKER_TOOLS' matte entry, and ad-tools-ad1.test pins this to it). */
@@ -322,14 +327,14 @@ export function noCardYetWords(label: string): string {
         `(not the director's buttons, not me). The engines below are what the grid holds for it.`;
 }
 /** A model whose every job on this shelf is a finishing job (a main generator keeps its own line). */
-export const isFinishingOnly = (m: Pick<CatalogModel, 'jobs'>): boolean => m.jobs.length > 0 && m.jobs.every((j) => FINISHING.has(j));
+export const isFinishingOnly = (m: Pick<CatalogModel, 'jobs'>): boolean => m.jobs.length > 0 && m.jobs.every((j) => SHELF_FOLD.has(j));
 /** The shelves whose finishing engines fold into job lines. Upscale IS a finishing shelf: each model keeps its line. */
 const FOLDS_FINISHING: ReadonlySet<CatalogMedium> = new Set(['video', 'picture']);
 
 /** ONE line per finishing job: "  refine: 3 engines (1 can run now) — SeedVR2, LTX Detailer, …" (the header says once: ask for details). */
 function finishingLines(models: readonly CatalogModel[]): string[] {
     const lines: string[] = [];
-    for (const job of FINISHING_JOBS) {
+    for (const job of SHELF_FOLD_JOBS) {
         const mine = models.filter((m) => m.jobs.includes(job));
         if (!mine.length) continue;
         // TOOLS-AD1: a job with no canvas card can't run, whatever its engines' keys say.

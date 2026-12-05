@@ -22,6 +22,7 @@
      empty-success.
    ═══════════════════════════════════════════════════════════════ */
 
+import { aiSwitchFailure } from '@/lib/llm/bridge-text';
 import { canRun } from '@/lib/studio-bridge/key-access';
 import { buildKeyBag } from '@/lib/ai/key-bag';
 import { NextRequest, NextResponse } from 'next/server';
@@ -180,7 +181,7 @@ export async function POST(request: NextRequest) {
             if (e?.status === 400) out = await call(undefined);
             else throw err;
         }
-        const { text, _usage } = out;
+        const { text, _usage, switched } = out;
 
         let parsed: unknown;
         try {
@@ -199,8 +200,11 @@ export async function POST(request: NextRequest) {
             register: body.register,
             result: parsed,
             _usage,
+            ...(switched ? { switched } : {}),
         });
     } catch (err) {
+        const ai = aiSwitchFailure(err, 'extract-entities-v2');
+        if (ai) return ai;
         const guestResp = guestErrorResponse(err);
         if (guestResp) return guestResp;
         // Loud error — with the provider's own reason (e.g. "Unsupported parameter…"), never just "HTTP 400".

@@ -15,6 +15,7 @@
    request body — never env.
    ═══════════════════════════════════════════════════════════════ */
 
+import { offerFromBody, saySwitched } from '@/lib/llm/brain-offer';
 import type {
     ScreenplayLine,
 } from '@/lib/screenplay-model';
@@ -51,6 +52,8 @@ export interface ExtractedEntityResult {
     };
     looks?: CharacterLook[];
     states?: LocationState[];
+    /** The brain can't answer (out of credits / bad key, the pop-up was shown) — the rest of the batch isn't asked. */
+    aiDown?: boolean;
     zones?: Array<{ name: string; description: string; interactive?: boolean }>;
     error?: string;
 }
@@ -221,9 +224,12 @@ export async function extractEntityV2(
         });
         if (!res.ok) {
             const body = await res.json().catch(() => ({}));
-            return { entityId: entity.id, entityName: entity.name, kind: entity.kind, register, error: body?.error || `HTTP ${res.status}` };
+            // ai-switch-offer: no brain can answer → the pop-up ([Use X] switches the brain; extract again to re-run).
+            const said = offerFromBody(body, `${entity.name} could not be read from the script`);
+            return { entityId: entity.id, entityName: entity.name, kind: entity.kind, register, error: said || body?.error || `HTTP ${res.status}`, ...(said ? { aiDown: true } : {}) };
         }
         const data = await res.json();
+        saySwitched(data);
         const result = data.result;
         return {
             entityId: entity.id,
@@ -255,8 +261,10 @@ export async function extractEntitiesV2(
     const out: ExtractedEntityResult[] = [];
     for (let i = 0; i < entities.length; i++) {
         onProgress?.(i, entities.length, entities[i].name);
+        const down = out.find((r) => r.aiDown);
+        // One pop-up per batch: once the brain can't answer, the rest carry the same plain line (no more paid calls).
         // eslint-disable-next-line no-await-in-loop
-        out.push(await extractEntityV2(entities[i], lines, index, storyContext));
+        out.push(down ? { entityId: entities[i].id, entityName: entities[i].name, kind: entities[i].kind, register: 'faithful', error: down.error } : await extractEntityV2(entities[i], lines, index, storyContext));
     }
     onProgress?.(entities.length, entities.length, 'done');
     return out;

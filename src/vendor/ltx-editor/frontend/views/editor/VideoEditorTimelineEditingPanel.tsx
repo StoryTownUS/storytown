@@ -1,4 +1,5 @@
 import { useFinishMarks } from '@/components/vpb/ltx/FinishFilmPanel'
+import { askConfirm, askText } from '@/components/ui/confirm-host'
 import { isPreviewTake } from '@/lib/ltx-gpu-tools'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { shallow } from 'zustand/vanilla/shallow'
@@ -2382,8 +2383,8 @@ export function VideoEditorTimelineEditingPanel(props: VideoEditorTimelineEditin
                             </Tooltip>
                             <Tooltip content="Delete track" side="right">
                               <button
-                                onClick={() => {
-                                  if (confirm(`Delete subtitle track "${track.name}"?`)) {
+                                onClick={async () => {
+                                  if (await askConfirm({ message: `Delete subtitle track "${track.name}"?`, okLabel: 'Delete', danger: true })) {
                                     setTracks(tracks.filter((_, i) => i !== realIndex))
                                     setSubtitles(prev => prev.filter(s => s.trackIndex !== realIndex))
                                   }
@@ -2976,8 +2977,8 @@ export function VideoEditorTimelineEditingPanel(props: VideoEditorTimelineEditin
                                   </Tooltip>
                                   <Tooltip content="Delete this take" side="top">
                                     <button
-                                      onClick={() => {
-                                        if (confirm(`Delete take ${(clip.takeIndex ?? (liveAsset.activeTakeIndex ?? liveAsset.takes!.length - 1)) + 1}?`)) {
+                                      onClick={async () => {
+                                        if (await askConfirm({ message: `Delete take ${(clip.takeIndex ?? (liveAsset.activeTakeIndex ?? liveAsset.takes!.length - 1)) + 1}?`, okLabel: 'Delete', danger: true })) {
                                           handleDeleteTake(clip.id)
                                         }
                                       }}
@@ -3655,10 +3656,10 @@ export function VideoEditorTimelineEditingPanel(props: VideoEditorTimelineEditin
       {stMenu && (
         <TrackRulerMenu menu={stMenu} tracks={tracks} close={() => setStMenu(null)}
           onAddTrack={(kind) => actions.addTrack(kind)}
-          onDeleteTrack={(i) => { if (confirm(`Delete track ${tracks[i]?.name} and everything on it?`)) deleteTrack(i) }}
+          onDeleteTrack={(i) => { void askConfirm({ message: `Delete track ${tracks[i]?.name} and everything on it?`, okLabel: 'Delete', danger: true }).then((yes) => { if (yes) deleteTrack(i) }) }}
           onToggleLock={(i) => { const t = tracks[i]; if (t) actions.toggleTrackLock(t.id) }}
           onToggleMute={(i) => { const t = tracks[i]; if (t) actions.toggleTrackMute(t.id) }}
-          onRename={(i) => { const name = prompt('Track name', tracks[i]?.name ?? ''); if (name?.trim()) actions.renameTrack(tracks[i].id, name.trim()) }}
+          onRename={(i) => { const id = tracks[i]?.id; void askText({ message: 'Track name', value: tracks[i]?.name ?? '', okLabel: 'Rename' }).then((name) => { if (id && name) actions.renameTrack(id, name) }) }}
           onSetIn={(t) => actions.setTimelineInPoint(t)}
           onSetOut={(t) => actions.setTimelineOutPoint(t)}
           onClearInOut={() => actions.clearTimelineMarks()}

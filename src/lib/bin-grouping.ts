@@ -88,6 +88,10 @@ export function isComposePart(asset: Pick<BinAsset, 'mediaKey'> & { tags?: strin
  * Returns the first non-undefined FK, or 'orphan:{id}' for unlinked assets.
  */
 function ownerKey(asset: BinAsset): string {
+    // bin-3d-sets: a location's 3D set is its OWN card, never a take in the location's picture stack.
+    if (asset.type === 'set3d') return `set3d:${asset.entityId ?? asset.id}`;
+    // previs-3-print: a shot's printed previs takes stack on their OWN card, never among the shot's picture takes.
+    if (asset.type === 'previs') return `previs:${asset.shotRowId ?? asset.id}`;
     if (asset.shotRowId) return `shot:${asset.shotRowId}`;
     if (asset.entityId) return `entity:${asset.entityId}`;
     if (asset.transitionClipId) return `transition:${asset.transitionClipId}`;

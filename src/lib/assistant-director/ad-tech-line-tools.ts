@@ -36,7 +36,7 @@ export const readTechScript: ADTool = {
     label: 'Read the technical script',
     description:
         'Read one scene\'s TECHNICAL SCRIPT as Coverage shows it: numbered lines (one idea each: an action or a dialogue line; ' +
-        'dividers unnumbered), the speaker, who is present / mentioned / in a photo / in a memory / a voice on each line, the shots ' +
+        'dividers unnumbered), the speaker, who is present / mentioned / in a photo / in a memory / a voice on each line, where and how each person is (staging), the shots ' +
         'on each line (a shot can cover one line, a run of lines, or be an insert over a line), and whether the screenplay changed ' +
         'there since the read. Changes nothing. A scene not read yet says so (readScriptAgain reads it).',
     classification: 'reversible',
@@ -54,7 +54,7 @@ export const readTechScript: ADTool = {
         const lines = sc.techLines.map((t) => ({
             number: n.get(t.id) ?? null, id: t.id, kind: t.kind, text: t.text,
             ...(t.speaker ? { speaker: who(t.speaker) } : {}),
-            who: Object.entries(t.presence).map(([id, s]) => `${who(id)}: ${s}`),
+            who: Object.entries(t.presence).map(([id, s]) => `${who(id)}: ${s}`), ...(L.stagingOn(t).length ? { staging: L.stagingOn(t).map((s) => `${who(s.who)}: ${L.stagingLine(s)}`) } : {}),
             shots: rows.filter((r) => L.linesOfShot(r).includes(t.id)).map((r) => names.get(r.id) ?? r.id),
             ...(changed.includes(t.id) ? { screenplayChanged: true } : {}),
         }));
@@ -201,11 +201,11 @@ export const setWhoIsOnLine: ADTool = {
     label: 'Say who is on a line',
     description:
         'Say how one person is on a line of the technical script: present (in the room — puts them in the shot\'s cast), mentioned, ' +
-        'photo, memory, voice (V.O. / phone), or "not here". The cast of shots on that line follows unless the director set it. ' +
+        'photo, memory, voice (V.O. / phone), or "not here" — and / or WHERE they are ("in the bed") and HOW (lies, sits…), kept when the script is read again. The cast of shots on that line follows unless the director set it. ' +
         'Same as right-click → Who\'s here. Free and reversible.',
     classification: 'reversible',
     params: [SCENE, LINE, { id: 'person', type: 'string', required: true, description: 'The character\'s Story Bible name or id.' },
-        { id: 'state', type: 'enum', options: [...STATES], required: true, description: 'How they are on the line.' }],
+        { id: 'state', type: 'enum', options: [...STATES], required: false, description: 'How they are on the line. Leave out to keep it (where / how only).' }, { id: 'where', type: 'string', required: false, description: 'Where they are on the line: "in the bed", "by the window", "behind the counter"; "not said" = the line does not say.' }, { id: 'how', type: 'string', required: false, description: 'How: stands, sits, lies, enters, leaves, moves, stays; "not said" = the line does not say.' }],
     run: guard(async (args) => {
         const a = await acts();
         const { useProjectStore } = await import('@/stores/project-store');
@@ -217,7 +217,7 @@ export const setWhoIsOnLine: ADTool = {
         const person = ents.find((e) => e.id === raw && e.type === 'character') ?? findEntryByName(ents, 'character', raw);
         if (!person) return fail(`"${raw}" is not a character in the Story Bible.`);
         const st = String(args.state ?? '');
-        const state = st === 'not here' ? null : (st as TechPresence);
+        const state = st === 'not here' ? null : (st as TechPresence); if (String(args.where ?? '').trim() || String(args.how ?? '').trim()) return (await import('./ad-line-staging')).stageOnLine(args, sceneId, lineId, person, st ? { state } : null); if (!st) return fail('Say how they are on the line (state), where, or how.');
         a.setWhoIsOnLine(sceneId, lineId, person.id, state);
         return ok(`${person.name} is ${state ?? 'not'} on ${a.lineWords(sceneId, lineId)}${state ? '' : ' any more'}.`, { sceneId, lineId, personId: person.id, state });
     }),

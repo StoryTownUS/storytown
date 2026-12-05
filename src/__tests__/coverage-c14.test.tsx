@@ -316,8 +316,8 @@ describe('page: tighter top, the pen lane, Esc', () => {
         expect(h).not.toContain('New line over');
         expect(h).toMatch(/data-coverage-tabs-row[^>]*>[\s\S]*Shots/);
         expect(h).not.toContain("data-coverage-advanced-switch");   // t_0f8c7b74: no Simple/Advanced
-        expect(h).toContain('data-coverage-undo');
-        expect(h).toContain('data-coverage-redo');
+        expect(h).not.toContain('data-coverage-undo');   // owner 2026-12-04: Ctrl+Z / Ctrl+Shift+Z only, no arrows
+        expect(h).not.toContain('data-coverage-redo');
     });
     it('the margin is a drawing lane that never selects text', () => {
         openSceneCoverage('scene-1');

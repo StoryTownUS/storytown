@@ -27,6 +27,7 @@ import {
 import { segmentIntoScenes } from '@/lib/screenplay-model';
 import type { StoryContext } from '@/lib/schema';
 import '@/styles/bible-studio.css';
+import { LoadingLine } from '@/components/ui/loading-line';
 const NO_LINES: never[] = []; // stable empty — a fresh [] in a store selector loops React forever
 
 interface DeepExtractPanelProps {
@@ -172,7 +173,7 @@ export default function DeepExtractPanel({ isOpen, onClose }: DeepExtractPanelPr
             </div>
 
             <div className="sp-viewer-body" onWheel={(e) => e.stopPropagation()} style={{ padding: '16px 18px 40px', fontFamily: 'system-ui, sans-serif' }}>
-                {!isHydrated && <div className="sp-viewer-empty">Loading…</div>}
+                {!isHydrated && <div className="sp-viewer-empty"><LoadingLine /></div>}
 
                 {isHydrated && (phase === 'idle' || phase === 'error') && (
                     <div className="sp-dx-intro">

@@ -13,7 +13,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 /** Rules the app CHECKS (a warning can name them). */
-export type CoverageRuleId = '180-line' | '30-degree' | 'uncovered-lines' | 'close-up-on-extra' | 'face-in-close' | CastRuleId;
+export type CoverageRuleId = '180-line' | '30-degree' | 'uncovered-lines' | 'close-up-on-extra' | 'face-in-close' | 'night-sun' | CastRuleId;
 /** t_15ae9f00: the loud cast checks (who belongs to the scene · named moves). Facts to FIX, never "on purpose". */
 export type CastRuleId = 'cast-no-spot' | 'cast-missing' | 'move-not-set';
 /** Every rule with a card (checked + readable-only). */
@@ -50,10 +50,10 @@ export interface FilmRule {
 }
 
 /** The checked rules, in the order findings are listed. */
-export const COVERAGE_RULE_IDS: readonly CoverageRuleId[] = ['cast-no-spot', 'cast-missing', 'move-not-set', '180-line', '30-degree', 'uncovered-lines', 'close-up-on-extra', 'face-in-close'];
+export const COVERAGE_RULE_IDS: readonly CoverageRuleId[] = ['cast-no-spot', 'cast-missing', 'move-not-set', '180-line', '30-degree', 'uncovered-lines', 'close-up-on-extra', 'face-in-close', 'night-sun'];
 
 /** Checked rules a finding raises about ONE setup (the others are about a pair of setups). */
-export const SINGLE_SETUP_RULE_IDS: readonly CoverageRuleId[] = ['uncovered-lines', 'close-up-on-extra', 'face-in-close'];
+export const SINGLE_SETUP_RULE_IDS: readonly CoverageRuleId[] = ['uncovered-lines', 'close-up-on-extra', 'face-in-close', 'night-sun'];
 
 /** t_15ae9f00: the cast checks (listed first: one of them stops the picture). Never marked "on purpose". */
 export const CAST_RULE_IDS: readonly CastRuleId[] = ['cast-no-spot', 'cast-missing', 'move-not-set'];
@@ -168,6 +168,18 @@ export const FILM_RULES: Readonly<Record<FilmRuleId, FilmRule>> = {
         why: 'With no move set, the person stays on their spot in every shot, and the picture never shows what the page says.',
         breakIt: 'This one only warns. Set the move in the Blocking, or let it happen off screen between shots.',
         warning: 'The script names a move here, but no move is set.',
+    },
+    'night-sun': {
+        id: 'night-sun',
+        code: 'L1',
+        title: 'Night scene, night light',
+        group: 'light',
+        level: 'warn',
+        checked: true,
+        rule: 'When the scene heading says NIGHT, the light through the window is moonlight or street light, not sunlight.',
+        why: 'The light tells the audience what time it is before anyone speaks: sun through the window makes a night scene look like day.',
+        breakIt: 'A dream, a memory, or a city that never gets dark can keep the sun. Mark it on purpose.',
+        warning: 'This scene is NIGHT but the window light is sunlight.',
     },
     triangle: {
         id: 'triangle',

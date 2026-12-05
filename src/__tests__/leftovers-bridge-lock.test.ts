@@ -20,6 +20,7 @@ vi.mock('@/lib/rate-limit', () => ({ rateLimit: async () => ({ limited: false })
 vi.mock('@/lib/usage-recorder', () => ({
     recordTextUsage: (_r: unknown, u: Record<string, unknown>) => { h.text.push(u); return Promise.resolve(); },
     recordUsageToSupabase: (_r: unknown, u: Record<string, unknown>) => { h.image.push(u); return Promise.resolve(); },
+    waitingUsageCountFor: () => 0,
 }));
 vi.mock('@/lib/studio-bridge', async (orig) => {
     const actual = await orig<typeof import('@/lib/studio-bridge')>();

@@ -9,6 +9,7 @@
 import { useState } from 'react';
 import { useADConversationStore, type ADTurn } from '@/stores/ad-conversation-store';
 import { ADText } from './ADText';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 /** The link text (the owner's minimal style). */
 export function earlierLabel(more: number): string {
@@ -83,7 +84,7 @@ export function ADEarlierChat({ hiddenLocal, onShowLocal, transcriptEl, rowUser,
             )}
             {more > 0 && (
                 <button type="button" className="ad-earlier" onClick={() => void showMore()} disabled={loading}>
-                    {loading ? 'Loading earlier messages…' : earlierLabel(more)}
+                    {loading ? <LoadingLine text="Loading earlier messages…" /> : earlierLabel(more)}
                 </button>
             )}
             {loadError && <div role="alert" style={{ fontSize: 12, color: 'var(--accent-red)' }}>{loadError}</div>}

@@ -26,8 +26,9 @@ import type { RecordedToolCall } from '@/lib/assistant-director/ad-full-record';
 import { repeatRule } from '@/lib/assistant-director/ad-metrics';
 import { personLabel, type EventRowIn } from './conversations';
 import { NAME_NOT_SAVED, NO_PROJECT } from './people-shape';
+import { boardLabelsIn } from '@/lib/assistant-director/ad-honesty-grounded';
 import {
-    callAnchor, CATEGORY_BUCKET, STRUGGLE_BUCKETS, STRUGGLE_KINDS, turnAnchor,
+    callAnchor, CATEGORY_BUCKET, isApprovalQuestion, STRUGGLE_BUCKETS, STRUGGLE_KINDS, turnAnchor,
     type FailingTool, type FailureCategory, type StruggleBucket, type StruggleKind, type StruggleLine, type StrugglesReport,
 } from './ad-struggles-shape';
 
@@ -94,7 +95,7 @@ function prose(text: string): string {
  * OBS-3 · Does this AD reply look like it says it can't do something? Returns the sentence that matched
  * (trimmed), or null. The ONE place the phrase list lives (tests pin it).
  */
-export function saidItCant(reply: string): string | null {
+export function saidItCant(reply: string, max = MAX_SHORT): string | null {
     const text = prose(reply);
     for (const re of CANT_PHRASES) {
         const m = re.exec(text);
@@ -103,7 +104,7 @@ export function saidItCant(reply: string): string | null {
         const start = Math.max(text.lastIndexOf('.', m.index), text.lastIndexOf('!', m.index), text.lastIndexOf('?', m.index), text.lastIndexOf('\n', m.index)) + 1;
         const ends = ['.', '!', '?', '\n'].map((c) => text.indexOf(c, m.index + m[0].length)).filter((i) => i >= 0);
         const end = ends.length ? Math.min(...ends) + 1 : text.length;
-        return short(text.slice(start, end));
+        return short(text.slice(start, end), max);
     }
     return null;
 }
@@ -127,6 +128,22 @@ export const ASKED_AGAIN_SIMILARITY = 0.5;
 /** Shorter messages ("yes", "go on", "ok do it") repeat naturally — never flagged on likeness alone. */
 const MIN_WORDS = 4;
 
+/** The word right after a target noun ("shot 1A", "card wand", "for wand"), quoted names, and Storyboard labels. */
+const TARGET_AFTER = /\b(?:shots?|cards?|scenes?|props?|characters?|locations?|clips?|segments?|for)\s+(?:the\s+)?["“']?([\p{L}\p{N}][\p{L}\p{N}'’-]*)/giu;
+/** obs-honest-counts: what a director message names as its target, lower-case. Shot codes via the AD's own reader. */
+export function targetsOf(text: string): Set<string> {
+    const out = new Set(boardLabelsIn(text.toUpperCase()).map((l) => l.toLowerCase()));
+    for (const m of text.matchAll(/["“]([^"”]{1,60})["”]/g)) out.add(m[1].trim().toLowerCase());
+    for (const m of text.matchAll(TARGET_AFTER)) if (!/^(?:me|it|this|that|them|now|a|an|all|every|each)$/i.test(m[1])) out.add(m[1].toLowerCase());
+    return out;
+}
+/** Both name a target and the targets differ (shot 1A → shot 1B, card X → card Y) = a new request, not "asked again". */
+export function differentTarget(a: string, b: string): boolean {
+    const x = targetsOf(a);
+    const y = targetsOf(b);
+    return x.size > 0 && y.size > 0 && (x.size !== y.size || [...x].some((t) => !y.has(t)));
+}
+
 /**
  * OBS-3 · Is `text` the director asking again for one of `previous` (his last messages in the same
  * conversation, oldest first; the caller passes at most 2)? Returns the earlier message it repeats, or
@@ -136,10 +153,11 @@ export function askedAgain(text: string, previous: readonly string[]): string | 
     if (previous.length === 0) return null;
     if (words(text).length >= MIN_WORDS) {
         for (let i = previous.length - 1; i >= 0; i--) {
-            if (words(previous[i]).length >= MIN_WORDS && similarity(text, previous[i]) >= ASKED_AGAIN_SIMILARITY) return previous[i];
+            if (words(previous[i]).length >= MIN_WORDS && similarity(text, previous[i]) >= ASKED_AGAIN_SIMILARITY && !differentTarget(text, previous[i])) return previous[i];
         }
     }
-    return repeatRule(text) ? previous[previous.length - 1] : null;
+    const last = previous[previous.length - 1];
+    return repeatRule(text) && !differentTarget(text, last) ? last : null;
 }
 
 /* ─── The report ─── */
@@ -183,6 +201,8 @@ export function toolWords(key: string): string {
 }
 
 const MAX_SHORT = 160;
+/** OBS-MORE: what "More" shows (the short line's uncut words, still bounded). */
+const FULL_MAX = 2000;
 function short(s: string, max = MAX_SHORT): string {
     const t = s.replace(/\s+/g, ' ').trim();
     return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
@@ -206,9 +226,11 @@ export function buildStruggles(events: EventRowIn[], calls: StruggleCallIn[], jo
     };
 
     const lines: StruggleLine[] = [];
+    let approvals = 0;
     const tools = new Map<string, FailingTool>();
-    const add = (kind: StruggleKind, at: string, uid: string, projectId: string | null, sessionId: string | null, anchor: string | null, text: string, category?: FailureCategory) => {
-        lines.push({ kind, at, person: who(uid), project: projectName(projectId, sessionId), text, sessionId, anchor, category });
+    const add = (kind: StruggleKind, at: string, uid: string, projectId: string | null, sessionId: string | null, anchor: string | null, text: string, category?: FailureCategory, full?: string) => {
+        const long = full && full !== text ? { full } : {};
+        lines.push({ kind, at, person: who(uid), project: projectName(projectId, sessionId), text, sessionId, anchor, category, ...long });
     };
 
     // Chat events, per conversation in order.
@@ -232,20 +254,26 @@ export function buildStruggles(events: EventRowIn[], calls: StruggleCallIn[], jo
                     jobLastTurn.set(p.jobId, e);
                 }
                 const said = saidItCant(str(p.text));
-                if (said) add('cant', e.client_at, e.user_id, e.project_id, sid, turnAnchor(e.seq), open ? `Looks like it said it can’t: “${said}”` : `Looks like it said it can’t (${WORDS_HIDDEN})`);
+                // obs-buttons: "More" shows the whole sentence (the short line cuts it at 160).
+                if (said) add('cant', e.client_at, e.user_id, e.project_id, sid, turnAnchor(e.seq), open ? `Looks like it said it can’t: “${said}”` : `Looks like it said it can’t (${WORDS_HIDDEN})`,
+                    undefined, open ? `Looks like it said it can’t: “${saidItCant(str(p.text), FULL_MAX)}”` : undefined);
             } else if (e.kind === 'director-message') {
                 const text = str(p.text);
                 const first = askedAgain(text, asked.slice(-2));
-                if (first !== null) add('asked-again', e.client_at, e.user_id, e.project_id, sid, turnAnchor(e.seq), open ? `Asked again: “${short(text, 90)}” (before: “${short(first, 60)}”)` : `Asked again (${WORDS_HIDDEN})`);
+                if (first !== null) add('asked-again', e.client_at, e.user_id, e.project_id, sid, turnAnchor(e.seq), open ? `Asked again: “${short(text, 90)}” (before: “${short(first, 60)}”)` : `Asked again (${WORDS_HIDDEN})`,
+                    undefined, open ? `Asked again: “${short(text, FULL_MAX)}” (before: “${short(first, FULL_MAX)}”)` : undefined);
                 if (text.trim()) asked.push(text);
             } else if (e.kind === 'tool-step') {
+                // obs-honest-counts: the app asking the director's yes is a question, never a failure — counted apart.
+                if (isApprovalQuestion(p)) { approvals += 1; continue; }
                 const failed = p.ok === false || p.status === 'error';
                 // A tool cut short by the director's Stop is not the tool failing (it shows under "Stopped").
                 if (!failed || p.errorKind === 'stopped') continue;
                 // AD-CALL-1: a step that named no tool is the AD asking wrongly, counted with the unreadable calls.
                 if (p.errorKind === 'garbled') {
                     add('garbled', e.client_at, e.user_id, e.project_id, sid, turnAnchor(e.seq),
-                        open ? `Sent a step with no tool name: ${short(str(p.message), 100)}` : `Sent a step with no tool name (${WORDS_HIDDEN})`);
+                        open ? `Sent a step with no tool name: ${short(str(p.message), 100)}` : `Sent a step with no tool name (${WORDS_HIDDEN})`,
+                        undefined, open ? `Sent a step with no tool name: ${short(str(p.message), FULL_MAX)}` : undefined);
                     continue;
                 }
                 const tool = str(p.tool) || 'unknown tool';
@@ -254,12 +282,15 @@ export function buildStruggles(events: EventRowIn[], calls: StruggleCallIn[], jo
                 const rawMessage = str(p.message);
                 const category = classifyToolFailure(code || undefined, rawMessage);
                 const reason = open ? short(rawMessage, 120) || (code ? `reason: ${code}` : 'no reason given') : (code ? `reason: ${code}` : 'reason hidden: research off');
-                add('tool-failed', e.client_at, e.user_id, e.project_id, sid, turnAnchor(e.seq), `${label} failed — ${reason}`, category);
+                add('tool-failed', e.client_at, e.user_id, e.project_id, sid, turnAnchor(e.seq), `${label} failed — ${reason}`, category,
+                    open && rawMessage ? `${label} failed — ${short(rawMessage, FULL_MAX)}` : undefined);
                 // OBS-4: the tools-that-fail-most list counts REAL problems only (never honest no's/quality/tests).
                 if (CATEGORY_BUCKET[category] === 'real') {
-                    const t = tools.get(tool) ?? { tool, label, failures: 0, lastReason: reason, lastAt: e.client_at };
+                    // obs-buttons: the reason cell opens on click — `lastFull` is what it opens to (the 120-char cut uncut).
+                    const fullReason = open && rawMessage ? short(rawMessage, FULL_MAX) : reason;
+                    const t = tools.get(tool) ?? { tool, label, failures: 0, lastReason: reason, lastFull: fullReason, lastAt: e.client_at };
                     t.failures += 1;
-                    if (e.client_at >= t.lastAt) { t.lastAt = e.client_at; t.lastReason = reason; }
+                    if (e.client_at >= t.lastAt) { t.lastAt = e.client_at; t.lastReason = reason; t.lastFull = fullReason; }
                     tools.set(tool, t);
                 }
             }
@@ -279,7 +310,8 @@ export function buildStruggles(events: EventRowIn[], calls: StruggleCallIn[], jo
         const anchor = turn ? turnAnchor(turn.seq) : callAnchor(c.id);
         for (const t of bad) {
             add('garbled', c.created_at, c.user_id, c.project_id, c.session_id, c.session_id ? anchor : null,
-                wordsOk(c.user_id) ? `Sent a tool call that could not be read: ${short(t.garbled ?? '', 100)}` : `Sent a tool call that could not be read (${WORDS_HIDDEN})`);
+                wordsOk(c.user_id) ? `Sent a tool call that could not be read: ${short(t.garbled ?? '', 100)}` : `Sent a tool call that could not be read (${WORDS_HIDDEN})`,
+                undefined, wordsOk(c.user_id) ? `Sent a tool call that could not be read: ${short(t.garbled ?? '', FULL_MAX)}` : undefined);
         }
     }
 
@@ -326,5 +358,5 @@ export function buildStruggles(events: EventRowIn[], calls: StruggleCallIn[], jo
     const topTools = [...tools.values()]
         .sort((a, b) => b.failures - a.failures || (a.lastAt < b.lastAt ? 1 : a.lastAt > b.lastAt ? -1 : 0))
         .slice(0, 5);
-    return { lines, totals, buckets, topTools };
+    return { lines, totals, buckets, topTools, asked: approvals };
 }

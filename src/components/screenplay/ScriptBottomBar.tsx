@@ -4,7 +4,7 @@
    STEP 2b — THE script bottom bar, ONE component for Write and Coverage:
      model picker · Breakdown on/off (+ count, lost) · Film Check · StatusBar ("N of M" · scene · … · Saved · zoom)
    Write passes its page count / scene / Tab–Enter hints; Coverage passes its scene picker (sceneSlot) and its tools
-   (center: Cover this scene · "N of M decided" · Approve all · ↶ ↷). No store reads here: the page hands in values
+   (center: Cover this scene · Rebuild shot list; no ↶ ↷, Saved or zoom — owner 2026-12-04). No store reads here: the page hands in values
    and handlers (the Breakdown switch is the editor-prefs store's, flipped by the page).
    ═══════════════════════════════════════════════════════════════ */
 
@@ -25,11 +25,13 @@ export function filmCheckLabel(fc: FilmCheckState): string {
 
 interface Props {
     breakdown: { on: boolean; count: number; lost: number; onToggle: () => void };
+    /** Coverage only: "Script | Shot lines" — what the left column shows. `only` = why there is nothing to switch to. */
+    scriptView?: { on: boolean; only?: string; onToggle: () => void };
     filmCheck: FilmCheckState & { onClick: () => void };
     status: StatusBarProps;
 }
 
-export default function ScriptBottomBar({ breakdown, filmCheck, status }: Props) {
+export default function ScriptBottomBar({ breakdown, scriptView, filmCheck, status }: Props) {
     return (
         <div className="spe-statusbar-row" data-script-bottom-bar="">
             <BrainPicker compact />
@@ -45,6 +47,19 @@ export default function ScriptBottomBar({ breakdown, filmCheck, status }: Props)
                 {breakdown.count > 0 && <span className="spe-breakdown-count">{breakdown.count}</span>}
                 {breakdown.lost > 0 && <span className="spe-breakdown-lost">{breakdown.lost} lost</span>}
             </button>
+            {scriptView && (
+                <button
+                    type="button"
+                    className={`spe-breakdown-toggle disabled:opacity-50${scriptView.on ? ' is-on' : ''}`}
+                    onClick={scriptView.onToggle}
+                    disabled={!!scriptView.only}
+                    title={scriptView.only ?? (scriptView.on ? 'Show the shot lines' : 'Show the screenplay as written (read only)')}
+                    aria-pressed={scriptView.on}
+                    data-script-view-toggle=""
+                >
+                    {scriptView.on ? 'Script' : 'Shot lines'}
+                </button>
+            )}
             {/* Film Spell-Check: ALWAYS visible next to the model picker (the owner 2026-10-09).
                 Before any check it reads "Film Check" and one click runs the AI pass over the whole
                 script; after that it shows the count and opens the findings panel. */}

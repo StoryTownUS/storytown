@@ -69,8 +69,8 @@ function personOf(id: string, byId: ReadonlyMap<string, BibleEntity>, nameOf: (i
     };
 }
 
-/** THE package for one shot. Pure. */
-export function buildShotPackage(row: ShotRow, project: PackageProject, lines: readonly ScreenplayLine[]): ShotPackage {
+/** THE package for one shot. Pure. `who`: a still holds its first frame's people; a video holds everyone in the shot. */
+export function buildShotPackage(row: ShotRow, project: PackageProject, lines: readonly ScreenplayLine[], who: 'first-frame' | 'whole-shot' = 'first-frame'): ShotPackage {
     const scene: Scene | undefined = project.scenes.find((s) => s.id === row.sceneId);
     const bible = project.bibleEntities;
     const byId = new Map(bible.map((e) => [e.id, e]));
@@ -91,7 +91,7 @@ export function buildShotPackage(row: ShotRow, project: PackageProject, lines: r
     const cast = shotCast(row, lines as ScreenplayLine[], bible as BibleEntity[], project);
     const excluded = new Set(row.castExcludeIds ?? []);
     // a person present on the lines with NO Bible card is not in shotCast (it lists cards) — kept here so the stop names them
-    const ids = [...cast.inFrame, ...castOfLines(tls).filter((id) => !byId.has(id))];
+    const ids = [...(who === 'whole-shot' ? cast.inShot : cast.inFrame), ...castOfLines(tls).filter((id) => !byId.has(id))];
     const present = ids
         .filter((id) => !excluded.has(id) && !off.has(castIngredientId(id)))
         .map((id) => personOf(id, byId, nameOf, onLines ? 'tech-lines' : 'script'));

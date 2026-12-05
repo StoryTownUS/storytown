@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
             });
             if (!text) throw new Error(`the script read came back empty from ${result.provider}`);
             return { text, provider: String(result.provider), model, inputTokens, outputTokens, cost, finishReason: result.metadata?.finishReason as string | undefined };
-        });
+        }, body.context); // shot-box-tie: only the changed lines are cut; the scene around them is context
         console.log(`[technical-script] via studio-bridge → ${out.provider} · ${out.model} · ${out.answer.scenes.reduce((n, s) => n + s.lines.length, 0)} lines (try ${out.tries}) · the check repaired ${out.repairs.length}`);
         for (const r of out.repairs) console.log(`[technical-script] repaired: ${r}`);
         return NextResponse.json(switched ? { ...out, switched } : out);

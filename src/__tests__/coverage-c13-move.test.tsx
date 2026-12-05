@@ -84,26 +84,27 @@ describe('ShotListPanel in Write: default props unchanged', () => {
 });
 
 describe('ShotListPanel with Coverage marks (optional props)', () => {
-    it('only this scene; size colour on dot + rail; dashed + "suggested" until decided; ids on rows', () => {
+    it('only this scene; size colour on dot + rail, always solid (no "suggested"); ids on rows', () => {
         const h = panel({
             onlySceneId: 'scene-1',
-            rowMarks: { 'shot-a': { color: '#4a9eff', decided: true, label: '1A' }, 'shot-b': { color: '#f472b6', decided: false, label: '1B', note: 'not on the script yet' } },
+            rowMarks: { 'shot-a': { color: '#4a9eff', label: '1A' }, 'shot-b': { color: '#f472b6', label: '1B', note: 'not on the script yet' } },
             selectedShotId: 'shot-a',
         });
         expect(count(h, /class="shot-scene-group"/g)).toBe(1);
         expect(h).toContain('INT. CONCERT HALL - NIGHT');
         expect(h).not.toContain('Rain on the posters');
-        expect(h).toMatch(/class="shot-timeline-item is-selected-match"[^>]*data-shot-id="shot-a"[^>]*data-status="approved"/);
-        expect(h).toMatch(/data-shot-id="shot-b"[^>]*data-status="proposed"/);
-        expect(h).toMatch(/shot-tl-rail is-sized is-decided" style="--shot-rail-color:#4a9eff"/);
-        expect(h).toMatch(/shot-tl-rail is-sized is-suggested" style="--shot-rail-color:#f472b6"/);
-        expect(count(h, />suggested</g)).toBe(1);
+        expect(h).toMatch(/class="shot-timeline-item is-selected-match"[^>]*data-shot-id="shot-a"/);
+        expect(h).toMatch(/data-shot-id="shot-b"/);
+        expect(h).not.toContain('data-status');
+        expect(h).toMatch(/shot-tl-rail is-sized" style="--shot-rail-color:#4a9eff"/);
+        expect(h).toMatch(/shot-tl-rail is-sized" style="--shot-rail-color:#f472b6"/);
+        expect(h).not.toMatch(/suggested|is-decided/);
         expect(h).toContain('not on the script yet');
     });
     it('the hovered shot (shared store) gets is-hover-linked', () => {
         useShotLinkStore.getState().setHovered('shot-b');
         Object.assign(useShotLinkStore.getInitialState(), { hoveredShotId: 'shot-b' });
-        const h = panel({ onlySceneId: 'scene-1', rowMarks: { 'shot-b': { color: '#f472b6', decided: false } } });
+        const h = panel({ onlySceneId: 'scene-1', rowMarks: { 'shot-b': { color: '#f472b6' } } });
         expect(h).toMatch(/class="shot-timeline-item is-hover-linked"[^>]*data-shot-id="shot-b"/);
         Object.assign(useShotLinkStore.getInitialState(), { hoveredShotId: null });
     });
@@ -131,7 +132,7 @@ describe('Write\'s side panel: no Shots tab (owner 2026-10-29 — the shot list 
         expect(tabs).toEqual(['Title', 'Story', 'Characters &amp; Places', 'Crew']);
         expect(h).not.toContain('spe-navigator-shotlist-embed');
         // Coverage's embedded shot list shows the shot rows (one truth = project.shotRows)
-        const coverage = [...panel({ rowMarks: { 'shot-a': { color: '#fff', decided: true }, 'shot-b': { color: '#fff', decided: true }, 'shot-c': { color: '#fff', decided: true } } })
+        const coverage = [...panel({ rowMarks: { 'shot-a': { color: '#fff' }, 'shot-b': { color: '#fff' }, 'shot-c': { color: '#fff' } } })
             .matchAll(/data-shot-id="([^"]+)"/g)].map((m) => m[1]);
         expect(new Set(coverage)).toEqual(new Set(['shot-a', 'shot-b', 'shot-c']));
     });

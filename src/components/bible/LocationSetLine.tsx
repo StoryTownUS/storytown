@@ -5,7 +5,9 @@
 
      never built   [Build 3D set]  · Sends: Main picture + description   (t_be48654d: Main picture only)
      building      Building 3D set… (about 6 minutes — you can keep working)
-     ready         3D set ready · Open in Marble · [Rebuild]   (Rebuild asks first: it costs credits)
+     ready         ● 3D set ready · Open the set · Rebuild · Open in Marble ↗ (only while set.worldUrl exists)
+                   (one plain-text line that wraps as a unit: set-viewer.css .set-line, shared with Muybridge's LocationSteps)
+                   (Open the set = our own viewer, bible/SetViewer.tsx, from the saved files; Rebuild asks first: it costs credits)
      failed        3D set failed: <why>  [Build 3D set]        (red, and the bell)
 
    The button calls the SAME buildLocationSet as the AD's buildLocationSet3D (components/coverage/
@@ -19,6 +21,8 @@ import { Button } from '@/components/ui/button';
 import { askConfirm } from '@/components/ui/confirm-host';
 import { appToast } from '@/hooks/use-app-toast';
 import { buildLocationSet, readLocationSet, resumeLocationSetBuilds, type LocationSetView } from '@/components/coverage/location-set-actions';
+import { openLocationSetViewer } from '@/components/coverage/set-viewer-actions';
+import './set-viewer.css';
 
 export interface LocationSetLineProps {
     view: LocationSetView;
@@ -27,21 +31,24 @@ export interface LocationSetLineProps {
     starting?: boolean;
     onBuild: () => void;
     onRebuild: () => void;
+    /** set-viewer: open the location's own 3D set viewer (openLocationSetViewer — same as the AD's openLocationSet). */
+    onOpenSet?: () => void;
 }
 
 /** The plain view (no store). */
-export function LocationSetLineView({ view, error, starting, onBuild, onRebuild }: LocationSetLineProps) {
+export function LocationSetLineView({ view, error, starting, onBuild, onRebuild, onOpenSet }: LocationSetLineProps) {
     const set = view.set;
     const building = set?.status === 'building' || starting;
     const failed = set?.status === 'failed';
     return (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs" data-location-set={view.locationId} data-set-status={set?.status ?? 'none'}>
             {set?.status === 'ready' ? (
-                <>
-                    <span>3D set ready</span>
-                    {set.worldUrl && <>· <a href={set.worldUrl} target="_blank" rel="noreferrer" className="underline" data-set-open="">Open in Marble</a></>}
-                    <Button size="sm" variant="ghost" className="h-5 px-1 text-[11px]" data-set-rebuild="" onClick={onRebuild}>Rebuild</Button>
-                </>
+                <span className="set-line" data-set-ready="">
+                    <span className="set-line__dot" aria-hidden="true" />3D set ready
+                    {onOpenSet && <><span className="set-line__sep">·</span><button type="button" className="set-line__do" data-set-viewer-open="" onClick={onOpenSet}>Open the set</button></>}
+                    <span className="set-line__sep">·</span><button type="button" className="set-line__do" data-set-rebuild="" onClick={onRebuild}>Rebuild</button>
+                    {set.worldUrl && <><span className="set-line__sep">·</span><a href={set.worldUrl} target="_blank" rel="noreferrer" className="set-line__do set-line__do--quiet" data-set-open="">Open in Marble ↗</a></>}
+                </span>
             ) : building ? (
                 <span className="text-muted-foreground" data-set-building="">{starting && set?.status !== 'building' ? 'Starting 3D set…' : view.status}</span>
             ) : (
@@ -79,6 +86,13 @@ export default function LocationSetLine({ locationId }: { locationId: string }) 
     return (
         <LocationSetLineView view={view} error={error} starting={starting}
             onBuild={() => go(false)}
+            onOpenSet={() => {
+                try { openLocationSetViewer(locationId); setError(null); } catch (err) {
+                    const msg = err instanceof Error ? err.message : String(err);
+                    setError(msg);
+                    appToast.error('The 3D set did not open.', msg, 'Story Bible');
+                }
+            }}
             onRebuild={() => {
                 void askConfirm({ title: 'Rebuild the 3D set?', message: `This makes a new 3D set of ${view.name} and uses World Labs credits. The current one stays in the Bin.`, okLabel: 'Rebuild' })
                     .then((yes) => { if (yes) go(true); });

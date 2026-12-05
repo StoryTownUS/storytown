@@ -50,6 +50,7 @@ import { useProjectStore } from '@/stores/project-store';
 import { readyShotLora, shotLora, shotLoraWords } from '@/lib/project-lora';
 import { mentionsIn, mentionWords, missingWarning, mentionReferenceImages } from '@/lib/bible-mentions';
 import { segmentWithCables } from '../canvas-cables';
+import { movementRide } from '../previs-card';
 import { getClipToolAvailability, animate, probeMedia, captureFrame, sliceAudioToWav, keepResult, loadTakeAsDataUri, saveMakerResult, MadeNotSavedError, type AnimateResult } from './clip-ai';
 import { pinAssetPath, rememberAssetThumbKey, liveMediaKeyFor, durableTakeKeys } from './ltx-persist';
 import { makeThumbnail, saveThumbnail } from '@/lib/local-footage';
@@ -75,7 +76,7 @@ import { extraSupportFor } from '@/lib/capability-map';
 import { promptRewriteChoices, promptRewriteDefault } from '@/lib/shot-choices';
 import { askConfirm } from '@/components/ui/confirm-host';
 import { acceptPlan, videoRequestOfPlan, planLine, assertOneTool, type ShotVideoRequest } from '@/lib/shot-video-plan';
-import { segmentVideoPlan, shotStartKey, startPictureSize } from './shot-video-plan-now';
+import { segmentVideoPlan, shotStartKey, startPictureSize, segmentShotRowId } from './shot-video-plan-now';
 import { stampFinishedWait } from '@/lib/usageStore';
 import { doorDurations } from '@/lib/studio-bridge/reference-images';
 import { shotJobStart, shotJobReport, shotJobSaving, shotJobDone, shotJobFail, shotJobPending, shotJobPollTick, shotJobId, dfrPhase, sizeKey, settleShotJob, gpuToolJobStart, gpuToolJobSaving, gpuToolJobEnd, gpuId, gpuJobRun } from '@/lib/job-status/segment-jobs';
@@ -656,6 +657,12 @@ export function useSegmentRunner() {
             // model is pinned to the one the plan was made for, so the cell can't be another engine for the new mode.
             seg = { ...seg, job: pkgReq.job, ...(planPick ? { modelPick: planPick } : {}) };
         }
+        // Shot plan Step 9 (decision 3): the Storyboard shot's open warnings, then "Go ahead anyway" (the AD's approved card counts).
+        const rowId = segmentShotRowId(seg, useProjectStore.getState().project?.shotRows ?? []);
+        if (rowId) {
+            const { goAheadAnyway } = await import('@/components/coverage/shot-findings-now');
+            if (!(await goAheadAnyway([rowId], 'video'))) return stop('Not made: you chose not to go ahead with the open warnings. Nothing was sent.');
+        }
         // KF-3: 3+ pictures on one shot is a Keyframes shot — its own job (FLUX 3 Max / FLUX 3).
         const isKeyframes = seg.job === 'keyframes';
         if (!isKeyframes && seg.job !== 'text-to-video' && seg.job !== 'image-to-video' && seg.job !== 'audio-to-video' && seg.job !== 'first-last-frame') {
@@ -724,7 +731,7 @@ export function useSegmentRunner() {
         // card showed — a run that would now be another cell stops before anything is spent.
         const cell = await videoCell({ job: seg.job, want: seg.modelPick, seconds: runSeconds, resolution: seg.size ?? seg.resolution,
             aspect: seg.aspect || useOutputAspect.getState().aspect || '16:9', fps: seg.fps, names, startPicture: pkgReq ? !!pkgReq.firstKey : resolveFrameSource(wired, seg) !== null,
-            startPictureSize: startPictureSize(pkgReq ? pkgReq.firstKey : shotStartKey(seg)), ...(plan?.startFrom ? { startFrom: plan.startFrom } : {}), ...(seg.dfrSpatial ? { spatial: seg.dfrSpatial } : {}) });
+            startPictureSize: startPictureSize(pkgReq ? pkgReq.firstKey : shotStartKey(seg)), ...(plan?.startFrom ? { startFrom: plan.startFrom } : {}), ...(seg.dfrSpatial ? { spatial: seg.dfrSpatial } : {}), shotId: seg.id });
         if ('error' in cell) return stop(cell.error);
         if (pin && pin !== cell.pick) return stop(`The card you approved showed ${pin}, but this shot would now run ${cell.words} (${cell.pick}). Nothing was spent — ask again for a fresh card.`);
         // owner GO 2026-11-14: the mode's REAL limits (maker's docs) are said before any spend — never a refused paid call.
@@ -829,15 +836,31 @@ export function useSegmentRunner() {
             // DFR (Fidelity): the pod's own door, not a recipe — the SAME `run` for the card's Make it and the AD's generateVideo.
             // VIDEO-J2 (owner 2026-11-17): First frame and Ingredients are two tools — a send carrying both is refused loudly.
             assertOneTool({ firstKey: !!frame, refs: referenceImages });
+            // previs-4-card: a Previs card cabled in = the shot's MOVEMENT. Lit (the model's manifest reads a movement video,
+            // the length + shape fit — previs-card movementRow, the card's own line) → the PICKED take's file rides as the
+            // shot's video (the reference door, as shotRefSend), the first / last frame + Bible pictures as its reference
+            // pictures. Greyed → not sent, the cable kept (the card already shows why).
+            // previs-5-true-price: the Movement is the CELL's (videoCell read it for this pick + shape and priced its send) —
+            // the run rides exactly what the card / the AD pay card priced, never a second reading.
+            const mv = cell.movement;
+            if (mv?.gone) showToast(mv.gone, 'warning');
+            const ride = mv?.row?.lit ? await movementRide(mv.row, { frame, endFrame, refs: referenceImages?.map(r => r.dataUrl) }, getMedia) : null;
+            if (ride && mv?.row) showToast(`${mv.row.name} rides as the movement — ${mv.row.model} reads it; the frames and Bible pictures go as its reference pictures.`, 'info');
+            // decision 5: one look at the picture before a PAID video that starts from it; its answer is shown first and never blocks
+            if (rowId && frame && !cell.local && (!pkgReq || pkgReq.firstKey)) {
+                const { lookBeforeVideo } = await import('@/lib/shot-picture-check');
+                const look = await lookBeforeVideo(rowId);
+                if (look) toast(look.message, look.kind);
+            }
             sentToMaker = true;
             const result = isDfrModel(cell.modelId)
                 ? await runDfrShot(cell, syncedPrompt, frame, shot.seed,
                     (line) => useSegments.getState().update(seg.id, { running: { engine: `${cell.words} · ${line}`, startedAt } }), (p) => dfrPhase(seg.id, p))
-                : await animate({ frame, endFrame, prompt: syncedPrompt, duration: cell.send.seconds, provider, audio, onMade: () => shotJobSaving(seg.id),
+                : await animate({ frame: ride ? null : frame, endFrame: ride ? null : endFrame, prompt: syncedPrompt, duration: cell.send.seconds, provider, audio, onMade: () => shotJobSaving(seg.id),
                     aspectRatio: shot.aspect, shot, ...(keyframesPayload ? { keyframes: keyframesPayload } : {}),
-                    ...(referenceImages ? { referenceImages } : {}),
+                    ...(referenceImages && !ride ? { referenceImages } : {}),
                     ...(makerSettings ? { makerSettings } : {}),
-                    ...(await shotRefSend(send)) });
+                    ...(ride ?? await shotRefSend(send)) });
             // Lost-clip fix (t_f88a92d1): the job outlived our poll deadline but is already billed
             // and still running. Persist the resume info on the shot (never discard it, never
             // show an error — this is not a failure) and stop here; a resume sweep lands the clip.

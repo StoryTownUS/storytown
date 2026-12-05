@@ -20,6 +20,9 @@ vi.mock('@/lib/fetchAI', () => ({ recordUsageFromResponse: () => {} }));
 vi.mock('@/lib/image-utils', () => ({ imageUrlToDataUrl: async () => 'data:image/png;base64,AAAA' }));
 vi.mock('./use-auto-save', () => ({ autoSaveShotVideo: async () => {} }));
 vi.mock('@/hooks/use-auto-save', () => ({ autoSaveShotVideo: async () => {} }));
+// shot plan Step 9: no open warnings, no look (this test is about the keys; the store here is a stub)
+vi.mock('@/components/coverage/shot-findings-now', () => ({ goAheadAnyway: async () => true }));
+vi.mock('@/lib/shot-picture-check', () => ({ lookBeforeVideo: async () => null }));
 vi.mock('@/lib/schema', () => ({ MediaKey: { editTakeVideo: () => 'k', shotVideo: () => 'k' } }));
 vi.mock('@/stores/project-store', () => ({ useProjectStore: { getState: () => ({ project: { id: 'p1' } }) } }));
 

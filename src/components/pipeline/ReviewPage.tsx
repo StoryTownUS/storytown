@@ -40,6 +40,7 @@ import { extractEntities } from '@/lib/entity-extractor';
 import type { SceneNode } from '@/lib/entity-extractor';
 import VisionCheckModal from '@/components/VisionCheckModal';
 import { storyBibleConcept } from '@/lib/ensure-story-concept';
+import { PageWaiting } from '@/components/ui/page-loader';
 
 
 /**
@@ -434,7 +435,7 @@ export default function ReviewPage() {
                                 </div>
                             )}
                             {hasProjectData && (wizardSceneGraph.length > 0 || projectSceneGraph.length > 0 || (projectShotCount ?? 0) > 0) && (
-                                <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', opacity: 0.5 }}>Loading Shot List…</div>}>
+                                <Suspense fallback={<PageWaiting label="Shot List" />}>
                                     <ErrorBoundary section="Shot List">
                                         <div className="spe-navigator-shotlist-embed" style={{ width: '100%', height: '100%' }}>
                                             <ShotListPanel
@@ -459,7 +460,7 @@ export default function ReviewPage() {
                         {reviewStep === 2 && (
                         <div style={{ width: '100%', height: '100%', padding: 0 }}>
                             {/* One Story Bible: the page always opens — no "Create your story first" lock (script-first projects) */}
-                            <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', opacity: 0.5 }}>Loading Bible Studio…</div>}>
+                            <Suspense fallback={<PageWaiting label="Bible Studio" />}>
                                 <ErrorBoundary section="Bible Studio">
                                 <BibleStudio
                                     concept={storyBibleConcept(activeConcept, projectName)}
@@ -532,7 +533,7 @@ export default function ReviewPage() {
                                     )}
 
                                 {/* ── View: the cards (VPB). The List view is retired (storyboard-doors-3). ── */}
-                                    <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', opacity: 0.5 }}>Loading Storyboard…</div>}>
+                                    <Suspense fallback={<PageWaiting label="Storyboard" />}>
                                         <ErrorBoundary section="Storyboard" onError={pageSwitchFailed}>
                                         <VisualPromptBuilder
                                         shotList={projectDerivedShots}
@@ -564,7 +565,7 @@ export default function ReviewPage() {
                         <div ref={muybridgePaneRef} style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
                             {reviewStep === 4 && muybridgeFirstScreen && <PageReadySignal pageKey="/muybridge" />}
                             {reviewStep === 4 ? (
-                                <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', opacity: 0.5 }}>Loading Muybridge…</div>}>
+                                <Suspense fallback={<PageWaiting label="Muybridge" />}>
                                 <ErrorBoundary section="Muybridge" onError={pageSwitchFailed}>
                                 <LtxEditorMount centerContent={
                                     <MuybridgeCanvasBridge

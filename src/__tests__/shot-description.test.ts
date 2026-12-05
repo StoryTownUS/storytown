@@ -127,10 +127,11 @@ describe('castNotPlaced — cast members with no blocking spot', () => {
     it('castNotPlaced lists Sal when he is in the cast but not in blocking', () => {
         expect(factsWithCastNotPlaced.castNotPlaced).toEqual(['Sal']);
     });
-    it('checker flags a cast member who has no place in Coverage', () => {
-        const r = checkShotDescription(good, factsWithCastNotPlaced);
-        expect(r.ok).toBe(false);
-        expect(r.missing.join(' ')).toMatch(/Sal is in this shot's cast but has no place in Coverage/);
+    it('shot plan Step 9: no place is no refusal; he is named (his face is sent) with no side, and never "not in this frame"', () => {
+        expect(checkShotDescription(good, factsWithCastNotPlaced)).toEqual({ ok: true, missing: [] });
+        expect(checkShotDescription(good.replace(/On the right, Sal works.*$/, ''), factsWithCastNotPlaced).missing).toEqual(['Sal is not named']);
+        expect(factsSheet(factsWithCastNotPlaced)).toContain('- Sal: no blocking yet: place them where the action puts them.');
+        expect(factsSheet(factsWithCastNotPlaced)).toMatch(/NOT in this frame \(never mention\): June, Deke\./);
     });
     it('passes when all cast members are placed', () => {
         const r = checkShotDescription(good, facts);
@@ -158,10 +159,7 @@ describe('castNotPlaced — cast members with no blocking spot', () => {
             ],
         });
         expect(factsTwoSal.castNotPlaced).toEqual(['Sal']); // sal-2 is missing
-        const r = checkShotDescription(good, factsTwoSal);
-        expect(r.ok).toBe(false);
-        expect(r.missing).toHaveLength(1);
-        expect(r.missing[0]).toMatch(/Sal is in this shot's cast but has no place in Coverage/);
+        expect(checkShotDescription(good, factsTwoSal).ok).toBe(true);
     });
     it('a paragraph that names nobody and says "they cook" for a one-person frame (Sal) — miss "Sal is not named"', () => {
         const onePersonFacts = buildShotFacts({

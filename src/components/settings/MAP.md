@@ -46,6 +46,7 @@ tab, then sections (`Fold`) that expand. Pure rules: `@/lib/settings-ui.ts`.
   full" — quota = `planFor(tier, proStorageGb).bytes` (`@/lib/plans`; Pro follows the user's 10/50/100 GB stop), never hardcoded; notes when Free has more cloud projects than `plan.cloudProjects`. On the
   line; open = bar + per-project "Free up" (server-side delete). Read/purge failures are shown. After a
   Free up it calls `invalidateMediaQuota()` + `drainUploadQueue()` so over-quota files waiting in the queue upload (Job 51).
+- `PlanTab.tsx` record-guests: a guest (cached `getCachedGuestPassStatus`) sees `GUEST_RECORD_LINE` and NO research switch (owner 2026-12-02; migration 036 refuses off; lock owner-calls-1202).
 - `PlanTab.tsx` GIVE PRO: a gifted user sees `proGiftLine` (not "Pro, given free"); research switch OFF while gifted =
   askConfirm danger `PRO_GIFT_STUDY_OFF_ASK` first, then `research.set(false)`, then `refreshTier()` (lock pro-gift-ui).
 - `PlanTab.tsx` — Plan tab (layout owner 2026-11-06, mockup `~/StoryTown/boards/shots/plan-mockup.html`): pitch
@@ -87,7 +88,10 @@ tab, then sections (`Fold`) that expand. Pure rules: `@/lib/settings-ui.ts`.
 - `index.ts` — barrel export for the settings components.
 - `TrainingTab.tsx` (owner 2026-11-19) — Settings → Training (Pro): the project's LoRAs (`ProjectLorasList`, the Story Bible's list), `TRAINING_DOORS_LINE` (LoRA entry · "Train this actor"), back to the last studio target; a link click closes Settings; "+ New LoRA" closes Settings + `openTrainKindMenu()` (bible/TrainKindHost — the menu hid behind the window, owner 2026-11-20). Ends with the credits line ("Training runs Lightricks’ LTX Trainer. Studio ideas from Ostris AI Toolkit." + both links; `docs/training/REFERENCES.md`, lock `train-safe-lock`).
 
+- `TrainingTab` / `PlanTab` wait for `useAuth().planKnown` with `PageWaiting` (horse in the tab's content area); a failed tier read is said (`PLAN_READ_ERROR_LINE`); `CloudStorageMeter`'s quota waits with `LoadingLine`. Small "Loading…" spots here use the shared `LoadingLine` (`components/ui/loading-line.tsx`, owner 2026-11-29) — never a grey text or spinner of their own.
+
 ## Traps
+- Never read `tier` as Free before `planKnown`: a Pro director on slow wifi was told to upgrade (lock `plan-known-lock.test.tsx`).
 - Personal mode (lib/personal-mode.ts): SettingsPanel hides Plan tab, account name, Pro badge, Sign out and shows
   `PERSONAL_MODE_LINE` in the footer; CloudStorageMeter renders nothing; AuthorshipTab shows the Story Town account (`personal-account/AccountSection`) and, when not connected, `accountLine` in
   the witness / server rows (credit: typed one in localStorage, else the account's name, via credit.ts); RentGpuPanel / TrainingTab say the plain line.

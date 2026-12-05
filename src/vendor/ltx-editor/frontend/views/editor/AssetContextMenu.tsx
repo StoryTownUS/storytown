@@ -1,4 +1,5 @@
 import React, { type RefObject } from 'react'
+import { askConfirm } from '@/components/ui/confirm-host'
 import { iconly } from '@/components/icons/iconly-component'
 /* Iconly icons (licensed set) in place of lucide — same component shape (2026-10-17). */
 const Plus = iconly('addTrack')
@@ -22,7 +23,8 @@ export interface AssetContextMenuProps {
   targetIds: string[]
   assetContextMenu: { assetId: string; x: number; y: number }
   assetContextMenuRef: RefObject<HTMLDivElement | null>
-  addClipToTimeline: (asset: Asset, trackIndex?: number, startTime?: number) => void
+  /** Overwrite at the playhead on V1 / A1 — the Bin's and a card's SAME "Add to timeline". */
+  addClipToTimeline: (asset: Asset) => void
   handleRegenerate: (assetId: string) => void
   handleCancelRegeneration: () => void
   setTakesViewAssetId: (assetId: string | null) => void
@@ -96,7 +98,7 @@ export function AssetContextMenu({
       {!isMulti && (
         <button
           onClick={() => {
-            addClipToTimeline(asset, 0)
+            addClipToTimeline(asset)
             closeMenu()
           }}
           className="w-full text-left px-3 py-1.5 text-zinc-300 st-sel-item flex items-center gap-3"
@@ -214,10 +216,9 @@ export function AssetContextMenu({
           <button
             onClick={() => {
               const activeIdx = asset.activeTakeIndex ?? 0
-              if (confirm(`Delete take ${activeIdx + 1}?`)) {
-                actions.deleteAssetTake(asset.id, activeIdx)
-              }
               closeMenu()
+              void askConfirm({ message: `Delete take ${activeIdx + 1}?`, okLabel: 'Delete', danger: true })
+                .then((yes) => { if (yes) actions.deleteAssetTake(asset.id, activeIdx) })
             }}
             className="w-full text-left px-3 py-1.5 text-red-400 st-sel-item flex items-center gap-3"
           >

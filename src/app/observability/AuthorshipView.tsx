@@ -12,6 +12,7 @@ import { getAuthHeaders } from '@/lib/getAuthHeaders';
 import type { AuthorshipReport, ServerCheck, Windows } from '@/lib/observability/authorship-report';
 import { Grid, Lines, Quiet, Section, duration } from './ADReportView';
 import { when } from './ConversationsView';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 export interface AuthorshipAnswer extends AuthorshipReport {
     missing: { table: string; migration: string }[];
@@ -50,8 +51,17 @@ export function AuthorshipReportView({ r }: { r: AuthorshipAnswer }) {
     const fp = gone.has('authorship_fingerprints'), ch = gone.has('authorship_chains'), wi = gone.has('authorship_witnesses');
     const row = (label: string, w: Windows, off: boolean): (string | number)[] => off ? [label, '—', '—', '—'] : [label, int(w.day), int(w.week), int(w.all)];
     const t = r.totals;
+    const waitingLate = r.stamps.waitingList.some((x) => x.late);
     return (
         <div className="text-[13px]">
+            <div data-testid="authorship-sum" className="obs-sum">
+                <div><b>{fp && ch && wi ? '—' : int(t.authors.all)}</b>authors</div>
+                <div><b>{fp ? '—' : int(t.entries.all)}</b>entries logged</div>
+                <div><b>{ch ? '—' : int(t.seals.all)}</b>seals</div>
+                <div className={ch ? '' : 'obs-sum--ok'}><b>{ch ? '—' : int(r.stamps.confirmed)}</b>in Bitcoin</div>
+                <div className={!ch && waitingLate ? 'obs-sum--nt' : ''}><b>{ch ? '—' : int(r.stamps.waiting)}</b>still waiting</div>
+                <div className={r.problems.length > 0 ? 'obs-sum--bad' : 'obs-sum--dim'}><b>{int(r.problems.length)}</b>failures</div>
+            </div>
             {r.missing.length > 0 && (
                 <div className="mb-6">
                     {r.missing.map((m) => (
@@ -61,7 +71,7 @@ export function AuthorshipReportView({ r }: { r: AuthorshipAnswer }) {
             )}
             {r.notes.map((n) => <p key={n} className="mb-2 text-muted-foreground">{n}</p>)}
 
-            <Section title="Totals">
+            <Section title="Totals" sub="How many authors use the ledger, and what it recorded.">
                 <Grid firstWide heads={['', 'Last 24 h', 'Last 7 days', 'All time']} rows={[
                     row('Authors using it', t.authors, fp && ch && wi),
                     row('Chains', t.chains, fp && ch),
@@ -71,7 +81,7 @@ export function AuthorshipReportView({ r }: { r: AuthorshipAnswer }) {
                 ]} />
             </Section>
 
-            <Section title="Bitcoin stamps (OpenTimestamps)">
+            <Section title="Bitcoin stamps (OpenTimestamps)" sub="Each seal is sent to Bitcoin as public proof of its date; confirming usually takes hours, not days.">
                 {ch ? <Quiet>Not readable: authorship_chains is not set up.</Quiet> : (
                     <>
                         <div className="mb-3"><ServerCheckLine c={r.serverCheck} /></div>
@@ -81,7 +91,7 @@ export function AuthorshipReportView({ r }: { r: AuthorshipAnswer }) {
                             ['Seals not sent to Bitcoin yet', int(r.stamps.notSent)],
                         ]} />
                         {r.stamps.waitingList.length > 0 && (
-                            <ul className="mt-3 tabular-nums">
+                            <ul className="obs-lines mt-3 tabular-nums">
                                 {r.stamps.waitingList.map((s) => (
                                     <li key={`${s.chain}-${s.seal}-${s.author}`} style={s.late ? { color: 'var(--mx-amber)' } : undefined}>
                                         {s.author} · chain {s.chain} · seal {s.seal} · sealed {when(s.sealedAt)} · waiting {waited(s.waitingMs)}{s.late ? ' (over 24 h)' : ''}
@@ -93,7 +103,7 @@ export function AuthorshipReportView({ r }: { r: AuthorshipAnswer }) {
                 )}
             </Section>
 
-            <Section title="Newest 50 ledger events">
+            <Section title="Newest 50 ledger events" sub="The latest things written to the ledger, newest first.">
                 {r.events.length === 0 ? <Quiet>No ledger events recorded yet.</Quiet> : (
                     <Grid firstWide text heads={['Time', 'Author', 'Chain', 'Kind']} rows={r.events.map((e) => [
                         e.by ? `by ${when(e.at)}` : when(e.at), e.author, e.chain, e.kind,
@@ -101,7 +111,7 @@ export function AuthorshipReportView({ r }: { r: AuthorshipAnswer }) {
                 )}
             </Section>
 
-            <Section title="Failures">
+            <Section title="Failures" sub="Anything that went wrong while recording or stamping.">
                 {r.problems.length === 0
                     ? <Quiet>No failures recorded.</Quiet>
                     : r.problems.map((f) => <p key={f} className={ERR}>{f}</p>)}
@@ -131,7 +141,7 @@ export function AuthorshipView() {
         })();
         return () => { live = false; };
     }, []);
-    if (st.s === 'loading') return <p className="text-[13px] text-muted-foreground">Loading…</p>;
+    if (st.s === 'loading') return <p className="text-[13px] text-muted-foreground"><LoadingLine /></p>;
     if (st.s === 'error') return <p className={`text-[13px] ${ERR}`}>{st.error}</p>;
     return <AuthorshipReportView r={st.r} />;
 }

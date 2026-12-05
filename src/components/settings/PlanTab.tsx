@@ -10,7 +10,7 @@
  * page ONLY (owner: people must not wander around inside Stripe). Coming back (?billing=…) re-reads the
  * plan and says ONE plain line. Errors are shown plain and red. No secret ever reaches this file. */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Fold from '@/components/settings/Fold';
 import CloudStorageMeter from '@/components/settings/CloudStorageMeter';
 import ProStorageSlider from '@/components/settings/ProStorageSlider';
@@ -23,15 +23,24 @@ import { useResearchConsent, RESEARCH_CONSENT_LABEL, RESEARCH_CONSENT_OFF_NOTE }
 import {
     planFor, PRO_DEFAULT_STOP, proStorageStop, proStopLabel, proChargeWords,
     NO_FEES_LINE, PLAN_MOTTO, formatBytes, yearlySavingPercent, PAYMENTS_OPEN, PAYMENTS_SOON_NOTE,
-    PRO_STORAGE_STOPS, maxYearlySavingPercent,
+    PRO_STORAGE_STOPS, maxYearlySavingPercent, PLAN_READ_ERROR_LINE,
 } from '@/lib/plans';
+import { PageWaiting } from '@/components/ui/page-loader';
 import { askConfirm } from '@/components/ui/confirm-host';
 import { giftDateWords, PRO_GIFT_STUDY_OFF_ASK } from '@/lib/pro-gift';
+import { getCachedGuestPassStatus } from '@/lib/guest-pass-client';
+import { GUEST_RECORD_LINE } from '@/lib/assistant-director/recorded-accounts';
 
 type Busy = 'checkout' | 'change' | 'free' | 'portal' | null;
 
+/** guest-pass-client fires this when the cached guest status changes (it may arrive after the tab opens). */
+const onGuestStatus = (cb: () => void) => {
+    window.addEventListener('provider-keys-changed', cb);
+    return () => window.removeEventListener('provider-keys-changed', cb);
+};
+
 export default function PlanTab() {
-    const { user, tier, proStorageGb, proStorageError, giftUntil, giftError, refreshTier } = useAuth();
+    const { user, tier, proStorageGb, proStorageError, giftUntil, giftError, refreshTier, planKnown, tierError } = useAuth();
     const plan = planFor(tier, proStorageGb);
     const isFree = plan.id === 'free';
     // Pro (Job 53): one plan, the user slides to the space they need. Free starts at the 10 GB
@@ -41,6 +50,7 @@ export default function PlanTab() {
     const shownGb = pickedGb ?? (isFree ? PRO_DEFAULT_STOP.gb : currentGb);
     const shownStop = proStorageStop(shownGb);
     const research = useResearchConsent(user?.id);
+    const guest = useSyncExternalStore(onGuestStatus, () => getCachedGuestPassStatus().guest, () => false);
 
     // Job 55 — a Pro user's live subscription (interval + end date) from Stripe, so the button knows
     // "Your current plan". Failure is loud; the button then waits rather than offer a maybe-no-op.
@@ -114,6 +124,9 @@ export default function PlanTab() {
     const savePct = yearlySavingPercent(shownGb); // computed from PRO_STORAGE_STOPS, follows the slider
     const buttonLabel = busy === 'checkout' ? 'Opening checkout…' : busy === 'change' ? 'Opening Stripe…' : action.label;
     const quietButton = action.kind === 'current' || action.kind === 'checking';
+
+    // Slow internet (owner 2026-11-29): the plan isn't read yet → the tab waits (horse), never shows Free's "Upgrade".
+    if (user && !planKnown) return <PageWaiting label="Plan" line="Reading your plan…" />;
 
     return (
         <div data-testid="settings-plan">
@@ -215,6 +228,9 @@ export default function PlanTab() {
                     </div>
                 )}
 
+                {tierError && (
+                    <p className="stw-note" style={{ color: 'var(--stw-bad)' }} role="alert" data-testid="plan-tier-error">{PLAN_READ_ERROR_LINE}: {tierError}</p>
+                )}
                 {giftError && (
                     <p className="stw-note" style={{ color: 'var(--stw-bad)' }} data-testid="plan-gift-error">Couldn&apos;t read your Pro gift: {giftError}</p>
                 )}
@@ -232,6 +248,12 @@ export default function PlanTab() {
             </div>
 
             {/* Job 52 (spec §6): research is opt-in, off by default. Off deletes contributed rows (said next to it). */}
+            {/* Owner 2026-12-02: a guest can't turn it off — no switch, only the line (036 refuses it in the database too). */}
+            {guest ? (
+                <div className="stw-line" style={{ marginTop: 12 }} data-testid="plan-research">
+                    <span className="stw-note" data-testid="plan-guest-recorded">{GUEST_RECORD_LINE}</span>
+                </div>
+            ) : (
             <div className="stw-line" style={{ marginTop: 12, alignItems: 'flex-start' }} data-testid="plan-research">
                 <button
                     type="button"
@@ -253,6 +275,7 @@ export default function PlanTab() {
                     )}
                 </span>
             </div>
+            )}
 
             {/* Cloud storage LAST, folded (Job 55). */}
             <CloudStorageMeter testId="plan-cloud-storage" />

@@ -48,9 +48,10 @@ import { getAuthHeaders } from '@/lib/getAuthHeaders';
 import { usePathname } from 'next/navigation';
 import FilmTopMenu from '@/components/vpb/FilmTopMenu';
 import { useMuybridgeArrival } from '@/stores/muybridge-view-store';
-import { beginPageSwitch } from '@/components/ui/page-loader';
+import { beginPageSwitch, goToPage, runWithLoader } from '@/components/ui/page-loader';
 import BitcoinFlash from '@/components/authorship/BitcoinFlash';
 import ReportBugDialog, { startScreenCapture } from '@/components/ReportBugDialog';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 /* ─── Global File Menu — project name IS the trigger ─── */
 
@@ -204,9 +205,12 @@ function GlobalFileMenu() {
     // ── Load a restore point ──
     const loadRestorePoint = useCallback(async (projectId: string, pointId: string, projectName: string, createdAt: number) => {
         try {
-            const { useProjectStore } = await import('@/stores/project-store');
-            await resetAllProjectScoped(projectName);
-            const success = await useProjectStore.getState().loadRestorePoint(projectId, pointId);
+            // Slow internet (owner 2026-11-29): the horse while the restore point loads; a failure still toasts below.
+            const success = await runWithLoader(`Restoring ${projectName}…`, async () => {
+                const { useProjectStore } = await import('@/stores/project-store');
+                await resetAllProjectScoped(projectName);
+                return useProjectStore.getState().loadRestorePoint(projectId, pointId);
+            });
             if (!success) {
                 throw new Error('Restore point not found or failed to load');
             }
@@ -484,7 +488,7 @@ function GlobalFileMenu() {
             const result = await importScreenplayFile(file);
             if (result.ok) {
                 useToastStore.getState().showToast(`Imported: ${file.name}`, 'success');
-                router.push('/develop?tab=write');
+                goToPage(router, '/develop?tab=write');
             } else {
                 console.error('Screenplay import error:', result.error);
                 useToastStore.getState().showToast(result.error || 'Screenplay import failed', 'error');
@@ -683,7 +687,7 @@ function GlobalFileMenu() {
                                 )}
                                 <div className="app-header-file-submenu-list">
                                     {loadingProjects ? (
-                                        <div className="app-header-file-submenu-empty">Loading...</div>
+                                        <div className="app-header-file-submenu-empty"><LoadingLine /></div>
                                     ) : diskProjects.length === 0 ? (
                                         <div className="app-header-file-submenu-empty">No saved projects</div>
                                     ) : (
@@ -740,7 +744,7 @@ function GlobalFileMenu() {
                                         </div>
                                         <div className="app-header-file-submenu-list">
                                             {loadingRestorePoints ? (
-                                                <div className="app-header-file-submenu-empty">Loading...</div>
+                                                <div className="app-header-file-submenu-empty"><LoadingLine /></div>
                                             ) : restorePoints.length === 0 ? (
                                                 <div className="app-header-file-submenu-empty">No restore points</div>
                                             ) : (
@@ -970,7 +974,7 @@ export function stageTabLabel(stageId: string, pathname: string | null | undefin
 export function goToStage(router: { push: (href: string) => void }, stageId: AppSection): boolean {
     const href = STAGE_NAV.find((s) => s.id === stageId)?.directHref;
     if (!href) return false;
-    router.push(href);
+    goToPage(router, href);
     return true;
 }
 

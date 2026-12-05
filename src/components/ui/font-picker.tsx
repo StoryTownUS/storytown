@@ -27,6 +27,7 @@ import { cn } from "@/utils/ui";
 import { ChevronDown, Search, Upload } from "lucide-react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TextIcon } from "@hugeicons/core-free-icons";
+import { LoadingLine } from '@/components/ui/loading-line';
 
 const FONT_TABS = [
 	{ key: "all", label: "All fonts" },
@@ -190,7 +191,7 @@ export function FontPicker({
 				</div>
 				{status === "loading" && (
 					<div className="py-8 text-center text-sm text-muted-foreground">
-						Loading fonts...
+						<LoadingLine text="Loading fonts…" />
 					</div>
 				)}
 				{status === "error" && (

@@ -238,7 +238,7 @@ describe('12 · Keep selected: one action, two doors (keepShotTake)', () => {
         expect(ad).not.toMatch(/hiddenImageTakes:/);
     });
     it('registered last, area storyboard, ONE check list (CONFIRMS), the lookup row', () => {
-        expect(AD_TOOLS[AD_TOOLS.length - 4].key).toBe('keepShotTake'); // cutout-as-take +1 2026-11-27 (lookAtTimelineFrame); coat-versions +1 2026-11-26 (setBiblePictureVersion) after it; rehearsal-5 +1 2026-11-28 (setClipOn)
+        expect(AD_TOOLS[AD_TOOLS.length - 20].key).toBe('keepShotTake'); // shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2-play +2 2026-11-30 (playShotInRoom, playSceneInRoom); cutout-as-take +1 2026-11-27 (lookAtTimelineFrame); coat-versions +1 2026-11-26 (setBiblePictureVersion) after it; rehearsal-5 +1 2026-11-28 (setClipOn); set-viewer +2 2026-11-29 (openLocationSet, takeSetPicture); previs-1 +1 2026-11-30 (setPersonAction)
         expect(tool('keepShotTake').area).toBe('storyboard');
         expect(inOneList('keepShotTake')).toBe(1);
         expect('keepShotTake' in CONFIRMS).toBe(true);

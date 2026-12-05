@@ -319,7 +319,8 @@ export async function POST(request: NextRequest) {
             v2vMode: typeof body.v2vMode === 'string' ? body.v2vMode : undefined,
             ...(body.sourceVideoBase64 && Number(body.sourceWidth) > 0 && Number(body.sourceHeight) > 0
                 ? { sourceWidth: Number(body.sourceWidth), sourceHeight: Number(body.sourceHeight), ...(Number(body.sourceSeconds) > 0 ? { sourceSeconds: Number(body.sourceSeconds) } : {}) }
-                : {}),
+                // previs-5-true-price: a shot's riding Movement sends its seconds alone (no probed pixels) — Usage bills them.
+                : body.sourceVideoBase64 && Number(body.sourceSeconds) > 0 ? { sourceSeconds: Number(body.sourceSeconds) } : {}),
             // Shot settings → the bridge (each manifest uses what its model supports)
             cameraMotion: typeof body.cameraMotion === 'string' && body.cameraMotion ? body.cameraMotion : undefined,
             fps: typeof body.fps === 'number' ? body.fps : undefined,

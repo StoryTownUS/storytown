@@ -55,7 +55,7 @@ import { addedToBinTurns, fileProblemTurns } from '@/lib/assistant-director/ad-f
 import type { BinImportResult } from '@/lib/bin-import';
 import { recordAD, currentADSessionId, noteADBrainCall } from '@/lib/assistant-director/ad-recorder';
 import { metricsStep, metricsJobFor, endMetricsJob, outcomeOfLoopStop, metricsApprovalAsked, metricsApprovalDeclined, noteADMetric, repeatRule } from '@/lib/assistant-director/ad-metrics';
-import { beginPageSwitch, getPageLoaderState, pageKeyOf, pageLabelOf } from '@/components/ui/page-loader';
+import { goToPage, getPageLoaderState, pageKeyOf, pageLabelOf } from '@/components/ui/page-loader';
 import { registerADNavigator, getADNavigator, type ADNavigator } from '@/lib/assistant-director/ad-page-wait';
 import { runMediaWrapUp, isLandedMedia } from '@/lib/assistant-director/ad-media-wrapup';
 import { attachSkills, skillsToAttach } from '@/lib/assistant-director/ad-skill-attach';
@@ -91,7 +91,7 @@ export function useAssistantDirector() {
     // ended (pageSwitchFailed from the page's error box, or the app went elsewhere) without reaching it.
     useEffect(() => {
         const nav: ADNavigator = {
-            go: (href) => { beginPageSwitch(href); router.push(href); },
+            go: (href) => goToPage(router, href),
             path: () => window.location.pathname,
             failed: (href) => {
                 const s = getPageLoaderState();
@@ -162,7 +162,7 @@ export function useAssistantDirector() {
             const res = outcome.result;
             // Perform a navigation intent, if the tool returned one.
             const nav = (res.data as { navigateTo?: string } | undefined)?.navigateTo;
-            if (res.ok && nav) { beginPageSwitch(nav); router.push(nav); }
+            if (res.ok && nav) goToPage(router, nav);
             // Carry inline media, if the tool produced any (image/video).
             const data = res.data as {
                 image?: { url: string; mediaKey: string; prompt: string };
@@ -428,7 +428,7 @@ export function useAssistantDirector() {
     /** Navigation from a step result (same as a one-shot outcome). */
     const applySideEffects = useCallback((res: ADToolResult) => {
         const nav = (res.data as { navigateTo?: string } | undefined)?.navigateTo;
-        if (res.ok && nav) { beginPageSwitch(nav); router.push(nav); }
+        if (res.ok && nav) goToPage(router, nav);
     }, [router]);
 
     /** The work loop (shared with the live test — see ad-loop.ts). */

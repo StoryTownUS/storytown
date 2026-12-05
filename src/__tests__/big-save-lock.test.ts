@@ -173,6 +173,8 @@ describe('c. no module writes project-sized data to localStorage', () => {
         'components/bible/ScreenplayViewer.tsx': ["'storytown-bible-screenplay-width'"],
         'components/KeyGate.tsx': ['DISMISS_KEY'],
         'components/training/TrainingStage.tsx': ['PREVIEW_SIZE_KEY'], // Training previews S/M/L (one letter)
+        'lib/app-events/host.ts': ['storeKey()', 'SESSION_KEY'], // app events not sent yet (usually empty; ≤ 500 rows, text cut) + the tab's id (sessionStorage)
+        'lib/usage-outbox.ts': ['QUEUE_KEY'], // cost rows the server couldn't save, until saved (usually empty; ≤ 500 rows × ~300 B) — COST RECORDS NEVER VANISH
         'components/look/LookSpaceCanvas.tsx': ["'st_look_train_job'"],
         'components/SafariSoftStop.tsx': ['KEY'],
         'components/ScreenplayEditor.tsx': ["'storytellingTown_theme'", "'storytown-active-project-id'"],

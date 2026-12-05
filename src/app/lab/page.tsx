@@ -13,6 +13,7 @@ import type { CanvasCommand } from '@/lib/lab/canvasCommands';
 import { saveWorkflowRecord } from '@/lib/lab/workflowMemory';
 import MoodBoard, { MoodBoardReferenceStrip } from '@/components/lab/MoodBoard';
 import { isAdminEmail } from '@/lib/admin-accounts';
+import { PageWaiting } from '@/components/ui/page-loader';
 
 /* ═══════════════════════════════════════════════════════════════
    MODEL LAB V2 — Node-Based Creative Workspace
@@ -30,8 +31,8 @@ const LabCanvas = dynamic(() => import('@/components/lab/LabCanvas'), {
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       background: '#0a0e1a', color: '#64748b', fontFamily: "'DM Sans', system-ui, sans-serif",
     }}>
-      <div style={{ textAlign: 'center' }}>
-        <div style={{ fontSize: '13px', fontWeight: 600 }}>Loading Lab Canvas...</div>
+      <div style={{ position: 'relative', width: 320 }}>
+        <PageWaiting label="Lab Canvas" />
       </div>
     </div>
   ),
@@ -50,7 +51,7 @@ export default function ModelLabPage() {
         height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
         background: '#0a0e1a', color: '#64748b', fontFamily: "'DM Sans', system-ui, sans-serif",
       }}>
-        <div style={{ fontSize: '13px' }}>Loading...</div>
+        <div style={{ position: 'relative', width: 320 }}><PageWaiting label="Lab" /></div>
       </div>
     );
   }

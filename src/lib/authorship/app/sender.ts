@@ -36,7 +36,9 @@ export async function sendOutbox(d: SendDeps): Promise<{ result: SendResult; sen
         return { result: 'offline', sent: 0, conflicts: 0 };
     }
     const body = await res.json().catch(() => ({})) as {
-        receipts?: { chain: string; seq: number }[]; conflicts?: { chain: string; seq: number }[]; error?: string; stepError?: string };
+        receipts?: { chain: string; seq: number }[]; conflicts?: { chain: string; seq: number }[]; error?: string; stepError?: string; offline?: boolean };
+    // The server could not reach the cloud (sign-in-check.ts → 503 offline:true): same as offline — kept, tried later.
+    if (res.status === 503 && body.offline) return { result: 'offline', sent: 0, conflicts: 0 };
     if (res.status === 503) {
         if (!notSetUpSaid) {
             notSetUpSaid = true;

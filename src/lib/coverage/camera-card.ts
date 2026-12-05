@@ -173,3 +173,14 @@ export function readsAs(shot: CameraFields): string {
     else if (ap) parts.push(ap);
     return parts.join(', ');
 }
+
+/** The shot row's ONE camera line, always in this order: Size · Angle · Movement · Lens. The size is the SAVED size's own word
+ *  (the word every other place shows); a size or lens nobody picked is not made up. */
+export function cameraLine(shot: CameraFields): string {
+    const label = (row: CameraRowId) => {
+        const v = chosenValue(shot, row, 'advanced');
+        return rowChoices(ALL_ROWS.find((r) => r.id === row)!, shot).find((c) => c.value === v)?.label ?? null;
+    };
+    const size = framingLabel(shot.shotFraming);
+    return [size.charAt(0).toUpperCase() + size.slice(1), label('angle'), label('move'), chosenValue(shot, 'lens', 'advanced')].filter(Boolean).join(' · ');
+}

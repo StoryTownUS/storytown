@@ -10,6 +10,7 @@ import { useVpbGeneration } from '@/hooks/use-vpb-generation';
 import { DEFAULT_VISUAL_STYLE } from '@/lib/imageTypes';
 // imageCache removed — legacy dead code
 import { formatShotLabel } from '@/lib/shot-label';
+import { shotLetterOf } from '@/lib/shot-letters';
 import { recordUsageFromResponse } from '@/lib/fetchAI';
 import { getAuthHeaders } from '@/lib/getAuthHeaders';
 import { isShotKept } from '@/lib/shot-kept';
@@ -467,8 +468,10 @@ export default function VisualPromptBuilder(props: VisualPromptBuilderProps) {
             for (const [sceneId, indices] of shotsByScene) {
                 const sceneNum = scriptSceneNumberMap.get(sceneId);
                 if (sceneNum !== undefined) {
+                    const rows = useProjectStore.getState().project?.shotRows ?? [];
                     indices.forEach((globalIdx, shotOrder) => {
-                        labelMap.set(globalIdx, formatShotLabel(sceneNum, shotOrder));
+                        const id = shotList[globalIdx].shotId;
+                        labelMap.set(globalIdx, formatShotLabel(sceneNum, (id && shotLetterOf(id, rows)) || shotOrder));
                     });
                 }
             }

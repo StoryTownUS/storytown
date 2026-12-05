@@ -16,6 +16,15 @@
   --color-app-bg: #09090b;          /* zinc-950 — editor background */
   --color-accent-dark: #1a50e0;
 }
+/* Tailwind v4 makes `bg-popover` / `text-popover-foreground` / `bg-card` only from a --color-* theme entry — without
+   these the class drew NOTHING (the see-through pop-ups). `inline` = read the live var (theme + .edit-page-container).
+   Only the pop-up/card names: mapping muted/accent/primary would switch on ~150 class uses that draw nothing today. */
+@theme inline {
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+}
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    STORY TOWN â€” Design System v3
@@ -274,6 +283,41 @@
 /* Iconly icons are black artwork. Dark: lightened to grey. Light: kept dark (soft ink, not pure black). */
 :root { --iconly-filter: invert(1) brightness(1.5); }
 :root[data-theme="light"] { --iconly-filter: invert(0.2); }
+
+/* ——— shadcn tokens for the WHOLE app (muybridge-menus-one-action, owner GO 2026-11-29) ———
+   src/components/ui/* (popover, tooltip, hover-card, navigation-menu, card…) paint with these. They lived ONLY inside
+   .edit-page-container, so a pop-up anywhere else drew no background (see-through). Built from the surface tokens above,
+   so they follow dark AND light. .edit-page-container still sets its own (the editor's greys) on top.
+   NOT here: --accent / --primary / --secondary — the app already uses var(--accent) as its ORANGE (shot-cards.css,
+   VisualBiblePanel.css, settings-window.css); the shadcn grey meaning would repaint those. */
+:root[data-theme="dark"] {
+  --background: var(--bg-primary);
+  --foreground: var(--text-primary);
+  --popover: var(--bg-panel);
+  --popover-foreground: var(--text-primary);
+  --card: var(--bg-card);
+  --card-foreground: var(--text-primary);
+  --muted: var(--bg-input);
+  --muted-foreground: var(--text-secondary);
+  --border: var(--border-default);
+  --input: var(--border-default);
+  --ring: var(--border-focus);
+  --destructive: var(--accent-red);
+}
+:root[data-theme="light"] {
+  --background: var(--bg-primary);
+  --foreground: var(--text-primary);
+  --popover: var(--bg-card);
+  --popover-foreground: var(--text-primary);
+  --card: var(--bg-card);
+  --card-foreground: var(--text-primary);
+  --muted: var(--bg-input);
+  --muted-foreground: var(--text-secondary);
+  --border: var(--border-default);
+  --input: var(--border-default);
+  --ring: var(--border-focus);
+  --destructive: var(--accent-red);
+}
 
 /* ——— Light Theme v1 — "Daylight Slate" (owner 2026-11-02) ———
    Picking Light turns EVERYTHING light. Soft cool greys from the same slate family as the dark

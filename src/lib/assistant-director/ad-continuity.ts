@@ -13,7 +13,9 @@
    picture edit's own fix check) never does.
    ═══════════════════════════════════════════════════════════════ */
 
+import { offerFromBody } from '@/lib/llm/brain-offer';
 import { useProjectStore } from '@/stores/project-store';
+import { readShot } from '@/lib/shot-read';
 import { useADSettingsStore } from '@/stores/ad-settings-store';
 import type { BibleEntity } from '@/lib/schema';
 import { capPictures, picturesChars, PICTURE_SIDES, REQUEST_BUDGET_CHARS, type ContinuityPic } from '@/lib/continuity-check-limits';
@@ -99,11 +101,14 @@ export async function askContinuityEye(mode: 'bible' | 'shot' | 'card', pictures
     if (j.noKey) {
         const said = noKeySaid;
         noKeySaid = true;
+        if (!said) offerFromBody(j, "The continuity check didn't run"); // ai-switch-offer: add credits / a key (said once)
         return { ok: false, issues: [], message: `The continuity check didn't run: ${j.error}`, ...(said ? { repeat: true } : {}) };
     }
     noKeySaid = false;
     if (!res.ok) {
-        const why = res.status === 413 ? 'the pictures were too big to send in one go' : j.error || `the server answered ${res.status}`;
+        // ai-switch-offer: the named brain can't look → the pop-up with [Use X]. ponytail: no auto re-run — this
+        // result goes back to the AD / the caller; asking again runs on the new brain.
+        const why = res.status === 413 ? 'the pictures were too big to send in one go' : offerFromBody(j, "The continuity check didn't run") || j.error || `the server answered ${res.status}`;
         return { ok: false, issues: [], message: `The continuity check didn't run: ${why}.`.replace(/\.\.$/, '.') };
     }
     const issues: ContinuityIssue[] = j.issues ?? [];
@@ -137,7 +142,7 @@ export async function lookWithEye(ref: { mediaKey?: string; blob?: Blob }, label
         return { ok: false, message: unreachableLine().replace('The continuity check', 'The look') };
     }
     const j = await res.json().catch(() => ({}));
-    if (!res.ok) return { ok: false, message: `The look didn't run: ${j.error || `the server answered ${res.status}`}`.replace(/\.?$/, '.') };
+    if (!res.ok) return { ok: false, message: `The look didn't run: ${offerFromBody(j, "The look didn't run") || j.error || `the server answered ${res.status}`}`.replace(/\.?$/, '.') };
     return { ok: true, seen: String(j.seen ?? ''), answer: String(j.answer ?? ''), model: j.model,
         message: `Looked at ${label}${j.model ? ` (${j.model})` : ''}. Seen: ${j.seen}${j.answer ? ` Answer: ${j.answer}` : ''}${j.switched ? ` (${j.switched})` : ''}` };
 }
@@ -211,7 +216,8 @@ export async function checkShotContinuity(shotId: string, o: { auto?: boolean } 
     const p = useProjectStore.getState().project;
     const row = p?.shotRows.find((r) => r.id === shotId);
     if (!p || !row?.media?.imageRef) return { ok: false, issues: [], message: 'That shot has no picture to check.' };
-    const ids = new Set([...(row.characterIds ?? []), ...(row.locationId ? [row.locationId] : []), ...(row.propIds ?? [])]);
+    const people = readShot(p, shotId, (await import('@/stores/screenplay-store')).useScreenplayStore.getState().document?.lines ?? [])?.picture ?? [];
+    const ids = new Set([...people, ...(row.locationId ? [row.locationId] : []), ...(row.propIds ?? [])]);
     const sources = bibleSources(ids);
     if (sources.length === 0) return { ok: true, issues: [], message: 'Nothing to compare this shot with.' };
     // The frame goes LAST (the route compares the last picture against the ones before it); capPictures keeps it.

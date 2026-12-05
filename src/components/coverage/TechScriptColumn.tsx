@@ -1,4 +1,6 @@
 'use client';
+import Link from 'next/link';
+import { beginPageSwitch } from '@/components/ui/page-loader-store';
 
 /* ═══════════════════════════════════════════════════════════════
    STEP 3 (owner 2026-11-16) — Coverage's script column = the scene's TECHNICAL SCRIPT, not the screenplay.
@@ -6,7 +8,7 @@
      · numbered lines 1…n, one idea each (dividers = a quiet unnumbered row, never a shot); dialogue = SPEAKER (the
        Bible name, a link to the card) + the words; a quiet "who's here" strip ONLY where presence changes
      · the coverage lines stay in the margin: each shot draws its line down the lines it covers (colour = size,
-       dashed = suggested); hover a line ↔ its shot lights (coverage-hover.ts); click a margin line = pick the shot
+       always solid); hover a line ↔ its shot lights (coverage-hover.ts); click a margin line = pick the shot
      · select lines (click / Shift+click / drag — whole lines only) → right-click: New shot over these lines ·
        Add an insert on this line · Split / Merge a shot · Edit / Split / Join / Who's here / Remove the line
      · double-click a line = edit its words (Enter saves, Esc cancels, ONE Ctrl+Z)
@@ -15,7 +17,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import React, { useMemo, useRef, useState } from 'react';
-import type { BibleEntity, ShotRow, TechLine, TechPresence } from '@/lib/schema';
+import type { BibleEntity, PlaceRelation, ShotRow, TechLine, TechPresence, TechStaging } from '@/lib/schema';
 import {
     ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuItem, ContextMenuSeparator,
     ContextMenuSub, ContextMenuSubTrigger, ContextMenuSubContent,
@@ -25,13 +27,15 @@ import { Input } from '@/components/ui/input';
 import { askConfirm } from '@/components/ui/confirm-host';
 import { useBibleViewStore } from '@/stores/bible-view-store';
 import {
-    PRESENCE_CHOICES, linesOfShot, nameOfIn, presenceStrip, techMargin, techNumbers, techRange,
+    PRESENCE_CHOICES, castOfLines, linesOfShot, nameOfIn, presenceStrip, techMargin, techNumbers, techRange,
 } from '@/lib/technical-script/tech-lines';
+import { DOES_CHOICES, placeWordsOf } from '@/lib/technical-script/staging';
 import { techLinesFromDom, linePointOf } from './script-selection';
 import {
     addInsertOnLine, editTechLine, joinTechLineWithNext, mergeShotWithNext, newShotOverLines, removeTechLine,
-    setWhoIsOnLine, splitShotAtLine, splitTechLine,
+    setStagingOnLine, setWhoIsOnLine, splitShotAtLine, splitTechLine,
 } from './tech-line-actions';
+import { readSceneCoverage } from './coverage-actions';
 import { LineReadControl, SceneReadsButton } from './LineReadControl';
 
 /* The same margin geometry as the screenplay page (CoveragePage): lines live in .spe-page's 144px left padding. */
@@ -48,8 +52,8 @@ export interface TechScriptProps {
     /** Step 3b: id → the name the read gave (a card missing from the Bible still shows its name). */
     techNames?: Record<string, string>;
     shotNames: ReadonlyMap<string, string>;
-    /** Per shot: its size colour + decided (solid) — the shot list's own marks. */
-    marks: Readonly<Record<string, { color: string; decided: boolean }>>;
+    /** Per shot: its size colour — the shot list's own marks. */
+    marks: Readonly<Record<string, { color: string }>>;
     /** The shot whose lines light up (hovered, else picked). */
     litShotId: string | null;
     selectedShotId: string | null;
@@ -141,15 +145,15 @@ export default function TechScriptColumn(p: TechScriptProps) {
                     const n = numbers.get(t.id);
                     const lines = Object.entries(margin.span).filter(([, s]) => row >= s.from && row <= s.to).map(([id, s]) => {
                         const col = margin.column[id];
-                        const mk = p.marks[id] ?? { color: '#9ca3af', decided: false };
+                        const mk = p.marks[id] ?? { color: '#9ca3af' };
                         const on = p.litShotId === id || p.selectedShotId === id;
                         return (
-                            <div key={id} data-tech-shot={id} data-status={mk.decided ? 'approved' : 'proposed'}
-                                title={`${shotName(id)} · ${mk.decided ? 'decided' : 'suggested'} — click to pick this shot`}
+                            <div key={id} data-tech-shot={id}
+                                title={`${shotName(id)} — click to pick this shot`}
                                 onMouseEnter={(e) => { e.stopPropagation(); p.onHoverShot(id); }}
                                 onClick={(e) => { e.stopPropagation(); p.onPickShot(id); }}
                                 style={{ position: 'absolute', left: -MARGIN_GAP - (col + 1) * colW, width: colW, top: row === s.from ? 4 : 0, bottom: 0, cursor: 'pointer', zIndex: 1, userSelect: 'none' }}>
-                                <div style={{ position: 'absolute', left: Math.floor(colW / 2) - 1, top: 0, bottom: 0, borderLeft: `${on ? 3 : 2}px ${mk.decided ? 'solid' : 'dashed'} ${mk.color}` }} />
+                                <div style={{ position: 'absolute', left: Math.floor(colW / 2) - 1, top: 0, bottom: 0, borderLeft: `${on ? 3 : 2}px solid ${mk.color}` }} />
                                 {row === s.from && <span style={{ position: 'absolute', top: -12, left: 0, fontSize: 9, lineHeight: 1, color: mk.color, fontFamily: 'var(--font-sans)', whiteSpace: 'nowrap' }}>{shotName(id)}</span>}
                             </div>
                         );
@@ -173,8 +177,8 @@ export default function TechScriptColumn(p: TechScriptProps) {
                             {lines}
                             <span className="spe-tech-num">{n}</span>
                             {t.kind === 'dialogue' && t.speaker && (
-                                <a className="spe-tech-speaker" href="/bible" title={`Open ${nameOf(t.speaker)}'s card in the Story Bible`}
-                                    onClick={() => useBibleViewStore.getState().openCard(t.speaker!)}>{nameOf(t.speaker)}</a>
+                                <Link className="spe-tech-speaker" href="/bible" title={`Open ${nameOf(t.speaker)}'s card in the Story Bible`}
+                                    onClick={() => { useBibleViewStore.getState().openCard(t.speaker!); beginPageSwitch('/bible'); }}>{nameOf(t.speaker)}</Link>
                             )}
                             {editing === t.id ? (
                                 <Input size="xs" autoFocus defaultValue={t.text} aria-label={`Line ${n}`} data-tech-edit=""
@@ -199,6 +203,46 @@ export default function TechScriptColumn(p: TechScriptProps) {
     );
 
     const sc = p.sceneId;
+    /** Step 5: "Where" (a thing of this room ▸ in / on / by it…) and "How", for someone in the room on this line. */
+    const stagingMenus = (t: TechLine, personId: string) => {
+        const now = t.staging?.find((s) => s.who === personId);
+        const plan = readSceneCoverage(sc)?.floorPlan;
+        const pieces = [...new Set((plan?.pieces ?? []).map((x) => x.name))], openings = [...new Set((plan?.openings ?? []).map((x) => x.name))];
+        const things = [...new Set([...pieces, ...openings, ...(now?.place ? [now.place.noun] : [])])];
+        const set = (next: Pick<TechStaging, 'does' | 'place'>) => p.run('Could not change where they are on the line', () => { setStagingOnLine(sc, t.id, personId, next); });
+        const relations = (noun: string): PlaceRelation[] => (openings.includes(noun) ? ['at', 'beside', 'behind', 'through'] : ['in', 'on', 'at', 'beside', 'behind', 'under']);
+        return (
+            <>
+                <ContextMenuSeparator />
+                <ContextMenuSub>
+                    <ContextMenuSubTrigger>{now?.place ? `Where · ${placeWordsOf(now.place)}` : 'Where'}</ContextMenuSubTrigger>
+                    <ContextMenuSubContent className="w-48">
+                        {things.map((noun) => (
+                            <ContextMenuSub key={noun}>
+                                <ContextMenuSubTrigger>{noun}</ContextMenuSubTrigger>
+                                <ContextMenuSubContent className="w-48">
+                                    {relations(noun).map((relation) => (
+                                        <ContextMenuItem key={relation} disabled={now?.place?.noun === noun && now.place.relation === relation}
+                                            onSelect={() => set({ ...(now?.does ? { does: now.does } : {}), place: { noun, relation } })}>{placeWordsOf({ noun, relation })}</ContextMenuItem>
+                                    ))}
+                                </ContextMenuSubContent>
+                            </ContextMenuSub>
+                        ))}
+                        <ContextMenuItem disabled={!now?.place} onSelect={() => set(now?.does ? { does: now.does } : {})}>Not said</ContextMenuItem>
+                    </ContextMenuSubContent>
+                </ContextMenuSub>
+                <ContextMenuSub>
+                    <ContextMenuSubTrigger>{now?.does ? `How · ${DOES_CHOICES.find((x) => x.id === now.does)?.label}` : 'How'}</ContextMenuSubTrigger>
+                    <ContextMenuSubContent className="w-48">
+                        {[...DOES_CHOICES, { id: undefined, label: 'Not said' }].map((ch) => (
+                            <ContextMenuItem key={ch.label} disabled={now?.does === ch.id}
+                                onSelect={() => set({ ...(ch.id ? { does: ch.id } : {}), ...(now?.place ? { place: now.place } : {}) })}>{ch.label}</ContextMenuItem>
+                        ))}
+                    </ContextMenuSubContent>
+                </ContextMenuSub>
+            </>
+        );
+    };
     return (
         <ContextMenu>
             <ContextMenuTrigger asChild>
@@ -246,6 +290,7 @@ export default function TechScriptColumn(p: TechScriptProps) {
                                                     {ch.label}
                                                 </ContextMenuItem>
                                             ))}
+                                            {castOfLines([menuLine]).includes(c.id) && stagingMenus(menuLine, c.id)}
                                         </ContextMenuSubContent>
                                     </ContextMenuSub>
                                 ))}

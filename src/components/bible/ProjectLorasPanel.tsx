@@ -11,7 +11,9 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { openTrainKindMenu } from './TrainKindHost';
 import { TrainKindMenu, type TrainKindMenuProps } from './TrainKindMenu';
 import { useAuth } from '@/lib/auth';
-import { planFor } from '@/lib/plans';
+import { planFor, PLAN_READ_ERROR_LINE } from '@/lib/plans';
+import { beginPageSwitch, goToPage, runWithLoader } from '@/components/ui/page-loader';
+import { LoadingLine } from '@/components/ui/loading-line';
 import { useProjectStore } from '@/stores/project-store';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -25,6 +27,7 @@ import {
     createProjectLora, installLoraVersion, loraKindWords, loraOf, projectLoras, setLoraUse, setLoraVersion, trainingHref, versionInUse,
     type LoraUse,
 } from '@/lib/project-lora';
+import { useProjectStillLoading } from '@/hooks/use-project-hydration';
 
 export const LORA_PRO_LINE = 'Training LoRAs is part of the Pro plan — Settings → Plan.';
 const EMPTY: BibleEntity[] = [];
@@ -68,7 +71,7 @@ export function ProjectLorasView(props: ProjectLorasViewProps) {
                     <div key={e.id} className="flex flex-col gap-1 border-t pt-2" data-lora-entry={e.id}>
                         <div className="flex items-center justify-between gap-2">
                             <span className="font-medium">{e.name}</span>
-                            {props.paid && <Link className="st-btn" href={trainingHref(e)} data-lora-train={e.id}>{l.versions.length ? 'Train more' : 'Train'}</Link>}
+                            {props.paid && <Link className="st-btn" href={trainingHref(e)} onClick={() => beginPageSwitch(trainingHref(e))} data-lora-train={e.id}>{l.versions.length ? 'Train more' : 'Train'}</Link>}
                         </div>
                         <div className="text-muted-foreground">Learns: {loraKindWords(l)}{l.trigger ? <> · trigger <span className="font-mono">{l.trigger}</span></> : null}</div>
                         <label className="flex items-center justify-between gap-2">
@@ -120,30 +123,36 @@ const loud = (r: { ok: boolean; error?: string }) => { if (!r.ok) appToast.error
  *  TrainKindHost (the menu opened from Settings). */
 export function useCreateProjectLora(): TrainKindMenuProps['onCreate'] {
     const router = useRouter();
-    return async (n, k, a) => {
+    // create → page switch inside ONE wait: one continuous horse, never a flash of the old page in between
+    return (n, k, a) => runWithLoader('Creating the LoRA…', async () => {
         const r = await createProjectLora(n, k, a);
         if (!r.ok) return loud(r);
         // straight on to the shared steps (upload → captions → train); Settings closes so the page is seen
         void import('@/stores/pipeline-ui-store').then((m) => m.usePipelineUIStore.getState().setShowSettings(false));
-        router.push(trainingHref(r.entry));
+        goToPage(router, trainingHref(r.entry));
         return null;
-    };
+    });
 }
 
 /** Connected list: the open project's LoRA entries + the plan. Every failure is loud (toast), never a quiet no-op. */
 export function ProjectLorasList({ onAdd }: { onAdd?: () => void } = {}) {
-    const { tier, proStorageGb } = useAuth();
+    const { tier, proStorageGb, planKnown, tierError } = useAuth();
     const paid = planFor(tier, proStorageGb).trainingStudio;
     const project = useProjectStore((s) => s.project);
     const entries = projectLoras(project);
     const onCreate = useCreateProjectLora();
-    return (
+    const projectLoading = useProjectStillLoading();
+    // not read yet = waiting (never a hidden Train / + New LoRA); a failed read = said plainly
+    if (!planKnown) return <LoadingLine text="Reading your plan…" />;
+    if (projectLoading) return <LoadingLine text="Opening your project…" />; // never "No LoRAs yet." before the project is read
+    return (<>
+        {tierError && !paid && <p role="alert" className="text-xs" style={{ color: 'var(--destructive, #ef4444)', margin: '0 0 6px' }}>{PLAN_READ_ERROR_LINE}.</p>}
         <ProjectLorasView entries={entries.length ? entries : EMPTY} scenes={project?.scenes ?? EMPTY_SCENES} paid={paid} onAdd={onAdd}
             onCreate={onCreate}
             onVersion={(id, step) => void setLoraVersion(id, step).then(loud)}
             onUse={(id, use) => void setLoraUse(id, use).then(loud)}
             onInstall={(id) => void installLoraVersion(id).then((r) => { if (r.ok) appToast.success(`The ${r.entry.name} LoRA is on your GPU.`); else loud(r); })} />
-    );
+    </>);
 }
 
 /** The Story Bible dock's "LoRAs" button (owner 2026-11-20: was a floating box over the zoom controls). Same look as

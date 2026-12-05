@@ -12,18 +12,41 @@
 
 import { sentencesOf, straightQuotes, isPromise, NOT_AS_ASKED_MARK, STARTED_MARK_TEXT, NOT_DONE_LINE, type ADReceipt } from './ad-honesty';
 import { MEDIA_CHECKED, READ_ONLY } from './ad-change-check';
+import { frameClaims, frameProof, mayNameAShot, type ShotFrameFact } from './ad-shot-frames';
 
-export type ClaimProofKind = 'count' | 'pay-card' | 'done' | 'saved' | 'offer-read';
+export type ClaimProofKind = 'count' | 'pay-card' | 'done' | 'saved' | 'offer-read' | 'shot-frame';
 
 /** What the turn knows besides its receipts. `cardOpen` = a pay card is really up now (the AD store's `pending`). */
 export interface ProofContext {
     cardOpen: boolean; director?: string;
     /** ad-proof-lines (G-16): reads of earlier director messages nothing changed since (ad-honesty `earlierReadsUnchanged`). */
     earlier?: readonly ADReceipt[];
+    /** Shot plan Step 8: AppFacts.shotFrames + the film's people. Absent = not known = never checked. */
+    frames?: Readonly<Record<string, ShotFrameFact>>;
+    people?: readonly string[];
+    /** Shots the app itself read this turn (its read landed). */
+    readShots?: ReadonlySet<string>;
 }
 
 /** A claim with no proof: the sentence, what it claimed (plain words for the honesty line) and the tools that prove it. */
-export interface ClaimMiss { kind: ClaimProofKind; sentence: string; what: string; tools: string[] }
+export interface ClaimMiss {
+    kind: ClaimProofKind; sentence: string; what: string; tools: string[];
+    /** 'shot-frame': the shot, the app's own line for it, and `unread` = nothing this turn says it (the app reads first). */
+    shot?: string; line?: string; unread?: boolean;
+}
+
+/** e) WHO IS IN A SHOT: the sentence must agree with the shot (frames) AND rest on a read or a tool result of this turn. */
+function shotFrameMiss(reply: string, receipts: readonly ADReceipt[], ctx: ProofContext): ClaimMiss | undefined {
+    if (!ctx.frames || !mayNameAShot(reply)) return undefined;
+    for (const c of frameClaims(reply, ctx.frames, ctx.people ?? [], ctx.director)) {
+        if (reply.includes(c.line) && c.line.includes(c.sentence)) continue;   // the app's own line
+        const proven = frameProof(c, receipts), unread = !proven && !ctx.readShots?.has(c.shot);
+        // a picture / previs match: no read can say it, so only a tool result of this turn lets it pass
+        if (c.names.includes('previs') ? proven && receipts.some((r) => r.ok && r.tool !== 'readCoverage' && frameProof(c, [r])) : c.ok && !unread) continue;
+        return { kind: 'shot-frame', sentence: c.sentence, what: `said who or what is in ${c.shot}, and ${c.ok ? 'nothing this turn shows it' : 'the shot holds something else'}`, tools: ['readCoverage'], shot: c.shot, line: c.line, ...(unread ? { unread } : {}) };
+    }
+    return undefined;
+}
 
 const NUM = String.raw`\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve`;
 /** a) COUNT / LIST — the project nouns and the reads that count as proof (each must be a READ_ONLY tool; the lock checks). */
@@ -78,6 +101,8 @@ const text = (r: ADReceipt) => r.full ?? r.message;
 
 /** The first claim of the reply that no tool of this turn backs (or none). Pure (tested). */
 export function unprovenClaim(reply: string, receipts: readonly ADReceipt[], ctx: ProofContext): ClaimMiss | undefined {
+    const frame = shotFrameMiss(reply, receipts, ctx);
+    if (frame) return frame;
     const director = straightQuotes(ctx.director ?? '').toLowerCase();
     // The director's own words, quoted back, are never the AD's claim.
     const unquoted = straightQuotes(reply).replace(/["“][^"“”\n]*["”]/g, '"…"');

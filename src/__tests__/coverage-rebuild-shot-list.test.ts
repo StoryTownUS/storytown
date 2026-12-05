@@ -165,7 +165,7 @@ describe('rebuildShotList: remove the unfilmable rows, fill from the script, ONE
         expect(unfilmableShots(rows, LINES)).toEqual([]);
         const cov = readSceneCoverage('scene-1')!;
         expect(cov.lines.some((l) => l.shotId === 'shot-head')).toBe(false);
-        expect(cov.lines.filter((l) => l.status === 'proposed').length).toBeGreaterThanOrEqual(out.added);
+        expect(cov.lines.filter((l) => l.shotId !== 'shot-sal').length).toBeGreaterThanOrEqual(out.added); // owner 2026-12-04: new lines are plain (no 'proposed')
 
         expect(undoCoverage().ok).toBe(true);
         expect(snapshot()).toEqual(before);

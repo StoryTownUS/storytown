@@ -1,4 +1,5 @@
 import React, { type RefObject } from 'react'
+import { askConfirm } from '@/components/ui/confirm-host'
 import { iconly } from '@/components/icons/iconly-component'
 /* Iconly icons (licensed set) in place of lucide — same component shape (2026-10-17). */
 const Plus = iconly('addTrack')
@@ -14,7 +15,8 @@ export interface TakeContextMenuProps {
   takeIndex: number
   takeContextMenu: { assetId: string; takeIndex: number; x: number; y: number }
   takeContextMenuRef: RefObject<HTMLDivElement | null>
-  addClipToTimeline: (asset: Asset, trackIndex?: number, startTime?: number) => void
+  /** Overwrite at the playhead on V1 / A1 — the Bin's and a card's SAME "Add to timeline". */
+  addClipToTimeline: (asset: Asset) => void
   createAssetFromTake: (asset: Asset, take: AssetTake) => Asset
   setTakeContextMenu: React.Dispatch<React.SetStateAction<{ assetId: string; takeIndex: number; x: number; y: number } | null>>
 }
@@ -63,7 +65,7 @@ export function TakeContextMenu({
             path: take.path,
             bigThumbnailPath: take.bigThumbnailPath,
             smallThumbnailPath: take.smallThumbnailPath,
-          }, 0)
+          })
           setTakeContextMenu(null)
         }}
         className="w-full text-left px-3 py-1.5 text-zinc-300 st-sel-item flex items-center gap-3"
@@ -90,10 +92,9 @@ export function TakeContextMenu({
           <div className="h-px bg-zinc-700 my-1" />
           <button
             onClick={() => {
-              if (confirm(`Delete take ${takeIndex + 1}?`)) {
-                actions.deleteAssetTake(tcAsset.id, takeIndex)
-              }
               setTakeContextMenu(null)
+              void askConfirm({ message: `Delete take ${takeIndex + 1}?`, okLabel: 'Delete', danger: true })
+                .then((yes) => { if (yes) actions.deleteAssetTake(tcAsset.id, takeIndex) })
             }}
             className="w-full text-left px-3 py-1.5 text-red-400 st-sel-item flex items-center gap-3"
           >

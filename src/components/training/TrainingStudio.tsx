@@ -1,4 +1,6 @@
 'use client';
+import Link from 'next/link';
+import { beginPageSwitch } from '@/components/ui/page-loader-store';
 /**
  * /training — the Training Studio (Pro). Two doors: a character's "Train this actor" (?entity=<id>&kind=actor) and a project
  * LoRA entry's Train / Train more (Story Bible → LoRAs or Settings → Training: ?entity=<id>&kind=<what it learns>).
@@ -9,7 +11,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { isPersonalMode, PERSONAL_TRAINING_LINE } from '@/lib/personal-mode';
-import { planFor } from '@/lib/plans';
+import { planFor, PLAN_READ_ERROR_LINE } from '@/lib/plans';
 import { useProjectStore } from '@/stores/project-store';
 import { useTrainingStore, type TrainTarget } from '@/stores/training-store';
 import { loraKindWords, trainTargetOf } from '@/lib/project-lora';
@@ -17,6 +19,7 @@ import { SetupStage } from './SetupStage';
 import { HeadSlot, TrainingStage } from './TrainingStage';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { ResultStage } from './ResultStage';
+import { PageReadySignal, PageWaiting } from '@/components/ui/page-loader';
 
 type Stage = 'setup' | 'training' | 'result';
 const STAGES: [Stage, string][] = [['setup', '1 Setup'], ['training', '2 Training'], ['result', '3 Result']];
@@ -26,8 +29,9 @@ const KIND_WORDS: Record<TrainTarget['kind'], string> = { actor: 'Actor', look: 
 export const NO_TARGET_LINE = 'Open the Training Studio from a project LoRA (Story Bible → LoRAs, or Settings → Training: Train) or from a character (open the character in the Story Bible, then "Train this actor").';
 
 export default function TrainingStudio() {
-  const { tier, proStorageGb } = useAuth();
+  const { tier, proStorageGb, planKnown, tierError } = useAuth();
   const paid = planFor(tier, proStorageGb).trainingStudio;
+  const projectLoaded = useProjectStore((s) => s.isHydrated);
   const params = useSearchParams();
   const entities = useProjectStore((s) => s.project?.bibleEntities);
   const target = useTrainingStore((s) => s.target);
@@ -49,6 +53,23 @@ export default function TrainingStudio() {
     if (entryId && entryName) setTarget({ kind, entityId: entryId, name: entryName, person, voice, trigger });
   }, [entryId, entryName, kind, person, voice, trigger, setTarget]);
 
+  // the plan read's technical detail goes to the console only — the director sees PLAN_READ_ERROR_LINE
+  useEffect(() => { if (tierError) console.error('[training] the plan read failed:', tierError); }, [tierError]);
+
+  // Slow internet (owner 2026-11-29): until the plan AND the project have been read, WAIT (horse) — never the
+  // "part of the Pro plan" line or "not in the open project" before the read answered.
+  if (!isPersonalMode() && !planKnown) return <PageWaiting label="Training Studio" />;
+  if (tierError && !paid) {
+    return (
+      <main className="trs">
+        <div className="trs-panel trs-col" style={{ maxWidth: 560, margin: '48px auto' }} role="alert">
+          <h1>Training Studio</h1>
+          <p style={{ margin: 0, color: 'var(--trs-dim)' }}>{PLAN_READ_ERROR_LINE}</p>
+        </div>
+        <PageReadySignal pageKey="/training" />
+      </main>
+    );
+  }
   if (!paid) {
     return (
       <main className="trs">
@@ -56,6 +77,7 @@ export default function TrainingStudio() {
           <div className="trs-row"><h1>Training Studio</h1><span className="trs-hint trs-gold" style={{ border: '1px solid', padding: '2px 6px', borderRadius: 3, color: 'var(--trs-gold)' }}>PRO</span></div>
           <p style={{ margin: 0, color: 'var(--trs-dim)' }}>Train your actors and film looks on your own cloud GPU. The Training Studio is part of the Pro plan — open Settings → Plan to upgrade.</p>
         </div>
+        <PageReadySignal pageKey="/training" />
       </main>
     );
   }
@@ -66,10 +88,14 @@ export default function TrainingStudio() {
           <h1>Training Studio</h1>
           <p style={{ margin: 0, color: 'var(--trs-dim)' }}>{PERSONAL_TRAINING_LINE}</p>
         </div>
+        <PageReadySignal pageKey="/training" />
       </main>
     );
   }
   const named = entityId ? entities?.find((x) => x.id === entityId) : undefined;
+  if (!projectLoaded) return <PageWaiting label="Training Studio" />;
+  // The entry is there but the target effect hasn't run yet (one commit): wait, don't say "no target".
+  if (named?.name && target?.entityId !== named.id) return <PageWaiting label="Training Studio" />;
   if (!target || (entityId && !named)) {
     return (
       <main className="trs">
@@ -78,9 +104,10 @@ export default function TrainingStudio() {
           <p style={{ margin: 0, color: 'var(--trs-dim)' }}>
             {entityId ? 'That Story Bible entry is not in the open project.' : NO_TARGET_LINE}
           </p>
-          <a href="/bible">Go to the Story Bible</a>
+          <Link href="/bible" onClick={() => beginPageSwitch('/bible')}>Go to the Story Bible</Link>
           <button type="button" className="trs-btn" onClick={() => void import('@/components/assistant-director/ADPersonaMenu').then((m) => m.openSettingsOn('training'))}>Open Settings → Training</button>
         </div>
+        <PageReadySignal pageKey="/training" />
       </main>
     );
   }
@@ -125,6 +152,7 @@ export default function TrainingStudio() {
       {stage === 'training' && <TrainingStage onDone={() => setStage('result')} />}
       {stage === 'result' && <ResultStage />}
       </HeadSlot.Provider>
+      <PageReadySignal pageKey="/training" />
     </main>
   );
 }

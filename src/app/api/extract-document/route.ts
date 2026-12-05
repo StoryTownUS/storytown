@@ -12,6 +12,7 @@
  * present in partial/structured responses).
  */
 
+import { aiSwitchFailure } from '@/lib/llm/bridge-text';
 import { NextRequest, NextResponse } from 'next/server';
 import { rateLimit, requestUserKey } from '@/lib/rate-limit';
 import { generateText } from '@/lib/llm';
@@ -159,7 +160,8 @@ export async function POST(request: NextRequest) {
         const start = Date.now();
         // MONEY-GRID: keep the run's _usage so the client ledger (the AD budget) sees this paid read too.
         let usage: unknown;
-        const take = (r: { text?: string | null; _usage?: unknown }) => { usage = r._usage; return r.text ?? ''; };
+        let switched: string | undefined;
+        const take = (r: { text?: string | null; _usage?: unknown; switched?: string }) => { usage = r._usage; switched = r.switched; return r.text ?? ''; };
 
         if (mimeType.startsWith('image/')) {
             console.log(`[extract-document] Analyzing image: ${file.name} (${(buffer.length / 1024).toFixed(0)}KB)`);
@@ -310,8 +312,10 @@ export async function POST(request: NextRequest) {
             console.log(`[extract-document] Extracted in ${elapsed}s — confidence: ${extracted.confidence}`);
         }
 
-        return NextResponse.json(usage ? { ...extracted, _usage: usage } : extracted);
+        return NextResponse.json({ ...extracted, ...(usage ? { _usage: usage } : {}), ...(switched ? { switched } : {}) });
     } catch (error) {
+        const ai = aiSwitchFailure(error, 'extract-document');
+        if (ai) return ai;
         const guestResp = guestErrorResponse(error);
         if (guestResp) return guestResp;
         const msg = error instanceof Error ? error.message : String(error);

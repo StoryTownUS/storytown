@@ -886,7 +886,8 @@ function VideoEditorWithStore({
     return () => { window.removeEventListener('mousedown', close); window.removeEventListener('keydown', close) }
   }, [monitorMenu])
 
-  useEditorKeyboard({
+  // ONE action, TWO doors: the top menus run the key's own command through this (buildMenuDefinitions runKey).
+  const runEditorKey = useEditorKeyboard({
     refs: {
       kbLayoutRef,
       isKbEditorOpenRef,
@@ -1090,6 +1091,7 @@ function VideoEditorWithStore({
     canUseIcLora, onICLoraClip: handleICLoraClip,
     handleResetLayout,
     muybridge: !!centerContent,
+    runKey: runEditorKey,
   })
 
   const renderProgramMonitorPane = (showHeader: boolean) => (

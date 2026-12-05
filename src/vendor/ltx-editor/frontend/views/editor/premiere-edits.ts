@@ -102,6 +102,27 @@ export function clipAtSpeed(clip: TimelineClip, speed: number, maxDuration: numb
   return { speed, duration }
 }
 
+/** Link Audio (ONE action, TWO doors — the right-click "Link Audio" and the Clip menu's): the unlinked clips of the
+ *  OTHER kind (video ↔ audio) from the same file starting with `clip` (within 0.05 s). Lifted verbatim out of
+ *  ClipContextMenu. Empty = nothing to link. */
+export function audioLinkCandidates(clips: TimelineClip[], clip: TimelineClip): string[] {
+  if (clip.linkedClipIds?.length || (clip.type !== 'video' && clip.type !== 'audio')) return []
+  const oppositeType = clip.type === 'video' ? 'audio' : 'video'
+  return clips.filter(c =>
+    c.type === oppositeType && !c.linkedClipIds?.length &&
+    c.assetId === clip.assetId && Math.abs(c.startTime - clip.startTime) < 0.05
+  ).map(c => c.id)
+}
+
+/** Link `clipId` to `candidateIds` (from audioLinkCandidates) — the clips array after the link. */
+export function linkAudioPartners(clips: TimelineClip[], clipId: string, candidateIds: string[]): TimelineClip[] {
+  return clips.map(c => {
+    if (c.id === clipId) return { ...c, linkedClipIds: candidateIds }
+    if (candidateIds.includes(c.id)) return { ...c, linkedClipIds: [clipId] }
+    return c
+  })
+}
+
 /** The clips Add Edit should cut: the selection, else every clip under the playhead
  *  (allTracks=true: every clip under the playhead regardless of selection). */
 export function clipsToCut(clips: TimelineClip[], selected: Set<string>, time: number, allTracks: boolean, lockedTracks: Set<number>): string[] {

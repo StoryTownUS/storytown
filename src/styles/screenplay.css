@@ -3608,7 +3608,18 @@
 
 .spe-statusbar-row .spe-statusbar {
   flex: 1;
+  min-width: 0; /* shrink inside the row instead of running under the next item */
 }
+
+/* Never overlap (owner 2026-12-04): the left part (Coverage's scene picker) shrinks first, the middle
+   tools after it, the right never; whatever still does not fit is cut, never drawn over its neighbour. */
+.spe-statusbar-left { flex: 0 1000 auto; min-width: 0; overflow: hidden; }
+.spe-statusbar-center { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.spe-statusbar-right { flex-shrink: 0; }
+/* globals.css centres the middle part with position:absolute — inside the bottom-bar row that drew it over the scene
+   picker. In the row it flows like the others (so the shrink rules above can work). */
+.spe-statusbar-row .spe-statusbar-center { position: static; transform: none; left: auto; }
+.spe-statusbar-row .spe-statusbar-item { white-space: nowrap; flex-shrink: 0; } /* "1 of 1" never breaks into a column */
 
 .spe-statusbar-row .brain-picker {
   display: flex;

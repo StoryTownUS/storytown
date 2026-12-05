@@ -17,7 +17,7 @@ import { toolCardPlainName } from './ad-tool-card-read';
 import { rememberCardNames } from './ad-plain-names';
 
 /** What a card is, in the director's words. Tool cards are `tool:<name>` (tool:upscale, tool:edit, tool:prompt…). */
-export type CanvasCardKindWord = 'shot' | 'picture' | 'video' | 'sound' | 'Bible' | 'Coverage' | 'sticky' | 'group' | `tool:${string}`;
+export type CanvasCardKindWord = 'shot' | 'picture' | 'video' | 'sound' | 'Bible' | 'Coverage' | 'Previs' | 'sticky' | 'group' | `tool:${string}`;
 
 export interface CanvasCardRow {
     id: string;
@@ -44,6 +44,10 @@ export interface CanvasReadContext {
     mediaCardType: (node: { type?: string; data?: Record<string, unknown> }) => 'still' | 'clip' | null;
     /** G-1: the shot id wired upstream of a tool card (finishing-card-run `findSourceSegmentId`) — its plain name says it. */
     sourceShotOf?: (nodes: readonly CanvasNodeView[], edges: readonly CanvasEdgeView[], cardId: string) => string | null;
+    /** previs-4-card: a Previs card's name ("Previs 1A · take 3") by its birth shot id; undefined = no take / shot gone. */
+    previsName?: (shotRowId: string) => string | undefined;
+    /** previs-4-card: a shot's Movement words ("movement: Previs 1A take 3 (Seedance 2.5 reads it)") — previs-card movementWords. */
+    movementOf?: (segId: string) => string | null;
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
@@ -61,6 +65,7 @@ export function canvasKindOf(n: CanvasNodeView, ctx: Pick<CanvasReadContext, 'me
     if (t === 'groupNode') return 'group';
     if (t === 'bibleNode') return 'Bible';
     if (t === 'coverageNode') return 'Coverage';
+    if (t === 'previsNode') return 'Previs';
     if (t === 'soundNode' || t === 'sceneAudioNode') return 'sound';
     const tk = toolCardKindOf(n);
     if (tk) return `tool:${tk}`;
@@ -78,7 +83,8 @@ function stateOf(n: CanvasNodeView, kind: CanvasCardKindWord, ctx: CanvasReadCon
         const seg = ctx.segments.find((s) => s.id === n.id.replace(/^segment-/, ''));
         if (!seg) return 'shot gone from the timeline';
         const st = seg.status === 'generating' ? 'running' : seg.status === 'failed' ? 'failed' : seg.clipId || seg.status === 'done' ? 'made' : 'not made';
-        return st;
+        const mv = ctx.movementOf?.(seg.id);
+        return mv ? `${st}, ${mv}` : st;
     }
     if (kind === 'picture' || kind === 'video') {
         const key = str(d.mediaKey);
@@ -90,6 +96,7 @@ function stateOf(n: CanvasNodeView, kind: CanvasCardKindWord, ctx: CanvasReadCon
     if (kind === 'sound') return str(d.mediaKey) || str(d.audioUrl) ? 'ready' : 'empty';
     if (kind === 'Bible') return d.entityId ? 'ready' : 'waiting for a name';
     if (kind === 'Coverage') return d.sceneId ? 'ready' : 'waiting for a location';
+    if (kind === 'Previs') return ctx.previsName?.(str(d.shotRowId)) ? 'ready' : 'no take';
     if (kind === 'sticky' || kind === 'group') return '';
     // Tool cards: the card's own fields.
     if (d.pending) return 'running';
@@ -108,6 +115,7 @@ function nameOf(n: CanvasNodeView, kind: CanvasCardKindWord, ctx: CanvasReadCont
         return `${str(d.kind) || 'entry'}: ${who ?? (str(d.entityId) ? '(entry removed)' : '(no name yet)')}`;
     }
     if (kind === 'Coverage') return 'Coverage & Blocking';
+    if (kind === 'Previs') return ctx.previsName?.(str(d.shotRowId)) ?? 'Previs (shot removed)';
     if (kind.startsWith('tool:')) {
         const tk = toolCardKindOf(n);
         if (tk) {
@@ -168,9 +176,10 @@ export function rowMatches(r: CanvasCardRow, find: string): boolean {
 export const READ_CANVAS_CAP = 60;
 
 export async function liveContext(): Promise<CanvasReadContext> {
-    const [{ useSegments }, { useProjectStore }, { knownStillSize }, { shotName }, { mediaCardType }, { findSourceSegmentId }] = await Promise.all([
+    const [{ useSegments }, { useProjectStore }, { knownStillSize }, { shotName }, { mediaCardType }, { findSourceSegmentId }, { pickedPrevisTake, previsTakeName }, { shotMovementWords }, { clipLengthsOf }] = await Promise.all([
         import('@/stores/segment-store'), import('@/stores/project-store'), import('@/lib/bin-store'), import('./ad-plain-names'),
         import('@/components/vpb/ltx/media-export-door'), import('@/components/vpb/ltx/finishing-card-run'),
+        import('@/lib/set3d/previs-print'), import('@/components/vpb/previs-card'), import('@/components/coverage/shot-length-actions'),
     ]);
     const segments = useSegments.getState().segments;
     const project = useProjectStore.getState().project;
@@ -181,6 +190,9 @@ export async function liveContext(): Promise<CanvasReadContext> {
         shotName: (id) => shotName(id, segments as Parameters<typeof shotName>[1]),
         bibleName: (id) => project?.bibleEntities?.find((e) => e.id === id)?.name,
         stillSize: (key) => { const a = project?.binAssets?.find((b) => b.mediaKey === key); return a ? knownStillSize(a) : null; },
+        previsName: (id) => { const t = pickedPrevisTake(project?.shotRows.find((r) => r.id === id)); return t ? previsTakeName(t.shotName, t.n) : undefined; },
+        // shot-lengths: BOTH lengths read back on every shot ("clip 10 s (set), previs 8 s — …"), so the AD can't claim one it didn't set
+        movementOf: (segId) => [shotMovementWords(segId), clipLengthsOf(segId)?.words].filter(Boolean).join(', ') || null,
     };
 }
 

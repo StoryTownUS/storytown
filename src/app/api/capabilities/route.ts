@@ -86,7 +86,7 @@ async function buildResponse(keyBag: KeyBag) {
             description: w.description,
             version: w.version,
         })),
-        status: getCapabilityStatus(),
+        status: getCapabilityStatus(keyBag), // BYOK: the user's keys, never the server's env
     };
 }
 

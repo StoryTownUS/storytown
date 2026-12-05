@@ -48,13 +48,16 @@ import { writeSceneLines } from './ad-scene-write-tool';
 import { AD_DELETE_TOOLS } from './ad-delete-tools';
 import { AD_STORYBOARD_DOOR_TOOLS } from './ad-storyboard-doors';
 import { AD_COVERAGE_DOOR_TOOLS } from './ad-coverage-doors';
-import { AD_BIBLE_DOOR_TOOLS, setBiblePictureVersion } from './ad-bible-doors';
+import { AD_BIBLE_DOOR_TOOLS, setBiblePictureVersion, setPersonBody } from './ad-bible-doors';
 import { AD_WRITE_DOOR_TOOLS } from './ad-write-doors';
 import { AD_MUYBRIDGE_DOOR_TOOLS, setClipOn } from './ad-muybridge-doors';
 import { AD_TIMELINE_EDIT_TOOLS, moveClips, switchTimeline } from './ad-timeline-edit-tools';
 import { AD_MEDIA_EXPORT_TOOLS, cropOnCanvas, exportShotAudio } from './ad-media-export-tools';
 import { readCanvas } from './ad-canvas-read';
-import { AD_COVERAGE_TOOLS } from './ad-coverage-tools';
+import { AD_COVERAGE_TOOLS, setPersonAction } from './ad-coverage-tools';
+import { AD_SET_VIEWER_TOOLS, AD_PREVIS_PLAY_TOOLS, setShotCameraInRoom } from './ad-set-viewer-tools';
+import { AD_PREVIS_STEP_TOOLS } from './ad-previs-steps-tools';
+import { AD_PREVIS_PRINT_TOOLS, AD_PREVIS_CARD_TOOLS, setPrevisLength } from './ad-previs-print-tools';
 import { AD_STORY_TOOLS } from './ad-story-tools';
 import { AD_EXPORT_TOOLS } from './ad-export-tools';
 import { AD_AUTHORSHIP_TOOLS } from './ad-authorship-tools';
@@ -1194,6 +1197,15 @@ export const AD_TOOLS: readonly ADTool[] = [
     setBiblePictureVersion, // coat-versions (owner 2026-11-26) — appended LAST (cache order): the Bible card's versions strip click (bible-media setBibleCardVersion)
     lookAtTimelineFrame, // cutout-as-take (owner 2026-11-27) — appended LAST (cache order): the eye on the COMPOSITE program picture (web-export drawProgramFrame)
     setClipOn, // rehearsal 5 G7 (2026-11-28) — appended LAST (cache order): the clip menu's Enable / Disable (timeline-edit-door setClipsEnabled)
+    ...AD_SET_VIEWER_TOOLS, // set-viewer (owner go 2026-11-29) — appended LAST (cache order): "Open the set" + the viewer's "Take picture" (set-viewer-actions)
+    setPersonAction, // previs-1-movements (owner GO 2026-11-29) — appended LAST (cache order): the person card's Action row (dance-actions setShotPersonAction)
+    setPersonBody, // previs-1b-bodies (owner GO 2026-11-29) — appended LAST (cache order): the person's Body row (bible-actions setPersonBody)
+    ...AD_PREVIS_PLAY_TOOLS, // previs-2-play (owner GO 2026-11-30) — appended LAST (cache order): the room's ▶ Play + "Play the scene" (previs-play-actions)
+    setShotCameraInRoom, // previs-2b (owner GO 2026-11-30) — appended LAST (cache order): the room's Set start / Set end / Clear end (blocking-3d-actions setRoomCameraKey)
+    ...AD_PREVIS_STEP_TOOLS, // previs-2c-steps (owner GO 2026-11-30) — appended LAST (cache order): a person's steps + the camera's middle keys (step-actions / blocking-3d-actions addRoomCameraKey)
+    ...AD_PREVIS_PRINT_TOOLS, // previs-3-print (owner GO 2026-11-30) — appended LAST (cache order): the room's Print + the shot's previs takes (previs-print-actions)
+    ...AD_PREVIS_CARD_TOOLS, // previs-4-card (owner GO 2026-11-30) — appended LAST (cache order): the Previs card cabled into a shot = its Movement (previs-card cablePrevisToShot)
+    setPrevisLength, // shot-lengths (owner 2026-12-01) — appended LAST (cache order): the room's play-bar "Length" (shot-length-actions setPrevisLength)
 ];
 
 export function getADTool(key: string): ADTool | undefined {

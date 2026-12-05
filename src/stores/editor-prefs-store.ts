@@ -35,6 +35,9 @@ interface EditorPrefsState {
     /** v1.10: show breakdown marks + story days in the script (the marks stay saved either way). */
     showBreakdown: boolean;
     setShowBreakdown: (v: boolean) => void;
+    /** Coverage's left column on a read scene: true = the screenplay as written (read only), false = the shot lines. */
+    coverageScriptView: boolean;
+    setCoverageScriptView: (v: boolean) => void;
     /** Job 17b: the Blocking diagram's layers turned OFF in its "Show:" row (lib/coverage/blocking-layers.ts).
      *  View only — never changes a shot or a picture prompt. Change it through setBlockingLayer
      *  (components/coverage/blocking-layer-actions.ts), the one function the words and the AD call. */
@@ -53,6 +56,8 @@ export const useEditorPrefsStore = create<EditorPrefsState>()(
             setCaretStyle: (caretStyle) => set({ caretStyle }),
             showBreakdown: true,
             setShowBreakdown: (showBreakdown) => set({ showBreakdown }),
+            coverageScriptView: false,
+            setCoverageScriptView: (coverageScriptView) => set({ coverageScriptView }),
             blockingHidden: [],
             setBlockingHidden: (blockingHidden) => set({ blockingHidden }),
             sendErrorReports: true,

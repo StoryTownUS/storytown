@@ -6,6 +6,7 @@
    v2: Streams NDJSON progress events for real-time UI feedback.
    ═══════════════════════════════════════════════════════════════ */
 
+import { aiSwitchFailure } from '@/lib/llm/bridge-text';
 import { canRun } from '@/lib/studio-bridge/key-access';
 import { buildKeyBag } from '@/lib/ai/key-bag';
 import { NextRequest, NextResponse } from 'next/server';
@@ -406,6 +407,9 @@ export async function POST(request: NextRequest) {
                                     };
                                 });
                             } catch (err) {
+                                // ai-switch-offer: no brain can answer (out of credits / bad key, nothing to switch to) —
+                                // stop loud with the switch's plain line, never a quiet skeleton for every scene.
+                                if (aiSwitchFailure(err, 'import-screenplay')) throw err;
                                 console.error(`Enrichment failed for scene ${scene.sceneIndex}:`, err);
                                 degradedScenes.push(scene.sceneIndex);
                                 return sceneSkel.map(skel => ({
@@ -570,9 +574,11 @@ export async function POST(request: NextRequest) {
                     controller.close();
                 } catch (error) {
                     console.error('Streaming import error:', error);
-                    const message = error instanceof Error ? error.message : 'An unexpected error occurred';
+                    const said = (error as { said?: unknown } | null)?.said;
+                    const message = typeof said === 'string' ? said : error instanceof Error ? error.message : 'An unexpected error occurred';
                     pipelineError('enrich-story', 'Story Enricher', message);
-                    emit({ type: 'error', error: message });
+                    const { offers, fix } = (error ?? {}) as { offers?: unknown; fix?: unknown };
+                    emit({ type: 'error', error: message, ...(offers ? { offers } : {}), ...(fix ? { fix } : {}) });
                     controller.close();
                 }
             },

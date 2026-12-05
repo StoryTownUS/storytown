@@ -57,6 +57,9 @@ DON'T: `generateText({ model: 'gpt-4o', ... })` or any literal model id in featu
 - **Pro gifts: only the owner, by hand** (owner, 2026-11-18) — Pro is gifted / re-dated / ended ONLY on /observability →
   Guests (`guests-actions` → owner-only route, `lib/observability/pro-gift-server.ts`). NO AD door, ever; a gift ending
   never deletes anything; a payment takes it over. Locks: `pro-gift-lock.test.ts`, `pro-gift-ui.test.tsx`.
+- **The AD record never stops silently** (owner, 2026-12-01): "could not check" is never "no" — a sign-in / record
+  check that can't reach the cloud answers 503 (`lib/sign-in-check.ts`), the record host holds steps locally and says it
+  once, and no catch in the record files only logs to the console. Lock: `record-never-silent-lock.test.ts`.
 - **Owner decisions become locks** (owner, 2026-11-11): each gets a row in [`LOCKS.md`](LOCKS.md) + a guard test that
   runs in CI (`npm run check:locks`). A decision without a lock is not done. A row leaves only with a
   "REMOVED by owner <date>" line (CI checks it against the base branch).

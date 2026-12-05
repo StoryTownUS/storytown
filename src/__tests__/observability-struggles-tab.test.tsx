@@ -85,14 +85,33 @@ describe('OBS-3 · Where the AD struggles', () => {
         await mount();
         expect(urls[0]).toBe(strugglesUrl('7d'));
         expect(q('[data-testid="ad-struggles"] h2')?.textContent).toBe('Where the AD struggles');
-        expect(q('[data-testid="struggle-totals"]')?.textContent).toBe('Tool failed 1 · Tool call garbled 0 · Said it can’t 1 · Asked again 0 · Stopped / errored 1');
+        // OBS-READ: the same 5 labels + numbers, now as summary tiles (number on top, label under) — was one run-on line.
+        const tiles = [...host.querySelectorAll('[data-testid="struggle-totals"] [data-testid="struggle-total"]')].map((t) => `${t.textContent!.replace(/^\d+/, '')} ${t.querySelector('b')!.textContent}`);
+        expect(tiles.join(' · ')).toBe('Tool failed 1 · Tool call garbled 0 · Said it can’t 1 · Asked again 0 · Stopped / errored 1');
         expect(q('[data-testid="struggle-top-tools"]')?.textContent).toContain('Make a tool card1needs a clip first.');
         const groups = [...host.querySelectorAll('[data-testid="struggle-group"]')].map((g) => g.getAttribute('data-kind'));
         expect(groups).toEqual(['tool-failed', 'cant', 'stopped']);
         const first = q('[data-testid="struggle-line"]')!.textContent!;
-        expect(first).toContain('the owner (you) · The Long Night · Make a tool card failed — needs a clip first.');
+        // OBS-READ: one scannable row — who · project, WHAT (bold), the reason on its own line.
+        expect(first).toContain('the owner (you) · The Long Night');
+        expect(q('[data-testid="struggle-line"] .obs-ev-what')?.textContent).toBe('Make a tool card failed');
+        expect(q('[data-testid="struggle-line"] .obs-ev-why')?.textContent).toBe('needs a clip first.');
         // A moment with no recorded conversation is plain text, not a dead button.
         expect(q('[data-testid="struggle-line"][data-kind="stopped"] button')).toBeNull();
+    });
+
+    it('OBS-READ: the 4 bucket tiles carry the bucket numbers; a tile click still shows just that bucket', async () => {
+        struggleBody = { ...struggleBody, buckets: { real: 2, 'honest-no': 1, quality: 0, test: 0 } };
+        await mount();
+        const tiles = [...host.querySelectorAll('[data-testid="struggle-bucket"]')] as HTMLElement[];
+        expect(tiles.map((t) => [t.dataset.bucket, t.querySelector('b')!.textContent, t.textContent!.replace(/^\d+/, '')])).toEqual([
+            ['real', '2', 'Real problems'], ['honest-no', '1', 'Honest no’s'.replace('’', "'")], ['quality', '0', 'Quality catches'], ['test', '0', 'Tests'],
+        ]);
+        expect(tiles[0].parentElement!.className).toBe('obs-sum--bad');
+        await act(async () => { tiles[1].click(); });
+        expect(tiles[1].dataset.on).toBe('yes');
+        expect(q('[data-testid="struggle-top-tools"]')).toBeNull(); // the real-problem tools hide when honest no's are picked
+        expect(q('[data-testid="struggle-group"][data-kind="cant"]')).toBeNull();
     });
 
     it('click a line → that conversation opens on the People side, scrolled to that exact turn', async () => {
@@ -104,6 +123,19 @@ describe('OBS-3 · Where the AD struggles', () => {
         expect(scrolled).toEqual(['turn-5']);
         expect(q('#turn-5')?.getAttribute('data-here')).toBe('yes');
         expect(host.querySelectorAll('[data-here="yes"]')).toHaveLength(1);
+    });
+
+    it('OBS-MORE: "More" shows the whole reason the short line cut, "Less" shortens it again', async () => {
+        const LONG = 'printShotPrevis has no setting "scene"; no setting "setup" Its settings are: shot. Nothing ran and nothing was set — call it again with only the shot, then the take prints.';
+        struggleBody = { ok: true, range: '7d', ...REPORT, notes: [], lines: [{ ...REPORT.lines[0], text: 'Print a take failed — printShotPrevis has no setting "scene"…', full: `Print a take failed — ${LONG}` }, ...REPORT.lines.slice(1)] };
+        await mount();
+        const line = () => q('[data-testid="struggle-line"][data-kind="tool-failed"]')!;
+        expect(line().querySelector('.obs-ev-why')!.textContent).not.toContain('then the take prints');
+        await act(async () => { (line().querySelector('.obs-ev-more') as HTMLElement).click(); });
+        expect(line().querySelector('.obs-ev-why')!.textContent).toBe(LONG);
+        expect(line().className).toContain('obs-ev--open');
+        await act(async () => { (line().querySelector('.obs-ev-more') as HTMLElement).click(); });
+        expect(line().querySelector('.obs-ev-why')!.textContent).not.toContain('then the take prints');
     });
 
     it('the other line opens the other session at its own turn', async () => {

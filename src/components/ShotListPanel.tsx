@@ -28,8 +28,11 @@ import type { ScreenplayLine } from '@/lib/screenplay-model';
 import type { ShotRow, Scene, Composition } from '@/lib/schema';
 import { useProjectStore } from '@/stores/project-store';
 import { usePipelineUIStore } from '@/stores/pipeline-ui-store';
-import { framingLabel } from '@/lib/coverage/lining';
-import { shotCast, shotFrameNames } from '@/lib/shot-bible-context';
+import { cameraLine } from '@/lib/coverage/camera-card';
+import { isCoverageTitle } from '@/lib/coverage/reconnect';
+import { shotLineWords } from '@/lib/shot-read';
+import { peopleLineSource, rowWords, shotCast, shotPeopleLine } from '@/lib/shot-bible-context';
+import ShotAgreementLine from '@/components/coverage/ShotAgreementLine';
 import type { MoveTerm } from '@/lib/coverage/move-terms';
 import CameraCard from '@/components/coverage/CameraCard';
 import ShotRowMenu from '@/components/coverage/ShotRowMenu';
@@ -37,6 +40,7 @@ import { deleteShot } from '@/components/coverage/shot-row-actions';
 import { appToast } from '@/hooks/use-app-toast';
 import './ShotListPanel.css';
 import { formatShotLabel } from '@/lib/shot-label';
+import { shotLetterOf } from '@/lib/shot-letters';
 import { scriptSceneOrder, headingKey as headingKeyOf } from '@/lib/script-scene-order';
 import { materializeScenesFromScreenplay } from '@/lib/materialize-scenes';
 import CinematographerPanel from '@/components/cinematographer/CinematographerPanel';
@@ -101,7 +105,7 @@ interface ShotListPanelProps {
     /** Coverage (C13), optional — off in Write: show only this scene (numbers stay script numbers). */
     onlySceneId?: string;
     /** Coverage (C13), optional — off in Write: coverage marks per shot id (size colour on the
-     *  dot + rail, dashed rail + "suggested" while not decided, a plain note). Rows with a mark
+     *  dot + rail, a plain note). Rows with a mark
      *  carry data-shot-id so the page can scroll to them. */
     rowMarks?: Record<string, ShotRowMark>;
     /** Coverage (C13), optional — off in Write: the shot picked on the page (is-selected-match). */
@@ -133,7 +137,6 @@ export interface MarginShotRow {
     /** Setup label ("4T"). */
     label: string;
     color: string;
-    decided: boolean;
     /** Its own script words. */
     words: string;
     selected?: boolean;
@@ -145,14 +148,13 @@ export interface MarginShotRow {
 function MarginTimelineItem({ row }: { row: MarginShotRow }) {
     return (
         <div className={`shot-timeline-item${row.selected ? ' is-selected-match' : ''}${row.hovered ? ' is-hover-linked' : ''}`}
-            data-margin-line={row.id} data-status={row.decided ? 'approved' : 'proposed'}
+            data-margin-line={row.id}
             onMouseEnter={() => row.onHover?.(true)} onMouseLeave={() => row.onHover?.(false)}
             onClick={() => row.onPick?.()}>
             <div className="shot-tl-left">
                 <span className="shot-tl-number" style={{ color: row.color }}>{row.label}</span>
-                {!row.decided && <span className="shot-tl-movement">suggested</span>}
             </div>
-            <div className={`shot-tl-rail is-sized ${row.decided ? 'is-decided' : 'is-suggested'}`}
+            <div className="shot-tl-rail is-sized"
                 style={{ '--shot-rail-color': row.color } as React.CSSProperties}>
                 <div className="shot-tl-dot" style={{ background: row.color }} />
             </div>
@@ -166,13 +168,10 @@ function MarginTimelineItem({ row }: { row: MarginShotRow }) {
 /** Coverage's mark on one shot row (ShotListPanel `rowMarks`). */
 export interface ShotRowMark {
     color: string;
-    decided: boolean;
     /** Setup label shown as the row number ("1A"). */
     label?: string;
     /** Plain words always shown on the row (e.g. "not on the script yet"). */
     note?: string;
-    /** C16c: who the shot is on ("Conductor + Orchestra"); absent = nobody picked. */
-    onWho?: string;
     /** C16c: the crew's move word saved on the shot's camera move (the camera card's Move pull-down). */
     moveTerm?: MoveTerm | null;
     /** C16c: this shot's END is the next row's START (one continuous take) — a joining bar to the next row. */
@@ -183,16 +182,18 @@ export interface ShotRowMark {
     cameraSees?: readonly string[];
     /** t_bf38c5aa: the camera card's read-only "Size:" words (lens + distance). Absent = the saved size. */
     cameraSize?: string | null;
-    /** STEP 2 item 10: the words the row shows instead of a placeholder ("Shot") — its margin line's script words. */
-    words?: string;
     /** STEP 2 item 9: the shot has no margin line → a small dim "no lines" INSIDE its row (never a floating tag). */
     noLines?: boolean;
     /** STEP 6: this shot is blocked together with others (its number on the shared diagram). */
     together?: number;
     /** STEP 6: continuity — someone starts somewhere else than the shot before left them ("conductor jumps from 1B"). */
     jumpNote?: string;
-    /** t_8ca711a6: why this shot, from its margin line ("Close on the turn.") — shown dim, in place of the dramatic question. */
+    /** t_8ca711a6: why this shot, from its margin line ("Close on the turn.") — the camera line's hover words, in place of the dramatic question. */
     why?: string;
+    /** Owner 2026-12-04: a shot with no script lines (Coverage & Blocking's "Add a camera") in a scene that HAS a screenplay —
+     *  its optional "Attach to lines" link (no words of its own → a dim "Not on the script"). Absent = nothing said: working
+     *  without a screenplay is a real way to work, never nagged. */
+    attach?: () => void;
 }
 
 /* ─── Shot Inference ─── */
@@ -272,8 +273,18 @@ interface ShotTimelineItemProps {
     onEditScriptWords?: (newText: string) => boolean;
     /** Coverage (C13) mark — absent in Write. */
     mark?: ShotRowMark;
-    /** t_f7da2c22: the two dim lines "In frame: …" / "Off frame: …" (shotFrameNames). Absent = no lines. */
-    frameNames?: { inFrame: string; offFrame: string | null };
+    /** The one people line (shotPeopleLine). Absent = nobody in this scene. */
+    people?: string;
+    /** Its hover: where the names come from (peopleLineSource). */
+    peopleTitle?: string;
+    /** The shot's own words (shotLineWords). */
+    lineWords?: string;
+    /** The saved description is only Coverage's old "<Size> on <names>" title. */
+    autoTitle?: boolean;
+    /** The crew's move word saved in Coverage ("Dolly left"). */
+    moveTerm?: MoveTerm | null;
+    /** Names written as names, never ALL CAPS (rowWords). */
+    sayNames: (text: string) => string;
     /** Coverage (C13): pointer on / off the row, right away. */
     onHoverNow?: (on: boolean) => void;
     /** Coverage STEP 6: a real click on the row (Ctrl/Shift held or not). */
@@ -285,7 +296,7 @@ interface ShotTimelineItemProps {
 /** C15: the camera card (components/coverage/CameraCard.tsx) reads every size from THE size table; the row's words: */
 const IN_FRAME_WORD: Record<Composition, string> = { 'single': 'single', 'two-shot': 'two-shot', 'over-shoulder': 'over the shoulder', 'group': 'group' };
 
-function ShotTimelineItem({ shot, shotLabel, onDelete, onShotClick, onUpdateShot, isPingPong, isHighlighted, isHovered, isOutOfStep, scriptWords, onEditScriptWords, mark, frameNames, onHoverNow, onPick, onBlockTogether }: ShotTimelineItemProps) {
+function ShotTimelineItem({ shot, shotLabel, onDelete, onShotClick, onUpdateShot, isPingPong, isHighlighted, isHovered, isOutOfStep, scriptWords, onEditScriptWords, mark, people, peopleTitle, lineWords, autoTitle, moveTerm, sayNames, onHoverNow, onPick, onBlockTogether }: ShotTimelineItemProps) {
     const [showPopover, setShowPopover] = useState(false);
     const [expanded, setExpanded] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
@@ -313,31 +324,28 @@ function ShotTimelineItem({ shot, shotLabel, onDelete, onShotClick, onUpdateShot
     }, [isEditing]);
 
     const beatType = shot.beatType || '';
-    const shotTypeColor = '#9a8e82'; /* warm monochrome — all types same color */
-    const framing = shot.shotFraming || 'MS';
     const comp = shot.shotComposition || 'single';
     const view = shot.viewType || 'standard';
-    const movement = shot.movement || 'static';
     // t_8ca711a6: a row with a margin line says WHY it is there (mark.why) in place of the old dramatic question
     const dq = mark?.why ? undefined : shot.dramaticQuestion;
 
-    // C15: the row says its camera in film words (the camera card's "Reads as" has the rest): "Medium · single".
-    const displayLabel = (() => {
-        const parts: string[] = [framingLabel(framing)];
-        if (shot.framingModifier) parts[0] += ` (${shot.framingModifier})`;
-        parts.push(IN_FRAME_WORD[comp] ?? comp);
-        if (view !== 'standard') parts.push(view === 'pov' ? 'POV' : view);
-        if (movement !== 'static') parts.push(movement);
-        return parts.join(' · ');
-    })();
+    // The row's camera line: Size · Angle · Movement · Lens (lib/coverage/camera-card cameraLine). Why this size, and how it is
+    // framed, are its hover words.
+    const displayLabel = cameraLine({ ...shot, moveTerm });
+    const cameraTitle = [
+        mark?.why ? sayNames(mark.why) : null, shot.framingModifier ?? null, IN_FRAME_WORD[comp] ?? comp,
+        view === 'standard' ? null : view === 'pov' ? 'POV' : view, 'click for the camera',
+    ].filter(Boolean).join(' · ');
     const emotion = shot.emotion && shot.emotion !== 'neutral' ? shot.emotion : null;
 
-    const displayText = (() => {
-        const t = shot.action || '—';
-        // STEP 2 item 10: in Coverage no placeholder ("Shot") — the margin line's words, else a dash
-        if (mark && (t === 'Shot' || t === '—')) return mark.words || '—';
-        return t;
-    })();
+    // What we SEE happen: a description someone wrote wins; Coverage's old "<Size> on <names>" title (or no words) reads as
+    // the shot's own lines. Nothing stored changes.
+    const own = (shot.action ?? '').trim();
+    const showsLine = !!lineWords && (!own || own === 'Shot' || own === '—' || autoTitle);
+    const description = showsLine ? lineWords! : own === 'Shot' && mark ? '' : own;
+    const displayText = sayNames(description) || '—';
+    const editStart = scriptWords ?? description;
+    const editHint = scriptWords !== undefined ? 'Double-click to edit — changes the screenplay too' : 'Double-click to edit description';
 
     const handleDotEnter = () => {
         if (popoverTimerRef.current) clearTimeout(popoverTimerRef.current);
@@ -373,7 +381,7 @@ function ShotTimelineItem({ shot, shotLabel, onDelete, onShotClick, onUpdateShot
             }
             return;
         }
-        if (newText !== shot.action) {
+        if (newText !== editStart) {
             onUpdateShot?.(shot.id, { action: newText, source: 'user' } as Partial<ShotRow>);
         }
     };
@@ -384,7 +392,7 @@ function ShotTimelineItem({ shot, shotLabel, onDelete, onShotClick, onUpdateShot
             handleSaveEdit();
         } else if (e.key === 'Escape') {
             setIsEditing(false);
-            setEditValue(shot.action || '');
+            setEditValue(editStart);
         }
     };
 
@@ -419,7 +427,7 @@ function ShotTimelineItem({ shot, shotLabel, onDelete, onShotClick, onUpdateShot
                 e.preventDefault();
                 onDelete(shot.id);
             }}
-            {...(mark ? { 'data-shot-id': shot.id, 'data-status': mark.decided ? 'approved' : 'proposed' } : {})}
+            {...(mark ? { 'data-shot-id': shot.id } : {})}
             {...(mark?.together ? { 'data-together': String(mark.together) } : {})}
         >
             {isOutOfStep && !mark && (
@@ -429,37 +437,20 @@ function ShotTimelineItem({ shot, shotLabel, onDelete, onShotClick, onUpdateShot
             )}
             {/* LEFT — Shot dimensions (click to edit) */}
             <div className="shot-tl-left">
-                {/* C16c: in Coverage the side shows only the setup tag (its size colour) + "suggested"; the tag opens the
+                {/* C16c: in Coverage the side shows only the setup tag (its size colour); the tag opens the
                     camera card — size / in frame / move live in its pull-downs only (one source, nothing cut off). */}
                 {mark ? (
                     <span className="shot-tl-number shot-tl-type--clickable" style={{ color: mark.color, cursor: 'pointer' }}
-                        data-camera-card-trigger={shot.id} title={`${displayLabel} — click for the camera`}
+                        data-camera-card-trigger={shot.id} title={`${displayLabel} · ${cameraTitle}`}
                         onClick={(e) => { e.stopPropagation(); setShowTypePicker(!showTypePicker); }}>
                         {mark.label ?? shotLabel}
                     </span>
                 ) : <span className="shot-tl-number">{shotLabel}</span>}
-                {mark && !mark.decided && <span className="shot-tl-movement">suggested</span>}
-                {/* STEP 2 item 10: the side is ONLY the name (+ "suggested") — who it's on lives in the camera card */}
-                {!mark && (
-                <div className="shot-tl-type-wrapper">
-                    <span
-                        className="shot-tl-type shot-tl-type--clickable"
-                        data-camera-card-trigger={shot.id}
-                        style={{ color: shotTypeColor }}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            setShowTypePicker(!showTypePicker);
-                        }}
-                        title="Click to open the camera card"
-                    >
-                        {displayLabel}
-                    </span>
-                </div>
-                )}
+                {/* the side is ONLY the name: the camera has its own line */}
             </div>
 
             {/* CENTER — Dot rail */}
-            <div className={`shot-tl-rail${isPingPong ? ' is-pingpong' : ''}${mark ? ` is-sized ${mark.decided ? 'is-decided' : 'is-suggested'}` : ''}`}
+            <div className={`shot-tl-rail${isPingPong ? ' is-pingpong' : ''}${mark ? ' is-sized' : ''}`}
                 style={mark ? ({ '--shot-rail-color': mark.color } as React.CSSProperties) : undefined}>
                 <div
                     className="shot-tl-dot"
@@ -513,10 +504,10 @@ function ShotTimelineItem({ shot, shotLabel, onDelete, onShotClick, onUpdateShot
                 onDoubleClick={(e) => {
                     e.stopPropagation();
                     setIsEditing(true);
-                    setEditValue(scriptWords ?? shot.action ?? '');
+                    setEditValue(editStart);
                     setExpanded(true); // Auto-expand when editing
                 }}
-                title={!isEditing ? (scriptWords !== undefined ? 'Double-click to edit — changes the screenplay too' : 'Double-click to edit description') : undefined}
+                title={!isEditing ? editHint : undefined}
             >
                 <div className="shot-tl-action">
                     {isEditing ? (
@@ -550,46 +541,44 @@ function ShotTimelineItem({ shot, shotLabel, onDelete, onShotClick, onUpdateShot
                         />
                     ) : (
                         <>
-                            {shot.source === 'user' && !mark && (
-                                <span 
-                                    style={{ 
-                                        color: '#4a9eff', 
-                                        fontSize: '11px', 
-                                        marginRight: '6px', 
-                                        opacity: 0.8,
-                                        verticalAlign: 'baseline'
-                                    }} 
-                                    title="You manually edited this shot. The AI will not overwrite it."
-                                >
-                                    ✎
-                                </span>
-                            )}
-                            {renderAction(displayText)}
-                            {/* t_8ca711a6: why this shot ("Medium: Maya speaks.") — dim, same style as the row's notes */}
-                            {mark?.why && (
-                                <span className="shot-tl-note" data-shot-why="">{mark.why}</span>
-                            )}
-                            {/* STEP 2 item 9: Coverage's notes sit INSIDE the row, small and dim (never a floating tag) */}
-                            {mark && (mark.noLines || mark.note || isOutOfStep) && (
-                                <span className="shot-tl-note" data-shot-note="">
-                                    {mark.noLines ? 'no lines' : (mark.note ?? 'not in script')}
-                                </span>
-                            )}
-                            {/* STEP 4 item 1: who the shot is on, on its own row (the "On" picker's choice) */}
-                            {mark?.onWho && (
-                                <span className="shot-tl-note" data-shot-on="">on {mark.onWho}</span>
-                            )}
-                            {/* t_f7da2c22 (Maya #44): who the camera sees, plain names — the faces the picture gets */}
-                            {frameNames && (
-                                <span className="shot-tl-note" data-shot-in-frame="">{frameNames.inFrame}</span>
-                            )}
-                            {frameNames?.offFrame && (
-                                <span className="shot-tl-note" data-shot-off-frame="">{frameNames.offFrame}</span>
-                            )}
-                            {/* STEP 6: continuity is never silent — someone starts somewhere else than the shot before left them */}
-                            {mark?.jumpNote && (
-                                <span className="shot-tl-note" data-shot-jump="" style={{ color: '#f08a3c' }}>{mark.jumpNote}</span>
-                            )}
+                            <span className="shot-tl-desc">
+                                {shot.source === 'user' && !mark && !showsLine && (
+                                    <span 
+                                        style={{ 
+                                            color: '#4a9eff', 
+                                            fontSize: '11px', 
+                                            marginRight: '6px', 
+                                            opacity: 0.8,
+                                            verticalAlign: 'baseline'
+                                        }} 
+                                        title="You manually edited this shot. The AI will not overwrite it."
+                                    >
+                                        ✎
+                                    </span>
+                                )}
+                                {mark?.attach && !own
+                                    ? <span className="shot-tl-words" data-shot-desc="" style={{ opacity: 0.6 }}>Not on the script</span>
+                                    : <span className="shot-tl-words" data-shot-desc="" title={`${displayText}\n${editHint}`}>{renderAction(displayText)}</span>}
+                                {mark?.attach && (
+                                    <button type="button" className="vpb-desc-tab-link nodrag shot-tl-note" data-shot-attach="" style={{ color: 'inherit', textDecoration: 'underline', display: 'inline' }}
+                                        title="Put this shot on script lines: press the first line in the margin and drag to the last, like drawing a line (Ctrl+Z undoes it)"
+                                        onClick={(e) => { e.stopPropagation(); mark.attach!(); }}>Attach to lines</button>
+                                )}
+                                {/* STEP 2 item 9: Coverage's notes are a small tag on the description ("check this shot") */}
+                                {mark && (mark.noLines || mark.note || isOutOfStep) && (
+                                    <span className="shot-tl-note shot-tl-tag" title={mark.noLines ? undefined : mark.note} data-shot-note="">
+                                        {mark.noLines ? 'no lines' : (mark.note ?? 'not in script')}
+                                    </span>
+                                )}
+                            </span>
+                            <span className="shot-tl-facts">
+                                <span className="shot-tl-note shot-tl-camera" data-shot-camera="" data-camera-card-trigger={shot.id} role="button" title={cameraTitle}
+                                    onClick={(e) => { e.stopPropagation(); setShowTypePicker(!showTypePicker); }}>{displayLabel}</span>
+                                {/* t_f7da2c22 (Maya #44): who the camera sees — the faces the picture gets */}
+                                {people && <span className="shot-tl-note" data-shot-people="" title={peopleTitle}>{people}</span>}
+                            </span>
+                            {/* one warning line; "+N more" opens the rest. Continuity is never silent: the jump is one of them */}
+                            <ShotAgreementLine shotId={shot.id} oneLine jump={mark?.jumpNote} />
                         </>
                     )}
                 </div>
@@ -799,19 +788,26 @@ export default function ShotListPanel({ sceneGraph, screenplayLines, isOpen, onT
         () => (projScenes && projShotRows ? { scenes: projScenes, shotRows: projShotRows } : null),
         [projScenes, projShotRows],
     );
-    // t_f7da2c22 (Maya #44): each row's "In frame: … / Off frame: …" — the SAME shotCast that picks the faces the
-    // picture sends (the camera decides; names in the lines only when there is no camera yet). Display only.
+    // Each row's facts, the same on every page: its words, its people (the SAME shotCast that picks the faces the picture
+    // sends) and its move word. Display only.
     const projCoverage = useProjectStore((s) => s.project?.coverage);
     const projEntities = useProjectStore((s) => s.project?.bibleEntities) ?? EMPTY_ENTITIES;
-    const frameNames = useMemo(() => {
-        const out = new Map<string, { inFrame: string; offFrame: string | null }>();
-        if (!projShotRows || !projEntities.some((e) => e.type === 'character')) return out;
+    const sayNames = useCallback((text: string) => rowWords(text, projEntities), [projEntities]);
+    const rowFacts = useMemo(() => {
+        const out = new Map<string, { people?: string; peopleTitle?: string; lineWords: string; autoTitle: boolean; moveTerm: MoveTerm | null }>();
         const lines = screenplayLines ?? [];
         const p = { coverage: projCoverage, scenes: projScenes, shotRows: projShotRows };
-        for (const r of projShotRows) {
-            const cast = shotCast(r, lines, projEntities, p);
-            if (!cast.byCamera && !cast.inFrame.length && !cast.offFrame.length) continue; // nobody in this scene
-            out.set(r.id, shotFrameNames(cast, projEntities));
+        for (const r of projShotRows ?? []) {
+            const cov = projCoverage?.[r.sceneId];
+            const margin = cov?.lines.filter((l) => l.shotId === r.id).sort((a, b) => (a.id < b.id ? -1 : 1))[0]; // first by id (the list's rule)
+            const lineWords = shotLineWords(r, projScenes?.find((s) => s.id === r.sceneId)?.techLines, margin, lines);
+            const autoTitle = isCoverageTitle(r, projEntities);
+            const cast = projEntities.some((e) => e.type === 'character') ? shotCast(r, lines, projEntities, p) : null;
+            const someone = cast && (cast.byCamera || cast.inFrame.length || cast.offFrame.length);
+            out.set(r.id, {
+                lineWords, autoTitle, moveTerm: (margin && cov?.cameraMoves?.[margin.id]?.term) ?? null,
+                ...(someone ? { people: shotPeopleLine(cast, projEntities, (autoTitle || !r.action?.trim()) ? lineWords : r.action), peopleTitle: peopleLineSource(cast) } : {}),
+            });
         }
         return out;
     }, [projShotRows, projScenes, projCoverage, projEntities, screenplayLines]);
@@ -1036,7 +1032,7 @@ export default function ShotListPanel({ sceneGraph, screenplayLines, isOpen, onT
                     sceneId={cinePanel.sceneId}
                     sceneNumber={cinePanel.number}
                     heading={cinePanel.heading}
-                    labelOf={(id, idx) => formatShotLabel(cinePanel.number, Math.max(0, shotsForScene(cinePanel.sceneId).findIndex(r => r.id === id)) || idx)}
+                    labelOf={(id, idx) => formatShotLabel(cinePanel.number, shotLetterOf(id, shotsForScene(cinePanel.sceneId)) || Math.max(0, shotsForScene(cinePanel.sceneId).findIndex(r => r.id === id)) || idx)}
                     onClose={() => setCinePanel(null)}
                 />
             )}
@@ -1126,7 +1122,7 @@ export default function ShotListPanel({ sceneGraph, screenplayLines, isOpen, onT
                                         <ShotTimelineItem
                                             key={shot.id}
                                             shot={shot}
-                                            shotLabel={formatShotLabel(displayIndex + 1, shotIdx)}
+                                            shotLabel={formatShotLabel(displayIndex + 1, shotLetterOf(shot.id, sceneShots) || shotIdx)}
                                             onDelete={handleDeleteShot}
                                             onShotClick={() => onShotClick?.(shot.id)}
                                             onUpdateShot={(shotId, updates) => updateShotRow(shotId, updates)}
@@ -1138,7 +1134,8 @@ export default function ShotListPanel({ sceneGraph, screenplayLines, isOpen, onT
                                             isHovered={hoveredShotId === shot.id}
                                             isOutOfStep={linkSpans.has(shot.id) && linkSpans.get(shot.id) === null}
                                             mark={rowMarks?.[shot.id]}
-                                            frameNames={frameNames.get(shot.id)}
+                                            {...rowFacts.get(shot.id)}
+                                            sayNames={sayNames}
                                             onHoverNow={onShotHover ? (on) => onShotHover(on ? shot.id : null) : undefined}
                                             onPick={onShotPick ? (mods) => onShotPick(shot.id, mods) : undefined}
                                             onBlockTogether={onBlockTogether ? () => onBlockTogether(shot.id) : undefined}

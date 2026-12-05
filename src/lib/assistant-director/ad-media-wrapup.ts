@@ -25,7 +25,7 @@ import { splitThinking } from './ad-thinking';
 import { askWithBusyRetry, retryLine } from './ad-model-retry';
 import { checkReply, receiptsSinceDirector, verdictStep, verdictDetail } from './ad-honesty';
 import { recordAD } from './ad-recorder';
-import { thoughtLine, hasRedoOffers, offerNextRedo, showUnfinishedJob, fileBookLines, nowFacts, type ADLoopIO } from './ad-loop';
+import { thoughtLine, hasRedoOffers, offerNextRedo, showUnfinishedJob, fileBookLines, holdShotFrames, nowFacts, type ADLoopIO } from './ad-loop';
 import { asksForBook, bookAskNote, bookRoomIn, bookSavedIn, bookWantedIn, markBookAsked, takeBookLines } from './ad-notebook-filing';
 
 /** Starts the hidden note that asks for the wrap-up (the model reads it; the director never sees it). */
@@ -116,6 +116,7 @@ export async function runMediaWrapUp(
         });
     }
     if (!text) return 'wrapped';
+    text = await holdShotFrames(text, directorWords, () => receiptsSinceDirector(thread()), io); // shot plan Step 8
     const verdict = checkReply(text, receiptsSinceDirector(thread()), io.brain?.(), await nowFacts());
     if (!verdict.ok) {
         recordAD('honesty-catch', {

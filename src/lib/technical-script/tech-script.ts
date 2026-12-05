@@ -19,8 +19,10 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { isPageMark, isTitleLine, PAIRED_VOICE_RE, TITLE_CUE_RE, type ScreenplayLine } from '@/lib/screenplay-model';
-import type { TechPresence } from '@/lib/schema';
+import type { TechPresence, TechStaging } from '@/lib/schema';
 import { foldNameChars, entityNameKey } from '@/lib/entity-name-key';
+import { MOVEMENTS } from '@/lib/set3d/movements';
+import { readStaging, stagingProblem, withStaging } from './staging';
 
 /** Past this many characters of script text the read goes scene by scene (batches of whole scenes ≤ this size).
  *  ~40k characters ≈ 20–25 screenplay pages (owner: "one call for short scripts (e.g. ≤20 pages)"). */
@@ -38,6 +40,8 @@ export interface TechAnswerLine {
     speaker?: string;
     sourceLineIds: string[];
     presence?: Record<string, TechPresence>;
+    /** Where / how a person is on this line (`who` = the NAME, like presence). */
+    staging?: TechStaging[];
 }
 export interface TechAnswerScene { sceneHeadingLineId: string; lines: TechAnswerLine[] }
 /** The model's answer (STRICT JSON). Line ids are the model's labels (L1…) until `toLineIds` maps them. */
@@ -82,6 +86,7 @@ TECHNICAL LINES - rules:
   "present" (physically there, on screen), "mentioned" (only talked about), "memory" (in a memory/flashback), "photo" (only in a photo/picture/screen), "voice" (heard only: V.O., phone, off-screen).
   A person who is in the room stays "present" on every line while they are there, even when they do nothing. A person who never enters is never "present".
   "voice" is ONLY on the lines that person speaks: a narrator / voice-over is absent from the action lines between his lines.
+- "staging": ONLY when the line's own words say where a present person is, how, or that they come or go. One item per person: "who" (the name), "quote" (the words you read it from, copied exactly from this line), and what they say of "does" (enters, leaves, moves, sits, lies, stands, stays) and "place": "noun" = a piece of furniture, a door or a window, never a person; "relation" = at, in, on, under, behind, beside or through. The thing is not named but clear ("under the covers" = in the bed, lies)? Add "inferred":true. "action" (optional) only when one of these fits exactly: ${MOVEMENTS.map((m) => m.id).join(', ')}. Never guess: leave "staging" out when the line does not say.
 - A name that is only SAID in dialogue or narration ("This is KLOTHO") is not a character: characters are the people who speak (a cue) or who are in the action.
 - Every word of every action and dialogue line must end up in a technical line OR in an entity description. Nothing dropped.
 
@@ -89,7 +94,7 @@ ENTITIES: every character, location (one per place; from the scene headings, wit
 
 Answer with STRICT JSON only, no prose, no code fence:
 {"entities":[{"kind":"character|location|prop","name":"...","description":{"looks":"...","wardrobe":"...","innerLife":"...","age":"...","other":"..."}}],
- "scenes":[{"sceneHeadingLineId":"L2","lines":[{"kind":"action|dialogue|divider","text":"...","speaker":"...","sourceLineIds":["L3"],"presence":{"NAME":"present"}}]}]}
+ "scenes":[{"sceneHeadingLineId":"L2","lines":[{"kind":"action|dialogue|divider","text":"...","speaker":"...","sourceLineIds":["L3"],"presence":{"NAME":"present"},"staging":[{"who":"NAME","does":"lies","place":{"noun":"bed","relation":"in","inferred":true},"quote":"under the covers"}]}]}]}
 A divider before the first scene heading goes in the first scene's lines.
 
 WORKED EXAMPLE 1 (an intro is a description, not a line; a person only in a photo is "photo"):
@@ -117,8 +122,14 @@ export function buildTechScriptRequest(
     lines: readonly ScreenplayLine[],
     entities: readonly { kind: string; name: string }[] = [],
     problems: readonly string[] = [],
+    scene?: readonly Pick<ScreenplayLine, 'id' | 'type' | 'text'>[],
 ): { system: string; user: string } {
-    const numbered = lines.map((l, i) => `${label(i)} [${l.type}] ${l.text.replace(/\s+/g, ' ').trim()}`).join('\n');
+    const one = (l: Pick<ScreenplayLine, 'type' | 'text'>) => `[${l.type}] ${l.text.replace(/\s+/g, ' ').trim()}`;
+    const at = new Map(lines.map((l, i) => [l.id, i]));
+    // shot-box-tie Part 1: `scene` = the whole scene; only `lines` are numbered (the changed ones), the rest is context
+    const numbered = scene?.length
+        ? `${scene.filter((l) => l.text.trim()).map((l) => (at.has(l.id) ? `${label(at.get(l.id)!)} ${one(l)}` : `-- ${one(l)}`)).join('\n')}\n\nONLY THE NUMBERED LINES ARE NEW OR CHANGED. The lines marked "--" were read before: they are context only - never return a technical line, an entity or a description for them. Answer for the numbered lines only.`
+        : lines.map((l, i) => `${label(i)} ${one(l)}`).join('\n');
     const known = entities.length
         ? `Story Bible entries already there (use these exact names, never a second entry for the same one):\n${entities.map((e) => `- ${e.kind}: ${e.name}`).join('\n')}\n\n`
         : '';
@@ -151,6 +162,7 @@ export function readTechAnswer(raw: unknown): TechAnswer {
                 ...(str(l?.speaker).trim() ? { speaker: str(l?.speaker).trim() } : {}),
                 sourceLineIds: Array.isArray(l?.sourceLineIds) ? l.sourceLineIds.map(String) : [],
                 presence: l?.presence && typeof l.presence === 'object' ? l.presence as Record<string, TechPresence> : {},
+                ...(l?.staging ? { staging: (Array.isArray(l.staging) ? l.staging : [l.staging]).map(readStaging) } : {}),
             })),
         })),
     };
@@ -229,6 +241,7 @@ function coverage(answer: TechAnswer, lines: readonly ScreenplayLine[]) {
  * - no technical line is ONLY a description (owner 2026-11-16: an action sentence that names a person with an inline
  *   age — "her handsome husband JOSH, 40s, …" — is an action, fine);
  * - source ids are real lines; a divider only on a divider line ("EPISODE n:"), an action/dialogue never on one;
+ * - staging (where / how a person is): its quote sits in the line, its person is present, its words are from the lists;
  * - dialogue has a speaker; presence states are the five allowed words.
  * Problems are plain sentences (they go back to the model on the retry, and to the director on a failure).
  */
@@ -239,6 +252,7 @@ export function checkTechScript(answer: TechAnswer, lines: readonly ScreenplayLi
     const lab = (id: string) => labelOf.get(id) ?? id;
     const { folded, covered, restOf } = coverage(answer, lines);
 
+    const people = answer.entities.filter((e) => e.kind === 'character').map((e) => e.name);
     let n = 0;
     for (const scene of answer.scenes) {
         if (scene.sceneHeadingLineId && byId.get(scene.sceneHeadingLineId)?.type !== 'scene-heading') {
@@ -262,6 +276,10 @@ export function checkTechScript(answer: TechAnswer, lines: readonly ScreenplayLi
             for (const [who, st] of Object.entries(tl.presence ?? {})) {
                 if (!PRESENCE.includes(st)) problems.push(`${name}: "${who}" is "${st}" - use present, mentioned, memory, photo or voice`);
             }
+            for (const s of tl.staging ?? []) {
+                const why = stagingProblem(s, tl, people);
+                if (why) problems.push(`${name}: the staging of ${s.who || 'someone'} - ${why}`);
+            }
             if (findIn(tl, folded).hit < 0) { problems.push(`${name} is not the writer's exact words in ${tl.sourceLineIds.map(lab).join(', ')} - copy the words, never rephrase`); continue; }
             if (onlyDescription(tl.text, answer.entities)) problems.push(`${name} is only a description - a description goes on the entity, never as a line`);
         }
@@ -277,9 +295,9 @@ export function checkTechScript(answer: TechAnswer, lines: readonly ScreenplayLi
 /* ─── THE REPAIR (Step 2b, owner 2026-11-16): fix what is safe, deterministically, in the writer's words only ─── */
 
 /** Lower-case word tokens (punctuation, quotes, spacing ignored). */
-const tokens = (s: string) => fold(s).replace(/[^\p{L}\p{N}']+/gu, ' ').replace(/'/g, '').split(' ').filter(Boolean);
+export const tokens = (s: string) => fold(s).replace(/[^\p{L}\p{N}']+/gu, ' ').replace(/'/g, '').split(' ').filter(Boolean);
 /** Shared words / the longer one's word count (multiset). */
-function overlap(a: string[], b: string[]): number {
+export function overlap(a: string[], b: string[]): number {
     const bag = new Map<string, number>();
     for (const t of b) bag.set(t, (bag.get(t) ?? 0) + 1);
     let n = 0;
@@ -437,7 +455,8 @@ export function repairTechScript(input: TechAnswer, lines: readonly ScreenplayLi
  * 3. presence per line: 'voice' only on the lines that person SPEAKS (a narrator is absent from the action between);
  * 4. a name said ONLY in an on-screen title or in narration (a voice-over's words: "This is KLOTHO") is not a person
  *    unless it is a speaker (a cue), named in an action line, or described — it leaves the entities and every line's
- *    presence (no card). A name only mentioned in normal dialogue keeps its card (Step 3b).
+ *    presence (no card). A name only mentioned in normal dialogue keeps its card (Step 3b);
+ * 5. staging that fails its check (shot plan Step 5) is dropped and named — the line stays.
  */
 export function settleTechAnswer(input: TechAnswer, lines: readonly ScreenplayLine[]): { answer: TechAnswer; repairs: string[] } {
     const repairs: string[] = [];
@@ -487,7 +506,13 @@ export function settleTechAnswer(input: TechAnswer, lines: readonly ScreenplayLi
                 if (st === 'voice' && !(tl.kind === 'dialogue' && tl.speaker && key(tl.speaker) === key(who))) { voiceOff.set(who, (voiceOff.get(who) ?? 0) + 1); continue; }
                 tl.presence![who] = st;
             }
-            return [tl];
+            const people = entities.filter((e) => e.kind === 'character').map((e) => e.name);
+            const good = (tl0.staging ?? []).filter((s) => {
+                const why = stagingProblem(s, tl, people);
+                if (why) repairs.push(`staging of ${s.who || 'someone'} on "${short(tl.text, 40)}" left out: ${why}`);
+                return !why;
+            });
+            return [withStaging(tl, good.length ? { staging: good } : {})];
         }),
     }));
     // 2b. a title the answer left out comes back as its own divider, after the line before it in its scene

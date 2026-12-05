@@ -4,6 +4,8 @@
   Prompt = `lib/set3d/room-landmarks.ts roomReadPrompt` (Axon's ask2.py). Sends both pictures through the Studio Bridge
   `route()` with capability `llm-vision`, task `room-reader` (flagship tier, `resolveModelForTask`); Google first when
   the user holds a Google key (the proven reader). Reply checked by `parseRoomAnswer`.
+- ai-switch-offer (2026-11-29): the call goes through `routeWithCreditSwitch` (always Auto: an empty reader moves to the next
+  key that can see pictures; the answer carries `switched`); its failure answers with `aiSwitchFailure` (402 + fix).
 - Caller: `components/coverage/location-set-actions.ts askRoomReader`. Test: `__tests__/read-set-room-route.test.ts` (bridge mocked).
 
 ## Traps

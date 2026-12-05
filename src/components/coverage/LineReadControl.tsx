@@ -1,4 +1,6 @@
 'use client';
+import Link from 'next/link';
+import { beginPageSwitch } from '@/components/ui/page-loader-store';
 
 /* S24 (owner 2026-11-16): LINE READS on the Coverage technical script.
    LineReadControl — under each dialogue line: "Read" (PAID: asked first — engine · characters, no price) → a new take in the speaker's
@@ -48,7 +50,7 @@ export function LineReadControl({ line }: { line: TechLine }) {
             ) : (
                 <span data-line-read-stop="">
                     {plan.stop}{' '}
-                    <a href="/bible" className="underline" onClick={openVoice(plan.fixEntityId)}>Open the card</a>
+                    <Link href="/bible" className="underline" onClick={() => { openVoice(plan.fixEntityId!)(); beginPageSwitch('/bible'); }}>Open the card</Link>
                 </span>
             )}
             {reads.map((r, i) => {

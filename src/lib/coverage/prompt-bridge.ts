@@ -13,18 +13,26 @@
    t_7be5b70f: one missing part (e.g. no actor spots) no longer throws away the real ones (described walls).
    ═══════════════════════════════════════════════════════════════ */
 
-import type { Framing, Project, Scene, ShotRow } from '@/lib/schema';
+import type { BibleEntity, Framing, Project, Scene, ShotRow } from '@/lib/schema';
 import type { FocalLengthId } from '@/lib/camera-vocabulary';
 import type { ScreenplayLine } from '@/lib/screenplay-model';
-import { placementWords, PLACEMENT_WORDS } from './placement-words';
-import type { PlacementContext, PlacementParts, PlacementWords } from './placement-words';
+import { placementWords, PLACEMENT_WORDS, roomThirds } from './placement-words';
+import type { PlacementContext, PlacementParts, PlacementWords, RoomInFrame } from './placement-words';
 import { NO_SIZE_COLOR, NO_SIZE_YET, sizeInfo, sceneScripts } from './lining';
 import { withShotList } from './shot-truth';
+import { sceneFloorPlan } from './model';
 import type { CoverageLine, SceneCoverage } from './model';
 import type { CameraSetup } from './types';
 import { shotFrameWords, frameSizeLead, shotStartState, roomLightWords } from './dance';
-import { seenBy, frameX } from './geometry';
+import type { CameraPose } from './dance';
+import { FRAME_EDGE, seenBy, frameX, lensMm } from './geometry';
 import { hasSpot } from './blocking';
+import { comesAndGoes, scriptFacts, withScript } from './arrivals';
+import { entityNameKey } from '@/lib/entity-name-key';
+import { isBackgroundGroup } from '@/lib/background-cast';
+import { cameraPoseAt, easeInOut, stepsSpotAt } from '@/lib/set3d/previs';
+import { personStepsOf } from '@/lib/set3d/steps';
+import { previsLengthOfRow } from '@/lib/shot-lengths';
 
 export interface CoveragePromptResult {
     /** The staging text to append after the compiled prompt. Empty when data missing (never goes to model). */
@@ -49,7 +57,7 @@ export interface CoveragePromptResult {
  */
 export function coverageForShot(
     /** STEP 1: pass `shotRows` — sizes and lens are read from the shot rows (the saved coverage keeps no copy). */
-    project: Pick<Project, 'coverage' | 'bibleEntities'> & { shotRows?: readonly ShotRow[] },
+    project: Pick<Project, 'coverage' | 'bibleEntities'> & { shotRows?: readonly ShotRow[]; scenes?: Project['scenes'] },
     shotId: string | null | undefined,
     /** The shot's scene's real script line ids (from `sceneScriptOf`); absent → no blocking words. */
     scriptLineIds?: readonly string[] | null,
@@ -160,26 +168,35 @@ function onScript(line: CoverageLine, scriptLineIds: readonly string[] | null | 
     return !!line.start && known.has(line.start.lineId) && !!line.end && known.has(line.end.lineId);
 }
 
+/** A moment of a shot: its first frame, its last, or `u` (0..1) of the way through a shot `lengthS` seconds long. */
+export type ShotMoment = 'start' | 'end' | { u: number; lengthS: number };
+
 /**
  * STEP 7: the scene as it stands in ONE frame of a shot — the shot's camera at the move's start ('start', the
  * still) or end ('end'), and everyone where that frame has them (step 6 continuity: where the shot before left
  * them, a hand start, then their walk). The staging words (placementWords) are read off THIS, so the still says
- * where things are when the shot starts, not where the setup was first drawn. PURE.
+ * where things are when the shot starts, not where the setup was first drawn. A moment in between = the previs's own
+ * walk and camera move (never a second path). PURE.
  */
-export function frameCoverage(sceneCov: SceneCoverage, line: CoverageLine, scriptLineIds: readonly string[], which: 'start' | 'end'): SceneCoverage {
+export function frameCoverage(sceneCov: SceneCoverage, line: CoverageLine, scriptLineIds: readonly string[], which: ShotMoment): SceneCoverage {
     const st = shotStartState(sceneCov, line.id, scriptLineIds);
     const cam = st.cameras.find((c) => c.selected);
-    const pose = cam ? (which === 'end' ? cam.end ?? cam.start : cam.start) : null;
+    const mid = typeof which === 'object' ? which : null;
+    // ponytail: the camera's own middle keys (previs-2c) are not followed here, only its start → end move
+    const pose = cam ? mid ? cameraPoseAt(sceneCov, line.id, easeInOut(mid.u)) : (which === 'end' ? cam.end ?? cam.start : cam.start) : null;
     const setups = pose
         ? sceneCov.setups.map((s) => (s.id === line.setupId ? { ...s, x: pose.x, y: pose.y, aim: { x: pose.aim.x, y: pose.aim.y } } : s))
         : sceneCov.setups;
-    const byId = new Map(st.actors.map((a) => [a.id, a]));
-    const actorPositions = Object.fromEntries(Object.entries(sceneCov.actorPositions).map(([id, a]) => {
+    // shot-agrees-words: whoever is not in the room has no spot in this frame (one who comes in during it has one at the END)
+    const away = new Set(st.offSet.filter((o) => which === 'start' || !o.end).map((o) => o.id));
+    const inRoom = away.size ? setups.map((s) => (s.id === line.setupId && s.subjectIds?.some((id) => away.has(id)) ? { ...s, subjectIds: s.subjectIds.filter((id) => !away.has(id)) } : s)) : setups;
+    const byId = new Map([...st.actors, ...st.offSet].map((a) => [a.id, a]));
+    const actorPositions = Object.fromEntries(Object.entries(sceneCov.actorPositions).filter(([, a]) => !away.has(a.id)).map(([id, a]) => {
         const d = byId.get(id);
-        const spot = d ? (which === 'end' ? d.end ?? d.start : d.start) : a;
+        const spot = d ? (mid ? stepsSpotAt(d.start, personStepsOf(sceneCov, line.id, d.id, d.end), mid.u * mid.lengthS, mid.lengthS) : which === 'end' ? d.end ?? d.start : d.start) : a;
         return [id, { ...a, x: spot.x, y: spot.y, facingDeg: spot.facingDeg }];
     }));
-    return { ...sceneCov, setups, actorPositions };
+    return { ...sceneCov, setups: inRoom, actorPositions };
 }
 
 /**
@@ -207,7 +224,7 @@ function stillFrameOf(
     sceneCov: SceneCoverage,
     setupId: string,
     scriptLineIds: readonly string[] | null | undefined,
-    still: 'start' | 'end',
+    still: ShotMoment,
     at?: { lineId?: string; lens?: FocalLengthId },
 ): { frame: SceneCoverage; cam: CameraSetup } | null {
     const setup = sceneCov.setups.find((s) => s.id === setupId);
@@ -220,14 +237,14 @@ function stillFrameOf(
             .filter((l) => l.setupId === setupId && onScript(l, ids))
             .map((l) => ({ l, t: Math.min(ids.indexOf(l.start.lineId), ids.indexOf(l.end.lineId)) }))
             .sort((a, b) => a.t - b.t || (a.l.id < b.l.id ? -1 : 1))[0]?.l ?? null;
-    const frame = pick ? frameCoverage(sceneCov, pick, ids, still) : sceneCov;
+    // off the script: no time order, but a shot's own "not in the room" mark still holds
+    const frame = pick ? frameCoverage(sceneCov, pick, ids, still) : own && sceneCov.offSet?.[own.id] ? frameCoverage(sceneCov, own, [], still) : sceneCov;
     const cam0 = frame.setups.find((s) => s.id === setupId)!;
     const cam = at?.lens ? { ...cam0, lens: at.lens } : cam0;
     return { frame, cam };
 }
 
-/** t_f7da2c22: a dot this close to the frame's left/right side (share of the width) is "(edge)" — half cut off. */
-export const FRAME_EDGE = 0.1;
+export { FRAME_EDGE };
 
 export interface ShotInFrame {
     sceneId: string;
@@ -236,6 +253,41 @@ export interface ShotInFrame {
     ids: string[];
     /** Of `ids`, those within FRAME_EDGE of the frame's side ("Deke (edge)"). */
     edge: string[];
+    /** shot-agrees-words: placed in the scene but NOT in the room at that moment. */
+    away: string[];
+    /** Everyone in the room at that moment, seen or not. */
+    inRoom: string[];
+    /** `ids`, left to right across the frame. */
+    across: string[];
+    /** The room's things in this frame, in thirds (placement-words roomThirds). */
+    room: RoomInFrame[];
+    /** The camera then, with the lens it uses. */
+    camera: CameraPose & { lensMm: number };
+}
+
+/** One instant of a shot as `readShot` (lib/shot-read.ts) gives it: ids already turned into Story Bible ids. */
+export interface FrameRead {
+    /** In the room at this instant. */
+    inRoom: string[];
+    /** Of those, inside the lens (centre first). */
+    seen: string[];
+    /** Of `seen`, cut by the frame's side. */
+    edge: string[];
+    /** In the room, outside the lens. */
+    unseen: string[];
+    /** `seen`, left to right across the frame. */
+    across: string[];
+    /** The room's things in this frame, in thirds. */
+    room: RoomInFrame[];
+    /** Placed in the scene, not in the room. */
+    away: string[];
+    camera: CameraPose & { lensMm: number };
+}
+
+/** A measured frame in `ids` terms (`ids` = plan keys → Story Bible ids). */
+export function frameReadOf(f: ShotInFrame, ids: (keys: readonly string[]) => string[]): FrameRead {
+    const inRoom = ids(f.inRoom), seen = ids(f.ids);
+    return { inRoom, seen, edge: ids(f.edge), unseen: inRoom.filter((id) => !seen.includes(id)), away: ids(f.away), across: ids(f.across), room: f.room, camera: f.camera };
 }
 
 /**
@@ -246,37 +298,113 @@ export interface ShotInFrame {
  * names and SAY so. [] = the camera sees nobody (never hidden: "In frame: nobody"). PURE.
  */
 export function shotInFrame(
-    p: { coverage?: Project['coverage']; scenes?: readonly (Pick<Scene, 'id'> & Partial<Pick<Scene, 'heading'>>)[]; shotRows?: readonly ShotRow[] },
+    p: { coverage?: Project['coverage']; scenes?: readonly (Pick<Scene, 'id'> & Partial<Pick<Scene, 'heading' | 'techLines'>>)[]; shotRows?: readonly ShotRow[]; bibleEntities: readonly BibleEntity[] },
     shotId: string | null | undefined,
     lines: readonly ScreenplayLine[],
+    which: 'start' | 'end' = 'start',
 ): ShotInFrame | null {
+    return shotFrames(p, shotId, lines)?.at(which) ?? null;
+}
+
+/** The shot's size as its camera measures it at the first frame (`sizeInShot` is passed in: shot-size.ts imports this file). */
+export function measuredOf<T>(p: Parameters<typeof shotInFrame>[0], shotId: string, lines: readonly ScreenplayLine[],
+    size: (cov: SceneCoverage, lineId: string, scriptLineIds: readonly string[], lens?: FocalLengthId) => T | null): T | null {
+    const f = shotFrames(p, shotId, lines);
+    return f ? size(f.cov, f.line.id, f.scriptLineIds, f.lens) : null;
+}
+
+/** shotInFrame's work, once per shot: the shot's line, then who is in frame at any moment of it. */
+function shotFrames(p: Parameters<typeof shotInFrame>[0], shotId: string | null | undefined, lines: readonly ScreenplayLine[]) {
     if (!shotId || !p.coverage) return null;
     for (const [sceneId, raw] of Object.entries(p.coverage)) {
         const line = [...raw.lines].sort((a, b) => (a.id < b.id ? -1 : 1)).find((l) => l.shotId === shotId);
         if (!line) continue;
+        const ids = sceneScripts((p.scenes ?? []).map((s) => ({ id: s.id, heading: s.heading ?? '' })), lines).find((s) => s.sceneId === sceneId)?.lines.map((l) => l.id) ?? null;
+        // who comes in and goes out: the script, read now (never a saved copy)
+        const facts = scriptFacts(p, sceneId, ids);
         // the lens as shown (the shot list holds it): this shot's own, else its setup's first shot's (withShotList)
-        const cov = withShotList(raw, p.shotRows ?? [], new Map());
+        const cov = withShotList(withScript(raw, facts), p.shotRows ?? [], new Map());
         const row = p.shotRows?.find((r) => r.id === shotId);
         const lens = row?.focalLength && row.focalLength !== 'none' ? row.focalLength : undefined;
-        const ids = sceneScripts((p.scenes ?? []).map((s) => ({ id: s.id, heading: s.heading ?? '' })), lines).find((s) => s.sceneId === sceneId)?.lines.map((l) => l.id) ?? null;
-        const got = stillFrameOf(cov, line.setupId, ids, 'start', { lineId: line.id, ...(lens ? { lens } : {}) });
-        if (!got) return null;
-        const seen = seenBy(got.frame, got.cam);
-        const edge = seen.filter((id) => {
-            const x = frameX(got.cam, got.frame.actorPositions[id]);
-            return x !== null && (x < FRAME_EDGE || x > 1 - FRAME_EDGE);
-        });
-        return { sceneId, lineId: line.id, ids: seen, edge };
+        const at = (which: ShotMoment): ShotInFrame | null => {
+            const got = stillFrameOf(cov, line.setupId, ids, which, { lineId: line.id, ...(lens ? { lens } : {}) });
+            if (!got) return null;
+            const seen = seenBy(got.frame, got.cam);
+            const edge = seen.filter((id) => {
+                const x = frameX(got.cam, got.frame.actorPositions[id]);
+                return x !== null && (x < FRAME_EDGE || x > 1 - FRAME_EDGE);
+            });
+            const away = Object.values(cov.actorPositions).filter((a) => !got.frame.actorPositions[a.id]).map((a) => a.id).sort();
+            const inRoom = Object.values(got.frame.actorPositions).map((a) => a.id).sort();
+            const across = [...seen].sort((a, b) => frameX(got.cam, got.frame.actorPositions[a])! - frameX(got.cam, got.frame.actorPositions[b])! || (a < b ? -1 : 1));
+            const room = roomThirds(sceneFloorPlan(got.frame), got.cam);
+            const camera = { x: got.cam.x, y: got.cam.y, aim: { x: got.cam.aim.x, y: got.cam.aim.y }, lensMm: lensMm(got.cam.lens) };
+            return { sceneId, lineId: line.id, ids: seen, edge, away, inRoom, across, room, camera };
+        };
+        return { at, cov, line, lens, facts, scriptLineIds: ids ?? [], lengthS: previsLengthOfRow(row).seconds };
     }
     return null;
+}
+
+export interface ShotPeople {
+    sceneId: string;
+    lineId: string;
+    /** The FIRST frame (Story Bible ids: a plan's old actor key is matched by name). */
+    start: FrameRead;
+    /** The LAST frame; null = nothing moves, so it is the first one. */
+    end: FrameRead | null;
+    /** In the first frame, the last, or crossing the lens in between. */
+    inShot: string[];
+    comesIn: string[];
+    goesOut: string[];
+    /** Walked by the director while the script has them out of the room (arrivals.ts comesAndGoes). */
+    walkedOff: { id: string; goes: 'in' | 'out'; shotId?: string }[];
+    /** Who walks during it. */
+    walks: string[];
+    cameraMoves: boolean;
+}
+
+/** How many moments of a moving shot are looked at between its first and last frame. */
+const CROSSING_LOOKS = 20;
+
+/** The measuring half of `readShot` (lib/shot-read.ts, its ONLY caller): one shot over its whole length — shotInFrame
+ *  at its start, its end and in between, plus who comes in / goes out during it. null = no camera yet. PURE. */
+export function shotPeople(
+    p: Parameters<typeof shotInFrame>[0],
+    shotId: string | null | undefined,
+    lines: readonly ScreenplayLine[],
+    people: readonly { id: string; name: string }[],
+): ShotPeople | null {
+    const f = shotFrames(p, shotId, lines);
+    const first = f?.at('start');
+    if (!f || !first) return null;
+    const { cov, line } = f;
+    const known = new Set(people.map((x) => x.id));
+    const bibleIds = (ids: readonly string[]) => [...new Set(ids.flatMap((id) => {
+        if (known.has(id)) return [id];
+        const a = cov.actorPositions[id] ?? Object.values(cov.actorPositions).find((x) => x.id === id);
+        const key = a ? entityNameKey('character', a.name) : null;
+        const hit = key ? people.find((e) => entityNameKey('character', e.name) === key) : undefined;
+        return hit ? [hit.id] : [];
+    }))];
+    const moves = movesInShot(cov, line.id);
+    const last = moves ? f.at('end') : null;
+    const crossing = moves ? Array.from({ length: CROSSING_LOOKS - 1 }, (_, i) => f.at({ u: (i + 1) / CROSSING_LOOKS, lengthS: f.lengthS })?.ids ?? []).flat() : [];
+    const { comesIn, goesOut, walkedOff } = comesAndGoes(cov, line, f.facts);
+    return {
+        sceneId: first.sceneId, lineId: line.id, start: frameReadOf(first, bibleIds), end: last ? frameReadOf(last, bibleIds) : null,
+        inShot: bibleIds([...first.ids, ...(last?.ids ?? []), ...crossing]), comesIn: bibleIds(comesIn), goesOut: bibleIds(goesOut),
+        walkedOff: walkedOff.flatMap(({ actorId, ...w }) => bibleIds([actorId]).map((id) => ({ id, ...w }))),
+        walks: bibleIds(Object.keys(cov.actorMoves?.[line.id] ?? {})), cameraMoves: !!cov.cameraMoves?.[line.id],
+    };
 }
 
 /**
  * t_4dcfdfab: who a setup is ON once its cone has looked = the Story Bible characters `seenInShot` sees (centre
  * first), then the background groups it was already on (areas, not dots — they stay). `subjects` = the Bible's
  * characters + groups by id (`background` true = a group); a dot whose id is not there is no subject.
- * null = can't know yet (camera not placed / nobody placed) → keep the saved subjects. ONE rule for the save
- * (coverage-actions followCone) and the camera card's "Sees:" line. PURE.
+ * null = can't know yet (camera not placed / nobody placed) → keep the saved subjects. ONE rule for `withSubjects`
+ * and the camera card's "Sees:" line. Never saved (shot plan Step 3). PURE.
  */
 export function coneSubjects(
     sceneCov: SceneCoverage,
@@ -291,6 +419,32 @@ export function coneSubjects(
         ...seen.filter((id) => subjects.has(id) && !subjects.get(id)!.background),
         ...saved.filter((id) => subjects.get(id)?.background),
     ];
+}
+
+type SubjectEntity = Pick<BibleEntity, 'id' | 'type'> & Partial<Pick<BibleEntity, 'castKind' | 'isGroup'>>;
+const kindsOf = (entities: readonly SubjectEntity[]) => new Map(entities.filter((e) => e.type === 'character').map((e) => [e.id, { background: isBackgroundGroup(e) }]));
+
+/** The same scene with who each shot is ON, for SHOWING: the director's own pick (`subjectsByHand`), else who its camera
+ *  sees now. Every "On" label goes through this; nothing is saved. Placing cameras reads the raw scene. PURE. */
+export function withSubjects(
+    sceneCov: SceneCoverage,
+    scriptLineIds: readonly string[] | null | undefined,
+    entities: readonly SubjectEntity[],
+): SceneCoverage {
+    const kinds = kindsOf(entities);
+    return { ...sceneCov, setups: sceneCov.setups.map((s) => (s.subjectsByHand ? s : { ...s, subjectIds: coneSubjects(sceneCov, s.id, scriptLineIds, kinds) ?? s.subjectIds ?? [] })) };
+}
+
+/**
+ * Whom each shot's WORDS and film rules are about: the director's own pick; a camera the director moved or aimed → who it
+ * sees now; a camera still where the app put it → the people it was put there for (words only: who is IN frame is always
+ * measured). Nothing is saved. PURE.
+ * ponytail: a drawn camera move alone does not count as "moved by the director"; read the words (readShot.meant) instead
+ * once Step 4 reads them live.
+ */
+export function withFocus(sceneCov: SceneCoverage, scriptLineIds: readonly string[] | null | undefined, entities: readonly SubjectEntity[]): SceneCoverage {
+    const seen = withSubjects(sceneCov, scriptLineIds, entities);
+    return { ...sceneCov, setups: sceneCov.setups.map((s, i) => (s.byHand ? seen.setups[i] : s)) };
 }
 
 /** STEP 7: anything moves in this shot (the camera, or someone walks) → it has an end frame. */
@@ -326,6 +480,7 @@ export function carriedWords(
             ? `Same spots as ${nameOfLine(from)}, except ${joinAnd(moved)}, who ${moved.length > 1 ? 'have' : 'has'} moved.`
             : `Same spots as ${nameOfLine(from)}.`);
     }
+    for (const a of st.actors) if (a.comesInBy) out.push(`${characterName(a.id) || a.name} comes in by the ${a.comesInBy.replace(/^the\s+/i, '')}.`);
     return out.join(' ');
 }
 
@@ -363,7 +518,7 @@ export function realStagingWords(
  * Pure function: find the coverage for a shot and build the staging text.
  * Returns null when the shot has no coverage line (prompt is unchanged).
  */
-export function coveragePromptFor(project: Pick<Project, 'coverage' | 'bibleEntities'> & { shotRows?: readonly ShotRow[] }, shotId: string, ctx: {
+export function coveragePromptFor(project: Pick<Project, 'coverage' | 'bibleEntities'> & { shotRows?: readonly ShotRow[]; scenes?: Project['scenes'] }, shotId: string, ctx: {
     characterName: (id: string) => string | undefined | null;
     groupOf?: (id: string) => { id: string; name: string } | undefined | null;
     /** The shot's scene's REAL script line ids, in script order (`sceneScriptOf`). Absent → no blocking words. */
@@ -394,7 +549,8 @@ export function coveragePromptFor(project: Pick<Project, 'coverage' | 'bibleEnti
     const savedCov = coverage[sceneId];
     if (!savedCov) return null;
     // STEP 1: size + lens come from the shot rows (withShotList); names are not used in the prompt words
-    const sceneCov = project.shotRows ? withShotList(savedCov, project.shotRows, new Map()) : savedCov;
+    const liveCov = withScript(savedCov, scriptFacts(project, sceneId, ctx.scriptLineIds));
+    const sceneCov = project.shotRows ? withShotList(liveCov, project.shotRows, new Map()) : liveCov;
     line = sceneCov.lines.find((l) => l.id === line!.id) ?? line;
 
     const placementCtx: PlacementContext = {
@@ -406,7 +562,7 @@ export function coveragePromptFor(project: Pick<Project, 'coverage' | 'bibleEnti
 
     // STEP 7: the still is the shot's FIRST frame — its camera where the move starts, everyone where the shot
     // starts (step 6 continuity). No real script line ids → the saved spots, exactly as before (never guess).
-    const startCov = scriptIds ? frameCoverage(sceneCov, shotLine, scriptIds, 'start') : sceneCov;
+    const startCov = withFocus(scriptIds ? frameCoverage(sceneCov, shotLine, scriptIds, 'start') : sceneCov, null, project.bibleEntities);
     const placement = placementWords(startCov, shotLine.setupId, placementCtx);
     
     // Collect group ids whose pictureKey should be referenced
@@ -432,7 +588,7 @@ export function coveragePromptFor(project: Pick<Project, 'coverage' | 'bibleEnti
     // STEP 7 item 4: a moving shot's LAST frame, ready for Muybridge (a later job) — never sent with the still.
     let endFrameText = '';
     if (scriptIds && movesInShot(sceneCov, shotLine.id)) {
-        const endCov = frameCoverage(sceneCov, shotLine, scriptIds, 'end');
+        const endCov = withFocus(frameCoverage(sceneCov, shotLine, scriptIds, 'end'), null, project.bibleEntities);
         endFrameText = frameText(endCov, placementWords(endCov, shotLine.setupId, placementCtx), 'end', '');
     }
     const missingText = placement.parts.missingText.length > 0

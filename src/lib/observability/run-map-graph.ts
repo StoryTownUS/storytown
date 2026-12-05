@@ -12,7 +12,8 @@ import type { HonestyRuleId } from '@/lib/assistant-director/ad-metrics';
 import type { AgentGraphDataResponse } from '@/vendor/langfuse/trace-graph-view/types';
 import type { LayoutNode } from '@/vendor/langfuse/timeline/layout';
 
-export type ObservationLevel = 'DEFAULT' | 'WARNING' | 'ERROR';
+/** Langfuse's own levels; DEBUG (theirs) carries our neutral 'question' (the app asking the director's yes). */
+export type ObservationLevel = 'DEBUG' | 'DEFAULT' | 'WARNING' | 'ERROR';
 export interface RunObservation {
     id: string;
     parentObservationId: string | null;
@@ -28,8 +29,10 @@ export interface RunObservation {
 export const OBSERVATION_TYPE: Record<RunStepType, string> = {
     you: 'AGENT', reply: 'AGENT', brain: 'GENERATION', tool: 'TOOL', lookup: 'RETRIEVER', pages: 'SPAN', wait: 'CHAIN', check: 'GUARDRAIL',
 };
-export const LEVEL: Record<RunStep['level'], ObservationLevel> = { ok: 'DEFAULT', warning: 'WARNING', error: 'ERROR' };
-export const LEVEL_WORDS: Record<ObservationLevel, string> = { DEFAULT: 'Went fine', WARNING: 'Needed a second look', ERROR: 'Failed' };
+export const LEVEL: Record<RunStep['level'], ObservationLevel> = { ok: 'DEFAULT', question: 'DEBUG', warning: 'WARNING', error: 'ERROR' };
+/** A real failure ("Failed only", X-Ray's failed count): error only (owner 2026-12-02). A warning or a question never is. */
+export const isProblemLevel = (l: RunStep['level']): boolean => l === 'error';
+export const LEVEL_WORDS: Record<ObservationLevel, string> = { DEBUG: 'Asked you', DEFAULT: 'Went fine', WARNING: 'Needed a second look', ERROR: 'Failed' };
 
 /** What each honesty rule catches, in plain words (ad-metrics HONESTY_RULE_IDS — a new id fails the type-check here). */
 export const RULE_WORDS: Record<HonestyRuleId, string> = {

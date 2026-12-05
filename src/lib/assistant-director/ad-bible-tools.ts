@@ -382,8 +382,8 @@ export const makeBiblePicture: ADTool = {
             const c = await checkBibleContinuity({ auto: true });
             continuity = { ...c, message: autoLine(c) };
         }
-        return { ok: r.ok, message: r.message + (r.ok && missing.length ? ` Still to do: ${missing.join(', ')}.` : r.ok ? ' Every card has its picture.' : '') + (continuity?.message ? ` ${continuity.message}` : ''),
-            data: { cardId: card.id, showCards: true, stillNeedPictures: missing, ...(continuity ? { continuity: continuity.issues } : {}) } };
+        return { ok: r.ok, message: r.message + (r.ok && missing.length ? ` (${missing.length} other card${missing.length === 1 ? ' has' : 's have'} no picture yet — only make them if the director asks.)` : r.ok ? ' Every card has its picture.' : '') + (continuity?.message ? ` ${continuity.message}` : ''),
+            data: { cardId: card.id, showCards: true, stillNeedPictures: missing, ...(continuity ? { continuity: continuity.issues } : {}) } }; // ad-ask-not-retry FIX 2: what is left = information, never an order
     },
 };
 

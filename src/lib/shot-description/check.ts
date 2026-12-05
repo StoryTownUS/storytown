@@ -15,7 +15,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import type { FacingDetail } from '@/lib/coverage/geometry';
-import { nameRe, sentences, type ShotFacts, type PersonFact } from './facts';
+import { nameRe, notInFrameNames, sentences, type ShotFacts, type PersonFact } from './facts';
 
 /** Natural ways to say each facing. One table — extend it here, never in a copy. */
 export const FACING_SAYINGS: Record<FacingDetail, RegExp> = {
@@ -81,10 +81,8 @@ export function checkShotDescription(text: string, facts: ShotFacts): CheckResul
     // Owner 2026-10-31: distance in words, never exact numbers ("6.26 metres", "2.4 m", "8 feet"). The lens stays.
     const measure = t.match(/\b\d+(?:[.,]\d+)?\s?-?\s?(?:m|metres?|meters?|cm|centimet(?:re|er)s?|ft|feet|foot|inch(?:es)?)\b/i);
     if (measure) missing.push(`no exact measurements — say the distance in words, not "${measure[0]}" (the lens in mm stays)`);
-    for (const n of facts.notInFrame) if (nameRe(n).test(t)) missing.push(`${n} is not in this frame — leave them out`);
-    // Cast members who should be in this shot but have no blocking spot
-    for (const name of facts.castNotPlaced) {
-        missing.push(`${name} is in this shot's cast but has no place in Coverage — place them or take them off the shot`);
-    }
+    for (const n of notInFrameNames(facts)) if (nameRe(n).test(t)) missing.push(`${n} is not in this frame — leave them out`);
+    // no Blocking spot: their face is sent, so they are named (shot plan Step 9: where they stand is a warning, never a stop)
+    for (const n of facts.castNotPlaced) if (!nameRe(n).test(t)) missing.push(`${n} is not named`);
     return { ok: missing.length === 0, missing };
 }

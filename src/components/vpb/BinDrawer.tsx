@@ -54,7 +54,9 @@ import BinContextMenu from './BinContextMenu';
 import NewPictureTool from './NewPictureTool';
 import BibleShelf from './BibleShelf';
 import BinInfoPanel from './BinInfoPanel';
-import { useBinItemActions, addBinAssetToTimeline } from './use-bin-item-actions';
+import { useBinItemActions, addBinAssetToTimeline, openBinSet } from './use-bin-item-actions';
+import { isHiddenSetPart, isSet3dFile, thumbKeyOf } from '@/lib/bin-set3d';
+import { isHiddenPrevisPart } from '@/lib/bin-previs';
 import { groupBinAssets, groupSiblingIds, mediaRole, formatBinCount, isComposePart } from '@/lib/bin-grouping';
 import { binSlateName, editResultName, isCropRecipe } from '@/lib/bin-naming';
 import { getCanvasCardDoors } from './ltx/muybridge-handle';
@@ -67,6 +69,8 @@ import { isImageRecipe, recipeLine, type ImageRecipe } from '@/lib/image-recipe'
 import { appToast } from '@/hooks/use-app-toast';
 import { StSelect } from '@/components/ui/select';
 import './BinDrawer.css';
+import { LoadingLine } from '@/components/ui/loading-line';
+import { useProjectStillLoading } from '@/hooks/use-project-hydration';
 
 /* ─── Filter chip definitions ───
  * Pills are multi-selectable (OR semantics). 'All' is exclusive — picking it
@@ -83,7 +87,7 @@ const isRecoveredLabel = (a: BinAsset): boolean => (a.label || '').trim().endsWi
    and the AD's listBin passes none. ONE rule, two doors (never a local copy). */
 const isVideoAsset = (a: BinAsset): boolean => binAssetKind(a, getCachedMimeType) === 'video';
 
-type FilterKey = 'all' | 'stills' | 'videos' | 'shots' | 'transitions' | 'edits' | 'bible' | 'wardrobe' | 'props' | 'audio' | 'imports';
+type FilterKey = 'all' | 'stills' | 'videos' | 'shots' | 'transitions' | 'edits' | 'bible' | 'sets3d' | 'previs' | 'wardrobe' | 'props' | 'audio' | 'imports';
 
 const TYPE_FILTERS: Array<{ key: FilterKey; label: string; match: (a: BinAsset) => boolean }> = [
     { key: 'all',         label: 'All',         match: () => true },
@@ -93,6 +97,8 @@ const TYPE_FILTERS: Array<{ key: FilterKey; label: string; match: (a: BinAsset) 
     { key: 'transitions', label: 'Transitions', match: a => a.type === 'transition' },
     { key: 'edits',       label: 'Edits',       match: a => a.type === 'edit' || a.type === 'reframe' || a.type === 'upscale' },
     { key: 'bible',       label: 'Bible',       match: a => a.type === 'bible' },
+    { key: 'sets3d',      label: '3D sets',     match: a => a.type === 'set3d' },   // bin-3d-sets: a location's 3D set, ONE card each
+    { key: 'previs',      label: 'Previs',      match: a => a.type === 'previs' },  // previs-3-print: printed previs takes
     { key: 'wardrobe',    label: 'Wardrobe',    match: a => (a.tags || []).includes('wardrobe') },
     { key: 'props',       label: 'Props',       match: a => (a.tags || []).includes('prop') },
     { key: 'audio',       label: 'Audio',       match: a => a.type === 'audio' },
@@ -315,7 +321,9 @@ export default function BinDrawer({ open, onClose, onSendToCanvas }: BinDrawerPr
      * Compose parts (layer pictures / masks / the JSON doc saved by Flatten) are hidden here — ONE filter,
      * so the grid, every count and pick mode never show them. They stay in the store (never deleted). */
     const storeAssets = useBinAssets();
-    const allAssets = useMemo(() => storeAssets.filter(a => !isComposePart(a)), [storeAssets]);
+    const projectLoading = useProjectStillLoading(); // the project is still being read: wait, never "Bin is empty"
+    // bin-3d-sets: a 3D set's splat + collider are parts of its ONE card (the 360° picture) — hidden the same way.
+    const allAssets = useMemo(() => storeAssets.filter(a => !isComposePart(a) && !isHiddenSetPart(a) && !isHiddenPrevisPart(a)), [storeAssets]);
     const folders = useBinFolders();
 
     /* ── Build folder tree (useMemo for perf) ── */
@@ -400,7 +408,8 @@ export default function BinDrawer({ open, onClose, onSendToCanvas }: BinDrawerPr
         const needsResolve: string[] = [];
         for (const a of assets) {
             // Grid shows THUMBS (poster frame for clips) — full-res loads only in Quick Look
-            const cached = getCachedMediaUrl(`thumb:${a.mediaKey}`) || getCachedMediaUrl(a.mediaKey);
+            // bin-3d-sets-followups: a set's card = its slice thumb only (its full 360 would show squashed)
+            const cached = getCachedMediaUrl(thumbKeyOf(a.mediaKey)) || (isSet3dFile(a) ? undefined : getCachedMediaUrl(a.mediaKey));
             if (cached) {
                 newMap.set(a.mediaKey, cached);
             } else {
@@ -573,7 +582,11 @@ export default function BinDrawer({ open, onClose, onSendToCanvas }: BinDrawerPr
         })();
     }, [quickLookAssets, assetGroups, buildQuickLookAssets]);
 
-    const handleDoubleClick = openQuickLookFor;
+    /* bin-3d-sets: double-click a 3D set = open the set viewer (the SAME door as the Bible's "Open the set" / the AD's openLocationSet). */
+    const handleDoubleClick = useCallback((asset: BinAsset) => {
+        if (asset.type === 'set3d') openBinSet(asset); else openQuickLookFor(asset);
+    }, [openQuickLookFor]);
+
 
     /* ── Outside door to the SAME viewer (bin-quicklook-handle; addev's showBinItem) ──
        Asked BY ID: unknown id (or a hidden compose part) throws. Never opens the drawer (the viewer sits
@@ -1353,7 +1366,9 @@ export default function BinDrawer({ open, onClose, onSendToCanvas }: BinDrawerPr
                         <span className="bin-drawer__drop-zone-hint">Images, videos, or audio</span>
                     </div>
                 )}
-                {assetGroups.length === 0 ? (
+                {projectLoading ? (
+                    <div className="bin-drawer__empty"><LoadingLine text="Opening your project…" /></div>
+                ) : assetGroups.length === 0 ? (
                     <div className="bin-drawer__empty">
                         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.2">
                             <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -1494,6 +1509,7 @@ export default function BinDrawer({ open, onClose, onSendToCanvas }: BinDrawerPr
                     onRename={startRename}
                     onEdit={handleCtxEdit}
                     onAddToTimeline={handleCtxAddToTimeline}
+                    onOpenSet={openBinSet}
                     folders={folders}
                     onMoveToFolder={handleMoveAssetToFolder}
                 />

@@ -10,13 +10,14 @@ import {
   selectCanUndo,
   selectCanOverwriteEdit,
   selectCanUseClipboard,
-  selectCurrentTime,
+  selectClipMaxDuration,
   selectCurrentTimeFreezeWhilePlaying,
   selectMenuState,
 } from './editor-selectors'
 import { useEditorActions, useEditorGetState, useEditorStore } from './editor-store'
 import { getShortcutLabel } from './video-editor-utils'
-import { rippleDeleteClips } from './premiere-edits'
+import { clipAtSpeed, CLIP_SPEEDS, audioLinkCandidates, linkAudioPartners } from './premiere-edits'
+import type { RunEditorKey } from './useEditorKeyboard'
 import { unlinkShotsOfClip } from '@/components/vpb/ltx/StoryTownMenuItems'
 import { useToastStore } from '@/stores/toast-store'
 
@@ -40,6 +41,8 @@ export interface MenuDepsParams {
   onICLoraClip: (clip: TimelineClip) => void
   /** Story Town: live playhead while playing (store time is frozen during playback). */
   playbackTimeRef?: React.RefObject<number>
+  /** ONE action, TWO doors: run a key's own command (useEditorKeyboard's return) — every menu item with a key calls this. */
+  runKey: RunEditorKey
   /** Story Town: true when the editor sits inside Muybridge (adds the canvas commands). */
   muybridge?: boolean
 }
@@ -81,11 +84,11 @@ export function useBuildMenuDefinitions(p: MenuDepsParams): MenuDefinition[] {
           disabled: !menuState.activeTimeline,
         },
         { id: 'sep-0', label: '', separator: true },
-        { id: 'import-media', label: 'Import Media...', shortcut: getShortcutLabel(p.kbLayout, 'file.import'), action: () => (p.openImport ? p.openImport() : p.fileInputRef.current?.click()) },
+        { id: 'import-media', label: 'Import Media...', shortcut: getShortcutLabel(p.kbLayout, 'file.import'), action: () => p.runKey('file.import') },
         { id: 'import-timeline', label: 'Import Timeline (XML)...', action: () => actions.openImportTimelineModal() },
         { id: 'import-srt', label: 'Import Subtitles (SRT)...', action: () => p.subtitleFileInputRef.current?.click() },
         { id: 'sep-1', label: '', separator: true },
-        { id: 'export-timeline', label: 'Export Timeline...', shortcut: getShortcutLabel(p.kbLayout, 'file.export'), action: () => actions.openExportModal() },
+        { id: 'export-timeline', label: 'Export Timeline...', shortcut: getShortcutLabel(p.kbLayout, 'file.export'), action: () => p.runKey('file.export') },
         { id: 'export-xml', label: 'Export for Premiere / DaVinci (zip)...', action: () => p.handleExportTimelineXml() },
         { id: 'export-srt', label: 'Export Subtitles (SRT)...', action: () => p.handleExportSrt(), disabled: menuState.subtitles.length === 0 },
         // Story Town: put back an earlier save of this timeline (LtxEditorMount listens)
@@ -104,19 +107,19 @@ export function useBuildMenuDefinitions(p: MenuDepsParams): MenuDefinition[] {
       id: 'edit',
       label: 'Edit',
       items: [
-        { id: 'undo', label: 'Undo', shortcut: getShortcutLabel(p.kbLayout, 'edit.undo'), action: () => actions.undo(), disabled: !canUndo },
-        { id: 'redo', label: 'Redo', shortcut: getShortcutLabel(p.kbLayout, 'edit.redo'), action: () => actions.redo(), disabled: !canRedo },
+        { id: 'undo', label: 'Undo', shortcut: getShortcutLabel(p.kbLayout, 'edit.undo'), action: () => p.runKey('edit.undo'), disabled: !canUndo },
+        { id: 'redo', label: 'Redo', shortcut: getShortcutLabel(p.kbLayout, 'edit.redo'), action: () => p.runKey('edit.redo'), disabled: !canRedo },
         { id: 'sep-1', label: '', separator: true },
-        { id: 'cut', label: 'Cut', shortcut: getShortcutLabel(p.kbLayout, 'edit.cut'), action: () => actions.cutSelection() },
-        { id: 'copy', label: 'Copy', shortcut: getShortcutLabel(p.kbLayout, 'edit.copy'), action: () => actions.copySelection() },
-        { id: 'paste', label: 'Paste', shortcut: getShortcutLabel(p.kbLayout, 'edit.paste'), action: () => actions.pasteSelection(), disabled: !canUseClipboard },
+        { id: 'cut', label: 'Cut', shortcut: getShortcutLabel(p.kbLayout, 'edit.cut'), action: () => p.runKey('edit.cut') },
+        { id: 'copy', label: 'Copy', shortcut: getShortcutLabel(p.kbLayout, 'edit.copy'), action: () => p.runKey('edit.copy') },
+        { id: 'paste', label: 'Paste', shortcut: getShortcutLabel(p.kbLayout, 'edit.paste'), action: () => p.runKey('edit.paste'), disabled: !canUseClipboard },
         { id: 'sep-2', label: '', separator: true },
-        { id: 'select-all', label: 'Select All', shortcut: getShortcutLabel(p.kbLayout, 'edit.selectAll'), action: () => actions.selectAllClips() },
-        { id: 'deselect-all', label: 'Deselect All', shortcut: getShortcutLabel(p.kbLayout, 'edit.deselect'), action: () => actions.clearClipSelection() },
+        { id: 'select-all', label: 'Select All', shortcut: getShortcutLabel(p.kbLayout, 'edit.selectAll'), action: () => p.runKey('edit.selectAll') },
+        { id: 'deselect-all', label: 'Deselect All', shortcut: getShortcutLabel(p.kbLayout, 'edit.deselect'), action: () => p.runKey('edit.deselect') },
         { id: 'sep-3', label: '', separator: true },
-        { id: 'insert-edit', label: 'Insert Edit', shortcut: getShortcutLabel(p.kbLayout, 'edit.insertEdit'), action: () => p.handleInsertEdit(), disabled: !canInsertEdit },
-        { id: 'overwrite-edit', label: 'Overwrite Edit', shortcut: getShortcutLabel(p.kbLayout, 'edit.overwriteEdit'), action: () => p.handleOverwriteEdit(), disabled: !canOverwriteEdit },
-        { id: 'match-frame', label: 'Match Frame', shortcut: getShortcutLabel(p.kbLayout, 'edit.matchFrame'), action: () => p.handleMatchFrame() },
+        { id: 'insert-edit', label: 'Insert Edit', shortcut: getShortcutLabel(p.kbLayout, 'edit.insertEdit'), action: () => p.runKey('edit.insertEdit'), disabled: !canInsertEdit },
+        { id: 'overwrite-edit', label: 'Overwrite Edit', shortcut: getShortcutLabel(p.kbLayout, 'edit.overwriteEdit'), action: () => p.runKey('edit.overwriteEdit'), disabled: !canOverwriteEdit },
+        { id: 'match-frame', label: 'Match Frame', shortcut: getShortcutLabel(p.kbLayout, 'edit.matchFrame'), action: () => p.runKey('edit.matchFrame') },
         { id: 'sep-4', label: '', separator: true },
         { id: 'keyboard-shortcuts', label: 'Keyboard Shortcuts...', action: () => p.setKbEditorOpen(true) },
       ],
@@ -125,48 +128,13 @@ export function useBuildMenuDefinitions(p: MenuDepsParams): MenuDefinition[] {
       id: 'clip',
       label: 'Clip',
       items: [
-        {
-          id: 'split',
-          label: 'Add Edit (Split at Playhead)',
-          shortcut: getShortcutLabel(p.kbLayout, 'edit.addEdit'),
-          action: () => {
-            if (menuState.selectedClip) {
-              // Live playhead at click time — `currentTimeAtBuild` is frozen while playing.
-              actions.splitClipsAtTime([menuState.selectedClip.id], (() => { const st = getEditorState(); return st.session.transport.isPlaying && p.playbackTimeRef ? p.playbackTimeRef.current : selectCurrentTime(st) })())
-            }
-          },
-          disabled: !menuState.selectedClip,
-        },
-        {
-          id: 'duplicate',
-          label: 'Duplicate Clip',
-          shortcut: getShortcutLabel(p.kbLayout, 'edit.duplicate'),
-          action: () => {
-            if (menuState.selectedClip) {
-              actions.duplicateClips([menuState.selectedClip.id])
-            }
-          },
-          disabled: !menuState.selectedClip,
-        },
-        {
-          id: 'delete',
-          label: 'Delete',
-          shortcut: getShortcutLabel(p.kbLayout, 'edit.delete'),
-          action: () => actions.deleteClips([...menuState.selectedClipIds]),
-          disabled: menuState.selectedClipIds.size === 0,
-        },
-        {
-          id: 'ripple-delete',
-          label: 'Ripple Delete',
-          shortcut: getShortcutLabel(p.kbLayout, 'edit.rippleDelete'),
-          action: () => {
-            const locked = new Set<number>()
-            menuState.tracks.forEach((t, i) => { if (t.locked) locked.add(i) })
-            actions.setTimelineClips(rippleDeleteClips(menuState.clips, menuState.selectedClipIds, locked))
-            actions.clearClipSelection()
-          },
-          disabled: menuState.selectedClipIds.size === 0,
-        },
+        // ONE action, TWO doors: each item below runs its KEY's own body (useEditorKeyboard run) — Add Edit cuts the
+        // selection, else every clip under the playhead; Delete = deleteTimelineItems (linked picture + sound + shot boxes
+        // together); Ripple Delete = rippleDeleteTimelineItems; Duplicate = every selected clip.
+        { id: 'split', label: 'Add Edit (Split at Playhead)', shortcut: getShortcutLabel(p.kbLayout, 'edit.addEdit'), action: () => p.runKey('edit.addEdit') },
+        { id: 'duplicate', label: 'Duplicate Clip', shortcut: getShortcutLabel(p.kbLayout, 'edit.duplicate'), action: () => p.runKey('edit.duplicate'), disabled: menuState.selectedClipIds.size === 0 },
+        { id: 'delete', label: 'Delete', shortcut: getShortcutLabel(p.kbLayout, 'edit.delete'), action: () => p.runKey('edit.delete') },
+        { id: 'ripple-delete', label: 'Ripple Delete', shortcut: getShortcutLabel(p.kbLayout, 'edit.rippleDelete'), action: () => p.runKey('edit.rippleDelete'), disabled: menuState.selectedClipIds.size === 0 },
         { id: 'sep-1', label: '', separator: true },
         {
           id: 'flip-h',
@@ -212,10 +180,14 @@ export function useBuildMenuDefinitions(p: MenuDepsParams): MenuDefinition[] {
         {
           id: 'link-audio',
           label: menuState.selectedClip?.linkedClipIds?.length ? 'Unlink Audio' : 'Link Audio',
+          // the right-click menu's SAME Link Audio (premiere-edits linkAudioPartners) / Unlink (unlinkClipGroup)
           action: () => {
-            if (menuState.selectedClip?.linkedClipIds?.length) {
-              actions.unlinkClipGroup(menuState.selectedClip.id)
-            }
+            const clip = menuState.selectedClip
+            if (!clip) return
+            if (clip.linkedClipIds?.length) { actions.unlinkClipGroup(clip.id); return }
+            const ids = audioLinkCandidates(menuState.clips, clip)
+            if (ids.length) actions.setTimelineClips(linkAudioPartners(menuState.clips, clip.id, ids))
+            else useToastStore.getState().showToast('No matching picture or sound starts with this clip — nothing to link.', 'info')
           },
           disabled: !menuState.selectedClip,
         },
@@ -235,12 +207,16 @@ export function useBuildMenuDefinitions(p: MenuDepsParams): MenuDefinition[] {
           disabled: !menuState.selectedClip,
         },
         { id: 'sep-3', label: '', separator: true },
-        { id: 'speed-025', label: 'Speed: 0.25x', action: () => menuState.selectedClip && actions.updateClip(menuState.selectedClip.id, { speed: 0.25 }), disabled: !menuState.selectedClip },
-        { id: 'speed-050', label: 'Speed: 0.5x', action: () => menuState.selectedClip && actions.updateClip(menuState.selectedClip.id, { speed: 0.5 }), disabled: !menuState.selectedClip },
-        { id: 'speed-100', label: 'Speed: 1x (Normal)', action: () => menuState.selectedClip && actions.updateClip(menuState.selectedClip.id, { speed: 1 }), disabled: !menuState.selectedClip },
-        { id: 'speed-150', label: 'Speed: 1.5x', action: () => menuState.selectedClip && actions.updateClip(menuState.selectedClip.id, { speed: 1.5 }), disabled: !menuState.selectedClip },
-        { id: 'speed-200', label: 'Speed: 2x', action: () => menuState.selectedClip && actions.updateClip(menuState.selectedClip.id, { speed: 2 }), disabled: !menuState.selectedClip },
-        { id: 'speed-400', label: 'Speed: 4x', action: () => menuState.selectedClip && actions.updateClip(menuState.selectedClip.id, { speed: 4 }), disabled: !menuState.selectedClip },
+        // the right-click Speed / the AD's setClipSpeed rule: clipAtSpeed — same piece of the file, never longer than it
+        ...CLIP_SPEEDS.map((speed) => ({
+          id: `speed-${String(speed * 100).padStart(3, '0')}`,
+          label: speed === 1 ? 'Speed: 1x (Normal)' : `Speed: ${speed}x`,
+          action: () => {
+            const clip = menuState.selectedClip
+            if (clip) actions.updateClip(clip.id, clipAtSpeed(clip, speed, selectClipMaxDuration(getEditorState(), { ...clip, speed })))
+          },
+          disabled: !menuState.selectedClip,
+        })),
       ],
     },
     {
@@ -257,7 +233,7 @@ export function useBuildMenuDefinitions(p: MenuDepsParams): MenuDefinition[] {
         { id: 'add-text-lower', label: 'Add Lower Third', action: () => actions.addTextClip({ style: TEXT_PRESETS.find(pr => pr.id === 'lower-third-basic')?.style }) },
         { id: 'add-text-subtitle', label: 'Add Caption', action: () => actions.addTextClip({ style: TEXT_PRESETS.find(pr => pr.id === 'subtitle-style')?.style }) },
         { id: 'sep-3', label: '', separator: true },
-        { id: 'snap-toggle', label: menuState.snapEnabled ? 'Disable Snapping' : 'Enable Snapping', shortcut: getShortcutLabel(p.kbLayout, 'timeline.toggleSnap'), action: () => actions.toggleSnap() },
+        { id: 'snap-toggle', label: menuState.snapEnabled ? 'Disable Snapping' : 'Enable Snapping', shortcut: getShortcutLabel(p.kbLayout, 'timeline.toggleSnap'), action: () => p.runKey('timeline.toggleSnap') },
         // Story Town: Finish the Film… — the same finishing chain on every V1 shot, as ONE batch, into "<name> — Finished"
         // (owner GO 2026-11-23; FinishFilmPanel listens).
         ...(p.muybridge ? [
@@ -270,13 +246,13 @@ export function useBuildMenuDefinitions(p: MenuDepsParams): MenuDefinition[] {
       id: 'tools',
       label: 'Tools',
       items: [
-        { id: 'tool-select', label: 'Selection Tool', shortcut: getShortcutLabel(p.kbLayout, 'tool.select'), action: () => actions.setActiveTool('select') },
-        { id: 'tool-blade', label: 'Blade Tool', shortcut: getShortcutLabel(p.kbLayout, 'tool.blade'), action: () => actions.setActiveTool('blade') },
+        { id: 'tool-select', label: 'Selection Tool', shortcut: getShortcutLabel(p.kbLayout, 'tool.select'), action: () => p.runKey('tool.select') },
+        { id: 'tool-blade', label: 'Blade Tool', shortcut: getShortcutLabel(p.kbLayout, 'tool.blade'), action: () => p.runKey('tool.blade') },
         { id: 'sep-1', label: '', separator: true },
-        { id: 'tool-ripple', label: 'Ripple Trim', shortcut: getShortcutLabel(p.kbLayout, 'tool.ripple'), action: () => { actions.setActiveTool('ripple'); actions.setLastTrimTool('ripple') } },
-        { id: 'tool-roll', label: 'Roll Trim', shortcut: getShortcutLabel(p.kbLayout, 'tool.roll'), action: () => { actions.setActiveTool('roll'); actions.setLastTrimTool('roll') } },
-        { id: 'tool-slip', label: 'Slip Tool', shortcut: getShortcutLabel(p.kbLayout, 'tool.slip'), action: () => { actions.setActiveTool('slip'); actions.setLastTrimTool('slip') } },
-        { id: 'tool-slide', label: 'Slide Tool', shortcut: getShortcutLabel(p.kbLayout, 'tool.slide'), action: () => { actions.setActiveTool('slide'); actions.setLastTrimTool('slide') } },
+        { id: 'tool-ripple', label: 'Ripple Trim', shortcut: getShortcutLabel(p.kbLayout, 'tool.ripple'), action: () => p.runKey('tool.ripple') },
+        { id: 'tool-roll', label: 'Roll Trim', shortcut: getShortcutLabel(p.kbLayout, 'tool.roll'), action: () => p.runKey('tool.roll') },
+        { id: 'tool-slip', label: 'Slip Tool', shortcut: getShortcutLabel(p.kbLayout, 'tool.slip'), action: () => p.runKey('tool.slip') },
+        { id: 'tool-slide', label: 'Slide Tool', shortcut: getShortcutLabel(p.kbLayout, 'tool.slide'), action: () => p.runKey('tool.slide') },
         ...(p.muybridge ? [{ id: 'mb-look', label: 'Look Workshop...', action: () => muybridgeMenu('look-workshop') }] : []),
         { id: 'sep-2', label: '', separator: true },
         ...(p.canUseIcLora ? [{
@@ -298,16 +274,16 @@ export function useBuildMenuDefinitions(p: MenuDepsParams): MenuDefinition[] {
         { id: 'clip-viewer', label: menuState.showSourceMonitor ? 'Hide Clip Viewer' : 'Show Clip Viewer', action: () => actions.setShowSourceMonitor(!menuState.showSourceMonitor) },
         { id: 'properties-panel', label: menuState.showPropertiesPanel ? 'Hide Properties Panel' : 'Show Properties Panel', action: () => actions.setShowPropertiesPanel(!menuState.showPropertiesPanel) },
         { id: 'sep-1', label: '', separator: true },
-        { id: 'fit-to-view', label: 'Zoom to Fit', shortcut: getShortcutLabel(p.kbLayout, 'timeline.fitToView'), action: () => p.fitToViewRef.current?.() },
-        { id: 'zoom-in', label: 'Zoom In', shortcut: getShortcutLabel(p.kbLayout, 'timeline.zoomIn'), action: () => actions.zoomIn() },
-        { id: 'zoom-out', label: 'Zoom Out', shortcut: getShortcutLabel(p.kbLayout, 'timeline.zoomOut'), action: () => actions.zoomOut() },
+        { id: 'fit-to-view', label: 'Zoom to Fit', shortcut: getShortcutLabel(p.kbLayout, 'timeline.fitToView'), action: () => p.runKey('timeline.fitToView') },
+        { id: 'zoom-in', label: 'Zoom In', shortcut: getShortcutLabel(p.kbLayout, 'timeline.zoomIn'), action: () => p.runKey('timeline.zoomIn') },
+        { id: 'zoom-out', label: 'Zoom Out', shortcut: getShortcutLabel(p.kbLayout, 'timeline.zoomOut'), action: () => p.runKey('timeline.zoomOut') },
         { id: 'sep-tracks', label: '', separator: true },
-        { id: 'tracks-expand', label: 'Expand All Tracks', shortcut: getShortcutLabel(p.kbLayout, 'timeline.expandAllTracks'), action: () => p.trackHeightsRef?.current?.('all', 'max') },
-        { id: 'tracks-minimize', label: 'Minimize All Tracks', shortcut: getShortcutLabel(p.kbLayout, 'timeline.minimizeAllTracks'), action: () => p.trackHeightsRef?.current?.('all', 'min') },
-        { id: 'video-taller', label: 'Taller Video Tracks', shortcut: getShortcutLabel(p.kbLayout, 'timeline.videoTracksTaller'), action: () => p.trackHeightsRef?.current?.('video', 12) },
-        { id: 'video-shorter', label: 'Shorter Video Tracks', shortcut: getShortcutLabel(p.kbLayout, 'timeline.videoTracksShorter'), action: () => p.trackHeightsRef?.current?.('video', -12) },
-        { id: 'audio-taller', label: 'Taller Audio Tracks', shortcut: getShortcutLabel(p.kbLayout, 'timeline.audioTracksTaller'), action: () => p.trackHeightsRef?.current?.('audio', 12) },
-        { id: 'audio-shorter', label: 'Shorter Audio Tracks', shortcut: getShortcutLabel(p.kbLayout, 'timeline.audioTracksShorter'), action: () => p.trackHeightsRef?.current?.('audio', -12) },
+        { id: 'tracks-expand', label: 'Expand All Tracks', shortcut: getShortcutLabel(p.kbLayout, 'timeline.expandAllTracks'), action: () => p.runKey('timeline.expandAllTracks') },
+        { id: 'tracks-minimize', label: 'Minimize All Tracks', shortcut: getShortcutLabel(p.kbLayout, 'timeline.minimizeAllTracks'), action: () => p.runKey('timeline.minimizeAllTracks') },
+        { id: 'video-taller', label: 'Taller Video Tracks', shortcut: getShortcutLabel(p.kbLayout, 'timeline.videoTracksTaller'), action: () => p.runKey('timeline.videoTracksTaller') },
+        { id: 'video-shorter', label: 'Shorter Video Tracks', shortcut: getShortcutLabel(p.kbLayout, 'timeline.videoTracksShorter'), action: () => p.runKey('timeline.videoTracksShorter') },
+        { id: 'audio-taller', label: 'Taller Audio Tracks', shortcut: getShortcutLabel(p.kbLayout, 'timeline.audioTracksTaller'), action: () => p.runKey('timeline.audioTracksTaller') },
+        { id: 'audio-shorter', label: 'Shorter Audio Tracks', shortcut: getShortcutLabel(p.kbLayout, 'timeline.audioTracksShorter'), action: () => p.runKey('timeline.audioTracksShorter') },
         { id: 'sep-2', label: '', separator: true },
         { id: 'reset-layout', label: 'Reset Layout', action: () => p.handleResetLayout() },
         ...(p.muybridge ? [
@@ -350,6 +326,7 @@ export function useBuildMenuDefinitions(p: MenuDepsParams): MenuDefinition[] {
     p.handleResetLayout,
     p.kbLayout,
     p.onICLoraClip,
+    p.runKey,
     p.setKbEditorOpen,
     p.subtitleFileInputRef,
   ])

@@ -7,6 +7,7 @@
    Saved to project.logline (mirrors into storyContext for deep-extraction).
    ═══════════════════════════════════════════════════════════════ */
 
+import { offerFromBody, saySwitched } from '@/lib/llm/brain-offer';
 import { useState, useEffect, useRef } from 'react';
 import { useProjectStore } from '@/stores/project-store';
 import { useScreenplayStore } from '@/stores/screenplay-store';
@@ -62,7 +63,9 @@ export default function LoglineBar() {
                 }),
             });
             const data = await res.json();
-            if (!res.ok) { fail(data?.error || `HTTP ${res.status}`, data?.detail); return; }
+            // ai-switch-offer: the AI can't answer → the pop-up ([Use X] re-runs this); the Bell keeps the plain line.
+            if (!res.ok) { fail(offerFromBody(data, 'The logline could not be written', () => { void generate(); }) || data?.error || `HTTP ${res.status}`, data?.detail); return; }
+            saySwitched(data);
             setDraft(data.logline);
             setLogline(data.logline);
             setEditing(true);

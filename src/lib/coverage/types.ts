@@ -56,8 +56,11 @@ export interface CameraSetup {
     aim: Point;
     /** t_0683287c: the director moved / aimed this camera by hand — re-blocking never moves it. Missing = auto. */
     byHand?: true;
-    /** Actor ids this setup is about. */
+    /** Who the shot is on. Decides only with `subjectsByHand`; else it is a starting note (a proposal, an old save's
+     *  copy of the lens) and who the camera sees is read live (prompt-bridge `withSubjects`). */
     subjectIds: string[];
+    /** Shot plan Step 3: the director picked `subjectIds` (setSetupSubjects / drawLine). Nobody picked = absent. */
+    subjectsByHand?: true;
     /** Script line ids this setup covers. */
     lineIds: string[];
     /** Cut order: setups with neighbouring order values cut together. Ties break by id. */
@@ -84,6 +87,8 @@ export interface FloorPlan {
     openings?: RoomOpening[];
     /** Room library: the ready room this plan was laid from (room-library.ts id). Missing = none picked. */
     roomId?: string;
+    /** Step 5: the room was picked from the scene heading, not by the director (a picked room clears it). */
+    roomFrom?: 'heading';
 }
 
 /** Room library: which side an opening is in — the plan's slot, North-up frame (North = the top edge,

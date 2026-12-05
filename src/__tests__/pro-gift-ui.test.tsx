@@ -24,7 +24,7 @@ vi.mock('@/components/ui/confirm-host', () => ({
     askConfirm: vi.fn(async (o: { message: string }) => { h.asks.push(o); h.order.push('ask'); return h.answer; }),
 }));
 vi.mock('@/lib/auth', () => ({
-    useAuth: () => ({
+    useAuth: () => ({ planKnown: true,
         user: { id: 'u1', email: 'ana@x.com', user_metadata: {} }, tier: h.auth.tier, proStorageGb: 10, proStorageError: null,
         giftUntil: h.auth.giftUntil, giftNoticeDue: h.auth.giftNoticeDue, giftError: null,
         refreshTier: vi.fn(async () => { h.order.push('refresh'); return 'free'; }),

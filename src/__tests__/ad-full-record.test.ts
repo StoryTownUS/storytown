@@ -170,7 +170,7 @@ let consent: boolean | null = null;
 vi.mock('@supabase/supabase-js', () => ({
     createClient: () => ({
         auth: { getUser: async () => (user ? { data: { user }, error: null } : { data: { user: null }, error: { message: 'bad token' } }) },
-        from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: consent === null ? null : { research_consent: consent }, error: null }) }) }) }),
+        from: (table: string) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: table === 'guest_passes' || consent === null ? null : { research_consent: consent }, error: null }) }) }) }),
         rpc,
     }),
 }));

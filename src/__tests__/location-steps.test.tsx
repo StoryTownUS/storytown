@@ -143,7 +143,7 @@ describe('Build the world: price first, the real buildLocationSet, honest states
         act(() => { root?.unmount(); }); root = null;
         seed({ set3d: { status: 'ready', builtFrom: 'main', startedAt: 1, worldUrl: 'https://marble.worldlabs.ai/world/w1' } });
         mount();
-        expect(document.querySelector('[data-world="ready"]')?.textContent).toContain('World ✓ built');
+        expect(document.querySelector('[data-world="ready"]')?.textContent).toContain('3D set ready');
         expect(button('Floor plan')).toBeTruthy();
         expect(button('Build the world')).toBeUndefined();
         act(() => { root?.unmount(); }); root = null;

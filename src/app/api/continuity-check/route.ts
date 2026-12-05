@@ -13,16 +13,16 @@
 
    BYOK: keys come from the request body only — never env, never logged. */
 
-import { aiErrorKind } from '@/lib/llm/bridge-text';
+import { aiErrorKind, aiSwitchFailure } from '@/lib/llm/bridge-text';
+import { routeWithCreditSwitch, OutOfCreditsError } from '@/lib/studio-bridge/credit-switch';
 import { parseBox } from '@/lib/coverage/mask-box';
 import { NextRequest, NextResponse } from 'next/server';
 import { recordTextUsage } from '@/lib/usage-recorder';
 import { route } from '@/lib/studio-bridge';
 import type { LLMGenerationRequest } from '@/lib/studio-bridge';
 import { resolveLLMKeyBag, guestErrorResponse } from '@/lib/studio-bridge/guest-pass';
-import { getVerifiedProvidersForCapability, getProviderById } from '@/lib/studio-bridge/registry';
-import { resolveModelForTask, MODEL_LABELS } from '@/lib/llm/model-tiers';
-import { isOutOfCredits } from '@/lib/assistant-director/ad-brain-down';
+import { getVerifiedProvidersForCapability } from '@/lib/studio-bridge/registry';
+import { resolveModelForTask } from '@/lib/llm/model-tiers';
 import type { LLMProvider } from '@/lib/llm/llmTypes';
 import type { KeyBag } from '@/lib/ai/key-bag';
 import { buildKeyBag } from '@/lib/ai/key-bag';
@@ -60,8 +60,6 @@ Then answer the question asked, plainly and short, like crew.
 Return ONLY JSON: {"seen":"<what is in the picture, 1-4 plain sentences>","answer":"<the answer to the question>"}`;
 
 const NO_SEER = 'The continuity check needs a key with credit for a model that can see pictures (OpenAI, Anthropic or Google) — add one in Settings → Keys.';
-/** The maker of a door, as the director knows it ("OpenAI"). */
-const makerOf = (id: string) => getProviderById(id)?.organization || id;
 
 export async function POST(req: NextRequest) {
     try {
@@ -78,15 +76,16 @@ export async function POST(req: NextRequest) {
         const keyBag: KeyBag = buildKeyBag(k as Record<string, string | undefined>);
 
         // The bridge decides WHO looks (same ordering rule route() uses); we only resolve the tier's model
-        // for that provider — the 'continuity-eye' task is in TASK_TIERS. H-RUN-107: the SAME Auto fallback as the
-        // AD brain — an empty account (out of credits) moves to the next key that can see pictures, and says so.
-        // H-RT-16: the brain the director picked is asked FIRST (picked = run); the rest only as the announced fallback.
+        // for that provider — the 'continuity-eye' task is in TASK_TIERS. ai-switch-offer (owner GO 2026-11-29): the ONE
+        // out-of-credits switch (credit-switch.ts) — the brain the director named in Settings is asked first and NEVER
+        // switches (402 + offers); Auto moves to the next key that can see pictures and says which ran.
         const pick = String(body.pickedProvider ?? '');
-        const seers = [...getVerifiedProvidersForCapability('llm-vision', keyBag)]
-            .sort((a, b) => Number(b.id.replace(/-llm$/, '') === pick) - Number(a.id.replace(/-llm$/, '') === pick));
+        const seers = getVerifiedProvidersForCapability('llm-vision', keyBag);
         if (seers.length === 0) {
             return NextResponse.json({ error: NO_SEER, noKey: true }, { status: 400 });
         }
+        const pickedSeer = pick ? seers.find((s) => s.id.replace(/-llm$/, '') === pick) : undefined;
+        const firstSeer = pickedSeer ?? seers[0];
         const ask = body.mode === 'look'
             ? `Look at this picture (${pics[0].label}). Question: ${body.context?.trim() || 'What do you see — would it work in the film?'}`
             : (body.mode === 'card'
@@ -118,31 +117,27 @@ export async function POST(req: NextRequest) {
             maxTokens: 4000,
             jsonMode: true,
         };
-        let result: Awaited<ReturnType<typeof route>> | undefined;
+        const modelFor = (p: LLMProvider) => resolveModelForTask(p, 'continuity-eye');
         let model = '';
-        let switched = '';
-        const empty: string[] = [];
-        for (const seer of seers) {
-            const m = resolveModelForTask(seer.id.replace(/-llm$/, '') as LLMProvider, 'continuity-eye');
-            const started = Date.now();
-            try {
-                result = await route({ ...llmReq, model: m }, keyBag, { preferredProvider: seer.id });
-            } catch (e) {
-                const msg = e instanceof Error ? e.message : String(e);
-                // Every attempt is a Settings → Usage row ($0 when nothing was billed), never invisible.
-                recordTextUsage(req, { task: 'continuity-eye', provider: seer.id, model: m, cost: 0, latencyMs: Date.now() - started, success: false, error: msg });
-                if (!isOutOfCredits((e as { category?: string })?.category, msg)) throw e;
-                empty.push(makerOf(seer.id));
-                continue;
-            }
-            model = m;
-            if (empty.length) switched = `${empty.join(' and ')} ${empty.length > 1 ? 'are' : 'is'} out of credits — the continuity check ran on ${MODEL_LABELS[m] ?? m} via ${makerOf(seer.id)}.`;
-            recordTextUsage(req, { task: 'continuity-eye', provider: result.provider, model, cost: result.cost, latencyMs: Date.now() - started, success: !!String(result.metadata?.text ?? '').trim() });
-            break;
-        }
-        if (!result) {
-            return NextResponse.json({ error: `${empty.join(' and ')} ${empty.length > 1 ? 'are' : 'is'} out of credits, and no other key can look at pictures. ${NO_SEER}`, noKey: true }, { status: 402 });
-        }
+        let started = Date.now();
+        const { result, switched: sw } = await routeWithCreditSwitch({
+            req: { ...llmReq, model: modelFor(firstSeer.id.replace(/-llm$/, '') as LLMProvider) }, keyBag,
+            firstDoor: firstSeer.id, named: !!pickedSeer, modelFor, doing: 'look at pictures',
+            send: async (r, door) => {
+                started = Date.now();
+                try {
+                    const out = await route(r, keyBag, { preferredProvider: door });
+                    model = r.model ?? '';
+                    return out;
+                } catch (e) {
+                    // Every attempt is a Settings → Usage row ($0 when nothing was billed), never invisible.
+                    recordTextUsage(req, { task: 'continuity-eye', provider: door ?? '', model: r.model ?? '', cost: 0, latencyMs: Date.now() - started, success: false, error: e instanceof Error ? e.message : String(e) });
+                    throw e;
+                }
+            },
+        });
+        const switched = sw?.line ?? '';
+        recordTextUsage(req, { task: 'continuity-eye', provider: result.provider, model, cost: result.cost, latencyMs: Date.now() - started, success: !!String(result.metadata?.text ?? '').trim() });
         const raw = String((result.metadata?.text as string) ?? '');
         const cleaned = raw.replace(/^```json?\s*/i, '').replace(/\s*```$/i, '').trim();
         let parsed: { issues?: Array<{ cards?: string[]; what?: string; fix?: string; box?: unknown }>; seen?: string; answer?: string };
@@ -163,6 +158,12 @@ export async function POST(req: NextRequest) {
     } catch (err) {
         const guestResp = guestErrorResponse(err);
         if (guestResp) return guestResp;
+        // No brain can look (named → offers; nothing else reaches → `noKey`: the AD says it once, H-RUN-107).
+        if (err instanceof OutOfCreditsError && !err.offers.length) {
+            return NextResponse.json({ error: err.said, said: err.said, noKey: true, category: err.category, reason: err.reason, offers: [], fix: err.fix, retryable: false }, { status: 402 });
+        }
+        const ai = aiSwitchFailure(err, 'continuity-check');
+        if (ai) return ai;
         const message = err instanceof Error ? err.message : 'Continuity check failed';
         console.error('[continuity-check]', message);
         return NextResponse.json({ error: message, ...aiErrorKind(err) }, { status: 500 });

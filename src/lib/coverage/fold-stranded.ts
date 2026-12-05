@@ -42,7 +42,7 @@ export function isPlainScriptShot(r: ShotRow): boolean {
         && !r.media?.imageRef && !r.media?.videoRef && !r.imageHistory?.length
         && !r.characterIds?.length && !r.locationId && !r.propIds?.length
         && !r.subjectDescription?.trim() && !r.prompt?.trim() && r.cameraSetBy !== 'user'
-        && !r.scriptSpans?.length && !(r.castChoice && Object.keys(r.castChoice).length) && !r.castExcludeIds?.length;
+        && !r.scriptSpans?.length && !(r.castChoice && Object.keys(r.castChoice).length) && !r.castExcludeIds?.length && !r.castAddIds?.length;
 }
 
 export function foldStrandedShots(project: Project, scriptLines: readonly ScreenplayLine[]): { project: Project; report: FoldReport } {

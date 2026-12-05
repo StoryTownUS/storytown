@@ -175,7 +175,7 @@ describe('S25 — the AD door (makeSegment): one action, two doors', () => {
         useSegments.setState({ segments: [seg] } as never);
         expect(await planPrecheck({ segmentId: 'seg-s25' })).toBeNull();
         const q = makeSegment.ask!({ segmentId: 'seg-s25' });
-        expect(q).toBe("Make Shot A with Kling 2.6 Pro? Starts from first frame (1A's picture). Uses: first frame (1A's picture), the action words, camera move (dolly in) and 5 s. Skips: Teresa's line read (Kling 2.6 Pro can't take sound — the line read is skipped). Wait: usually a few minutes. Go ahead?"); // GUARD Q2 (KC12-3): the wait line
+        expect(q).toBe("Make Shot A with Kling 2.6 Pro? Starts from first frame (1A's picture). Uses: first frame (1A's picture), the action words, camera move (dolly in) and 5 s. Skips: Teresa's line read (Kling 2.6 Pro can't take sound — the line read is skipped). Before you make this video: 1A: The lengths are more than half a second apart: shot 3 s, clip 5 s. Wait: usually a few minutes. Go ahead anyway?"); // shot plan Step 9: its open warning; GUARD Q2 (KC12-3): the wait line
         expect(q).not.toMatch(/seg-s25|sr-1a|tl-2|bible-img|shot-img|\$/);
         // a storyboard shot with NO picture, linked by id: First frame → a plain stop before any card; Ingredients → its plan
         useProjectStore.setState({ project: { ...p, shotRows: p.shotRows!.map((r) => ({ ...r, media: undefined })) } as never });

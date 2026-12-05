@@ -29,7 +29,7 @@ import type { ScreenplayLine } from '@/lib/screenplay-model';
 import FloorPlanPanel from '@/components/coverage/FloorPlanPanel';
 import {
     blockScene, describeSide, readSceneCoverage, rotateCompass, setPlanSetting,
-} from '@/components/coverage/coverage-actions';
+    openSceneCoverage, sceneCharacters } from '@/components/coverage/coverage-actions';
 import { planSettingOf, type FloorPlan } from '@/lib/coverage';
 
 const LINES: ScreenplayLine[] = [
@@ -72,6 +72,9 @@ const panel = (sceneId: string, extra: Partial<React.ComponentProps<typeof Floor
         onSetSetting={() => {}} onRotateCompass={() => {}} onDescribeSide={() => {}} {...extra} />,
 );
 const count = (h: string, re: RegExp) => (h.match(re) ?? []).length;
+
+/** The plain room of a scene whose heading means no ready room (shot plan Step 5 lays the heading's room; these tests are not about it). */
+const plainRoom = () => { openSceneCoverage('scene-1'); useProjectStore.getState().blockSceneCoverage('scene-1', sceneCharacters('scene-1')); };
 
 describe('the heading decides inside / outside when the plan is set up', () => {
     it('INT scene → walls 1-4; EXT scene → North/East/South/West sides; both have the compass', () => {
@@ -196,6 +199,7 @@ describe('two doors: AD tools call the same functions (with read-back)', () => {
 
 describe('panel render', () => {
     it('interior: solid walls named North/East (never "Wall 1"), compass rose, Interior/Exterior switch', () => {
+        plainRoom();
         blockScene('scene-1');
         const h = panel('scene-1');
         expect(count(h, /data-wall-id="/g)).toBe(4);

@@ -4,7 +4,6 @@
      · 4 Simple sizes (Wide · Medium · Close · Extreme Close) and their colours
      · a line's span on the script (by script line ID, never position)
      · margin columns: overlapping lines sit side by side (lowest free column)
-     · "12 of 19 decided"
      · the scene's own script lines, cut from the ONE screenplay
      · a margin drag → start/end anchors; the next free setup label
 
@@ -371,12 +370,6 @@ export function layoutMarginColumns(lines: readonly CoverageLine[], scriptLineId
     return { column, columnCount: lastEnd.length, offScript: offScript.sort() };
 }
 
-/* ─── Count ─── */
-
-export function decidedCount(lines: readonly Pick<CoverageLine, 'status'>[]): { decided: number; total: number; text: string } {
-    const decided = lines.filter((l) => l.status === 'approved').length;
-    return { decided, total: lines.length, text: `${decided} of ${lines.length} decided` };
-}
 
 /* ─── The scene's script ─── */
 

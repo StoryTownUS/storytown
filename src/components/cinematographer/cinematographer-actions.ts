@@ -6,6 +6,7 @@
    Free: no AI call (lib/cinematographer.ts `proposeCoverage` is rule-based). The "✦ Ask the DP (AI)" button stays disabled.
    ═══════════════════════════════════════════════════════════════ */
 import { useProjectStore } from '@/stores/project-store';
+import { watchAgreement } from '@/lib/shot-agreement-news';
 import { usePipelineUIStore } from '@/stores/pipeline-ui-store';
 import type { BibleEntity, ShotRow } from '@/lib/schema';
 import { proposeCoverage, type CinePlan, type CineShotIn } from '@/lib/cinematographer';
@@ -43,9 +44,9 @@ export function applyCinematographerPicks(sceneId: string, shotIds: readonly str
     if (stray.length) throw new Error(`${stray.length === 1 ? 'One picked shot is' : `${stray.length} picked shots are`} not in this scene.`);
     const before: CineBefore[] = shots.filter((r) => ticked.has(r.id)).map((r) => ({ id: r.id, shotFraming: r.shotFraming, cameraAngle: r.cameraAngle, focalLength: r.focalLength, cameraSetBy: r.cameraSetBy }));
     const store = useProjectStore.getState();
-    for (const p of plan.shots) {
-        if (!ticked.has(p.id)) continue;
+    watchAgreement(() => plan.shots.forEach((p) => {   // a size / lens set: what it breaks is said
+        if (!ticked.has(p.id)) return;
         store.updateShotRow(p.id, { shotFraming: p.shotFraming, cameraAngle: p.cameraAngle, focalLength: p.focalLength, cameraSetBy: 'cinematographer' });
-    }
+    }));
     return before;
 }

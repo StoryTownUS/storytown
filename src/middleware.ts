@@ -71,10 +71,12 @@ const CONNECT_KNOWN = [
     "'self'", 'data:', 'blob:',
     'https://*.supabase.co', 'wss://*.supabase.co', 'https://*.posthog.com', 'https://static.cloudflareinsights.com',
     'https://generativelanguage.googleapis.com', 'https://storage.googleapis.com', 'https://api.openai.com', 'https://api.anthropic.com',
-    'https://*.fal.ai', 'https://fal.run', 'https://*.fal.run', 'https://*.fal.media', 'https://api.replicate.com', 'https://*.replicate.delivery',
+    'https://*.fal.ai', 'https://fal.run', 'https://*.fal.run', 'https://*.fal.media', 'https://fal.media', 'https://api.replicate.com', 'https://*.replicate.delivery',
     'https://api.elevenlabs.io', 'https://api.klingai.com', 'https://api.dev.runwayml.com', 'https://*.bfl.ai', 'https://*.worldlabs.ai',
     'https://d3u0tzju9qaucj.cloudfront.net', 'https://dnznrvs05pmza.cloudfront.net', 'https://storage.cdn-luma.com',
     'https://unpkg.com', 'https://challenges.cloudflare.com',
+    // OpenTimestamps calendars (authorship stamps, browser-side) — bare hosts, a *. wildcard never matches the apex.
+    'https://*.calendar.opentimestamps.org', 'https://*.pool.opentimestamps.org', 'https://*.eternitywall.com',
     'https://*.ts.net', 'wss://*.ts.net', 'http://*.ts.net:8188', 'ws://*.ts.net:8188', 'http://localhost:*', 'ws://localhost:*',
 ];
 function cspDirectives(strict: boolean): string {

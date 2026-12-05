@@ -9,7 +9,7 @@ import { loadXRayTabData } from '@/lib/xray/tab-data';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
-    if (!(await isXRayViewerRequest(req))) return notFoundResponse();
+    if (!(await isXRayViewerRequest(req))) return notFoundResponse(req);
     try {
         return NextResponse.json({ ok: true, tab: await loadXRayTabData() }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (e) {

@@ -84,7 +84,9 @@
     "src/hooks/use-infinite-scroll.ts",
     "src/hooks/use-reveal-item.ts",
     "src/hooks/use-shift-key.ts",
-    "src/hooks/useFormatOptions.ts"
+    "src/hooks/useFormatOptions.ts",
+    "src/lib/reports/",
+    "src/components/ReportBugDialog.tsx"
    ],
    "evidence": {
     "files": 138,
@@ -265,7 +267,10 @@
     "src/app/api/providers/",
     "src/hooks/useUsageData.ts",
     "src/hooks/usage-events.ts",
-    "src/lib/admin-accounts.ts"
+    "src/lib/admin-accounts.ts",
+    "src/lib/personal-mode.ts",
+    "src/lib/personal-account/",
+    "src/components/personal-account/"
    ],
    "evidence": {
     "files": 59,
@@ -427,7 +432,8 @@
     "src/services/classify.ts",
     "src/lib/transcription/",
     "src/services/transcription/",
-    "src/lib/menu-models"
+    "src/lib/menu-models",
+    "src/lib/house-voices.ts"
    ],
    "evidence": {
     "files": 201,
@@ -606,7 +612,9 @@
     "src/app/api/extract-document/",
     "src/app/api/extract-pdf-text/",
     "src/app/api/redigest-scenes/",
-    "src/app/api/split-sequence/"
+    "src/app/api/split-sequence/",
+    "src/lib/line-reads",
+    "src/lib/technical-script/"
    ],
    "evidence": {
     "files": 83,
@@ -711,7 +719,8 @@
     "src/app/api/extract-entities-v2/",
     "src/app/api/generate-identity/",
     "src/app/api/visual-pack/",
-    "src/engine/bible-collector.ts"
+    "src/engine/bible-collector.ts",
+    "src/lib/entity-name-key.ts"
    ],
    "evidence": {
     "files": 42,
@@ -906,7 +915,8 @@
     "src/lib/shot-take-model.ts",
     "src/lib/shot-choices.ts",
     "src/lib/shot-display.ts",
-    "src/lib/shot-label.ts"
+    "src/lib/shot-label.ts",
+    "src/lib/storyboard-doors.ts"
    ],
    "evidence": {
     "files": 14,
@@ -951,7 +961,9 @@
     "src/hooks/use-playback-clock.ts",
     "src/hooks/use-daily-master.ts",
     "src/lib/canvas-cascade.ts",
-    "src/lib/performance-actions.ts"
+    "src/lib/performance-actions.ts",
+    "src/lib/make-box/",
+    "src/stores/make-box-store.ts"
    ],
    "evidence": {
     "files": 146,
@@ -1319,7 +1331,8 @@
     "src/types/assets.ts",
     "src/types/drag.ts",
     "src/ltx-shims.d.ts",
-    "src/stores/editor-prefs-store.ts"
+    "src/stores/editor-prefs-store.ts",
+    "src/lib/draft-finish.ts"
    ],
    "evidence": {
     "files": 163,
@@ -1414,6 +1427,8 @@
     "src/app/observability/",
     "src/app/api/observability/",
     "src/lib/observability/",
+    "src/lib/app-events/",
+    "src/app/api/app-events/",
     "src/app/api/ad-metrics/",
     "src/app/api/llm-logs/"
    ],
@@ -1562,7 +1577,11 @@
     "src/app/api/read-set-room/",
     "src/app/look/",
     "src/components/look/",
-    "src/lib/training-pipeline.ts"
+    "src/lib/training-pipeline.ts",
+    "src/lib/training/",
+    "src/stores/training-store.ts",
+    "src/components/training/",
+    "src/components/TrainingClock.tsx"
    ],
    "evidence": {
     "files": 39,
@@ -1784,7 +1803,14 @@
     "src/lib/gpu-check.ts",
     "src/app/api/comfyui-",
     "src/app/api/local-ai/",
-    "src/components/sidecar/"
+    "src/components/sidecar/",
+    "src/lib/job-status/",
+    "src/stores/job-status-store.ts",
+    "src/lib/cloud-gpu/",
+    "src/lib/ltx-gpu-tools.ts",
+    "src/lib/maker-readback.ts",
+    "src/components/CloudGpuClock.tsx",
+    "src/components/JobsIndicator.tsx"
    ],
    "evidence": {
     "files": 10,

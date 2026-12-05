@@ -1,11 +1,11 @@
 /* Coverage C3 (t_95ce3065): the lined script's pure helpers.
-   Margin columns for overlapping lines, size → colour (4 Simple sizes), "12 of 19 decided",
+   Margin columns for overlapping lines, size → colour (4 Simple sizes),
    a line's span → the script line ids that light up, the scene's own script lines, drag → anchors. */
 
 import { describe, it, expect } from 'vitest';
 import {
     SIMPLE_SIZES, simpleSizeOf, sizeColor, sizeLabel, framingOfSimple,
-    lineSpan, layoutMarginColumns, decidedCount, highlightedLineIds,
+    lineSpan, layoutMarginColumns, highlightedLineIds,
     sceneScripts, anchorsFromDrag, litSegments, nextSetupLabel,
     type CoverageLine,
 } from '@/lib/coverage';
@@ -105,16 +105,6 @@ describe('layoutMarginColumns (overlaps sit side by side)', () => {
         expect(out.offScript).toEqual(['gone', 'none']);
         expect(out.column.a).toBe(0);
         expect('gone' in out.column).toBe(false);
-    });
-});
-
-describe('decidedCount', () => {
-    it('"12 of 19 decided" counts solid lines over all lines', () => {
-        const lines = Array.from({ length: 19 }, (_, i) => ln(`l${i}`, 'a1', 'a1', { status: i < 12 ? 'approved' : 'proposed' }));
-        expect(decidedCount(lines)).toEqual({ decided: 12, total: 19, text: '12 of 19 decided' });
-    });
-    it('no lines → 0 of 0', () => {
-        expect(decidedCount([]).text).toBe('0 of 0 decided');
     });
 });
 

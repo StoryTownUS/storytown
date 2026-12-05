@@ -23,6 +23,8 @@ import { syncVoiceMarks } from '@/lib/coverage/model';
 import { bell } from '@/stores/error-log-store';
 import type { CharacterBible, LocationBible, ObjectBible, LocationAngle } from '@/lib/agents/types';
 import type { BibleEntity } from '@/lib/schema';
+import { BODY_KINDS, bodyKindOf, clampHeight, personBody, type BodyKindId, type PersonBody, type SavedBody } from '@/lib/set3d/bodies';
+import { coverageStep } from '@/lib/undo/coverage-undo';
 import { CAST_TIERS, CAST_TIER_WORDS, isBackgroundGroup, castTierOf, speakingNames, type CastTier } from '@/lib/background-cast';
 import type { BibleEntityType } from '@/lib/schema';
 import { currentProfile } from '@/lib/script-to-card';
@@ -186,6 +188,30 @@ export function setCastTier(charId: string, tier: CastTier): BibleEntity {
     const back = useProjectStore.getState().project?.bibleEntities?.find((x) => x.id === charId);
     if (back?.castTier !== tier) throw new Error(`"${e.name}" did not save as ${CAST_TIER_WORDS[tier]}.`);
     return back;
+}
+
+/** previs-1b-bodies (owner 2026-11-29): a person's body in the 3D room. `{ kind?, heightM? }` = set by hand (byHand
+ *  true; a new kind without a height takes that kind's default); `null` = "Match the description" (back to the live
+ *  rule, lib/set3d/bodies bodyFromBible). ONE door: the Body row (Story Bible card + the 3D room's person card) AND
+ *  the AD's setPersonBody. ONE Ctrl+Z step (coverage-undo watches every person's `body`). Reads it back. */
+export function setPersonBody(charId: string, want: { kind?: BodyKindId; heightM?: number } | null): PersonBody {
+    const e = useProjectStore.getState().project?.bibleEntities?.find((x) => x.id === charId);
+    if (!e || e.type !== 'character') throw new Error('That person is not in the Story Bible.');
+    if (isBackgroundGroup(e)) throw new Error(`"${e.name}" is a crowd (a background group) — give one person from it a body instead.`);
+    if (want?.kind !== undefined && !bodyKindOf(want.kind)) throw new Error(`Pick one of: ${BODY_KINDS.map((k) => k.name).join(', ')}.`);
+    if (want?.heightM !== undefined && !(want.heightM > 0)) throw new Error('Give the height in metres, like 1.20.');
+    const now = personBody(e);
+    const kind = want?.kind ?? now.kind;
+    const body: SavedBody | undefined = want ? {
+        kind, byHand: true,
+        heightM: clampHeight(kind, want.heightM ?? (want.kind && want.kind !== now.kind ? bodyKindOf(kind)!.heightM : now.heightM)),
+    } : undefined;
+    coverageStep(want ? 'Change a character\'s body' : 'Match the body to the description', () => {
+        useProjectStore.getState().updateBibleEntity(charId, { body });
+    });
+    const back = useProjectStore.getState().project?.bibleEntities?.find((x) => x.id === charId);
+    if (JSON.stringify(back?.body) !== JSON.stringify(body)) throw new Error(`"${e.name}"'s body did not save.`);
+    return personBody(back);
 }
 
 /** KLOTHO-A: the card's hand switch — true = On screen (a body even if the script has them only as a voice),

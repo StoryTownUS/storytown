@@ -74,6 +74,7 @@ import { PeopleList, PersonProjects, ProjectConversations, yourTimeZone } from '
 import { ConversationDetail, when } from '@/app/observability/ConversationsView';
 import { OBS_TABS } from '@/app/observability/ObservabilityClient';
 import { NextRequest } from 'next/server';
+import { money } from '@/app/observability/ADReportView';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -245,6 +246,20 @@ describe('the view (plain text + numbers, your time zone)', () => {
         expect(html).toMatch(/>on</);
         expect(html).toMatch(/>off</);
         expect(html).not.toMatch(/<svg|<canvas/);
+    });
+    it('OBS-READ: the people list opens with summary tiles (people · projects · AD jobs · AD cost)', async () => {
+        const ps = await people();
+        const html = renderToStaticMarkup(createElement(PeopleList, { people: ps }));
+        const sum = /data-testid="people-sum"[^>]*>([\s\S]*?)<\/div><div class="obs-card"/.exec(html)![1];
+        const tiles = [...sum.matchAll(/<b>([^<]*)<\/b>([^<]*)/g)].map((m) => [m[1], m[2]]);
+        const total = (f: (p: { jobs: number; cost: number; projects: unknown[] }) => number) => ps.reduce((a: number, p: { jobs: number; cost: number; projects: unknown[] }) => a + f(p), 0);
+        expect(tiles).toEqual([
+            [String(ps.length), 'people'],
+            [String(total((p) => p.projects.length)), 'projects'],
+            [String(total((p) => p.jobs)), 'AD jobs'],
+            [money(total((p) => p.cost)), 'AD cost'],
+        ]);
+        expect(html).toMatch(/class="[^"]*\bobs-t\b/);
     });
     it('a person\'s projects by name, never the raw id as a title', async () => {
         const [me] = await people();

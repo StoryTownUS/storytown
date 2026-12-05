@@ -31,6 +31,7 @@ lives in the owning component (e.g. `lab/LabChat.tsx`, `StoryChat.tsx`).
   so the script read never re-makes it). A screenplay there → words matched (`lib/script-line-match.ts`).
   Test: `writers-room-tie.test.ts`.
 
+- ai-switch-offer (2026-11-29): `ingest.ts` (/api/extract-document) — an AI that can't answer shows the shared pop-up via `lib/llm/brain-offer.ts` `offerFromBody` / `offerFromError` ([Use X] = setSelectedBrain + the same action again), a good answer's `switched` line via `saySwitched`. Inventory: `docs/ai/credit-switch-doors.md`.
 ## Traps
 - A beat sheet can come on ONE line ("BEAT 1 — … BEAT 2 — …", H-RUN-12): `shape-classifier.ts` `beatSheetLines`
   normalizes it (also "Beat N:" and numbered beats under a beat-sheet title) and `beatsheet-mapper` reads the SAME

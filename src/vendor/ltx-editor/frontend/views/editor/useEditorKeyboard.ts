@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { resolveAction, type ActionId } from '../../lib/keyboard-shortcuts'
 import type { EditorState } from './editor-state'
 import type { SourceKeyboardAction } from './VideoEditorSourceMonitor'
@@ -22,7 +22,8 @@ import {
 } from './segment-selection-bridge'
 import { deleteTimelineItems, rippleDeleteTimelineItems } from './timeline-delete'
 import { undoTimelineEdit } from './timeline-undo'
-import { answerUndoKey, undoKeyAnswered } from '@/lib/undo/undo-order'
+import { answerUndoKey, undoKeyAnswered, undoNewest } from '@/lib/undo/undo-order'
+import { useToastStore } from '@/stores/toast-store'
 
 // Frame duration at 24fps
 const FRAME_DURATION = 1 / 24
@@ -80,25 +81,21 @@ export function useEditorKeyboard(params: UseEditorKeyboardParams) {
   const kHeldRef = useRef(false)
   const contextRef = useRef(context)
   const actionsRef = useRef(actions)
+  const commandRef = useRef<((action: ActionId) => void) | null>(null)
   contextRef.current = context
   actionsRef.current = actions
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      if (refs.isKbEditorOpenRef.current) return
-
+    /* ONE action, TWO doors (muybridge-menus-one-action, owner 2026-11-29): the key press AND the top menu item run
+       THIS body. `e` = the key press; null = the menu (no Alt; Undo with a newer canvas step goes through the app's
+       one undo order instead of waiting for the canvas key listener). */
+    const run = (action: ActionId, e: KeyboardEvent | null) => {
       const context = contextRef.current
       const state = refs.getState()
       const commandContext = selectKeyboardCommandContext(state)
       const sel = commandContext.selectedClipIds
       const td = commandContext.totalDuration
       const focusArea = selectActiveFocusArea(state)
-
-      const action: ActionId | null = resolveAction(refs.kbLayoutRef.current, e)
-      if (!action) return
-
-      e.preventDefault()
       const editorActions = actionsRef.current
 
       switch (action) {
@@ -242,7 +239,13 @@ export function useEditorKeyboard(params: UseEditorKeyboardParams) {
         case 'edit.undo':
           // ONE action, TWO doors (AD-DOOR-2): the body lives in ./timeline-undo (the AD's undoEdit calls it too).
           // One press = one undo: a door that already answered this press (the canvas listener) wins.
-          if (!undoKeyAnswered(e) && undoTimelineEdit(refs.getState, editorActions) === 'undone') answerUndoKey(e)
+          if (e) {
+            if (!undoKeyAnswered(e) && undoTimelineEdit(refs.getState, editorActions) === 'undone') answerUndoKey(e)
+          } else if (undoTimelineEdit(refs.getState, editorActions) === 'canvas-newer') {
+            // the menu: no canvas key listener answers a click — the app's one undo order takes the newest step
+            const r = undoNewest()
+            if (!r.ok) useToastStore.getState().showToast(r.message, 'error')
+          }
           break
         case 'edit.redo':    editorActions.redo(); break
         case 'edit.cut':     editorActions.cutSelection(); break
@@ -268,7 +271,7 @@ export function useEditorKeyboard(params: UseEditorKeyboardParams) {
           // Premiere rule (owner): LINKED → deleting either the sound piece or its shot takes both
           // (undo brings both back). UN-linked → only what is selected. Alt = only the selection.
           const boxIds = segmentSelectedIds()
-          deleteTimelineItems(refs.getState, editorActions, { clipIds: sel, shotIds: boxIds, keepLinks: e.altKey })
+          deleteTimelineItems(refs.getState, editorActions, { clipIds: sel, shotIds: boxIds, keepLinks: !!e?.altKey })
           if (sel.size === 0 && boxIds.length === 0) {
             if (selectSelectedGap(state)) {
               refs.closeSelectedGapRef.current()
@@ -374,8 +377,10 @@ export function useEditorKeyboard(params: UseEditorKeyboardParams) {
           break
         case 'edit.addEdit':
         case 'edit.addEditAllTracks': {
-          const ids = clipsToCut(selectClips(state), sel, commandContext.currentTime, action === 'edit.addEditAllTracks', lockedTrackSet(state))
-          if (ids.length) editorActions.splitClipsAtTime(ids, commandContext.currentTime)
+          // the LIVE playhead while playing (the store time is frozen during playback)
+          const at = state.session.transport.isPlaying ? refs.playbackTimeRef.current : commandContext.currentTime
+          const ids = clipsToCut(selectClips(state), sel, at, action === 'edit.addEditAllTracks', lockedTrackSet(state))
+          if (ids.length) editorActions.splitClipsAtTime(ids, at)
           break
         }
         case 'edit.applyTransition': {
@@ -421,6 +426,16 @@ export function useEditorKeyboard(params: UseEditorKeyboardParams) {
         case 'view.toggleProgramMonitor':   refs.extraRef?.current.toggleProgramMonitor?.(); break
       }
     }
+    commandRef.current = (action) => run(action, null)
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if (refs.isKbEditorOpenRef.current) return
+      const action: ActionId | null = resolveAction(refs.kbLayoutRef.current, e)
+      if (!action) return
+      e.preventDefault()
+      run(action, e)
+    }
 
     const handleKeyUp = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() === 'k') {
@@ -433,6 +448,13 @@ export function useEditorKeyboard(params: UseEditorKeyboardParams) {
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('keyup', handleKeyUp)
+      commandRef.current = null
     }
   }, []) // stable - uses refs for latest state
+
+  // The menu's door into `run` (stable for the hook's life).
+  return useCallback((action: ActionId) => { commandRef.current?.(action) }, [])
 }
+
+/** What a top-menu item calls to do EXACTLY what its key does (useBuildMenuDefinitions `runKey`). */
+export type RunEditorKey = (action: ActionId) => void

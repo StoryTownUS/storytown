@@ -6,6 +6,7 @@
    tiers for the surface UI to handle.
    ═══════════════════════════════════════════════════════════════ */
 
+import { offerFromBody, saySwitched } from '@/lib/llm/brain-offer';
 import type { IngestInput, IngestResult } from './types';
 import { classifyDocumentShape } from './shape-classifier';
 import { getProviderConfig } from '@/lib/providerStore';
@@ -135,6 +136,9 @@ export async function ingestDocument<T = ExtractDocumentResponse>(
 
         if (!res.ok) {
             console.warn('[ai-chat/ingest] Extract API error:', res.status);
+            // ai-switch-offer: no brain can read it → the pop-up ([Use X] switches the brain; send the document again).
+            // ponytail: no auto re-run — the result goes back to the caller that is already showing the raw text.
+            offerFromBody(await res.json().catch(() => ({})), 'The document could not be read');
             return {
                 confidence: 'raw',
                 rawText: input.text || `[Upload failed: ${res.status}]`,
@@ -142,7 +146,8 @@ export async function ingestDocument<T = ExtractDocumentResponse>(
         }
 
         const data: ExtractDocumentResponse = await res.json();
-        recordUsageFromResponse(data as unknown as Record<string, unknown>); // MONEY-GRID: this paid read was recorded nowhere
+        recordUsageFromResponse(data as unknown as Record<string, unknown>);
+        saySwitched(data); // MONEY-GRID: this paid read was recorded nowhere
 
         // Route based on confidence tier
         if (data.confidence === 'structured' && data.scenes && data.scenes.length > 0) {

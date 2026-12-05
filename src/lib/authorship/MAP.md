@@ -92,6 +92,8 @@ the open CLI (`tools/authorship-verify/`, run by plain `node`), so **relative im
   Studio Bridge receipts.
 
 ## Traps
+- rec-never-silent (2026-12-01): `/api/authorship/*` answer 503 `{offline:true}` when the server can't reach sign-in
+  (`lib/sign-in-check.ts`); `sender.ts` reads that as 'offline' (outbox kept, no "not set up" line). A plain 503 is still "not set up".
 - A server write to `authorship_chains` must be conditional on the `updated_at` it read (the author's browser may push
   in between) and send only `seals` + `ots`; a calendar error on one stamp is counted, never a stop.
 - Personal mode: export-door passes no Content Credentials signer (our server signs them) → stamp.ts's "without

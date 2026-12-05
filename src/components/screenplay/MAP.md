@@ -32,12 +32,13 @@ The editor itself is `src/components/ScreenplayEditor.tsx`; styles in `src/style
   no dupes; data:/blob: → `putMediaToBin` under a MediaKey). Unmatched/full/failed stay in `locationRefImages` (still
   exported) and ring the bell once. The Story Bible keeps them in `entity.media.locationRefs` (export packs those keys).
 - STEP 2b — shared with Coverage (one copy, two pages):
-  - `ScriptBottomBar.tsx` — THE bottom bar: model picker · Breakdown on/off · Film Check (`filmCheckLabel`) · `StatusBar`.
+  - `ScriptBottomBar.tsx` — THE bottom bar: model picker · Breakdown on/off · (Coverage only, `scriptView` prop) Script | Shot lines · Film Check (`filmCheckLabel`) · `StatusBar`.
     `StatusBar` has optional `counter` / `sceneSlot` / `center` slots; Write leaves them empty (page count, scene, Tab/Enter).
   - `ScriptContextMenu.tsx` — THE script right-click: Copy · Paste · Mark as ▸ · Story day… · (Coverage only, `turn` prop) This is the turn / Not the turn · Remove mark · Create Shot ▸. `disabled` (Step 3): Coverage turns it off while the technical script shows (its own menu).
   - `script-menu-actions.ts` — `markBreakdownWords` / `createShotFromWords` over a `WordSelection` (line indexes + offsets
     into the ONE screenplay's lines). Write turns its Slate selection into one; Coverage its DOM selection.
 
+- ai-switch-offer (2026-11-29): `LoglineBar`, `MontageBreakdownDialog` — an AI that can't answer shows the shared pop-up via `lib/llm/brain-offer.ts` `offerFromBody` / `offerFromError` ([Use X] = setSelectedBrain + the same action again), a good answer's `switched` line via `saySwitched`. Inventory: `docs/ai/credit-switch-doors.md`.
 ## Traps
 - Drop-downs here are `StSelect` (`@/components/ui/select`, native-like props) — never a native `<select>`, and never a menu look (bg / corners / font) at the call site: the look is st-design.css "ONE MENU LOOK" (lock `one-menu-look-lock.test.ts`).
 - Never call the Writer's Room tab "Bible" (label, tooltip, AD text, skill page, map) — it is **Characters & Places**;

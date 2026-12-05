@@ -10,10 +10,10 @@
    BYOK: keys come from the request body only — never env, never logged (nor the pictures).
    The reply is checked by the app's own parseRoomAnswer: not JSON / no walls / no lists → 500 with plain words (never 502). */
 
-import { aiErrorKind } from '@/lib/llm/bridge-text';
+import { aiErrorKind, aiSwitchFailure } from '@/lib/llm/bridge-text';
+import { routeWithCreditSwitch } from '@/lib/studio-bridge/credit-switch';
 import { NextRequest, NextResponse } from 'next/server';
 import { recordTextUsage } from '@/lib/usage-recorder';
-import { route } from '@/lib/studio-bridge';
 import type { LLMGenerationRequest } from '@/lib/studio-bridge';
 import { getVerifiedProvidersForCapability } from '@/lib/studio-bridge/registry';
 import { resolveModelForTask } from '@/lib/llm/model-tiers';
@@ -78,24 +78,35 @@ export async function POST(req: NextRequest) {
     let raw: string;
     let provider: string;
     let cost: number;
+    let ran = model;
+    let switched: string | undefined;
     try {
         const started = Date.now();
-        const result = await route(llmReq, keyBag, { preferredProvider: seer.id });
+        // ai-switch-offer (owner GO 2026-11-29): the ONE out-of-credits switch. Nothing named here (always Auto):
+        // an empty / bad-key reader moves to the next key that can see pictures, and the answer says which ran.
+        const sw = await routeWithCreditSwitch({
+            req: llmReq, keyBag, firstDoor: seer.id, named: false, doing: 'read the room',
+            modelFor: (p) => resolveModelForTask(p, 'room-reader'),
+        });
+        const result = sw.result;
+        if (sw.switched) { ran = sw.switched.model; switched = sw.switched.line; }
         raw = String((result.metadata?.text as string) ?? '');
         provider = result.provider ?? seer.id;
         cost = result.cost ?? 0;
-        recordTextUsage(req, { task: 'room-reader', provider, model, cost, latencyMs: Date.now() - started, success: !!raw.trim() });
+        recordTextUsage(req, { task: 'room-reader', provider, model: ran, cost, latencyMs: Date.now() - started, success: !!raw.trim() });
     } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         const guestResp = guestErrorResponse(err);
         if (guestResp) return guestResp;
+        const ai = aiSwitchFailure(err, 'read-set-room');
+        if (ai) return ai;
         console.error('[read-set-room] the reader failed:', msg.slice(0, 300));
         return NextResponse.json({ error: `The room reader didn't answer: ${msg.slice(0, 200)}`, ...aiErrorKind(err) }, { status: 500 });
     }
     try {
         const answer = parseRoomAnswer(raw);
         console.log(`[read-set-room] via studio-bridge → ${provider} · ${model} · ${answer.pieces.length} pieces, ${answer.openings.length} openings (cost $${cost})`);
-        return NextResponse.json({ answer, model, provider, cost });
+        return NextResponse.json({ answer, model: ran, provider, cost, ...(switched ? { switched } : {}) });
     } catch (err) {
         return NextResponse.json({ error: `${err instanceof Error ? err.message : String(err)} Try again.`, model, provider }, { status: 500 });
     }

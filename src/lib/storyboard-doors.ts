@@ -123,15 +123,17 @@ export async function extractCharactersFromPicture({ dataUrl, groupName, worldCo
     /** The picture as a data: URL (callers downscale it for the API). */
     dataUrl: string; groupName: string; worldContext?: string; fetchImpl?: typeof fetch;
 }): Promise<ExtractedPerson[]> {
-    const [{ getAuthHeaders }, { getLLMKeyBag }] = await Promise.all([import('@/lib/getAuthHeaders'), import('@/lib/llm/llm-keys-client')]);
+    const [{ getAuthHeaders }, { getLLMKeyBag, getSelectedBrain }, { offerFromBody, saySwitched }] = await Promise.all([import('@/lib/getAuthHeaders'), import('@/lib/llm/llm-keys-client'), import('@/lib/llm/brain-offer')]);
     const res = await fetchImpl('/api/bible/extract-individuals', {
         method: 'POST',
         headers: await getAuthHeaders(),
         // BRIDGE-S5d: the whole LLM key bag — the route reads it with llmKeysFromBody.
-        body: JSON.stringify({ imageUrl: dataUrl, groupName, worldContext, llmKeys: getLLMKeyBag() }),
+        body: JSON.stringify({ imageUrl: dataUrl, groupName, worldContext, llmKeys: getLLMKeyBag(), brain: getSelectedBrain() }),
     });
     const data = await res.json().catch(() => ({})) as { error?: string; individuals?: { name: string; description: string; imageUrl: string }[] };
-    if (!res.ok) throw new Error(data.error || `Split into characters failed (${res.status})`);
+    // ai-switch-offer: the look's brain can't answer → the pop-up; [Use X] runs this SAME extract again on that brain.
+    if (!res.ok) throw new Error(offerFromBody(data, 'Split into characters failed', () => { void extractCharactersFromPicture({ dataUrl, groupName, worldContext, fetchImpl }).catch((e) => { void import('@/hooks/use-app-toast').then(({ appToast }) => appToast.error('Split into characters failed', e instanceof Error ? e.message : String(e), 'Story Bible')); }); }) || data.error || `Split into characters failed (${res.status})`);
+    saySwitched(data);
     const people = data.individuals ?? [];
     if (!people.length) throw new Error('No people were found in this picture.');
     // The editor's own write (bible-store addCharacterBible: the project's Bible entry + the legacy list), then the portrait.

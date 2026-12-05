@@ -61,7 +61,8 @@ export default function CoverageBlockingWindow({ sceneId, name, onClose }: { sce
     }, [sceneId]);
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    const coverage = useMemo(() => (raw ? C.coverageAsShown(raw) : null), [raw, project?.shotRows]);
+    const coverage = useMemo(() => (raw ? C.coverageAsShown(raw) : null), [raw, project?.shotRows, project?.scenes, project?.bibleEntities]);
+    const onCoverage = useMemo(() => (coverage && project ? C.coverageWithSubjects(coverage) : null), [coverage, project]);   // who each shot is on, shown live
     const rows = useMemo(() => (project?.shotRows ?? []).filter((r) => r.sceneId === sceneId).sort((a, b) => a.order - b.order), [project?.shotRows, sceneId]);
     const run = (what: string, fn: () => void) => { try { fn(); } catch (x) { appToast.error(`${what}.`, errText(x), 'muybridge'); } };
 
@@ -140,7 +141,7 @@ export default function CoverageBlockingWindow({ sceneId, name, onClose }: { sce
                         <div className="cov-window__diagram" data-coverage-blocking-diagram="">
                             <BlockingDiagram
                                 key={d?.lineId ?? 'none'}
-                                coverage={coverage}
+                                coverage={onCoverage ?? coverage}
                                 start={d?.start ?? null}
                                 startError={d?.error ?? (dance && 'error' in dance && !d ? dance.error : null)}
                                 shot={d?.shot ?? null}
@@ -161,6 +162,7 @@ export default function CoverageBlockingWindow({ sceneId, name, onClose }: { sce
                                 onUnchain={(lineId: string) => run('Could not unlink the camera move', () => { D.unchainShotCameraMove(sceneId, lineId); })}
                                 onSetActorMove={(lineId: string, actorId: string, to: ActorSpot | null) => run('Could not save where the character walks', () => { D.setShotActorMove(sceneId, lineId, actorId, to); })}
                                 shotName={(lineId: string) => rows.find((r) => r.id === coverage.lines.find((l) => l.id === lineId)?.shotId)?.action ?? 'Camera'}
+                                onSetActorInRoom={(lineId: string, actorId: string, inRoom: boolean | null) => run('Could not change who is in the room', () => { C.setShotActorInRoom(sceneId, lineId, actorId, inRoom); })}
                                 unplaced={placeable.filter((c) => c.inScene).map((c) => c.name)}
                                 placeable={placeable}
                                 onPlaceCharacter={(id: string, at?: Point) => run('Could not put the character in the scene', () => {

@@ -15,11 +15,11 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { getAuthHeaders } from '@/lib/getAuthHeaders';
 import type { RunStep, RunTurn, RunTurnLine } from '@/lib/observability/run-map';
 import {
-    LEVEL, LEVEL_WORDS, OBSERVATION_TYPE, codeUrl, plainName, stepFacts, toAgentGraphData, toObservations, toTimelineRoots, type RunTimelineNode,
+    LEVEL, LEVEL_WORDS, OBSERVATION_TYPE, codeUrl, isProblemLevel, plainName, stepFacts, toAgentGraphData, toObservations, toTimelineRoots, type RunTimelineNode,
 } from '@/lib/observability/run-map-graph';
 import { TraceGraphView } from '@/vendor/langfuse/trace-graph-view/components/TraceGraphView';
 import type { GraphViewMode } from '@/vendor/langfuse/trace-graph-view/types';
-import { glowFor, type NodeFacts } from '@/vendor/langfuse/trace-graph-view/components/GraphNode';
+import { glowFor as boxGlow, type NodeFacts } from '@/vendor/langfuse/trace-graph-view/components/GraphNode';
 import { layout, prepareTimeline, timeCompressionFor } from '@/vendor/langfuse/timeline/layout';
 import { resolveDensity } from '@/vendor/langfuse/timeline/density';
 import { createTextMeasurer } from '@/vendor/langfuse/timeline/textMeasurer';
@@ -27,6 +27,11 @@ import { Button } from '@/components/ui/button';
 import xr from '@/components/xray/xray.module.css';
 import { STATUS_COLORS } from '@/components/xray/xray-colors';
 import { when } from './ConversationsView';
+import { LoadingLine } from '@/components/ui/loading-line';
+import { ASKED_LABEL } from '@/lib/observability/ad-struggles-shape';
+
+/** obs-honest-counts: the app asking your yes (DEBUG) glows neutral gray — never the warning yellow. */
+const glowFor = (id: string, type: string, level?: string) => (level === 'DEBUG' ? STATUS_COLORS.gray.color : boxGlow(id, type, level));
 
 const POLL_MS = 2000;
 /** "Live" = the newest turn has no reply yet, or ended < 2 min ago. */
@@ -49,7 +54,7 @@ export function brainTimeMissing(s: RunStep): boolean {
     return s.type === 'brain' && !(typeof ms === 'number' && ms > 0);
 }
 /** run-map-4: X-Ray's colours (ok green, sent back yellow) + the app's danger red for a failure. */
-export const LEVEL_GLOW: Record<RunStep['level'], string> = { ok: STATUS_COLORS.green.color, warning: STATUS_COLORS.yellow.color, error: 'var(--st-err)' };
+export const LEVEL_GLOW: Record<RunStep['level'], string> = { ok: STATUS_COLORS.green.color, question: STATUS_COLORS.gray.color, warning: STATUS_COLORS.yellow.color, error: 'var(--st-err)' };
 const glow = (c: string) => ({ ['--glow' as string]: c, ['--c' as string]: c }) as CSSProperties;
 const secs = (n: number | null) => (n == null ? null : `${n < 10 ? n.toFixed(1) : Math.round(n)} s`);
 const usd = (n: number | null) => (n == null ? null : `$${n < 0.01 ? n.toFixed(4) : n.toFixed(2)}`);
@@ -83,10 +88,17 @@ export function turnStats(steps: readonly RunStep[]) {
         cost: steps.some((s) => stepFacts(s).cost != null) ? cost : null,
         passed: checks.filter((s) => s.level === 'ok').length,
         caught: checks.filter((s) => s.level !== 'ok').length,
+        asked: steps.filter((s) => s.type === 'tool' && s.level === 'question').length,
     };
 }
 
-export function RunMapView({ days }: { days: 1 | 7 | 30 }) {
+export function RunMapView({ days, openAt = null, onOpenPart }: {
+    days: 1 | 7 | 30;
+    /** xray-link: open this turn (an X-Ray failure reason was clicked) */
+    openAt?: { sessionId: string; turn: number } | null;
+    /** xray-link: "Ran in: <part>" → the X-Ray tab focused on that part */
+    onOpenPart?: (partId: string) => void;
+}) {
     const [list, setList] = useState<{ turns: RunTurnLine[]; note: string | null } | null>(null);
     const [listError, setListError] = useState<string | null>(null);
     const [failedOnly, setFailedOnly] = useState(false);
@@ -116,7 +128,10 @@ export function RunMapView({ days }: { days: 1 | 7 | 30 }) {
     }, [days]);
 
     const turns = list?.turns ?? [];
-    const current = turns.find((t) => turnKey(t) === picked) ?? turns[0] ?? null;
+    // obs-buttons: with "Failed only" on and nothing picked, open the first turn IN that list (not a hidden ok one).
+    const shown = failedOnly ? turns.filter((t) => isProblemLevel(t.level)) : turns;
+    const askedTotal = turns.reduce((n, t) => n + (t.asked ?? 0), 0);
+    const current = turns.find((t) => turnKey(t) === picked) ?? shown[0] ?? null;
     const newest = turns[0] ?? null;
     const ended = run ? run.steps.some((s) => s.type === 'reply' || (s.type === 'brain' && s.level === 'error')) : current?.ended ?? true;
     const age = current ? Date.now() - Date.parse(current.at) : Infinity;
@@ -135,6 +150,7 @@ export function RunMapView({ days }: { days: 1 | 7 | 30 }) {
     }, [current?.sessionId, current?.turn, isLive, visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect(() => { setRun(null); setSelected(null); }, [picked]);
+    useEffect(() => { if (openAt) { setFailedOnly(false); setPicked(turnKey(openAt)); } }, [openAt]);
 
     const obs = useMemo(() => toObservations(run?.steps ?? []), [run]);
     const graphData = useMemo(() => toAgentGraphData(obs), [obs]);
@@ -144,7 +160,6 @@ export function RunMapView({ days }: { days: 1 | 7 | 30 }) {
     const stats = useMemo(() => turnStats(run?.steps ?? []), [run]);
     const step = run?.steps.find((s) => s.id === selected) ?? null;
     const broke = turns.filter((t) => t.level === 'error').slice(0, 5);
-    const shown = failedOnly ? turns.filter((t) => t.level !== 'ok') : turns;
 
     const line = (t: RunTurnLine) => (
         <button key={turnKey(t)} type="button" onClick={() => setPicked(turnKey(t))} data-testid="rm-turn"
@@ -162,9 +177,14 @@ export function RunMapView({ days }: { days: 1 | 7 | 30 }) {
             <aside className="rm-col">
                 <button type="button" className="rm-chip mb-2" aria-pressed={failedOnly} onClick={() => setFailedOnly((v) => !v)}>Failed only</button>
                 {listError && <p className="rm-err">{listError}</p>}
+                {list && openAt && picked === turnKey(openAt) && !turns.some((t) => turnKey(t) === picked) && (
+                    <p className="rm-err" data-testid="rm-not-in-range">The turn you clicked is not in this range. Pick a longer range above. The turn shown here is another one.</p>
+                )}
                 {list?.note && <p className="rm-dim text-[12px]">{list.note}</p>}
-                {!list && !listError && <p className="rm-dim">Loading the turns…</p>}
+                {!list && !listError && <p className="rm-dim"><LoadingLine text="Loading the turns…" /></p>}
                 {list && turns.length === 0 && <p className="rm-dim">No AD turns recorded in this range.</p>}
+                {list && turns.length > 0 && <p className="rm-dim text-[12px]" data-testid="rm-asked">{ASKED_LABEL}: {askedTotal} (questions, not failures)</p>}
+                {list && turns.length > 0 && shown.length === 0 && <p className="rm-dim" data-testid="rm-none-failed">No failed turns in this range.</p>}
                 <div className="rm-turns">
                     {broke.length > 0 && !failedOnly && (
                         <div className="rm-broke" data-testid="rm-broke">
@@ -195,6 +215,7 @@ export function RunMapView({ days }: { days: 1 | 7 | 30 }) {
                                 <div className={xr.stat}><strong>{usd(stats.cost) ?? '—'}</strong>cost</div>
                                 <div className={xr.stat} style={glow(STATUS_COLORS.green.color)}><strong>{stats.passed}</strong>checks passed</div>
                                 <div className={xr.stat} style={glow(stats.caught ? STATUS_COLORS.yellow.color : STATUS_COLORS.gray.color)}><strong>{stats.caught}</strong>caught</div>
+                                <div className={xr.stat} style={glow(STATUS_COLORS.gray.color)} data-testid="rm-stat-asked"><strong>{stats.asked}</strong>asked you to approve</div>
                             </div>
                         )}
                     </div>
@@ -209,18 +230,18 @@ export function RunMapView({ days }: { days: 1 | 7 | 30 }) {
                         <RunTimeline roots={roots} selected={selected} onSelect={setSelected} noTime={noTime} />
                     </>
                 )}
-                {!run && !runError && current && <p className="rm-dim">Loading this turn…</p>}
+                {!run && !runError && current && <p className="rm-dim"><LoadingLine text="Loading this turn…" /></p>}
             </section>
 
             <aside className="rm-col rm-panel">
-                {step && run ? <StepPanel step={step} run={run} /> : <p className="rm-dim">Click a box or a bar to see that step.</p>}
+                {step && run ? <StepPanel step={step} run={run} onOpenPart={onOpenPart} /> : <p className="rm-dim">Click a box or a bar to see that step.</p>}
             </aside>
         </div>
     );
 }
 
 /** run-map-4: X-Ray's side panel — title, status chip, facts as label/value rows, Code link, Show details. */
-function StepPanel({ step, run }: { step: RunStep; run: RunTurn }) {
+function StepPanel({ step, run, onOpenPart }: { step: RunStep; run: RunTurn; onOpenPart?: (partId: string) => void }) {
     const [open, setOpen] = useState(false);
     useEffect(() => setOpen(false), [step.id]);
     const f = stepFacts(step);
@@ -239,6 +260,15 @@ function StepPanel({ step, run }: { step: RunStep; run: RunTurn }) {
             {step.message && <div className={level === 'ERROR' ? 'rm-err' : ''}>{step.message}</div>}
             <dl className="rm-facts">
                 {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                {/* xray-link: the X-Ray part this tool ran in — its plain name, a click opens the X-Ray there. */}
+                {step.part && (
+                    <div>
+                        <dt>Ran in</dt>
+                        <dd>{onOpenPart
+                            ? <button type="button" className="rm-link" data-testid="rm-ran-in" title="Open this part in the X-Ray" onClick={() => onOpenPart(step.part!.id)}>{step.part.name}</button>
+                            : <span data-testid="rm-ran-in">{step.part.name}</span>}</dd>
+                    </div>
+                )}
                 {step.code && (
                     <div>
                         <dt>Code</dt>
@@ -303,7 +333,10 @@ function RunTimeline({ roots, selected, onSelect, noTime }: { roots: RunTimeline
                     ))}
                 </div>
                 {result.nodes.map((n) => (
-                    <div key={n.id} data-testid="rm-bar-row" onClick={() => onSelect(n.id)}
+                    // obs-buttons: keyboard like the map's boxes (copied from vendor/langfuse GraphNode.tsx's handlers).
+                    <div key={n.id} data-testid="rm-bar-row" onClick={() => onSelect(n.id)} role="button" tabIndex={0}
+                        aria-label={n.name} aria-pressed={n.id === selected}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(n.id); } }}
                         className={n.id === selected ? 'rm-tl-row rm-tl-row--on' : 'rm-tl-row'} style={{ top: n.index * rh, height: rh }}>
                         <div className="absolute inset-y-0 flex items-center truncate pr-2 text-[12px]" style={{ left: 6 + n.depth * 12, width: GUTTER - 6 - n.depth * 12 }} title={n.name}>
                             <span className="truncate">{n.name}</span>

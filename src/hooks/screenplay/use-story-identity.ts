@@ -8,6 +8,7 @@
    - AI generation of logline/narrative from screenplay
    ═══════════════════════════════════════════════════════════════ */
 
+import { offerFromBody, saySwitched } from '@/lib/llm/brain-offer';
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { Editor } from 'slate';
 import type { GeneratedConcept } from '@/lib/types';
@@ -137,7 +138,9 @@ export function useStoryIdentity({ concept, editor }: UseStoryIdentityOptions) {
                 body: JSON.stringify({ screenplay: plainText, title: titleCard.title || '', llmKeys: getLLMKeyBag() }),
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Generation failed');
+            // ai-switch-offer: Auto-only route — no brain left → the pop-up says add credits / add a key.
+            if (!res.ok) throw new Error(offerFromBody(data, 'The logline and summary could not be written', () => { void generateStoryIdentity(); }) ?? data.error ?? 'Generation failed');
+            saySwitched(data);
             if (data.logline) setStoryLogline(data.logline);
             if (data.narrative) setStoryNarrative(data.narrative);
         } catch (err) {

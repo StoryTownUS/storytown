@@ -14,6 +14,7 @@ export function ResultStage() {
   const [pick, setPick] = useState<number | null>(st.chosenStep ?? steps[Math.floor((steps.length - 1) * 0.75)] ?? null);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  const [jump, setJump] = useState(0); // a click on a step slides every preview row to it (0 = not clicked yet)
   const [lora, setLora] = useState<string | null>(null);
   const shots = useCloudGpuStore((g) => g.rental);
   const training = useCloudGpuStore((g) => g.training); // the versions live there until they are in storage // "Put on my GPU" = the SHOTS GPU (from storage) — the training GPU has no ComfyUI
@@ -32,7 +33,7 @@ export function ResultStage() {
         <p style={{ margin: 0, color: 'var(--trs-dim)' }}>Every saved step is a candidate. Later is not always better — pick the one that looks most like the actor without copying your clips. The 3 held-back clips are the fair test.</p>
         <div className="trs-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))' }}>
           {steps.map((s) => (
-            <button key={s} aria-pressed={pick === s} className={`trs-preset ${pick === s ? 'trs-preset--on' : ''}`} onClick={() => setPick(s)}>
+            <button key={s} aria-pressed={pick === s} className={`trs-preset ${pick === s ? 'trs-preset--on' : ''}`} onClick={() => { setPick(s); setJump((n) => n + 1); }}>
               <span className="trs-mono" style={{ display: 'block' }}>step {s}</span>
               <span className={job.published[s] ? 'trs-ok' : 'trs-warn'} style={{ fontSize: 11 }}>{job.published[s] ? 'in your storage' : 'not in your storage yet'}</span>
             </button>
@@ -73,7 +74,7 @@ export function ResultStage() {
           )}
         </div>
     </div>
-    <PreviewPanels />
+    <PreviewPanels focus={pick !== null ? { step: pick, nonce: jump } : undefined} />
     </div>
   );
 }

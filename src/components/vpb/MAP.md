@@ -116,6 +116,7 @@ This folder is part of the X-Ray system "Muybridge canvas" (the map in `xray/sys
   → `NewPictureTool refs` → the Image tool's `contextPanel.refs` (References @1…). Entry gone → "This character was removed from
   the Story Bible." ✕ / "Remove from canvas" = the card only. The Bible's own detail panel is NOT mounted here (it lives inside
   BibleStudio with ~25 props of page state) — inline fields instead.
+- set-viewer (2026-11-29): `LocationSteps.tsx` ready row = "● 3D set ready · Open the set · Rebuild (= the old Change: price first) · Open in Marble ↗" (bible/set-viewer.css `.set-line`, the Bible line's look); Open the set (`coverage/set-viewer-actions.ts openLocationSetViewer`, same as the Bible line + AD openLocationSet) · Open in Marble (only with `worldUrl`). `StepInside.tsx` SplatViewer builds its splat with `lib/set3d/set-scene.ts` (the ONE Spark setup; load errors now red).
 - `location-steps.ts` + `LocationSteps.tsx` (Job 2, 2026-11-09, "the location is paramount") — a LOCATION Bible card's
   steps after its picture, ONE next step at a time, done steps fold to one line + "Change": "Build the world" =
   coverage/location-set-actions `buildLocationSet` (the Bible's Build 3D set; price first = ad-budget `estimateADJobAsync`
@@ -914,7 +915,23 @@ This folder is part of the X-Ray system "Muybridge canvas" (the map in `xray/sys
   `sweepRetiredPictureTools` → `{gone, keep}`; keep = a swept card's own crop result as a picture card). Test `crop-image-tool-only`.
 - **The AD's media drawer is a 2nd VIEW of this Bin** (ad-takes-drawer 2026-11-15, `assistant-director/ADTakesDrawer.tsx`):
   it reads `useBinAssets()` by id, reuses `BinAssetCard` + `openBinQuickLook` + `BinContextMenu`, "Full Bin" opens THIS drawer (`setShowBin`). Never a second list.
+- previs-3-print (2026-11-30): `ShotPrevisMark.tsx` (+ `shot-previs-mark.css`) on VpbShotCard's picture: "▶ Previs" = `openBinQuickLook(take.previsAssetId)`
+  (loud when no Bin is mounted), more than one take → StSelect (text) = `pickPrevisTake`. `BinAssetCard`: a 'previs' card = Previs badge,
+  `PrevisLine` ("4.0 s · 1280×704 · 24 fps" from the take on the shot), Previs / Guide switch (`bin-previs.css`; Guide plays the Motion guide
+  in the card via resolveMediaUrl, display only). `BinDrawer`: "Previs" filter, the guide hidden (`isHiddenPrevisPart`).
+- previs-4-card (2026-11-30): `previs-card.ts` = the Previs card + the shot's MOVEMENT rule: `PREVIS_NODE_TYPE` 'previsNode' (saved,
+  data `{ shotRowId }` = birth shot), `PREVIS_OUT` 'previs-out' → the shot's `bible-in` (CableRef `{ kind: 'previs', shotRowId }`,
+  canvas-cables + muybridge-connect kind 'previs'); `movementReader(pick)` (manifest caps video-conditioning|motion-control + door
+  video-to-video), `takeForShape`, `movementRow` (lit / why / "4.0 s · fits" / printFor), `shotMovement(segId,…)` (reads the wiring
+  store), `movementRide` (the runner's sourceVideo + refImages + shotMode), `movementWords` / `shotMovementWords` (AD readCanvas),
+  `previsCardsToPlace` (graph auto-place on first print), `cablePrevisToShot` (AD door). `PrevisCardNode.tsx` (+ `previs-card.css`):
+  the card (CardMedia muted loop, take pick, Previs / Motion guide, Print again = seeShotInRoom, Blocking-changed hint),
+  `ShotMovementLine` (SegmentCard picture overlay, "Print for 9:16"), `usePrevisCableGreyed` (SmoothBezierEdge dims the cable).
+  Graph: `placePrevisCard`, door `putPrevisCard`, pending cables → `writeCableRef`. Runner: `shotMovement` → `movementRide`. Lock `previs-card-lock`.
+- previs-5-true-price (2026-11-30): `previs-card.ts` `movementSend(row)` = THE answer "a movement rides → video-to-video + the take's seconds as input" (null = nothing rides); `movementRide` sends it (+ `sourceSeconds`), `movementEngineWords` = "movement: Previs 1A take 2". `SegmentCard` passes `shotId` to videoCell and re-asks when the Previs cable / its shot row changes. Lock `previs-true-price-lock.test.ts`.
 - `use-bin-item-actions.ts` — the Bin's right-click handlers (Download · Get Info · Remove from Bin · Move to… + `sendBinAssetToCanvas` + `addBinAssetToTimeline` (throws loud: picture / no file / timeline closed)), ONE copy for BinDrawer AND the AD drawer. `.bin-drawer` sits left of a docked AD (`right: var(--ad-dock-w)`) / beside a floating one (`--ad-float-right/-max`).
+- bin-3d-sets (2026-11-29): a 3D set (`type 'set3d'`, lib/bin-set3d) = ONE Bin card (the pano; `BinDrawer` hides its splat/collider with `isHiddenSetPart` next to `isComposePart`), Rotate3d "3D set" badge + `Set3dLine` ("360 + walk-in · <engine from set3d.model via registry PROVIDERS> · MB") in `BinAssetCard`; set pictures get "from the 3D set"; "3D sets" filter chip. Actions in `use-bin-item-actions.ts`: `openBinSet` (= `openLocationSetViewer`, double-click + menu "Open the set"), `downloadBinSetFiles` (each file, plain names), `showBinSetInBible` (openCard + the `st-open-bible-card` hand-off), `removeBinSet` (asks first, removes every set file AND unlinks the location's set — read back). `BinInfoPanel` lists the parts with sizes. Lock: `bin-3d-sets-lock.test.ts`.
+- bin-3d-sets-followups (2026-11-29): the set card's picture = `thumbKeyOf` slice thumb (lib/bin-set3d-thumb, the set viewer's flat view, 90° North) — `BinDrawer`'s sync URL pass never falls back to the full 360 for a set file; `set3dBytes` now lives in lib/bin-set3d (shared with the AD's listBin). Lock: `bin-3d-sets-followups-lock.test.ts`.
 - `BinDrawer.tsx` (+ `BinAssetCard`/`BinFolderTree`/`BinQuickLook`/`BinContextMenu`/`BinInfoPanel`) — the Bin
   panel. Reads the Bin through `useBinAssets()` (`@/lib/bin-store`); the Stills/Videos chips classify via the
   SHARED `binAssetKind(a, getCachedMimeType)` — the SAME rule the AD's `listBin` uses (AD-7). Don't re-derive
@@ -1143,7 +1160,12 @@ the legacy ids (`isPictureHandle` / `resolvePictureWires`) for a hydration race.
   card, tool card versions `made`). Lock: `maker-doors-lock.test.tsx`.
 - Trap: the shot card back stays READ-ONLY (CARD BACK lock) — its maker settings change in Properties, never an input on the back.
 
+- Small "Loading…" spots here use the shared `LoadingLine` (`components/ui/loading-line.tsx`, owner 2026-11-29) — never a grey text or spinner of their own.
+
 ## Traps
+- `ShotPictureCheck.tsx` (Step 9) — the Check button on a shot's picture: asks, then `lib/shot-picture-check checkShotPicture`.
+- (previs-4-card) PrevisCardNode must NOT import components/coverage/* statically: SegmentCard imports it, and the static chain
+  closed an import cycle that left `nodeTypes.previsNode` undefined (light-size-lock caught it). Coverage actions load lazily there.
 - leftovers-ad (2026-11-26): `registerCanvasCardDoors` also hands `hasClipOrSound` (nodeMedia's `has` — the SAME test that greys the card menu's "Add to timeline"); an AD check of placeability must read THIS, never a copy of nodeMedia's field list.
 - (muybridge-page) A handler the AD also calls must return its result / throw — never `return` silently or toast inside it (the toast goes in the menu's wrapper), or the AD says done on nothing.
 - (bible-durable-fix 2026-11-26) A picture dropped on the scene header → `storyboard-doors.addPictureNote` (Bin key, loud appToast on a failure); the thumb is `NoteThumb` (useMediaUrl of `imageRef`). Never a FileReader data: note again; no session picture-note state in VisualPromptBuilder.
@@ -1996,6 +2018,7 @@ the legacy ids (`isPictureHandle` / `resolvePictureWires`) for a hydration race.
   `aspectOverride` → `selectedAspectRatio` → canvas `data-aspect` → every card reshapes). Writing `seg.aspect` changes
   ONE shot and resizes nothing — that was the dead-control bug. A pick also shows a `segment-back__status` line and
   toasts (never a silent no-op).
+- shot-lengths (2026-12-01): the Duration picker calls `coverage/shot-length-actions setClipLength` (same as the AD's setShotFormat seconds); `LengthsNote` under it = the previs vs clip note. `MuybridgePanel updateMotion` writes no ShotRow (no position fallback).
 - **The Duration picker is LIVE (t_f119c5ed).** It writes `{ duration: canonicalLength(job, sec), durationAuto: false }`
   — the same field the timeline edge drag writes. A picker with an empty `onPick` is a dead control and gets flagged;
   if a control can't act, render it as plain read-only text instead.
@@ -2136,7 +2159,7 @@ the legacy ids (`isPictureHandle` / `resolvePictureWires`) for a hydration race.
   (`group.shots.map`, same as commit b9266609). Coverage still feeds the PICTURE prompt only (`use-vpb-generation`
   → `coverageForShot(…, scriptLineIdsOfShot(shotId))`). Guard: `storyboard-one-board.test.ts`.
   **Trap:** never put a Coverage layout, label or note on the Storyboard; Coverage adds data to shot rows, nothing else.
-- Cast chips (VpbShotCard) = `shotCast(..., {coverage, scenes, shotRows})` (t_f7da2c22): with a placed camera the chips are who the camera sees — the same faces the render sends. Never call shotCast without the project here.
+- Cast chips (VpbShotCard) = `shotCast(..., {coverage, scenes, shotRows})` (t_f7da2c22): with a placed camera the chips (`cardCastIds`) are who is in the shot (+ "(comes in)"), the same people as the shot row; the still sends only `cast.inFrame` (the first frame). Never call shotCast without the project here.
 - **Light theme on shared shot cards (t_48313f65): additive `:root[data-theme="light"]` rules, not `theme-codemod.py`.**
   `scripts/theme-audit.py`'s "count" only drops when a dark literal becomes `var(--tc-…)` via the codemod — it
   does NOT credit a parallel light-scoped override even though that satisfies "dark must not change by one pixel"
@@ -2191,3 +2214,9 @@ the legacy ids (`isPictureHandle` / `resolvePictureWires`) for a hydration race.
   children are not re-hidden after a reload. Proof: `arrange-no-duplicate-nodes.test.tsx` (groups block).**
 - `cutCableBetween` returns `edgeIds` (the cables it cut) so a caller reads THOSE back by id from the live edges (H-RT-20).
 - H-RT-25: gold (`onTimelineShotIndexes`) reads `seg.firstKey || seg.madeFromKey` — an unlinked first frame keeps `madeFromKey` (segment store `update` → `keepMadeFrom`), so the storyboard shot its clip was made from stays on the play order.
+- SegmentSettings Advanced ▸ Avoid / Seed rows: on when `takesNegativeAndSeed(manifestId)` (lib/capability-map — comfyui, fal-marey), the same answer `shotChoices` gives the AD. MuybridgeOutputNode badge: fal-marey / fal-marey-transfer = FAL.
+- bin-3d-sets: a Bin-only "Remove from Bin" of a 3D set would leave the viewer working (it reads the location's `media.worldRef`, not the Bin) and the orphan sweep would bring the files back — `removeBinSet` unlinks the location too. The pano thumb's `object-fit: cover` selector MUST contain `__thumb` (one-card-lock THUMB exemption).
+- bin-3d-sets: never call `useNavigation()` (next `useRouter`) in `BinDrawer` — the Bin mounts in tests/pages without the app router ("invariant expected app router to be mounted"); a menu item that jumps pages owns the hook (`BinContextMenu` `ShowInBibleItem`).
+- `made-pending.ts` (2026-12-02): pictures / clips that were made but did not land, by shot id, this session only (a maker's link is never
+  saved). `keepPending` returns the sentence to show; a dead link (404 / 410 / 403) is let go. VpbShotCard shows the reason with
+  "Try again" (same picture) and "Make a new one instead".

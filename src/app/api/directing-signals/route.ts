@@ -16,13 +16,14 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { checkSignIn, cloudUnreachableResponse } from '@/lib/sign-in-check';
 
 /**
  * Verify the Supabase session from the Authorization header OR body token.
  * sendBeacon can't set custom headers, so we accept the token in the body too.
  * Returns the verified user ID or null.
  */
-async function getVerifiedUserId(request: NextRequest, bodyToken?: string): Promise<string | null> {
+async function getVerifiedUserId(request: NextRequest, bodyToken?: string): Promise<string | null | { unreachable: string }> {
     // Priority 1: Authorization header (normal fetch)
     const authHeader = request.headers.get('authorization');
     let token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
@@ -38,15 +39,10 @@ async function getVerifiedUserId(request: NextRequest, bodyToken?: string): Prom
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!supabaseUrl || !supabaseKey) return null;
 
-    try {
-        // Use the ANON key (not service role) to verify the token
-        const supabase = createClient(supabaseUrl, supabaseKey);
-        const { data: { user }, error } = await supabase.auth.getUser(token);
-        if (error || !user?.id) return null;
-        return user.id;
-    } catch {
-        return null;
-    }
+    // Use the ANON key (not service role) to verify the token. rec-never-silent: can't reach ≠ not signed in.
+    const who = await checkSignIn(token, createClient(supabaseUrl, supabaseKey));
+    if ('unreachable' in who) return { unreachable: who.detail };
+    return 'no' in who ? null : who.user.id;
 }
 
 /** The user's own research choice (RLS: own row). Missing row, error or anything unclear = off. */
@@ -89,6 +85,7 @@ export async function POST(request: NextRequest) {
 
         // ── Auth: require verified Supabase session ──
         const userId = await getVerifiedUserId(request, bodyToken);
+        if (userId && typeof userId === 'object') return cloudUnreachableResponse(userId.unreachable);
         if (!userId) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }

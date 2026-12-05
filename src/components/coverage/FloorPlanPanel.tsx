@@ -82,6 +82,12 @@ export interface FloorPlanPanelProps {
     onReadRoom?: () => void;
     /** t_0683287c: "Re-block from the script" — the same reblockFromScript as the AD's reblockFromScript. Missing = no button. */
     onReblock?: () => void;
+    /** Shot plan Step 4: "Stage comings and goings from the script" (stageComings) — only while the scene does not follow them. */
+    onStageComings?: () => void;
+    comings?: readonly string[];
+    /** Step 5: things the script puts someone at that the room lacks, each with its "Add a bed to the room" (addMissingPiece). */
+    missingPieces?: readonly { noun: string; who: readonly string[]; offer: string }[];
+    onAddMissingPiece?: (noun: string) => void;
     /** t_6b49b1b5: the 3D set's sharp area on this plan (page → sceneSharpZone), shaded faintly. Missing = none. */
     sharpZone?: Pick<SharpZone, 'polygon'> | null;
 }
@@ -312,6 +318,22 @@ export default function FloorPlanPanel(props: FloorPlanPanelProps) {
                 <div className="flex items-center gap-1.5">
                     <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" data-plan-reblock="" onClick={props.onReblock}
                         title="Put everyone back where the script says. Cameras you placed by hand stay.">Re-block from the script</Button>
+                </div>
+            )}
+            {/* Step 5: a thing the script names that the room lacks */}
+            {props.onAddMissingPiece && !!props.missingPieces?.length && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                    {props.missingPieces.map((m) => (
+                        <Button key={m.noun} variant="ghost" size="sm" className="h-6 px-2 text-xs" data-plan-add-missing={m.noun} onClick={() => props.onAddMissingPiece!(m.noun)}
+                            title={`The script puts ${m.who.join(', ')} at a ${m.noun}, and this room has none. Nobody is moved.`}>{m.offer}</Button>
+                    ))}
+                </div>
+            )}
+            {/* decision 8: an old scene keeps everyone in the room and gets this offer */}
+            {props.onStageComings && !!props.comings?.length && (
+                <div className="flex items-center gap-1.5">
+                    <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" data-plan-comings="" onClick={props.onStageComings}
+                        title={`The script says ${props.comings.join(', ')} ${props.comings.length === 1 ? 'comes' : 'come'} in or go out. Nobody and no camera is moved.`}>Stage comings and goings from the script</Button>
                 </div>
             )}
 

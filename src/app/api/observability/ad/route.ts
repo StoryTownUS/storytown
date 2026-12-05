@@ -27,7 +27,7 @@ function ownerError(status: number, error: string) {
 }
 
 export async function GET(req: NextRequest) {
-    if (!(await isOwnerRequest(req))) return notFoundResponse();
+    if (!(await isOwnerRequest(req))) return notFoundResponse(req);
 
     const range = req.nextUrl.searchParams.get('range') ?? '7d';
     const page = req.nextUrl.searchParams.get('page') ?? 'all';

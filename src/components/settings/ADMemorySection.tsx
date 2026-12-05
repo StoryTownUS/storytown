@@ -23,6 +23,7 @@ import { useProjectStore } from '@/stores/project-store';
 import { useADConversationStore } from '@/stores/ad-conversation-store';
 
 import { StSelect } from '@/components/ui/select';
+import { LoadingLine } from '@/components/ui/loading-line';
 /** Every panel action → the ad-notebooks.ts function it IS (a test checks they are the same functions). */
 export const MEMORY_PANEL_ACTIONS = {
     list: notebookLines,
@@ -193,13 +194,13 @@ function AddLine({ notebook, handlers }: { notebook: NotebookId; handlers: Memor
     );
 }
 
-function Notebook({ view, handlers }: { view: NotebookView; handlers: MemoryHandlers }) {
+function Notebook({ view, handlers, loading }: { view: NotebookView; handlers: MemoryHandlers; loading?: boolean }) {
     const [showArchived, setShowArchived] = useState(false);
     return (
         <section data-notebook={view.notebook} style={{ marginBottom: 14 }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                 <span style={{ fontSize: 13, fontWeight: 600 }}>{view.title}</span>
-                <span style={small} data-count>{countLine(view.lines, view.notebook)}</span>
+                <span style={small} data-count>{loading ? '' : countLine(view.lines, view.notebook)}</span>
                 <span style={{ flex: 1 }} />
                 <button type="button" style={link} onClick={() => {
                     const next = !showArchived;
@@ -208,13 +209,13 @@ function Notebook({ view, handlers }: { view: NotebookView; handlers: MemoryHand
                 }}>{showArchived ? 'Hide archived' : 'Show archived'}</button>
             </div>
             {view.error && <div role="alert" style={err}>{view.error}</div>}
-            {!view.error && view.lines.length === 0 && <div style={small}>Nothing here yet.</div>}
+            {!view.error && !loading && view.lines.length === 0 && <div style={small}>Nothing here yet.</div>}
             {view.lines.map((l) => <LineRow key={l.id} line={l} handlers={handlers} />)}
             <AddLine notebook={view.notebook} handlers={handlers} />
             {showArchived && (
                 <div style={{ marginTop: 6 }}>
                     <div style={small}>Archived (not sent to the AD)</div>
-                    {view.archived === undefined ? <div style={small}>Loading…</div>
+                    {view.archived === undefined ? <div style={small}><LoadingLine /></div>
                         : view.archived.length === 0 ? <div style={small}>Nothing archived.</div>
                         : view.archived.map((l) => <ArchivedRow key={l.id} line={l} handlers={handlers} />)}
                 </div>
@@ -271,12 +272,12 @@ export function ADMemoryView(p: ADMemoryViewProps) {
                     </button>
                 ))}
             </div>
-            {p.loading && <div style={small}>Loading…</div>}
+            {p.loading && <div style={small}><LoadingLine /></div>}
 
-            {tab === 'you' && <Notebook view={p.director} handlers={p.handlers} />}
+            {tab === 'you' && <Notebook view={p.director} handlers={p.handlers} loading={p.loading} />}
             {tab === 'project' && (p.production
                 ? <>
-                    <Notebook view={p.production} handlers={p.handlers} />
+                    <Notebook view={p.production} handlers={p.handlers} loading={p.loading} />
                     <section data-chat-summary>
                         <div style={{ fontSize: 13, fontWeight: 600 }}>Chat summary <span style={{ ...small, fontWeight: 400 }}>· read-only, written by the AD from older messages</span></div>
                         <div style={{ ...small, whiteSpace: 'pre-wrap', marginTop: 4 }}>{p.chatSummary?.trim() || 'No summary yet.'}</div>
@@ -294,7 +295,7 @@ export function ADMemoryView(p: ADMemoryViewProps) {
                             </StSelect>
                         </div>
                     )}
-                    <Notebook view={p.persona} handlers={p.handlers} />
+                    <Notebook view={p.persona} handlers={p.handlers} loading={p.loading} />
                 </>
             )}
 

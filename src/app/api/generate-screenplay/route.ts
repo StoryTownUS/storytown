@@ -3,6 +3,7 @@
 /* ALL concepts go through LLM for real dialogue — no skip path. */
 /* Now also extracts a cast/location manifest from the same response (zero extra cost). */
 
+import { aiSwitchFailure } from '@/lib/llm/bridge-text';
 import { NextRequest, NextResponse } from 'next/server';
 import { GeneratedConcept } from '@/lib/types';
 import { ScreenplayConfig } from '@/services/api';
@@ -70,8 +71,10 @@ export async function POST(request: NextRequest) {
         const locCount = manifest.locations.length;
         console.log(`[Screenplay] Pass 2 complete — ${screenplay.split('\n').length} lines, ${castCount} cast, ${locCount} locations`);
 
-        return NextResponse.json({ screenplay, cast: manifest.cast, locations: manifest.locations, _usage: result._usage });
+        return NextResponse.json({ screenplay, cast: manifest.cast, locations: manifest.locations, _usage: result._usage, ...(result.switched ? { switched: result.switched } : {}) });
     } catch (error) {
+        const ai = aiSwitchFailure(error, 'generate-screenplay');
+        if (ai) return ai;
         const guestResp = guestErrorResponse(error);
         if (guestResp) return guestResp;
         console.error('Screenplay generation error:', error);

@@ -30,13 +30,17 @@ export const cameraOut = (shotId: string) => `${CAMERA_OUT}${shotId}`;
 export const isCameraOut = (h: string | null | undefined): h is string => !!h && h.startsWith(CAMERA_OUT);
 // ponytail: node type literals (= BIBLE_NODE_TYPE / COVERAGE_NODE_TYPE) — importing coverage-card here would drag in the
 // whole Coverage page's actions for a string.
-const BIBLE_TYPE = 'bibleNode', COVERAGE_TYPE = 'coverageNode';
-export const isCableSourceType = (t: string | undefined) => t === BIBLE_TYPE || t === COVERAGE_TYPE;
+const BIBLE_TYPE = 'bibleNode', COVERAGE_TYPE = 'coverageNode', PREVIS_TYPE = 'previsNode';
+export const isCableSourceType = (t: string | undefined) => t === BIBLE_TYPE || t === COVERAGE_TYPE || t === PREVIS_TYPE;
+/** previs-4-card: the Previs card's one out point (= previs-card PREVIS_OUT). */
+export const PREVIS_OUT = REFERENCE_HANDLES.previsOut;
 
 /** What one cable into a card carries — ids only. */
 export type CableRef =
     | { kind: 'bible'; entityId: string }
-    | { kind: 'camera'; shotId: string; locationId: string | null };
+    | { kind: 'camera'; shotId: string; locationId: string | null }
+    /** previs-4-card: a Previs card = the shot's Movement — its BIRTH shot's id (the picked take is read at run time). */
+    | { kind: 'previs'; shotRowId: string };
 
 interface NodeLike { id: string; type?: string; data?: Record<string, unknown> }
 interface EdgeLike { source: string; target: string; sourceHandle?: string | null; targetHandle?: string | null }
@@ -53,7 +57,7 @@ export function cablesInto(targetId: string, nodes: readonly NodeLike[], edges: 
         if (n?.type === BIBLE_TYPE && e.sourceHandle === BIBLE_OUT) ref = { kind: 'bible', entityId: String(d.entityId ?? '') };
         else if (n?.type === COVERAGE_TYPE && isCameraOut(e.sourceHandle)) {
             ref = { kind: 'camera', shotId: e.sourceHandle.slice(CAMERA_OUT.length), locationId: typeof d.locationId === 'string' ? d.locationId : null };
-        }
+        } else if (n?.type === PREVIS_TYPE && e.sourceHandle === PREVIS_OUT && typeof d.shotRowId === 'string' && d.shotRowId) ref = { kind: 'previs', shotRowId: d.shotRowId };
         const key = ref ? JSON.stringify(ref) : '';
         if (ref && !seen.has(key)) { seen.add(key); out.push(ref); }
     }
@@ -112,7 +116,12 @@ export function planCable(req: {
             handle = cameraOut(cam.shotId);
         }
         ref = { kind: 'camera', shotId: handle.slice(CAMERA_OUT.length), locationId: typeof d.locationId === 'string' ? d.locationId : null };
-    } else return { ok: false, message: 'Only a Story Bible card or a Coverage & Blocking camera makes this cable.' };
+    } else if (src.type === PREVIS_TYPE) {
+        if (req.sourceHandle != null && req.sourceHandle !== PREVIS_OUT && req.sourceHandle !== CONNECT_HUB_OUT) return { ok: false, message: 'Drag from the Previs card\'s own point.' };
+        if (!d.shotRowId) return { ok: false, message: 'This Previs card has no shot.' };
+        handle = PREVIS_OUT;
+        ref = { kind: 'previs', shotRowId: String(d.shotRowId) };
+    } else return { ok: false, message: 'Only a Story Bible card, a Coverage & Blocking camera or a Previs card makes this cable.' };
     if (src.id === targetId) return { ok: false, message: 'A card can\'t be wired into itself.' };
     const res = resolveConnectionMeaning({ sourceKind: req.sourceKind, targetKind: req.targetKind });
     if (!res.ok) return { ok: false, message: res.message };
@@ -122,7 +131,8 @@ export function planCable(req: {
 
 /** The plain sentence once a cable lands: "Sal now goes along with Shot 3 — Sal's picture goes along as reference (Kling), and
  *  in words." Shot → the SAME reference line the shot card shows (shotReferencePlan); Edit card → as an @mention. */
-export function cableSentence(ref: CableRef, targetName: string, seg: Pick<Segment, 'modelPick' | 'job' | 'duration'> | null, p: P, already = false): string {
+export function cableSentence(ref: CableRef, targetName: string, seg: Pick<Segment, 'modelPick' | 'job' | 'duration'> | null, p: P, already = false, movement?: string): string {
+    if (ref.kind === 'previs') return `The previs ${already ? 'already goes' : 'now goes'} with ${targetName} as its Movement${movement ? ` — ${movement}` : ''}.`;
     const w = applyCables('', [], [ref], p);
     const ents = w.entityIds.map((id) => p.bibleEntities.find((e) => e.id === id)).filter((e): e is NonNullable<typeof e> => !!e);
     const names = ents.map((e) => e.name);
@@ -186,6 +196,7 @@ export function applyCables(text: string, links: readonly MentionLink[] | undefi
     const nameOf = (id: string) => p.bibleEntities.find((e) => e.id === id)?.name;
     for (const r of refs) {
         if (r.kind === 'bible') { ids.push(r.entityId); continue; }
+        if (r.kind === 'previs') continue;   // the Movement rides as a video (previs-card movementRow), never as words
         const t = cameraTakes(p, r.shotId, r.locationId);
         if (!t) { if (!warnings.includes(CAMERA_GONE_WARNING)) warnings.push(CAMERA_GONE_WARNING); continue; }
         words.push(t.words);

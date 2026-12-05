@@ -162,6 +162,16 @@ describe('AuthorshipReportView', () => {
         expect(html).toMatch(/Witnesses signed<\/td><td[^>]*>—/);
     });
 
+    it('OBS-READ: summary tiles = the same totals (all time) and stamp counts; a missing table shows —', () => {
+        const w = (all: number) => ({ day: 0, week: 0, all });
+        const html = renderToStaticMarkup(<AuthorshipReportView r={{ ...base, totals: { authors: w(3), chains: w(4), entries: w(120), seals: w(9), witnesses: w(1) }, stamps: { confirmed: 7, waiting: 2, notSent: 0, waitingList: [] }, problems: ['x failed'] }} />);
+        const sum = /data-testid="authorship-sum"[^>]*>([\s\S]*?)<\/div><\/div>/.exec(html)![1];
+        expect([...sum.matchAll(/<b>([^<]*)<\/b>([^<]*)/g)].map((m) => `${m[1]} ${m[2]}`)).toEqual(['3 authors', '120 entries logged', '9 seals', '7 in Bitcoin', '2 still waiting', '1 failures']);
+        expect(sum).toMatch(/obs-sum--bad"><b>1<\/b>failures/);
+        const gone = renderToStaticMarkup(<AuthorshipReportView r={{ ...base, missing: [{ table: 'authorship_chains', migration: 'x.sql' }] }} />);
+        expect(gone).toMatch(/<b>—<\/b>seals/);
+    });
+
     it('a stamp waiting over 24 h is amber with how long', () => {
         const html = renderToStaticMarkup(<AuthorshipReportView r={{ ...base, stamps: { confirmed: 0, waiting: 1, notSent: 0, waitingList: [{ author: 'a@b.c', chain: 'abcdefgh', seal: 1, sealedAt: ago(50), waitingMs: 50 * 3_600_000, late: true }] } }} />);
         expect(html).toMatch(/color:var\(--mx-amber\)[^>]*>a@b\.c · chain abcdefgh · seal 1 · sealed .* · waiting 2 d 2 h \(over 24 h\)/);

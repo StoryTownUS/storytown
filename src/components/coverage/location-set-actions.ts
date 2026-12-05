@@ -17,6 +17,7 @@
    Identity: location id. Pure part: lib/coverage/location-set.ts.
    ═══════════════════════════════════════════════════════════════ */
 
+import { offerFromBody, saySwitched } from '@/lib/llm/brain-offer';
 import { useProjectStore } from '@/stores/project-store';
 import type { BibleEntity } from '@/lib/schema';
 import {
@@ -274,7 +275,9 @@ export function askRoomReader(locationId: string): Promise<{ answer: RoomAnswer;
             }),
         });
         const j = await res.json().catch(() => ({})) as { answer?: unknown; error?: string };
-        if (!res.ok) throw new Error(`The room of ${loc.name} could not be read: ${j.error || `the server answered ${res.status}`}`);
+        // ai-switch-offer: Auto-only (the server switches itself) — nothing left → the pop-up says add credits / a key.
+        if (!res.ok) throw new Error(`The room of ${loc.name} could not be read: ${offerFromBody(j, `The room of ${loc.name} could not be read`) || j.error || `the server answered ${res.status}`}`);
+        saySwitched(j);
         const answer = parseRoomAnswer(j.answer);
         const said = (j.answer as { skipped?: unknown })?.skipped;
         if (Array.isArray(said)) answer.skipped = [...said.map(String), ...answer.skipped];
@@ -354,10 +357,11 @@ async function finishBuild(id: string, key: string, set: LocationSet3D): Promise
     const take = String(Date.now());
     const { MediaKey } = await import('@/lib/schema');
     const { putMediaToBin } = await import('@/lib/bin-media');
+    const { set3dLabel, SET_PART_WORDS } = await import('@/lib/bin-set3d');
     const parts: { part: 'splat-500k' | 'pano' | 'collider'; url?: string; label: string }[] = [
-        { part: 'splat-500k', url: w.spzUrls?.['500k'], label: '3D set' },
-        { part: 'pano', url: w.panoUrl, label: '3D set — 360° pano' },
-        { part: 'collider', url: w.colliderUrl, label: '3D set — collision mesh' },
+        { part: 'splat-500k', url: w.spzUrls?.['500k'], label: `3D set ${SET_PART_WORDS['splat-500k']}` },
+        { part: 'pano', url: w.panoUrl, label: `3D set ${SET_PART_WORDS.pano}` },
+        { part: 'collider', url: w.colliderUrl, label: `3D set ${SET_PART_WORDS.collider}` },
     ];
     const keys: Partial<Record<'splat-500k' | 'pano' | 'collider', string>> = {};
     for (const x of parts) {
@@ -367,7 +371,8 @@ async function finishBuild(id: string, key: string, set: LocationSet3D): Promise
         const blob = await res.blob();
         if (!blob.size) throw new Error(`The ${x.label} of ${loc.name} came back empty.`);
         const mediaKey = MediaKey.bibleWorldPart(p.id, id, x.part, take);
-        await putMediaToBin(blob, { mediaKey, type: 'bible', label: `${loc.name} — ${x.label}`, entityId: id, tags: [plainPlaceName(loc.name), '3d-set', x.part] });
+        await putMediaToBin(blob, { mediaKey, type: 'set3d', label: set3dLabel(loc.name, x.part),  // bin-3d-sets: its own Bin kind, ONE card per set
+            entityId: id, tags: [plainPlaceName(loc.name), '3d-set', x.part] });
         keys[x.part] = mediaKey;
     }
 

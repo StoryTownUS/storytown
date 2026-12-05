@@ -35,7 +35,8 @@ export interface StatusBarProps {
     lastSavedLabel: string | null;
     /** Left out = not shown (Coverage). */
     totalWords?: number;
-    zoom: number;
+    /** Left out = no zoom shown (Coverage: the app header's zoom, owner 2026-12-04). */
+    zoom?: number;
     /** v1.11: zoom lives here (moved down from the top bar). */
     onZoomIn?: () => void;
     onZoomOut?: () => void;
@@ -89,7 +90,7 @@ export default function StatusBar({
                         <button type="button" className="spe-statusbar-zoom-label" onClick={onZoomReset} title="Reset zoom">{zoom}%</button>
                         <button type="button" onClick={onZoomIn} title="Zoom in (Ctrl +)" aria-label="Zoom in">+</button>
                     </span>
-                ) : (
+                ) : zoom !== undefined && (
                     <span className="spe-statusbar-item">{zoom}%</span>
                 )}
             </div>

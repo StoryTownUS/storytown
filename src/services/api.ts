@@ -5,6 +5,7 @@ import { buildGenerationPayload } from '@/lib/build-generation-payload';
 import { getProviderConfig } from '@/lib/providerStore';
 import { getLLMKeyBag, getSelectedBrain } from '@/lib/llm/llm-keys-client';
 import { recordUsageFromResponse } from '@/lib/fetchAI';
+import { aiBodyError, saySwitched } from '@/lib/llm/brain-offer';
 import { getAuthHeaders } from '@/lib/getAuthHeaders';
 
 // ─── Types ───
@@ -64,8 +65,9 @@ export async function generateConcepts(
     });
 
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'An unexpected error occurred.');
+    if (!res.ok) throw aiBodyError(data, 'An unexpected error occurred.'); // ai-switch-offer: the screen that catches it shows [Use X]
     recordUsageFromResponse(data);
+    saySwitched(data);
     return data;
 }
 
@@ -82,8 +84,9 @@ export async function generateScreenplay(
     });
 
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Screenplay generation failed.');
+    if (!res.ok) throw aiBodyError(data, 'Screenplay generation failed.'); // ai-switch-offer: the screen that catches it shows [Use X]
     recordUsageFromResponse(data);
+    saySwitched(data);
     return {
         screenplay: data.screenplay,
         cast: data.cast || [],
@@ -198,8 +201,9 @@ export async function condenseScreenplay(
     });
 
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Condensing failed.');
+    if (!res.ok) throw aiBodyError(data, 'Condensing failed.'); // ai-switch-offer: the screen that catches it shows [Use X]
     recordUsageFromResponse(data);
+    saySwitched(data);
     return data.screenplay;
 }
 

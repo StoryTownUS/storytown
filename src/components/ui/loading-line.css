@@ -1,0 +1,43 @@
+/* LoadingLine (loading-line.tsx): the SMALL-spot loader — a thin orange running line (owner 2026-11-29).
+   Copied from the app's own indeterminate bar, src/app/director-tab.css .dbb-progress-fill.indeterminate
+   (40% fill sliding with translateX, 1.4 s ease-in-out), recoloured to the app orange. Transform/opacity only. */
+
+.st-loading-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-family: var(--font-sans), 'DM Sans', sans-serif;
+  font-size: 12px;
+  color: var(--text-muted, var(--tc-tx-9c8578));
+}
+
+.st-loading-line-track {
+  position: relative;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 2px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--accent-orange, #f97316) 18%, transparent);
+}
+
+.st-loading-line-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: 2px;
+  background: var(--accent-orange, #f97316);
+  will-change: transform;
+  animation: st-loading-line-run 1.4s ease-in-out infinite;
+}
+
+@keyframes st-loading-line-run {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+
+/* Reduced motion: the line holds still (a short orange dash in the middle). */
+@media (prefers-reduced-motion: reduce) {
+  .st-loading-line-fill { animation: none; transform: translateX(75%); }
+}

@@ -42,7 +42,7 @@ import { useProjectStore } from '@/stores/project-store';
 import { useScreenplayStore } from '@/stores/screenplay-store';
 import { parseScreenplayTextToLines } from '@/lib/screenplay-model';
 import { mergeScriptIntoBible } from '@/hooks/use-entity-extraction';
-import { readIfScriptChanged, readTechnicalScript } from '@/lib/technical-script/run';
+import { readIfScriptChanged, readTechnicalScript, _setReadAskForTests } from '@/lib/technical-script/run';
 import { applyTechScript } from '@/lib/technical-script/apply';
 import { extractEntities } from '@/lib/entity-extractor';
 import { noLookYet } from '@/lib/bible-actions';
@@ -53,6 +53,7 @@ const card = (name: string) => useProjectStore.getState().project!.bibleEntities
 
 describe('leo-script-read — a TYPED screenplay gets the same script read', () => {
     it('typed Leo → rules cards empty (no POOF) → the read fills Leo age 10 + the Witch look; same words = no second read', async () => {
+        _setReadAskForTests(async () => true); // script-read-locks lock 4: the director says Go ahead
         useProjectStore.getState().newProject('Leo a witch');
         useScreenplayStore.getState().reset?.();
         // the writer types (the editor's own store write) — no import door anywhere

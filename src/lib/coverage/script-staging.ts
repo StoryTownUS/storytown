@@ -15,12 +15,16 @@
 
    The FIRST sentence that names a person AND a place is their starting spot (later moves — "Maya walks to the
    booth" — are not the start). A place word the room does not have → no spot (never invents one; `missing` says
-   which word). Pure: no React, no store, no randomness; people by id.
+   which word). Step 5: a line's read staging (TechStaging) is placed first; these word rules are for a line / person
+   with none. Pure: no React, no store, no randomness; people by id.
 
    Used by: autoBlockScene's first spots (via coverage-actions), the AD's move guard (an AD move away from the
    script needs the director's own words), readFloorPlan (each person's script spot + quote).
    ═══════════════════════════════════════════════════════════════ */
 
+import type { PlaceRelation, TechStaging } from '@/lib/schema';
+import { entityNameKey } from '@/lib/entity-name-key';
+import { placeWordsOf } from '@/lib/technical-script/staging';
 import type { FloorPlan, Point, RoomOpening, RoomPiece } from './types';
 import { roomBounds } from './blocking';
 import { openingMid } from './light-outside';
@@ -40,6 +44,10 @@ export interface ScriptSpot {
     facingDeg?: number;
     /** The place word the room lacks (e.g. "jukebox"). */
     missing?: string;
+    /** Step 5: how they are there (read staging). */
+    does?: TechStaging['does'];
+    /** Step 5: the missing thing was read as a thing of the room (`relation`), so it can be added. */
+    relation?: PlaceRelation;
 }
 
 /** How far (metres) an AD move may land from the script spot and still be "where the screenplay says". */
@@ -49,14 +57,14 @@ const PREP = '(?:in|on|at|behind|beside|by|near|next to|inside|against|in front 
 const MIDDLE = /\b(?:in|into) the (?:middle|centre|center)\b/i;
 const FACE = /\b(?:watch(?:es|ing)?|fac(?:es|ing)|looks? (?:at|toward|towards)|stares? at|eyes)\s+(?:at\s+)?the\s+([a-z][a-z -]{1,30})/i;
 
-function sentences(text: string): string[] {
+export function sentences(text: string): string[] {
     return text.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
 }
-function namesIn(sentence: string, people: readonly { id: string; name: string }[]): { id: string; name: string }[] {
+export function namesIn(sentence: string, people: readonly { id: string; name: string }[]): { id: string; name: string }[] {
     return people.filter((p) => new RegExp(`\\b${p.name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(sentence));
 }
 /** The plain noun a piece / opening is called by: its last word ("long counter" → counter, "street windows" → window). */
-function headNoun(name: string): string {
+export function headNoun(name: string): string {
     const w = name.trim().toLowerCase().split(/\s+/).pop() ?? '';
     return w.replace(/s$/, '');
 }
@@ -72,7 +80,9 @@ const degToward = (from: Point, to: Point) => { const d = (Math.atan2(to.y - fro
 const NOT_AT = /^(?:to|toward|towards|into|onto|from|past|across|through|around|watche|watch|face|look|stare|eye|at|for|of|about)$/;
 const WORKS_BEHIND = /^(?:wipe|clean|polish|scrub|mop|tend|work|serve|stock)$/;
 const BAR_SIDE = /^(?:counter|bar)$/;
-const ENTERS = /\b(?:enters|enter|comes in|come in|walks in|steps in|bursts in|hurries in|stumbles in|arrives)\b/i;
+export const ENTERS = /\b(?:enters|enter|comes in|come in|walks in|steps in|bursts in|hurries in|stumbles in|arrives|(?:climb|clamber|crawl|sneak|slip)s? in(?:to)?|(?:climb|clamber|crawl|come|step|burst|jump)s? (?:in )?through)\b/i;
+/** shot-agrees-words: the same for going out. */
+export const LEAVES = /\b(?:exits?|leaves? the room|leaves|(?:goes|go|walks?|steps?|storms?|runs?|rushes|hurries|climbs?|clambers?|crawls?|sneaks?|slips?) (?:back )?out)\b/i;
 
 /** The piece word the sentence places them at: a matched noun directly followed by another matched noun only
  *  DESCRIBES it ("counter stool" = a stool). First such head after a place word wins; else a piece they work
@@ -100,6 +110,22 @@ function placeNoun(sentence: string, nouns: readonly string[]): { noun: string; 
 function entranceDoor(plan: FloorPlan): RoomOpening | null {
     const doors = ((plan.openings ?? []) as RoomOpening[]).filter((o) => o.kind === 'door');
     return doors.find((o) => /\b(?:front|main|entrance)\b/i.test(o.name)) ?? doors[0] ?? null;
+}
+
+/** shot-agrees-words: the opening a sentence says someone comes in / goes out by ("climbs in through the window" = that
+ *  window), else the entrance door. */
+export function entranceOpening(sentence: string, plan: FloorPlan): RoomOpening | null {
+    const ops = (plan.openings ?? []) as RoomOpening[];
+    const m = sentence.toLowerCase().match(/\b(?:through|by|in|out|out of|from) (?:the|an?|his|her|their) ([a-z' -]+)/g) ?? [];
+    for (const hit of m) {
+        const words = hit.replace(/^(?:through|by|in|out of|out|from) (?:the|an?|his|her|their) /, '');
+        const named = ops.find((o) => words.startsWith(o.name.toLowerCase().replace(/^the /, '')));
+        if (named) return named;
+        const first = headNoun(words.split(/\b(?:and|as|while|with|at|into|to)\b/)[0]);
+        const kind = ops.filter((o) => headNoun(o.name) === first || o.kind.replace('big-', '') === first);
+        if (kind.length) return [...kind].sort((a, b) => (a.id < b.id ? -1 : 1))[0];
+    }
+    return entranceDoor(plan);
 }
 
 /** The opening / piece a "by the X" qualifier points at (to pick WHICH booth). */
@@ -138,6 +164,40 @@ function middleSpot(plan: FloorPlan, sharp?: SharpZone): Point {
     return inSharpZone(sharp, c) ? c : mid;
 }
 
+/** A script line's words, and (Step 5) who the read / the director stages on it — `who` = an id of `people`. */
+export type StagedLine = string | { text: string; staging?: readonly TechStaging[] };
+
+/** The room's thing a staging noun names: pieces of that kind, a door / window, the middle, or the bare floor (a spot of
+ *  no piece). null = the room has no such thing. */
+export function roomThing(plan: FloorPlan, noun: string): { pieces?: RoomPiece[]; opening?: RoomOpening; middle?: true; floor?: true } | null {
+    const full = noun.trim().toLowerCase().replace(/^(?:the|an?) /, ''), head = headNoun(full).replace(/^(door|arch)way$/, '$1');
+    const pieces = (plan.pieces ?? []) as RoomPiece[];
+    const exact = pieces.filter((p) => p.name.toLowerCase() === full);
+    const kind = exact.length ? exact : pieces.filter((p) => headNoun(p.name) === head);
+    if (kind.length) return { pieces: kind };
+    const ops = [...((plan.openings ?? []) as RoomOpening[])].sort((a, b) => (a.id < b.id ? -1 : 1));
+    const op = ops.find((o) => o.name.toLowerCase().replace(/^the /, '') === full) ?? ops.find((o) => headNoun(o.name) === head || o.kind.replace('big-', '') === head);
+    if (op) return { opening: op };
+    if (/^(?:middle|centre|center)\b/.test(full)) return { middle: true };
+    return /^(?:floor|ground|room|wall|corner|carpet)$/.test(head) ? { floor: true } : null;
+}
+
+/** In / on a piece: its middle, else a free place on it PERSON_GAP_M from anyone there, else the floor beside it. */
+function insideSpot(plan: FloorPlan, piece: RoomPiece, others: readonly Point[]): Point {
+    const g = PERSON_GAP_M;
+    const tries = [[0, 0], [0, g], [0, -g], [g, 0], [-g, 0]].map(([x, y]) => ({ x: piece.x + x, y: piece.y + y }));
+    return tries.find((p, i) => (!i || insidePiece(piece, p)) && others.every((o) => dist(o, p) >= g - 1e-9)) ?? freeFloor(plan, piece, others) ?? { x: piece.x, y: piece.y };
+}
+
+/** A line's staging with each Bible id as the plan's id of that person (by id, then by name). */
+export function stagingFor(items: readonly TechStaging[], bible: readonly { id: string; name: string }[], people: readonly { id: string; name: string }[]): TechStaging[] {
+    return items.flatMap((x) => {
+        const name = bible.find((b) => b.id === x.who)?.name;
+        const p = people.find((q) => q.id === x.who) ?? (name ? people.find((q) => entityNameKey('character', q.name) === entityNameKey('character', name)) : undefined);
+        return p ? [{ ...x, who: p.id }] : [];
+    });
+}
+
 export interface StagingOptions {
     /** t_6b49b1b5: the 3D set's sharp area on this plan (sharpZoneForPlan). When the script leaves a choice (which
      *  booth, which stool, where "in the middle" is) the pick is the one inside it, nearest its middle. Never used
@@ -149,7 +209,7 @@ export interface StagingOptions {
  * Where the screenplay places each person at the start of the scene. Only people the action lines PLACE are
  * returned. `taken` spreads several people over same-kind pieces (stools) and seats two at one booth.
  */
-export function scriptStaging(actionLines: readonly string[], people: readonly { id: string; name: string }[], plan: FloorPlan, opts: StagingOptions = {}): ScriptSpot[] {
+export function scriptStaging(actionLines: readonly StagedLine[], people: readonly { id: string; name: string }[], plan: FloorPlan, opts: StagingOptions = {}): ScriptSpot[] {
     const pieces = (plan.pieces ?? []) as RoomPiece[];
     const nouns = [...new Set(pieces.map((p) => headNoun(p.name)))];
     const sharp = opts.sharp && opts.sharp.polygon.length ? opts.sharp : undefined;
@@ -158,44 +218,27 @@ export function scriptStaging(actionLines: readonly string[], people: readonly {
     const out = new Map<string, ScriptSpot>();
     const used = new Map<string, number>();   // piece id → people already put there
     const taken = (): Point[] => [...out.values()].flatMap((s) => (s.spot ? [s.spot] : []));
-    const all = actionLines.flatMap(sentences);
-    for (let si = 0; si < all.length; si++) {
-        const s = all[si];
-        const who = namesIn(s, people).filter((p) => !out.has(p.id));
-        if (!who.length) continue;
-        // facing: this sentence or the next one ("She watches the front door.")
-        const faceM = s.match(FACE) ?? (all[si + 1] && !namesIn(all[si + 1], people).length ? all[si + 1].match(FACE) : null);
-        const faceAt = faceM ? thingPoint(plan, faceM[1]) : null;
-        if (MIDDLE.test(s)) {
-            // t_0683287c: the open floor nearest the middle (never on a stool row / inside a piece; ≥ 0.6 m from anyone)
-            who.forEach((p, k) => {
-                const want = { x: middle.x + (k - (who.length - 1) / 2) * 0.8, y: middle.y };
-                const spot = freeFloor(plan, want, taken()) ?? { x: round(want.x), y: round(want.y) };
-                out.set(p.id, { id: p.id, name: p.name, quote: s, where: 'the middle of the room', spot, ...(faceAt ? { facingDeg: degToward(spot, faceAt) } : {}) });
-            });
-            continue;
-        }
-        const place = placeNoun(s, nouns);
-        const door = !place && ENTERS.test(s) ? entranceDoor(plan) : null;
-        if (door) {
-            // just inside the door, a step toward the room's middle, facing in
-            const at = openingMid(plan, door), L = dist(at, mid) || 1;
-            who.forEach((p, k) => {
-                const want = { x: at.x + ((mid.x - at.x) / L) * (0.8 + k * 0.7), y: at.y + ((mid.y - at.y) / L) * (0.8 + k * 0.7) };
-                const spot = freeFloor(plan, want, taken()) ?? { x: round(want.x), y: round(want.y) };
-                out.set(p.id, { id: p.id, name: p.name, quote: s, where: `just inside the ${door.name}`, spot: { x: round(spot.x), y: round(spot.y) }, facingDeg: faceAt ? degToward(spot, faceAt) : degToward(spot, mid) });
-            });
-            continue;
-        }
-        if (!place) {
-            // a place the room has no piece for → say which, never invent ("by the jukebox")
-            const lost = s.toLowerCase().match(new RegExp(`\\b(?:${PREP}) (?:a|an|the|his|her|their) ([a-z]+(?: [a-z]+)?)`));
-            if (lost) who.forEach((p) => out.set(p.id, { id: p.id, name: p.name, quote: s, where: lost[0], spot: null, missing: lost[1] }));
-            continue;
-        }
-        const kind = pieces.filter((p) => headNoun(p.name) === place.noun);
-        const q = qualifierPoint(s, plan);
-        const seat = SEAT_WORDS.test(place.noun) && !place.behind;
+    const face = (words: string | null | undefined) => { const m = words?.match(FACE); return m ? thingPoint(plan, m[1]) : null; };
+    const seatIn = (p: { id: string; name: string }, s: Omit<ScriptSpot, 'id' | 'name'>) => out.set(p.id, { id: p.id, name: p.name, ...s });
+    // just inside the door, a step toward the room's middle, facing in
+    const inside = (who: readonly { id: string; name: string }[], door: RoomOpening, quote: string, faceAt: Point | null) => who.forEach((p, k) => {
+        const at = openingMid(plan, door), L = dist(at, mid) || 1;
+        const want = { x: at.x + ((mid.x - at.x) / L) * (0.8 + k * 0.7), y: at.y + ((mid.y - at.y) / L) * (0.8 + k * 0.7) };
+        const spot = freeFloor(plan, want, taken()) ?? { x: round(want.x), y: round(want.y) };
+        seatIn(p, { quote, where: `just inside the ${door.name}`, spot: { x: round(spot.x), y: round(spot.y) }, facingDeg: faceAt ? degToward(spot, faceAt) : degToward(spot, mid) });
+    });
+    const inMiddle = (who: readonly { id: string; name: string }[], quote: string, faceAt: Point | null) => who.forEach((p, k) => {
+        // t_0683287c: the open floor nearest the middle (never on a stool row / inside a piece; ≥ 0.6 m from anyone)
+        const want = { x: middle.x + (k - (who.length - 1) / 2) * 0.8, y: middle.y };
+        const spot = freeFloor(plan, want, taken()) ?? { x: round(want.x), y: round(want.y) };
+        seatIn(p, { quote, where: 'the middle of the room', spot, ...(faceAt ? { facingDeg: degToward(spot, faceAt) } : {}) });
+    });
+    // at / in / behind ONE of these pieces (they are the same kind of thing)
+    const atPiece = (who: readonly { id: string; name: string }[], kind: readonly RoomPiece[], quote: string, faceAt: Point | null, q: Point | null, rel?: PlaceRelation, does?: TechStaging['does']) => {
+        const behind = rel === 'behind';
+        const seatWord = SEAT_WORDS.test(headNoun(kind[0].name));
+        const onIt = rel === 'in' || rel === 'on' || rel === 'under';
+        const seat = !behind && rel !== 'beside' && (seatWord || onIt);
         // Among equal choices: a seat someone already sits on goes last (t_0683287c: never two on one mark), then
         // fewest people already there, then the script's own qualifier ("by the window"); with no qualifier the 3D
         // set's sharp area decides (inside it first, then nearest its middle), else the room's middle; last, the
@@ -212,16 +255,16 @@ export function scriptStaging(actionLines: readonly string[], people: readonly {
         const piece = ranked[0];
         const rect = pieceRect(piece);
         // two at one booth / table: on its two sides, across its depth (turned 90° / 270° = across its width)
-        const pair = who.length > 1 && !place.behind && Math.max(rect.w, rect.d) > 1;
+        const pair = who.length > 1 && !behind && rel !== 'beside' && Math.max(rect.w, rect.d) > 1;
         who.forEach((p, k) => {
             let spot: Point;
-            if (place.behind) {
+            if (behind) {
                 spot = behindSpot(plan, piece, mid, k - (who.length - 1) / 2, taken());
             } else if (pair) {
                 const sign = k === 0 ? -1 : 1, along = piece.rot !== 90 && piece.rot !== 270;
                 spot = along ? { x: piece.x, y: piece.y + sign * (rect.d / 4) } : { x: piece.x + sign * (rect.w / 4), y: piece.y };
             } else if (seat) {
-                spot = { x: piece.x, y: piece.y };
+                spot = rel ? insideSpot(plan, piece, taken()) : { x: piece.x, y: piece.y };
             } else {
                 // t_0683287c: "at the piano" — the open floor right beside it, never inside it
                 spot = freeFloor(plan, { x: piece.x, y: piece.y }, taken()) ?? { x: piece.x, y: piece.y };
@@ -230,11 +273,65 @@ export function scriptStaging(actionLines: readonly string[], people: readonly {
             used.set(piece.id, (used.get(piece.id) ?? 0) + 1);
             const facingDeg = faceAt ? degToward(spot, faceAt)
                 : pair ? degToward(spot, { x: piece.x, y: piece.y })
-                : place.behind ? degToward(spot, mid)
-                : !seat ? degToward(spot, piece) : undefined;
-            out.set(p.id, { id: p.id, name: p.name, quote: s, where: `${place.behind ? 'behind' : 'at'} the ${piece.name}`, spot, ...(facingDeg !== undefined ? { facingDeg } : {}) });
+                : behind ? degToward(spot, mid)
+                : !seat || (onIt && !insidePiece(piece, spot)) ? degToward(spot, piece) : undefined;
+            seatIn(p, { quote, where: `${rel ?? 'at'} the ${piece.name}`, spot, ...(facingDeg !== undefined ? { facingDeg } : {}), ...(does ? { does } : {}) });
         });
+    };
+    const lines = actionLines.map((l) => (typeof l === 'string' ? { text: l, staging: [] as readonly TechStaging[] } : { text: l.text, staging: l.staging ?? [] }));
+    const all = lines.flatMap((l, li) => sentences(l.text).map((s) => ({ s, li })));
+    let done = -1;
+    /** Step 5: what the read (or the director) says of this line, first. `moves` / `leaves` are never a start. */
+    const stage = (li: number) => {
+        const groups = new Map<string, TechStaging[]>();
+        for (const x of lines[li].staging) {
+            if (x.does === 'moves' || x.does === 'leaves' || (!x.place && x.does !== 'enters')) continue;
+            const k = `${x.does === 'enters'}|${x.place?.relation}|${x.place?.noun.toLowerCase()}`;
+            groups.set(k, [...(groups.get(k) ?? []), x]);
+        }
+        for (const xs of groups.values()) {
+            const who = people.filter((p) => !out.has(p.id) && xs.some((x) => x.who === p.id));
+            if (!who.length) continue;
+            const { place, does, quote } = xs[0];
+            const faceAt = face(sentences(lines[li].text).find((s) => s.toLowerCase().includes(quote.toLowerCase())));
+            const t = place ? roomThing(plan, place.noun) : null;
+            if (does === 'enters' || place?.relation === 'through') {
+                const door = t?.opening ?? entranceOpening(quote, plan);
+                if (door) { inside(who, door, quote, faceAt); continue; }
+                if (!place || t) continue;
+            }
+            if (!place || t?.floor) continue;
+            if (t?.middle) inMiddle(who, quote, faceAt);
+            else if (t?.pieces) atPiece(who, t.pieces, quote, faceAt, qualifierPoint(lines[li].text, plan), place.relation, does);
+            else if (t?.opening) {
+                inside(who, t.opening, quote, faceAt);
+                for (const p of who) out.set(p.id, { ...out.get(p.id)!, where: placeWordsOf({ noun: t.opening.name, relation: 'at' }), ...(does ? { does } : {}) });
+            } else who.forEach((p) => seatIn(p, { quote, where: placeWordsOf(place), spot: null, missing: place.noun, relation: place.relation }));
+        }
+    };
+    for (let si = 0; si < all.length; si++) {
+        const { s, li } = all[si];
+        while (done < li) stage(++done);
+        // the word rules: only for someone this line has no staging of
+        const said = new Set(lines[li].staging.filter((x) => x.by || x.place || x.does === 'enters').map((x) => x.who));
+        const who = namesIn(s, people).filter((p) => !out.has(p.id) && !said.has(p.id));
+        if (!who.length) continue;
+        // facing: this sentence or the next one ("She watches the front door.")
+        const nextS = all[si + 1]?.s;
+        const faceAt = face(s.match(FACE) ? s : nextS && !namesIn(nextS, people).length ? nextS : null);
+        if (MIDDLE.test(s)) { inMiddle(who, s, faceAt); continue; }
+        const place = placeNoun(s, nouns);
+        const door = !place && ENTERS.test(s) ? entranceOpening(s, plan) : null;
+        if (door) { inside(who, door, s, faceAt); continue; }
+        if (!place) {
+            // a place the room has no piece for → say which, never invent ("by the jukebox")
+            const lost = s.toLowerCase().match(new RegExp(`\\b(?:${PREP}) (?:a|an|the|his|her|their) ([a-z]+(?: [a-z]+)?)`));
+            if (lost) who.forEach((p) => seatIn(p, { quote: s, where: lost[0], spot: null, missing: lost[1] }));
+            continue;
+        }
+        atPiece(who, pieces.filter((p) => headNoun(p.name) === place.noun), s, faceAt, qualifierPoint(s, plan), place.behind ? 'behind' : undefined);
     }
+    while (done < lines.length - 1) stage(++done);
     return [...out.values()];
 }
 
@@ -256,7 +353,7 @@ function openAt(plan: FloorPlan, p: Point, others: readonly Point[], clear: numb
 /** The open floor nearest `want`, inside the walls (and `keep`, when given). A person-sized gap first (0.3 m from
  *  every piece), then a tighter one, then any spot outside the pieces. null = no open floor at all. Deterministic:
  *  a 0.1 m grid, nearest first, ties by y then x. */
-function freeFloor(plan: FloorPlan, want: Point, others: readonly Point[], keep?: (p: Point) => boolean): Point | null {
+export function freeFloor(plan: FloorPlan, want: Point, others: readonly Point[], keep?: (p: Point) => boolean): Point | null {
     const r = roomBounds(plan);
     const inWalls = (p: Point) => p.x >= r.minX + WALL_GAP - 1e-9 && p.x <= r.maxX - WALL_GAP + 1e-9 && p.y >= r.minY + WALL_GAP - 1e-9 && p.y <= r.maxY - WALL_GAP + 1e-9;
     const ok = (p: Point, c: number) => inWalls(p) && (!keep || keep(p)) && openAt(plan, p, others, c);

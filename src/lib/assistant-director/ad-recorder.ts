@@ -73,7 +73,7 @@ let context: ADRecordContext | null = null;
 let session: { id: string; seq: number; projectId: string | null } | null = null;
 let adWorkDepth = 0;
 /** run-map-1: the open turn (one director message → its reply) and the brain call now running in it. */
-let turn: { turnId: string; jobId: string | null; stepIndex: number | null } | null = null;
+let turn: { turnId: string; jobId: string | null; stepIndex: number | null; at?: { sessionId: string; turn: number } } | null = null;
 /** Events that come FROM a brain call (a tool it asked for, the check of its reply): they carry its job id + step index. */
 const BRAIN_STEP_KINDS: ReadonlySet<ADRecordKind> = new Set(['tool-step', 'approval', 'honesty-catch', 'honesty-pass']);
 
@@ -106,6 +106,10 @@ export function noteADBrainCall(jobId: string, stepIndex: number): void {
     turn.stepIndex = stepIndex;
 }
 
+/** app-events: the open turn as the run map names it (session id + the director message's seq); null = none recorded.
+ *  It stays until the next message: the caller checks that the AD is still busy. */
+export function currentADTurn(): { sessionId: string; turn: number } | null { return turn?.at ?? null; }
+
 /**
  * Record one event. Starts a session if none is open, or if the open project changed.
  * Returns the event id (or null when recording is off). Never throws: a broken sink
@@ -132,6 +136,7 @@ export function recordAD(kind: ADRecordKind, payload: Record<string, unknown>, s
         }
     }
     session.seq += 1;
+    if (kind === 'director-message' && source === 'director-chat' && turn) turn.at = { sessionId: session.id, turn: session.seq };
     const event: ADRecordEvent = {
         id: uid(),
         sessionId: session.id,

@@ -7,7 +7,7 @@
    - the camera card has no picker and shows "Sees:" */
 
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 
 {
     const m = new Map<string, string>();
@@ -37,7 +37,7 @@ import { seesLine, SEES_NOBODY } from '@/lib/coverage/camera-card';
 import { __resetCoverageUndo, undoCoverage } from '@/lib/undo/coverage-undo';
 import { __resetUndoOrder } from '@/lib/undo/undo-order';
 import { __resetADSteps } from '@/lib/undo/ad-step-undo';
-import { readSceneCoverage, moveActor, aimCamera, moveCamera } from '@/components/coverage/coverage-actions';
+import { coverageWithSubjects, readSceneCoverage, moveActor, aimCamera, moveCamera } from '@/components/coverage/coverage-actions';
 import { setShotCamera } from '@/components/coverage/camera-actions';
 import { setShotActorMove } from '@/components/coverage/dance-actions';
 import CameraCard from '@/components/coverage/CameraCard';
@@ -136,7 +136,9 @@ function load(p: Project) {
 
 beforeEach(() => load(fixture()));
 const cov = () => readSceneCoverage('scene-1')!;
-const on = (setupId: string) => cov().setups.find((s) => s.id === setupId)!.subjectIds;
+const saved = (setupId: string) => cov().setups.find((s) => s.id === setupId)!.subjectIds;
+/** Who a shot is on as SHOWN: live from the camera (shot plan Step 3 — the lens no longer saves it). */
+const on = (setupId: string) => coverageWithSubjects(cov()).setups.find((s) => s.id === setupId)!.subjectIds;
 
 describe('seenInShot — at the still\'s moment', () => {
     it('start = where everyone is when the shot starts; end = where a walk takes them', () => {
@@ -163,7 +165,12 @@ describe('seenInShot — at the still\'s moment', () => {
     });
 });
 
-describe('a move → who the shot is on follows, in the SAME undo step', () => {
+const SETUPS: Record<string, string[]> = { s1a: SETUP_1A.subjectIds, s1b: SETUP_1B.subjectIds, s1c: SETUP_1C.subjectIds };
+
+describe('a move → who the shot is SHOWN on follows live; the saved copy never moves', () => {
+    const ALL = ['s1a', 's1b', 's1c'];
+    const was = ALL.map((id) => [...SETUPS[id]]);
+    afterEach(() => expect(ALL.map(saved)).toEqual(was));
     it('moving a person out of 1C\'s cone empties it; one Ctrl+Z puts the person AND the subjects back', () => {
         expect(on('s1c')).toEqual(['horns']);
         moveActor('scene-1', 'horns', { x: 35, y: 30 });
@@ -265,7 +272,7 @@ describe('t_8043ebed: the line under the diagram says who the cone "Sees" straig
         expect(onSetSubjects).not.toHaveBeenCalled();
         expect(onGroupStep).not.toHaveBeenCalled();
         expect(hasCoverageUndo()).toBe(false);
-        expect(on('s1c')).toEqual([]);
+        expect(saved('s1c')).toEqual([]);
     });
 });
 

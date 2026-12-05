@@ -2,6 +2,7 @@
 /* Extracts structured StoryScene[] from condensed screenplay text using LLM.
    Called by "Use This Version" when the user applies a condensed cut. */
 
+import { aiSwitchFailure } from '@/lib/llm/bridge-text';
 import { NextRequest, NextResponse } from 'next/server';
 import { generateText, LLMError } from '@/lib/llm';
 import type { StoryScene, StorySceneBeat, DialogueBlock } from '@/lib/types';
@@ -121,8 +122,10 @@ export async function POST(request: NextRequest) {
 
         console.log(`[Redigest] Extracted ${scenes.length} scenes, ${scenes.reduce((sum, s) => sum + s.beats.length, 0)} total beats`);
 
-        return NextResponse.json({ scenes });
+        return NextResponse.json({ scenes, ...(result.switched ? { switched: result.switched } : {}) });
     } catch (error) {
+        const ai = aiSwitchFailure(error, 'redigest-scenes');
+        if (ai) return ai;
         const guestResp = guestErrorResponse(error);
         if (guestResp) return guestResp;
         console.error('[Redigest] Error:', error);

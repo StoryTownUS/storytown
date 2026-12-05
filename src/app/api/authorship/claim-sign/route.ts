@@ -15,6 +15,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { checkSignIn, cloudUnreachableResponse } from '@/lib/sign-in-check';
 import { rateLimit } from '@/lib/rate-limit';
 import { APP_NAME } from '@/lib/authorship/app/notice';
 import { C2PA_SPEC_VERSION } from '@/lib/authorship/c2pa/manifest';
@@ -57,8 +58,11 @@ export async function POST(request: NextRequest) {
     if (!url || !anon || !sp) return NextResponse.json({ error: 'Content Credentials are not set up on this server yet' }, { status: 503 });
 
     const db = createClient(url, anon, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
-    const { data: { user }, error: authErr } = await db.auth.getUser(token);
-    if (authErr || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // rec-never-silent: could not reach sign-in → 503 offline (the sender keeps its outbox), never "Unauthorized".
+    const who = await checkSignIn(token, db);
+    if ('unreachable' in who) return cloudUnreachableResponse(who.detail);
+    if ('no' in who) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const user = who.user;
 
     const rl = await rateLimit(request, 'claim-sign', user.id);
     if (rl.limited) return NextResponse.json({ error: 'Too many files at once: wait a minute' }, { status: 429 });

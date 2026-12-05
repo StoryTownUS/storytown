@@ -16,6 +16,8 @@
 - `PersonalAccountWho.tsx` — the tail of the Settings "Personal mode" line (email / not connected).
 Logic lives in `lib/personal-account` (see its MAP).
 
+- Small "Loading…" spots here use the shared `LoadingLine` (`components/ui/loading-line.tsx`, owner 2026-11-29) — never a grey text or spinner of their own.
+
 ## Traps
 - The gate decides after mount (localStorage) and skips `/account/callback`. While deciding / heading to sign-in it shows
   the horse (`PageLoader full`), never a blank page.

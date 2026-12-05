@@ -15,8 +15,8 @@ const wrap = (d: number) => ((d % 360) + 360) % 360;
 
 /** Which door a person's START goes through: 'scene' = their scene spot (the scene's first shot, nobody before
  *  them, never set by hand) → moveActor / turnActor; 'shot' = this shot's own start → setShotActorStart. */
-export function actorStartDoor(a: { from?: unknown; byHand?: boolean }): 'scene' | 'shot' {
-    return a.from || a.byHand ? 'shot' : 'scene';
+export function actorStartDoor(a: { from?: unknown; byHand?: boolean; comesInBy?: unknown }): 'scene' | 'shot' {
+    return a.from || a.byHand || a.comesInBy ? 'shot' : 'scene';
 }
 
 /** §1d: a light drag → the light to save, or null when it did not really move (a click is not a drag: no undo step).

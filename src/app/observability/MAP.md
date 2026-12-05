@@ -15,6 +15,17 @@
   OBS-LIGHT: the page palette = vars on `.obs-scroll`, one block per theme (`:root:not([data-theme="light"])` =
   the exact old dark values, `:root[data-theme="light"]` = AA-passing shades); the light theme also recolours the
   tabs' Tailwind `text-[#f3a3a3]` error lines (incl. X-Ray) to `--obs-err`. Test: `observability-light-theme.test.ts`.
+- OBS-READ (2026-12-01, owner "readable, not a blob of text") — ONE look for the text tabs, in observability.css, copied
+  from the Models tab's vocabulary: `.obs-sum` (summary tiles; shares the `.mx-sum` rules, + `--bad`/`--dim`; a tile
+  may be a `<button>`, `data-on="yes"` = orange underline), `.obs-st--ok/--nt/--nc/--bad` + `.mx-dot` (status word + dot),
+  `.obs-card` / `.obs-card-title` / `.obs-card-sub` (a section = quiet card, 14px title + one plain line), `.obs-h3`,
+  `.obs-kv` (label · value rows), `.obs-t` on the shared ui/table (row lines, muted head, `.obs-num`, `.obs-total`,
+  `.obs-top` gold row, `.obs-col-key`/`-mute`, `.obs-t--wide` sticky first column), `.obs-bar` (share bar; `--top` gold,
+  `--bad` red; `Bar` in ADReportView), `.obs-ev*` + `.obs-day` (failure rows: time · who/project · WHAT · reason line,
+  "More" opens the full text), `.obs-btn` (`--quiet`, `--danger`), `.obs-acts`, `.obs-form`, `.obs-left--ok/nt/bad`
+  (`leftTone` in GuestsView), `.obs-lines`, `.obs-turn-row`, `.obs-call`, `.obs-pre`. Theme vars only (both themes).
+  Summary strips: `ad-report-sum`, `struggle-buckets` + `struggle-totals`, `people-sum`, `guests-sum`, `authorship-sum`,
+  `conv-sum`. Test: `observability-*.test` "OBS-READ" cases.
 - `ADReportView.tsx` — PURE render of the AD report (`GET /api/observability/ad`); exports `money`, `PART_LABEL`.
 - `ADStruggles.tsx` (OBS-3; OBS-4) — "Where the AD struggles", the TOP of the AD tab (own fetch, so it shows even
   when the numbers below fail): `useStruggles(range)`, `StrugglesView` (OBS-4 top line: 4 clickable buckets — Real
@@ -30,7 +41,8 @@
   `notes`), `conversationListUrl(range, userId?)` (adds `&user=`), `RecordedJobsLinks`. Holds the open person /
   project BY KEY → People › person › project › conversation; "←" goes back to the project. Props `userId` /
   `personLabel` / `onClearPerson` (KEY-G2) → "Showing Guest 2 · show everyone" (that person opens at once).
-- `PeopleView.tsx` (OBS-2) — PURE: `PeopleList` (+ the person's `personalCopy` line under the name: "Personal copy · v2.16 ·
+- `PeopleView.tsx` (OBS-2) — PURE except one read: `PeopleList` marks guests "Recorded (guest)" (`loadGuests` +
+  `personKeyInBrowser` = the server `personKey`, pinned by `record-guests-people.test.tsx`; unreadable list = a red line); (+ the person's `personalCopy` line under the name: "Personal copy · v2.16 ·
   last opened … · licence agreed …" or the read failure), `PersonProjects`, `ProjectConversations` (marked spot for the
   one-record plan's Write/Visualize/Muybridge steps), `Crumbs`, `TimeZoneLine`, `yourTimeZone`.
 - `ConversationsView.tsx` — PURE render of the list / one conversation (header = project NAME); exports `when`
@@ -71,7 +83,7 @@
   exported `Section`/`Lines`/`Grid` (`text` = left-aligned word columns)/`Quiet`.
 
 - `RunMapView.tsx` (run-map-2) — the **Run map** tab (6th, before X-Ray; edge to edge; range = the page's 24h/7d/30d →
-  `?days=1|7|30`). Left: turns (dot = worst level), "Failed only", "Where it broke" (5 newest failed). Main: the copied
+  `?days=1|7|30`). Left: turns (dot = worst level), "Failed only", "Where it broke" (5 newest failed) — both level error only (`isProblemLevel`; a warning is not a failure, owner 2026-12-02); a turn whose only flag is the app asking your yes is gray "Asked you", counted in "Asked you to approve: N" over the list + a stat tile (obs-honest-counts). AD tab: `struggle-asked` tile next to the buckets, never inside one. Main: the copied
   Langfuse `TraceGraphView` (Grouped ↔ As it ran) in `.rm-map` (native CSS `resize: vertical` = the splitter) over
   `RunTimeline` (Langfuse `layout()` with compress on; rows/bars after their TimelineDense, no zoom/pan); a box click ↔
   its bar (one `selected` id). Right: `StepPanel` (plain name, level, message, time + cost, Code link → GitHub at the
@@ -82,6 +94,15 @@
   (X-Ray's STATUS_COLORS, failure = --st-err), an instant step = a dot; side panel = X-Ray's panelTitle + statusChip +
   `.rm-facts` rows; "Failed only" + the page's range row = Models-tab chips (`.rm-chip`, range row via `:has()`). LIVE: the newest turn with no reply (≤30 min) or ended < 2 min → polls the turn +
   list every 2 s while the tab is visible; "Live" dot. Styles `.obs-runmap` / `.rm-*` in observability.css.
+  xray-link (2026-12-01): a tool step's panel row "Ran in: <part>" (`step.part`, plain systems.json name) → `onOpenPart`
+  → ObservabilityClient opens the X-Ray tab focused there; prop `openAt` (an X-Ray failure reason) opens that turn.
+  The X-Ray tab now has the same range row; `XRayTab days focus onOpenTurn` (the X-Ray-only page passes none → no AD numbers).
+
+  xray-app-events (2026-12-02): `openAt` = a turn outside the range → red line "not in this range" (`rm-not-in-range`),
+  never another turn without a word. The X-Ray tab also reads `/api/observability/app-events?days=` (owner page only).
+- obs-buttons (2026-12-01): every clickable + its test + verdict = `docs/observability-buttons.md`. Click tests
+  `src/__tests__/observability-buttons.test.tsx`, Guests route `observability-buttons-routes.test.ts`. The struggles'
+  small per-kind tiles are filter buttons too (`kindFocus`; one filter at a time with the bucket `focus`).
 
 ## How it connects
 Authorship tab: `AuthorshipView` → `GET /api/observability/authorship` (owner-only, 404 else; service role after the
@@ -100,7 +121,12 @@ else), then re-load the list and check the change before saying it is done. One 
 re-loaded list. A guest's name → `onOpenGuest` → Conversations with `?user=<id>` (route validates a UUID).
 Tests: `src/__tests__/observability-guests-tab.test.tsx` (jsdom + fake server), `ad-observability-*.test.ts`.
 
+- Small "Loading…" spots here use the shared `LoadingLine` (`components/ui/loading-line.tsx`, owner 2026-11-29) — never a grey text or spinner of their own.
+
 ## Traps
+- rec-never-silent: the AD report fetch's 503 ("can't reach sign-in", said only to an admin's token) = state `offline` → one amber line + Try again (`tries` re-runs the load). Never treat it as owner (`owner.current` stays false).
+- `.obs-t` / `.obs-kv` lines use `--tc-ln-94a3b8-08` (defined by theme-auto-tokens.css via layout.tsx): a page/preview
+  without that file draws the shared table's WHITE currentColor lines. Never style lines with a bare `border-b`.
 - Run map: this app's Tailwind has NO shadcn colour tokens (`bg-background`, `stroke-primary`, `ring-ring` make no CSS):
   the copied Langfuse components get their look from `.obs-runmap` rules that target those class names. The
   `.rm-bar--*` classes stay UNSCOPED (Langfuse's `resolveBarTones` probes them on a div in <body>).
@@ -149,6 +175,14 @@ Tests: `src/__tests__/observability-guests-tab.test.tsx` (jsdom + fake server), 
   failed load shows the server's reason in red, never the "Nothing went wrong" line. The `turn-`/`call-` ids on
   ConversationsView elements are what the lines link to — renaming them breaks every click. Tests:
   observability-struggles(-tab|-route).test.*.
+
+- obs-buttons: after the owner check a route NEVER answers 404 — guests-actions / model-grades-actions read any 404
+  as "not the owner". A missing row is 400 (+ its reason), a failed read 502.
+- obs-buttons: a cut line needs its uncut twin for whatever opens it (`StruggleLine.full`, `FailingTool.lastFull`) — an
+  "open" control on a server-cut string shows nothing more (the "More did nothing" bug).
+- obs-buttons: `openSession` (AD tab → People) clears the Guests person filter, or "←" is named after the wrong person.
+- obs-buttons: an Enter handler must check `busy` like its button (`disabled={busy}` doesn't stop Enter).
+- obs-buttons: a clickable `<div>` needs role=button + tabIndex + Enter/Space (copy GraphNode's handlers).
 
 ## GRID-HONEST (t_3d319bb2, 2026-11-07)
 - ModelsView words every cell with `matrixCellTruth(cell, ctx)`; ctx = this browser's key bag + `probeComfyReachableNow` (GPU "connected" only when it answers now).

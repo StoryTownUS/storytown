@@ -1,4 +1,7 @@
 import React from 'react'
+import { useEditorActions, useEditorGetState } from './editor-store'
+import { deleteTimelineItems, rippleDeleteTimelineItems } from './timeline-delete'
+import { segmentSelectedIds } from './segment-selection-bridge'
 import { iconly } from '@/components/icons/iconly-component'
 /* Iconly icons (licensed set) in place of lucide — same component shape (2026-10-17). */
 const Clipboard = iconly('paste')
@@ -22,7 +25,7 @@ import { TEXT_PRESETS } from '../../types/project'
 import { COLOR_LABELS, getShortcutLabel } from './video-editor-utils'
 import { useKeyboardShortcuts } from '../../contexts/KeyboardShortcutsContext'
 import type { ActionId } from '../../lib/keyboard-shortcuts'
-import { rippleDeleteClips, clipAtSpeed, CLIP_SPEEDS } from './premiere-edits'
+import { clipAtSpeed, CLIP_SPEEDS, audioLinkCandidates, linkAudioPartners } from './premiere-edits'
 import { useFitToWindow } from './use-fit-to-window'
 import { StoryTownClipTools, StoryTownReplace, StoryTownBackgroundTools, StoryTownSoundLink } from '@/components/vpb/ltx/StoryTownMenuItems'
 
@@ -314,10 +317,15 @@ function SingleClipMenu({
 }) {
   const { activeLayout } = useKeyboardShortcuts()
   const sc = (id: ActionId) => getShortcutLabel(activeLayout, id)
+  // ONE action, TWO doors (muybridge-menus-one-action): Ripple Delete / Delete = the keys' own functions
+  // (timeline-delete: linked picture + sound + the shot boxes made from it go together; locked tracks stay; one Ctrl+Z).
+  const getEditorState = useEditorGetState()
+  const editorActions = useEditorActions()
   const rippleDelete = (clip: TimelineClip) => {
-    const locked = new Set<number>()
-    tracksForRipple.forEach((t, i) => { if (t.locked) locked.add(i) })
-    setClips(prev => rippleDeleteClips(prev, new Set([clip.id]), locked))
+    rippleDeleteTimelineItems(getEditorState, editorActions, [clip.id])
+  }
+  const deleteOne = (clip: TimelineClip) => {
+    deleteTimelineItems(getEditorState, editorActions, { clipIds: [clip.id, ...(clip.linkedClipIds ?? [])], shotIds: [] })
   }
   const liveAsset = getLiveAsset(contextClip)
   const isAdjustment = contextClip.type === 'adjustment'
@@ -405,21 +413,12 @@ function SingleClipMenu({
           close()
         }} />
       ) : null}
-      {!contextClip.linkedClipIds?.length && (contextClip.type === 'video' || contextClip.type === 'audio') && (() => {
-        const oppositeType = contextClip.type === 'video' ? 'audio' : 'video'
-        const candidates = clips.filter(c =>
-          c.type === oppositeType && !c.linkedClipIds?.length &&
-          c.assetId === contextClip.assetId && Math.abs(c.startTime - contextClip.startTime) < 0.05
-        )
-        if (!candidates.length) return null
+      {(() => {
+        const candidateIds = audioLinkCandidates(clips, contextClip)
+        if (!candidateIds.length) return null
         return (
           <MenuItem icon={Link2} label="Link Audio" onClick={() => {
-            const candidateIds = candidates.map(c => c.id)
-            setClips(prev => prev.map(c => {
-              if (c.id === contextClip.id) return { ...c, linkedClipIds: candidateIds }
-              if (candidateIds.includes(c.id)) return { ...c, linkedClipIds: [contextClip.id] }
-              return c
-            }))
+            setClips(prev => linkAudioPartners(prev, contextClip.id, candidateIds))
             close()
           }} />
         )
@@ -505,7 +504,7 @@ function SingleClipMenu({
       <Divider />
       <MenuItem icon={Trash2} label="Ripple Delete" shortcut={sc('edit.rippleDelete')} danger
         title="Delete and close the gap" onClick={() => { rippleDelete(contextClip); close() }} />
-      <MenuItem icon={Trash2} label="Delete" shortcut="Del" danger onClick={() => { removeClip(contextClip.id); close() }} />
+      <MenuItem icon={Trash2} label="Delete" shortcut="Del" danger onClick={() => { deleteOne(contextClip); close() }} />
     </>
   )
 }
@@ -536,6 +535,8 @@ function MultiClipMenu({
   close: () => void
 }) {
   const n = selectedClipIds.size
+  const getEditorState = useEditorGetState()
+  const editorActions = useEditorActions()
   const selectedClips = clips.filter(c => selectedClipIds.has(c.id))
   const allMuted = selectedClips.every(c => c.muted)
   const allReversed = selectedClips.every(c => c.reversed)
@@ -691,11 +692,8 @@ function MultiClipMenu({
       {/* ── 6. Delete ── */}
       <Divider />
       <MenuItem icon={Trash2} label={`Delete ${n} Clips`} shortcut="Del" danger onClick={() => {
-        setClips(prev => prev.filter(c => !selectedClipIds.has(c.id)).map(c => {
-          if (!c.linkedClipIds) return c
-          const remaining = c.linkedClipIds.filter(lid => !selectedClipIds.has(lid))
-          return { ...c, linkedClipIds: remaining.length ? remaining : undefined }
-        }))
+        // the Delete key's own function (timeline-delete deleteTimelineItems), with the selected shot boxes too
+        deleteTimelineItems(getEditorState, editorActions, { clipIds: selectedClipIds, shotIds: segmentSelectedIds() })
         setSelectedClipIds(new Set())
         close()
       }} />

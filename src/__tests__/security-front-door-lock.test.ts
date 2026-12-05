@@ -42,6 +42,14 @@ describe.skipIf(!existsSync(path.join(ROOT, 'scripts/release')))('release step (
         for (const w of ['codeql.yml', 'typecheck.yml', 'tests.yml']) expect(priv.some((p) => `.github/workflows/${w}`.startsWith(p))).toBe(false);
         expect(priv.some((p) => '.github/dependabot.yml'.startsWith(p))).toBe(false);
     });
+    it('the public copy gets the security-only Dependabot file (no routine bump PRs; the next release would overwrite them)', () => {
+        const sh = read('scripts/release/make-public-copy.sh');
+        expect(sh).toContain('cp "$HERE/dependabot-public.yml" "$OUT.new/.github/dependabot.yml"');
+        const pub = read('scripts/release/dependabot-public.yml');
+        const limits = pub.match(/^\s+open-pull-requests-limit:\s*(\d+)/gm) ?? [];
+        expect(limits.length).toBe((pub.match(/^\s+- package-ecosystem:/gm) ?? []).length);
+        for (const l of limits) expect(l).toMatch(/:\s*0$/);
+    });
     it('makes the SBOM + THIRD-PARTY-NOTICES before the safety scan, and stops loudly if either fails', () => {
         const sh = read('scripts/release/make-public-copy.sh');
         expect(sh).toMatch(/npx --yes @cyclonedx\/cyclonedx-npm --omit dev --output-file "\$OUT\.new\/sbom\.cdx\.json"/);

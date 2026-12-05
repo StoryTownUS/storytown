@@ -10,6 +10,7 @@
    Multi-provider: routes to OpenAI, Google Gemini, or Anthropic Claude.
    ════════════════════════════════════════════════════════════════ */
 
+import { aiSwitchFailure } from '@/lib/llm/bridge-text';
 import { NextRequest, NextResponse } from 'next/server';
 import { generateText } from '@/lib/llm';
 import type { LLMKeyBag } from '@/lib/llm/llmTypes';
@@ -91,8 +92,10 @@ export async function POST(req: NextRequest) {
                 validTypes.includes(s.type)
         );
 
-        return NextResponse.json({ sections: validated });
+        return NextResponse.json({ sections: validated, ...(result.switched ? { switched: result.switched } : {}) });
     } catch (err: unknown) {
+        const ai = aiSwitchFailure(err, 'classify-content');
+        if (ai) return ai;
         const guestResp = guestErrorResponse(err);
         if (guestResp) return guestResp;
         const message = err instanceof Error ? err.message : 'Unknown error';

@@ -10,7 +10,7 @@
    lookAtAll). Saves nothing, changes nothing (READ_ONLY).
    ═══════════════════════════════════════════════════════════════ */
 
-import type { ADTool } from './ad-types';
+import type { ADTool } from './ad-types'; import { checkAsked } from './ad-pay-warnings';
 
 const WHICH = ['first', 'middle', 'last'] as const;
 /** A grab this close to the end seeks a real frame (the same slack as the frame export's last frame). */
@@ -32,7 +32,7 @@ export const lookAtPicture: ADTool = {
         'LOOK at one picture with your vision brain and answer a question about what is REALLY in it — to judge a take ' +
         '(is the subject right, is anything broken, does it match the words) before you say anything about it. ' +
         'Either a still: mediaKey (listBin, exportShotFrame, a picture card), or a frame of a MADE shot: segmentId + ' +
-        "which ('first', 'middle' — the default, 'last') or atSec (seconds into the take). Nothing is saved (to keep a " +
+        "which ('first', 'middle' — the default, 'last') or atSec (seconds into the take). Or shot (\"1A\") = the Check button on a shot's picture: who is in it left to right and which side the doors and windows are, against what the shot expects (\"looks mirrored\"). Nothing is saved (to keep a " +
         'frame as a picture, use exportShotFrame). A PAID look by your AI brain on the director\'s key — the director ' +
         'gets an ask card first. Say only what the look reports; never describe a take you have not looked at.',
     classification: 'reversible',
@@ -41,14 +41,14 @@ export const lookAtPicture: ADTool = {
         { id: 'segmentId', type: 'string', description: 'Or: a made shot (readTimeline) — its current take is looked at.' },
         { id: 'which', type: 'enum', options: [...WHICH], description: "With segmentId: 'first', 'middle' (default) or 'last' frame." },
         { id: 'atSec', type: 'number', description: 'With segmentId: the frame at this many seconds into the take.' },
-        { id: 'question', type: 'string', description: 'What to look for (e.g. "is the dog wearing a red cape?"). Default: what is in it and would it work in the film.' },
+        { id: 'shot', type: 'string', description: 'Or: a storyboard shot ("1A") — its picture is checked against the shot. Pass it alone.' }, { id: 'question', type: 'string', description: 'What to look for (e.g. "is the dog wearing a red cape?"). Default: what is in it and would it work in the film.' },
     ],
     paidWhen: () => true,
-    ask: (args) => (typeof args.segmentId === 'string' && args.segmentId
+    ask: (args) => (typeof args.shot === 'string' && args.shot.trim() ? `Check ${args.shot.trim()}'s picture: who is in it left to right, and which side the doors and windows are?` : typeof args.segmentId === 'string' && args.segmentId
         ? `Look at the ${typeof args.atSec === 'number' ? `frame at ${args.atSec} s` : `${String(args.which || 'middle')} frame`} of this shot's take and say what is in it?`
         : 'Look at this picture and say what is in it?'),
     run: async (args) => {
-        const question = typeof args.question === 'string' ? args.question.trim() : '';
+        const check = await checkAsked(args); if (check) return check; const question = typeof args.question === 'string' ? args.question.trim() : '';
         const mediaKey = typeof args.mediaKey === 'string' ? args.mediaKey.trim() : '';
         const segmentId = typeof args.segmentId === 'string' ? args.segmentId.trim() : '';
         if (/^(blob:|data:)/.test(mediaKey)) return { ok: false, message: 'That is a display URL, not a picture — pass the durable MediaKey (listBin gives it).' };

@@ -32,7 +32,7 @@ import type { ScreenplayLine } from '@/lib/screenplay-model';
 import FloorPlanPanel from '@/components/coverage/FloorPlanPanel';
 import {
     blockScene, describeSide, pickRoom, readSceneCoverage, RoomReplaceNeeded,
-} from '@/components/coverage/coverage-actions';
+    openSceneCoverage, sceneCharacters } from '@/components/coverage/coverage-actions';
 import { placePiece } from '@/components/coverage/dance-actions';
 import { undoCoverage } from '@/lib/undo/coverage-undo';
 import {
@@ -47,6 +47,9 @@ const IDS = ['bar', 'beach', 'bedroom', 'car-interior', 'church', 'classroom', '
 const cam = (id: string, label: string, x: number, y: number, aim: { x: number; y: number }): CameraSetup => ({
     id, label, framing: 'MS' as never, lens: '24mm' as never, x, y, aim, subjectIds: [], lineIds: [], order: 0,
 });
+
+/** The plain room of a scene whose heading means no ready room (shot plan Step 5 lays the heading's room; these tests are not about it). */
+const plainRoom = () => { openSceneCoverage('scene-1'); useProjectStore.getState().blockSceneCoverage('scene-1', sceneCharacters('scene-1')); };
 
 describe('the library: 20 ready rooms, typed, copied from the room files', () => {
     it('has exactly the 20 rooms, each with 4 side words, inside the room, pieces sized on the shelf', () => {
@@ -254,6 +257,7 @@ describe('two doors, one action: pickRoom (panel) and the AD pickRoom', () => {
     });
 
     it('one change: Ctrl+Z puts the old plan back', () => {
+        plainRoom();
         blockScene('scene-1');
         const before = JSON.stringify(readSceneCoverage('scene-1'));
         pickRoom('scene-1', 'office');

@@ -74,7 +74,7 @@ async function readAll<T>(make: () => { range(from: number, to: number): Promise
 
 export async function GET(req: NextRequest) {
     const ownerId = await ownerRequestUserId(req);
-    if (!ownerId) return notFoundResponse();
+    if (!ownerId) return notFoundResponse(req);
 
     const q = req.nextUrl.searchParams;
     const session = q.get('session');

@@ -389,6 +389,8 @@ export interface CanvasCardDoors {
     putBibleEntry: (kind: import('../bible-canvas').BibleCardKind, entityId: string | null, at: CanvasCardSpot) => CanvasCardDoorResult;
     /** A Coverage & Blocking card (coverage-card.ts) — holds only { sceneId, locationId }; null = the card asks for the location. */
     putCoverageCard: (data: import('../coverage-card').CoverageCardData, at: CanvasCardSpot) => CanvasCardDoorResult;
+    /** previs-4-card: the Previs card of a BIRTH shot (storyboard shot row id) — one per shot; already there → that card. */
+    putPrevisCard?: (shotRowId: string, at: CanvasCardSpot) => CanvasCardDoorResult;
     /** Canvas right-click "New picture": the Image tool EMPTY on Generate, landing at `at`; `refs` (MediaKeys) arrive as its References (@1, @2). */
     openNewPicture: (at?: { x: number; y: number }, refs?: Array<{ mediaKey: string; label: string }>) => void;
     /** Job 4: keep a just-placed card IN VIEW — re-checked while the canvas settles (a canvas the AD just opened restores

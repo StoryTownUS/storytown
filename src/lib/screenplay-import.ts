@@ -82,7 +82,24 @@ export function titleFromText(text: string): string {
     return '';
 }
 
-const TITLE_KEY = /^(title|credit|author|authors|source|draft date|date|contact|notes|copyright|revision)\s*:\s*(.*)$/i;
+const TITLE_KEY = /^(title|credit|author|authors|written by|source|draft date|draft|date|contact|notes|copyright|revision)\s*:\s*(.*)$/i;
+
+/** script-read-locks lock 6 (owner 2026-11-30, live "Title: Maya Test Author: StoryTown test" became shot 1A): a
+ *  title-page line = BEFORE the first scene heading and starting with a title-page key (the SAME `TITLE_KEY` the
+ *  importer cuts the title page with) or "Written by". Never sent to the script read, never a shot. */
+export function titlePageLineIds(lines: readonly Pick<ScreenplayLine, 'id' | 'type' | 'text'>[]): Set<string> {
+    const out = new Set<string>();
+    for (const l of lines) {
+        if (l.type === 'scene-heading' && l.text.trim()) break;
+        if (TITLE_KEY.test(l.text.trim()) || /^written\s+by\b/i.test(l.text.trim())) out.add(l.id);
+    }
+    return out;
+}
+/** The screenplay without its title-page lines (what the script read is sent). */
+export function withoutTitlePage<T extends Pick<ScreenplayLine, 'id' | 'type' | 'text'>>(lines: readonly T[]): T[] {
+    const page = titlePageLineIds(lines);
+    return page.size ? lines.filter((l) => !page.has(l.id)) : lines.slice();
+}
 
 /**
  * A Fountain title page ("Title: The Last Booth", "Credit:", "Author:", "Draft date:" … before the first blank line)

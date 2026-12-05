@@ -3,6 +3,7 @@
    for the card, the run, the take's job line and the AD. Entry actions here are the SAME functions the Bible's LoRAs
    panel buttons and the AD tools call (one action, two doors). Lock: src/__tests__/project-loras-lock.test.ts. */
 import type { BibleEntity, Project } from '@/lib/schema';
+import { runWithLoader } from '@/components/ui/page-loader-store';
 import type { Segment } from '@/lib/segments';
 import { isDfrModel } from '@/lib/dfr-engine';
 import { entityNameKey, findBibleCard } from '@/lib/entity-name-key';
@@ -175,6 +176,11 @@ export type NewLoraAnswers = KindAnswers & { trigger?: string };
  *  is saved with its answers, so Train / Train more never asks again. Voice / Sound and Control: COMING_NEXT, nothing
  *  made. Same name twice is refused (ONE name rule). Answers a kind does not ask are dropped (never stored). */
 export async function createProjectLora(name: string, kind: unknown, answers: NewLoraAnswers = {}): Promise<Result> {
+    // A slow plan / project read shows the horse (owner 2026-11-29) — here, so the menu AND the AD's newProjectLora get it.
+    return runWithLoader('Creating the LoRA…', () => makeProjectLora(name, kind, answers));
+}
+
+async function makeProjectLora(name: string, kind: unknown, answers: NewLoraAnswers): Promise<Result> {
     const n = name.trim();
     if (!isLoraKind(kind)) return { ok: false, error: `What do you want to train: ${LORA_KINDS.map((k) => k.name).join(', ')}? Nothing was made.` };
     if (!isReadyKind(kind)) return { ok: false, error: `${kindName(kind)}: ${COMING_NEXT} Nothing was made.` };

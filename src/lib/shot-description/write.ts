@@ -10,12 +10,13 @@
 
 import { useProjectStore } from '@/stores/project-store';
 import { useScreenplayStore } from '@/stores/screenplay-store';
-import { buildShotFacts, factsHash, factsSheet, type ShotFacts } from './facts';
+import { buildShotFacts, factsHash, factsSheet, writtenFrom, type ShotFacts } from './facts';
 import { checkShotDescription } from './check';
 import { actionsByName, type ActionLine } from './facts';
 import { castOfLines } from '@/lib/technical-script/tech-lines';
 import { isBackgroundGroup } from '@/lib/background-cast';
 import { ingredientsOffOf, partsWithoutOff, factsWithoutOff, castIngredientId } from '@/lib/shot-ingredients';
+import { readShot } from '@/lib/shot-read';
 import { buildShotPackage, packageStop, packageSheet, type PackageStop } from '@/lib/shot-package';
 
 /** The shot's facts right now. null + reason (+ fix) = the shot's PACKAGE is missing something (Step 4: a loud stop). */
@@ -41,7 +42,10 @@ export async function currentShotFacts(shotId: string): Promise<{ facts: ShotFac
     const common = { package: packageSheet(pkg), shotAction: row.action ?? '', time };
     // H-RUN-31: the size is the CARD's (the shot row's shotFraming — what the card, the shot list and "Reads as" say).
     const { sizeLabel } = await import('@/lib/coverage/lining');
-    const parts = cov?.parts ? { ...partsWithoutOff(cov.parts, off), ...(row.shotFraming ? { size: sizeLabel(row.shotFraming) } : {}) } : null;
+    // the names said = the faces sent (readShot): someone in the lens who is not in this picture's cast (taken off) is not named
+    const read = readShot(p, shotId, lines);
+    const notPictured = (read?.start?.seen ?? []).filter((id) => !read!.picture.includes(id)).map(castIngredientId);
+    const parts = cov?.parts ? { ...partsWithoutOff(cov.parts, new Set([...off, ...notPictured])), ...(row.shotFraming ? { size: sizeLabel(row.shotFraming) } : {}) } : null;
     if (!parts || (!parts.foreground.length && !parts.middle.length && !parts.background.people.length)) {
         // Step 4: no blocking (or the camera sees nobody) → the package's people, unplaced. An INSERT shows the thing,
         // no one in the frame. Never "none" → the old prompt (a tester S18).
@@ -109,7 +113,7 @@ export async function shotDescriptionState(shotId: string): Promise<{ state: Sho
     const row = useProjectStore.getState().project?.shotRows.find((r) => r.id === shotId);
     const d = row?.shotDescription;
     if (!d?.text?.trim()) return { state: 'missing' };
-    return { state: d.factsHash === factsHash(facts) ? 'fresh' : 'stale' };
+    return { state: writtenFrom(d, facts) ? 'fresh' : 'stale' };
 }
 
 export type PictureGate = { ok: true; text: string; wrote: boolean } | { ok: false; message: string; fix?: PackageStop['fix'] };
@@ -131,8 +135,6 @@ export async function composeForPicture(shotId: string): Promise<PictureGate> {
 }
 
 const OWN_PARAGRAPH_STALE = 'Your own Prompt Composer paragraph is out of date (the shot changed since you wrote it). Edit it, or run the Prompt Composer to write a new one.';
-const notPlacedWords = (names: readonly string[]) =>
-    `${names.join(', ')} ${names.length === 1 ? 'is' : 'are'} in this shot's cast but ${names.length === 1 ? 'has' : 'have'} no place in Coverage — place them or take them off the shot.`;
 
 /**
  * AD-FIX F1 (KR-11): every stop composeForPicture / writeShotDescription would give, asked BEFORE the pay card —
@@ -143,9 +145,8 @@ export async function pictureGateStop(shotId: string, opts: { anyway?: boolean }
     const { facts, reason, fix } = await currentShotFacts(shotId);
     if (!facts) return { ok: false, message: reason ?? "This shot's package can't be read.", ...(fix ? { fix } : {}) };
     const d = useProjectStore.getState().project?.shotRows.find((r) => r.id === shotId)?.shotDescription;
-    if (d?.text?.trim() && d.factsHash === factsHash(facts)) return { ok: true, text: d.text };
+    if (d?.text?.trim() && writtenFrom(d, facts)) return { ok: true, text: d.text };
     if (d?.text?.trim() && d.editedByUser) return { ok: false, message: OWN_PARAGRAPH_STALE };
-    if (facts.castNotPlaced.length) return { ok: false, message: notPlacedWords(facts.castNotPlaced) };
     // AD-FIX H3 (KR-11): the Composer's fact check BEFORE the pay card — drafted + checked now, NOT saved (the run
     // saves this same checked draft). Cached by the facts' hash: the same shot words never pay twice.
     const hash = factsHash(facts);
@@ -239,10 +240,6 @@ export interface WriteResult { ok: boolean; message: string; text?: string; miss
 export async function writeShotDescription(shotId: string): Promise<WriteResult> {
     const { facts, reason } = await currentShotFacts(shotId);
     if (!facts) return { ok: false, message: reason ?? "Couldn't read this shot's facts." };
-    // Early fail: cast members with no blocking spot — stop BEFORE the paid call (loud, never silent)
-    if (facts.castNotPlaced.length > 0) {
-        return { ok: false, message: notPlacedWords(facts.castNotPlaced) };
-    }
     // H3: the checked draft the precheck made for these same facts is used as is (never paid twice)
     const hash = factsHash(facts);
     const cached = drafts.get(shotId);

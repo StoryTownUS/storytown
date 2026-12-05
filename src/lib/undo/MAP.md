@@ -37,6 +37,10 @@ Rule: anything the AD does, ONE Ctrl+Z undoes the whole step — timeline, story
   `scenes`) = ONE step. Undo puts back only what the step changed (rows by id),
   so later edits elsewhere stay; says plainly when the step's things are gone. ↶ ↷ and keys share `coverageUndoDoor` (→ `reportUndo`).
   Key door `handleCoverageUndoKey` (Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y) mounted ALWAYS in OpenThoughtProvider. Tests: __tests__/coverage-c14.test.tsx.
+  previs-1b (2026-11-30): + `bodies` = every person's Bible `body` (null = automatic) — the Body row's change (bible-actions
+  setPersonBody) is a coverage step (its undo line says "in Coverage").
+
+- `coverageStep` runs inside `lib/shot-agreement-news watchAgreement`: a change that alters a shot's agreement with its words is said (Bell / AD result).
 
 ## Traps
 - `unmarkUndoable(sys, false)` for bookkeeping (endADStep re-marking a merged step as newest) — the default follows the group and

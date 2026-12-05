@@ -99,7 +99,7 @@ describe('cutout-as-take lock', () => {
 
     it('3. the AD SEES the composite: lookAtTimelineFrame (paid look, reads only) + lookAtPicture opens a video key + the send looks', () => {
         const t = getADTool('lookAtTimelineFrame')!;
-        expect(AD_TOOLS.at(-2)?.key).toBe('lookAtTimelineFrame'); // rehearsal-5 +1 2026-11-28 (setClipOn)
+        expect(AD_TOOLS.at(-18)?.key).toBe('lookAtTimelineFrame'); // shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2-play +2 2026-11-30 (playShotInRoom, playSceneInRoom); rehearsal-5 +1 2026-11-28 (setClipOn); set-viewer +2 2026-11-29 (openLocationSet, takeSetPicture); previs-1 +1 2026-11-30 (setPersonAction)
         expect(t.reads).toBe(true);
         expect(t.paidWhen?.({})).toBe(true);
         expect(READ_ONLY.has('lookAtTimelineFrame')).toBe(true);

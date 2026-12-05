@@ -111,6 +111,7 @@ import { FAL_WAN_ANIMATE_REPLACE_MANIFEST } from './manifests/fal-wan-animate-re
 import { akoolManifest } from './manifests/akool';
 import { FAL_GROK_VIDEO_MANIFEST } from './manifests/fal-grok-video';
 import { FAL_HAPPYHORSE_MANIFEST } from './manifests/fal-happyhorse';
+// import { FAL_MAREY_MANIFEST, FAL_MAREY_TRANSFER_MANIFEST } from './off-models/fal-marey';   // OFF, see below
 import { lumaRayManifest } from './manifests/luma-ray';
 import { lumaRayVideoManifest } from './manifests/luma-ray-video';
 // LLM manifests — coverage + Settings rendering (routing via llm-resolver)
@@ -230,6 +231,10 @@ export const PROVIDERS: ProviderManifest[] = [
     akoolManifest,               // VIDEO-GRID 2026-11-11: Akool Character Swap V5 → performance-transfer (was the perf router's own call; price not published)
     FAL_GROK_VIDEO_MANIFEST,   // Grok Imagine 1.5 (fal): xAI, 6–15s @24fps 720p, native single-pass audio, still→video (wireVerified:false)
     FAL_HAPPYHORSE_MANIFEST,   // Happy Horse 1.1 (fal): Alibaba #1 talking-head/lip-sync, up to 1080p/15s, T2V only (wireVerified:false)
+    // OFF (owner 2026-11-29): Marey Realism V1.5 — fal sunsets it Nov 30, 2026 (fal changelog 2026-11-20; live run
+    // 2026-11-29 = 422 "Failed to generate video"); Moonvalley's own API is a waitlist. Code kept in
+    // off-models/fal-marey.ts — move it back to manifests/ and re-add these two lines if Moonvalley reopens access.
+    // FAL_MAREY_MANIFEST, FAL_MAREY_TRANSFER_MANIFEST,
     higgsfieldManifest,        // Higgsfield (t_ac988d43): Genjutsu motion transfer + Cinema Studio 4.0 video + Soul 2 image; ONE pasted key (wireVerified:false)
     // ── Audio ──
     elevenlabsManifest,        // Sprint 4.7: ElevenLabs TTS (priority 1, audio)

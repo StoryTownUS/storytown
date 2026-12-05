@@ -26,6 +26,7 @@ import { createPortal } from 'react-dom';
 import { useEdges, useReactFlow } from '@xyflow/react';
 import { getProviderConfig } from '@/lib/providerStore';
 import { appToast } from '@/hooks/use-app-toast';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 /* ─── Persisted world info (lives in node toolParams — survives reload) ─── */
 export interface StepInsideWorld {
@@ -437,7 +438,7 @@ function SplatViewer({ spzUrl, captureRef, onCapture, saving, captureCount }: {
             try {
                 const THREE = await import('three');
                 const { OrbitControls } = await import('three/examples/jsm/controls/OrbitControls.js');
-                const { SparkRenderer, SplatMesh } = await import('@sparkjsdev/spark');
+                const { addSpark, makeSplat } = await import('@/lib/set3d/set-scene');
                 if (disposed || !mountRef.current) return;
 
                 const el = mountRef.current;
@@ -455,15 +456,13 @@ function SplatViewer({ spzUrl, captureRef, onCapture, saving, captureCount }: {
                 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
                 el.appendChild(renderer.domElement);
 
-                const spark = new SparkRenderer({ renderer });
-                scene.add(spark);
+                await addSpark(renderer, scene);
 
-                const mesh = new SplatMesh({
-                    url: spzUrl,
-                    onLoad: () => { if (!disposed) setLoadState('ready'); },
+                // set-viewer 2026-11-29: the ONE splat setup (lib/set3d/set-scene.ts — Marble's 180° about X).
+                const mesh = await makeSplat({ url: spzUrl });
+                mesh.initialized.then(() => { if (!disposed) setLoadState('ready'); }, (err: unknown) => {
+                    if (!disposed) { setLoadState('error'); setLoadError(err instanceof Error ? err.message : String(err)); }
                 });
-                // Marble SPZ convention: their viewer applies a 180° rotation about X.
-                mesh.quaternion.set(1, 0, 0, 0);
                 scene.add(mesh);
 
                 const controls = new OrbitControls(camera, renderer.domElement);
@@ -517,7 +516,7 @@ function SplatViewer({ spzUrl, captureRef, onCapture, saving, captureCount }: {
             <div ref={mountRef} style={{ flex: 1, minHeight: 0, background: '#000', position: 'relative' }}>
                 {loadState === 'loading' && (
                     <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.6)', fontSize: '0.85rem' }}>
-                        Loading splats…
+                        <LoadingLine text="Loading splats…" />
                     </div>
                 )}
                 {loadState === 'error' && (

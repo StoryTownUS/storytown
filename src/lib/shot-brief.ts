@@ -16,6 +16,7 @@ import type { ScreenplayLine } from '@/lib/screenplay-model';
 import { scriptSceneOrder } from '@/lib/script-scene-order';
 import { placeShots, shotBibleContext, shotCast } from '@/lib/shot-bible-context';
 import { formatShotLabel } from '@/lib/shot-label';
+import { shotLetterOf } from '@/lib/shot-letters';
 import { SIZE_WORD } from '@/lib/cinematographer';
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -49,8 +50,8 @@ export function buildShotBrief(args: {
     const sceneShots = shotRows.filter((r) => r.sceneId === shot.sceneId).sort((a, b) => a.order - b.order);
     const idx = sceneShots.findIndex((r) => r.id === shotId);
     const num = hit?.number;
-    const label = num ? formatShotLabel(num, idx) : `shot ${idx + 1}`;
-    const labelOf = (i: number) => (num ? formatShotLabel(num, i) : `shot ${i + 1}`);
+    const labelOf = (i: number) => (num ? formatShotLabel(num, shotLetterOf(sceneShots[i]?.id ?? '', sceneShots) || i) : `shot ${i + 1}`);
+    const label = labelOf(idx);
 
     // the scene's script text (heading → next heading), trimmed
     let sceneText = '';

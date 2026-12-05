@@ -296,9 +296,10 @@ describe('pure rules', () => {
         expect(k.moved.get('c')).toBe('b');
     });
 
-    it('a shot on a vanished line moves to the nearest line, marked "check this shot" — never deleted', () => {
+    it('a shot WITH THE USER\'S WORK on a vanished line moves to the nearest line, marked "check this shot" — never deleted', () => {
         const scene = { id: 's', heading: 'INT. ROOM - DAY', techLines: [line('a', 'One.'), line('d', 'Four.')] } as unknown as Scene;
-        const shot = createShotRow('s', 0, 'Three.', { id: 'sh', techLineId: 'c', techLineIds: ['c'] });
+        // read-gone-shot-dup: a MACHINE shot on a vanished line goes (read-gone-shot-dup.test.tsx)
+        const shot = createShotRow('s', 0, 'Three.', { id: 'sh', techLineId: 'c', techLineIds: ['c'], notes: 'my note' });
         const keep = createShotRow('s', 1, 'One.', { id: 'k', techLineIds: ['a'] });
         const out = rebuildShotsFromTechLines({ scenes: [scene], shotRows: [shot, keep], bibleEntities: [] }, ['s'], [],
             new Map([['s', { before: [line('a', 'One.'), line('c', 'Three.'), line('d', 'Four.')], moved: new Map([['c', 'a']]) }]]));

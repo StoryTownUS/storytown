@@ -1,5 +1,6 @@
 'use client';
 
+import { offerFromError } from '@/lib/llm/brain-offer';
 import { useCallback } from 'react';
 
 import { usePipelineUIStore } from '@/stores/pipeline-ui-store';
@@ -87,7 +88,8 @@ export function useGenerationActions() {
         } catch (err) {
             const msg = err instanceof Error ? err.message : 'Failed to connect to the server. Please try again.';
             setGenerationError(msg);
-            showToast(msg, 'error');
+            // ai-switch-offer: the AI can't answer → the pop-up with [Use X] (re-runs Generate), else the old toast.
+            if (!offerFromError(err, 'The story concepts could not be written', () => { void handleGenerate(); })) showToast(msg, 'error');
         } finally {
             setIsGenerating(false);
         }
@@ -118,8 +120,8 @@ export function useGenerationActions() {
                 );
                 showToast(`${data.concepts.length} more concepts generated!`);
             }
-        } catch {
-            showToast('Failed to generate more concepts.', 'error');
+        } catch (err) {
+            if (!offerFromError(err, 'More concepts could not be written', () => { void handleGenerateMore(); })) showToast('Failed to generate more concepts.', 'error');
         } finally {
             setIsGeneratingMore(false);
         }

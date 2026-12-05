@@ -13,12 +13,13 @@
      - Identity by id: tools resolve targets by id, never array position.
    ═══════════════════════════════════════════════════════════════ */
 
+import { saidWith } from './ad-shot-agreement';
 import { classifyFailure, isAskDirector, askDirectorSay } from './ad-errors';
 import { isCodeCrash, crashLine, reportCrash } from './ad-crash-words';
 import { scrubText } from '@/lib/reports/scrub';
 import { scrubForRecord } from './ad-secret-scrub';
-import { lookUpTargets, directorTalk, linkTimelineShot, kindsOf, LOOKED_UP, type TargetLookup } from './ad-target-check';
-import { liveWorld } from './ad-lookup';
+import { lookUpTargets, directorTalk, linkTimelineShot, kindsOf, LOOKED_UP, TARGET_PARAMS, type TargetLookup } from './ad-target-check';
+import { liveWorld } from './ad-lookup'; import { nameTheShotAsked, withVideoWarn } from './ad-pay-warnings';
 import type { LookupRecord } from './ad-lookup';
 import { tickJob, loadedAreasOf, loadAreasOnJob } from './ad-job';
 import { getADArea } from './ad-areas';
@@ -32,6 +33,8 @@ import { claimsIn, checkLanding, checkedLine, failedLine, liveReaders, type Land
 import { landLater, factsOf, type LandSinks } from './ad-background-job';
 import type { ADParamPick, ADTool, ADToolCall, ADToolResult } from './ad-types';
 import { asCalled } from './ad-types';
+import { waitingShotPicture } from './ad-shot-picture';
+import { jobTurns } from '@/stores/ad-conversation-store';
 import { withSuffix, shownText } from './ad-plain-names';
 import { readStepLine } from './ad-read-lines';
 import { getADTool, isToolShown, AD_TOOLS } from './ad-tools';
@@ -258,6 +261,7 @@ export async function executeADTool(
     const source = opts.source ?? 'director-chat';
     const started = Date.now();
     const before = snapshotItems();
+    const calledAs = asCalled(getADTool(call.tool), call.args); // read BEFORE it runs (P-2: a free retry is free only until it lands)
     beginADWork();
     let outcome: ADExecuteOutcome;
     try {
@@ -301,7 +305,7 @@ export async function executeADTool(
     }, source);
     // The REAL record of this action, for every user (honesty list #4/#5) — the AD reads it back.
     try {
-        const tool = asCalled(getADTool(call.tool), call.args ?? {});
+        const tool = calledAs;
         const entry = logADAction({
             move: currentADMove(), tool: call.tool, label: tool?.label || call.tool || '(no tool name)',
             targets: targetsOf(call.args ?? {}), params: boundForRecord(call.args ?? {}) as Record<string, unknown>,
@@ -393,7 +397,7 @@ async function executeInner(
     // AD-CALL-1: a call that names no tool (a garbled step, a bridge caller's wrong shape) is answered plainly
     // and typed garbled — never "Unknown tool "undefined"". A name that isn't a tool gets the 3 closest real ones.
     if (!hasToolName(call)) return { status: 'error', result: { ok: false, message: NO_TOOL_NAME_MESSAGE, errorKind: 'garbled' } };
-    const tool = asCalled(getADTool(call.tool), call.args ?? {});
+    let tool = asCalled(getADTool(call.tool), call.args ?? {});
     if (!tool) {
         return { status: 'error', result: { ok: false, message: unknownToolMessage(call.tool, AD_TOOLS), errorKind: 'unsupported' } };
     }
@@ -420,7 +424,7 @@ async function executeInner(
     if (opts.fromModel && !opts.approved) {
         const named = checkArgNames(tool, call.args ?? {});
         if ('refused' in named) return { status: 'error', result: { ok: false, message: opened ? `${named.refused} ${openedLine(opened)}` : named.refused, errorKind: 'bad-params' } };
-        if (named.used.length) { call = { ...call, args: named.args }; aliasNotes = named.used; }
+        if (named.used.length) { call = { ...call, args: named.args }; aliasNotes = named.used; tool = asCalled(getADTool(call.tool), named.args) ?? tool; }
     }
     const out0 = await executeGated(tool, call, opts);
     // S3-25 (owner 2026-11-13): a card whose own words refuse the job is NOT an ask — the AD gets the refusal, no Go ahead.
@@ -443,6 +447,10 @@ const ARG_HINTS: Readonly<Record<string, readonly string[]>> = {
     character: ['card', 'cardId', 'entityId', 'character', 'speaker'], entry: ['cardId', 'card', 'entityId'], name: ['cardId', 'card', 'name'],
     shotCode: ['shot'], label: ['shot'], id: ['shotId', 'cardId', 'segmentId', 'clipId'],
 };
+/** ad-ask-not-retry FIX 3 (20 wrong-setting refusals in 14 days): the Storyboard shot is named `shot` by some tools and
+ *  `shotId` by others (`shots` / `shotIds` for lists) — every tool takes the other spelling of its pair (a tool's own
+ *  argAliases win). NEVER segmentId / clipId: a timeline shot is a different thing. */
+export const SHOT_PAIRS: Readonly<Record<string, string>> = { shot: 'shotId', shotId: 'shot', shots: 'shotIds', shotIds: 'shots' };
 /** KR-9: every arg the tool doesn't list → refused with the real list (+ "did you mean"); a `tool.argAliases` name → the
  *  real param, said back. Null / undefined values are ignored (nothing to drop). */
 export function checkArgNames(tool: Pick<ADTool, 'key' | 'params' | 'argAliases'>, args: Record<string, unknown>):
@@ -451,9 +459,18 @@ export function checkArgNames(tool: Pick<ADTool, 'key' | 'params' | 'argAliases'
     const out: Record<string, unknown> = { ...args };
     const used: string[] = [];
     const unknown: string[] = [];
+    // ad-ask-not-retry FIX 3: a Storyboard shot as "scene" + "setup" (scene "1", setup "1A") on a tool that takes a shot
+    // and has no scene / setup of its own → that shot ("1A"; setup "A" → "1A").
+    const shotParam = ['shot', 'shotId'].find((p) => ids.includes(p));
+    if (shotParam && out[shotParam] == null && args.scene != null && args.setup != null && !ids.includes('scene') && !ids.includes('setup')) {
+        const setup = String(args.setup).trim();
+        out[shotParam] = /^\d/.test(setup) ? setup : `${String(args.scene).trim()}${setup}`;
+        delete out.scene; delete out.setup;
+        used.push(`(settings "scene" + "setup" read as "${shotParam}" ${out[shotParam]})`);
+    }
     for (const k of Object.keys(args)) {
-        if (ids.includes(k) || args[k] === undefined || args[k] === null) continue;
-        const alias = tool.argAliases?.[k];
+        if (ids.includes(k) || args[k] === undefined || args[k] === null || !(k in out)) continue;
+        const alias = tool.argAliases?.[k] ?? SHOT_PAIRS[k];
         if (alias && ids.includes(alias) && (out[alias] === undefined || out[alias] === null)) {
             out[alias] = args[k];
             delete out[k];
@@ -537,12 +554,17 @@ async function executeGated(
         return { status: 'error', result: { ok: false, message: invalid, errorKind: 'bad-params' } };
     }
     args = linkTimelineShot(call.tool, args);
+    // Step 9 fix: an AD step (the model's call, its plan, its quote) that names no shot while the director named one.
+    if ((opts.fromModel || opts.onPage) && !opts.approved) {
+        const which = await nameTheShotAsked(call.tool, args);
+        if (which) return { status: 'error', result: { ok: false, message: which, say: askDirectorSay(which), errorKind: 'ask-director' } };
+    }
     // Target check (honesty list #9) + ad-lookup-1 THE lookup: every shot / take / place / card it names → exactly ONE
     // target BEFORE it runs or asks (args rewritten to its id — the card, the run and the read-back all use it); none →
     // the plain reason; several → the choices, the AD asks the director. An approved click looks the card's words up again.
     // ad-lookup-2: every changing tool's row in ONE table (ad-target-check TARGET_PARAMS) — the same path for all of them.
     // ad-lookup-3 (G-38): a call the BRAIN made (not an approved click) is also checked for a guessed target (directorTalk).
-    const looked = lookUpTargets(call.tool, args, await liveWorld(kindsOf(call.tool)), opts.fromModel && !opts.approved ? directorTalk() : null);
+    const looked = lookUpTargets(call.tool, args, await liveWorld(kindsOf(call.tool)), opts.fromModel && !opts.approved ? directorTalk() : null, tool.label);
     const lookup = looked.records.length ? { lookup: looked.records } : {};
     if (looked.stop) {
         const m = looked.stop.message;
@@ -550,9 +572,71 @@ async function executeGated(
             ? { ok: false, message: m, say: askDirectorSay(m), errorKind: 'ask-director' }
             : { ok: false, message: m, errorKind: 'wrong-target' } };
     }
+    // ad-ask-not-retry FIX 2 (live turn 121: "Make the storyboard picture for shot 1A." → 1A made, then a SECOND pay card
+    // for 1A went up and was clicked — paid twice): the same paid make on the same target, after it worked in this
+    // director message, is refused before any card — unless the director's words asked for more than one.
+    const paid = paidMakeOf(tool, looked.args);
+    const talkNow = paid && opts.fromModel && !opts.approved ? directorTalk() : null;
+    // ad-diner-slips P-2: this shot's picture is made (paid) and only has to be fetched again — a NEW paid one only when the
+    // director's words ask for a new one (the card's own "Make a new one instead").
+    if (talkNow && tool.key === 'makeShotPicture') {
+        const waiting = waitingShotPicture(looked.args);
+        if (waiting && !asksForNewOne((await import('./ad-loop')).askedWords(jobTurns()))) {
+            return { status: 'error', ...lookup, result: { ok: false, errorKind: 'bad-params',
+                message: `${waiting.name}'s picture is already made and paid for — it only has to be fetched again, which is free. I did not start a new paid one, because you didn't ask for a new one. Call makeShotPicture { "shotId": "${waiting.id}" } without newOne: it fetches that picture, no card, nothing spent.`,
+                say: `${waiting.name}'s picture is already made and paid for, so I didn't start a new paid one. Fetching it again is free.` } };
+        }
+    }
+    if (paid && talkNow && madeAlready(tool.key, paid) && !asksForMore(talkNow.latest)) {
+        const what = looked.names[0] ?? paid.tokens[0];
+        const m = `Ask the director first: ${what} — "${tool.label}" already worked in this request. Ask: "Do you want another take of ${what}?" and wait. Nothing was spent.`;
+        return { status: 'error', ...lookup, result: { ok: false, message: m, say: askDirectorSay(m), errorKind: 'ask-director' } };
+    }
     const o = await afterTargets(tool, call, opts, looked.args);
+    // a made picture fetched for free (P-2) also counts as this message's make of that shot: no second, paid one
+    const made = paid ?? paidMakeOf(getADTool(tool.key) ?? tool, looked.args);
+    if (made && o.status === 'done' && o.result.ok) {
+        // makeShotPicture's own `shot` words ("1A") resolve inside the tool — its result names the shot's id too.
+        const dataShot = (o.result.data as { shotId?: unknown } | undefined)?.shotId;
+        rememberMade(tool.key, typeof dataShot === 'string' ? { ...made, tokens: [...made.tokens, dataShot.toLowerCase()] } : made);
+    }
     return o.status === 'needs-approval' ? { ...(await cardOnTarget(tool.key, o, looked)), ...lookup } : { ...o, ...lookup };
 }
+
+/* ─── ad-ask-not-retry FIX 2: one paid make per target per director message ─── */
+/** Paid makes that worked in this director message (the AD move): tool → [{ the target words/ids, the other settings }]. */
+type PaidMake = { tokens: readonly string[]; rest: string };
+let paidMade: { move: number | null; made: Map<string, PaidMake[]> } = { move: null, made: new Map() };
+const madeNow = () => {
+    const move = currentADMove();
+    if (move !== paidMade.move) paidMade = { move, made: new Map() };
+    return paidMade.made;
+};
+/** A track / scene only says WHERE (two shots on V1, two lines of scene 1) — never which thing was made. */
+const WHERE_KINDS: ReadonlySet<string> = new Set(['track', 'scene']);
+/** A PAID make's identity: its target words / looked-up ids (lower-cased) + every other setting (the executor's own
+ *  `cell` pin aside). null = not a paid make, or one with no named target (makes something new from words) — never guarded. */
+export function paidMakeOf(tool: Pick<ADTool, 'key' | 'classification'>, args: Record<string, unknown>): PaidMake | null {
+    const spec = TARGET_PARAMS[tool.key];
+    if (tool.classification !== 'costly' || NO_SPEND_ASK_FIRST.has(tool.key) || typeof spec !== 'object') return null;
+    const params = Object.keys(spec).filter((p) => !WHERE_KINDS.has(spec[p]));
+    const tokens = [...new Set(params.flatMap((p) => { const v = args[p]; return v == null ? [] : (Array.isArray(v) ? v : String(v).split(',')).map((x) => String(x).trim().toLowerCase()); }).filter(Boolean))];
+    if (!tokens.length) return null;
+    const rest = JSON.stringify(Object.keys(args).filter((k) => !params.includes(k) && k !== 'cell' && k !== LOOKED_UP && args[k] != null).sort().map((k) => [k, args[k]]));
+    return { tokens, rest };
+}
+const madeAlready = (tool: string, m: PaidMake) => (madeNow().get(tool) ?? []).some((x) => x.rest === m.rest && x.tokens.some((t) => m.tokens.includes(t)));
+const rememberMade = (tool: string, m: PaidMake) => { const all = madeNow(); all.set(tool, [...(all.get(tool) ?? []), m]); };
+/** P-2: the director's words ask for a NEW picture in place of the made one ("make a new one instead"). "Try again" and
+ *  "don't make a new one" do not. */
+export const asksForNewOne = (words: string): boolean => {
+    const m = /\b(?:new|another|different|fresh)\s+(?:paid\s+)?(?:one|picture|image|take|version|try)\b|\bfrom scratch\b|\b(?:re-?do|re-?make)\b/i.exec(words);
+    return !!m && !/\b(?:don['’]?t|do not|not|no|never|without|instead of|rather than)\b[^.!?,;]{0,30}$/i.test(words.slice(0, m.index));
+};
+/** The director's words ask for more than one: another / again / several takes / a number of them. */
+export const asksForMore = (words: string): boolean =>
+    /\b(?:again|another|more|twice|several|multiple|re-?do|re-?make|retake|new take|other take)\b/i.test(words) ||
+    /\b(?:\d+|two|three|four|five|six|a few|some)\s+(?:\w+\s+)?(?:takes|versions|variations|variants|options|pictures|images|tries|goes)\b/i.test(words);
 
 /** ad-lookup-1: the ask / pay card names its resolved target in plain words, and keeps the AD's words (LOOKED_UP) so the
  *  click looks them up again. A param the precheck re-pointed (linkedShotTarget) keeps its new id as the words. */
@@ -587,7 +671,7 @@ async function afterTargets(tool: ADTool, call: ADToolCall, opts: ADExecuteOptio
     // director's work asks first, like a costly one. No money involved, so no budget path.
     // Approval mode (the director's own pick, per project): manual = always ask; off = never ask (a cap still wins).
     const mode = approvalModeNow();
-    if (tool.classification === 'reversible' && tool.destroys && !opts.approved && mode !== 'off') {
+    if (tool.classification === 'reversible' && tool.destroys && !opts.approved && (mode !== 'off' || tool.directorOnly)) {
         let question: string | null;
         try { question = await tool.destroys(args); } catch (e) {
             // Can't tell whether it destroys something → ask rather than risk it (loud, never silent).
@@ -638,7 +722,7 @@ async function afterTargets(tool: ADTool, call: ADToolCall, opts: ADExecuteOptio
                     aspectRatio: args.aspectRatio ? String(args.aspectRatio) : '16:9',
                     quality: args.quality === '4k' ? '4k' : 'hd',
                 } : args,
-                prompt: waitLast(withEngine(gate.ask, verdict)), // FIX R1 (KC13-5): the wait is the card's last line
+                prompt: waitLast(withEngine(withVideoWarn(tool.key, args, gate.ask), verdict)), // FIX R1 (KC13-5): the wait is the card's last line
                 ...(gate.budget ? { budget: gate.budget } : {}),
             };
         }
@@ -664,7 +748,7 @@ async function afterTargets(tool: ADTool, call: ADToolCall, opts: ADExecuteOptio
         const signal = currentADSignal();
         const label = tool.label || tool.key;
         try {
-            const w = await waitStoppable(Promise.resolve().then(() => tool.run(args, { signal, ...(opts.card ? { card: opts.card } : {}) })), { signal, limitMs: tool.waitLimitMs });
+            const w = await waitStoppable(Promise.resolve().then(() => saidWith(async () => tool.run(args, { signal, ...(opts.card ? { card: opts.card } : {}) }))), { signal, limitMs: tool.waitLimitMs });
             if (w.kind === 'stopped') return { status: 'error', result: { ok: false, message: stoppedWhileLine(label), errorKind: 'stopped' } };
             if (w.kind === 'timeout') return { status: 'error', result: { ok: false, message: tookTooLongLine(label, tool.waitLimitMs ?? 0), errorKind: 'tool-failed' } };
             if (w.kind === 'error') throw w.error;

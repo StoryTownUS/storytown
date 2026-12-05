@@ -6,7 +6,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 let tier = 'free';
-vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'u1' }, tier, proStorageGb: 10 }) }));
+vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'u1' }, tier, proStorageGb: 10, planKnown: true }) }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('entity=e1&kind=actor') }));
 vi.mock('@/lib/training/training-storage', () => ({ clipPreviewUrl: vi.fn(async () => 'https://signed.example/clip.mp4') }));
 let typed: string | null = null;
@@ -24,7 +24,7 @@ beforeEach(() => {
   el = document.createElement('div');
   document.body.appendChild(el);
   root = createRoot(el);
-  useProjectStore.setState({ project: { id: 'p1', name: 'Objetos', bibleEntities: [{ id: 'e1', type: 'character', name: 'Ana', description: '' }] } as never });
+  useProjectStore.setState({ isHydrated: true, project: { id: 'p1', name: 'Objetos', bibleEntities: [{ id: 'e1', type: 'character', name: 'Ana', description: '' }] } as never });
   useTrainingStore.setState({ target: null, job: null, clips: [] });
 });
 afterEach(() => { act(() => root.unmount()); el.remove(); });

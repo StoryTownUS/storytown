@@ -139,8 +139,6 @@ export function appRegion(
     return `${w}x${h}+${win.at[0]}+${win.at[1] + win.size[1] - appH}`;
 }
 
-export interface Recording { file: string; dir: string; name: string; started: number; stop: () => Promise<void>; kill: () => void }
-
 /** Starts gpu-screen-recorder; throws a plain error if it can't start (missing, crashed) — never a fake path. */
 export async function startRecorder(file: string, region: string, spawn: typeof nodeSpawn = nodeSpawn, settleMs = 1_500): Promise<ChildProcess> {
     const child = spawn('gpu-screen-recorder', ['-w', 'region', '-region', region, '-f', '30', '-c', 'mp4', '-o', file], { detached: false, stdio: ['ignore', 'ignore', 'pipe'] });
@@ -168,14 +166,17 @@ export function stopRecorder(child: ChildProcess): Promise<void> {
     });
 }
 
-/** Real read-back of the saved video: its length from ffprobe. Throws if the file is missing/empty/unreadable. */
-export function videoSeconds(file: string): number {
+/** Real read-back of the saved video (ffprobe): its length and frame count. Throws if missing, empty or unreadable. */
+export function videoFacts(file: string): { seconds: number; frames: number } {
     if (!fs.existsSync(file) || fs.statSync(file).size === 0) throw new Error(`The recorder saved nothing at ${file}.`);
-    const out = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' });
-    const s = Number(out.trim());
-    if (!Number.isFinite(s) || s <= 0) throw new Error(`ffprobe can't read a length from ${file}: ${out.trim()}`);
-    return s;
+    const out = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets:format=duration', '-of', 'json', file], { encoding: 'utf8', timeout: 60_000 });
+    const j = JSON.parse(out);
+    const seconds = Number(j.format?.duration), frames = Number(j.streams?.[0]?.nb_read_packets);
+    if (!(seconds > 0)) throw new Error(`ffprobe can't read a length from ${file}: ${out.trim()}`);
+    if (!(frames > 0)) throw new Error(`ffprobe finds no frames in ${file}: ${out.trim()}`);
+    return { seconds, frames };
 }
+export const videoSeconds = (file: string) => videoFacts(file).seconds;
 
 /* ── Recording the TAB (rehearsal2 G3, 2026-11-27): the screen recorder above films the SCREEN, so a browser on another
    workspace recorded nothing. This films the tab itself — CDP Page.startScreencast frames → ffmpeg mp4 — whatever
@@ -217,40 +218,128 @@ export function tabRecorderArgs(file: string, width: number, height: number, fps
 
 /** Listen to one CDP event; returns the un-listen. */
 export type CdpOn = (method: string, cb: (params: any) => void) => () => void;
-export interface TabRecorder { stop: () => Promise<void>; kill: () => void }
 
-/** Starts filming the tab. Throws a plain error when ffmpeg is missing or dies, or the tab sends no picture — never a fake path. */
+/* ── The limits (2026-12-02: a runaway recording filled the disk). Every one ends the recording, saves it and says why.
+   Frames go straight into ffmpeg (no frames folder), so what can grow is the video file and the queue in memory. ── */
+const GB = 1e9;
+export const DEFAULT_MAX_MINUTES = 30;
+export const MIN_FREE_BYTES = 20 * GB;
+export const MAX_OUTPUT_BYTES = 10 * GB;
+export const MAX_QUEUE_BYTES = 2 * GB;
+const gb = (n: number) => `${(n / GB).toFixed(1)} GB`;
+const PARENT_PID = process.ppid; // who started this process; a new ppid later = that one is gone
+
+export interface RecorderLimits {
+    maxMinutes: number;
+    checkMs: number;
+    /** A CDP call at stop, and ffmpeg taking no data at stop, may hang this long — never forever. */
+    cdpWaitMs: number;
+    saveStallMs: number;
+    maxQueueBytes: number;
+    freeBytes: (dir: string) => Promise<number>;
+    outputBytes: (file: string) => number;
+    parentAlive: () => boolean;
+    /** Calls back when the CDP connection closes. */
+    onClosed: (cb: () => void) => void;
+    verify: (file: string) => { seconds: number; frames: number };
+    /** Told once, when the recording has ended — by stop() or by a limit. */
+    onEnd: (end: RecordingEnd) => void;
+}
+const sizeOf = (file: string) => fs.statSync(file, { throwIfNoEntry: false })?.size ?? 0;
+const DEFAULT_LIMITS: RecorderLimits = {
+    maxMinutes: DEFAULT_MAX_MINUTES, checkMs: 3_000, cdpWaitMs: 5_000, saveStallMs: 60_000, maxQueueBytes: MAX_QUEUE_BYTES,
+    freeBytes: async (dir) => { const s = await fs.promises.statfs(dir); return s.bavail * s.bsize; },
+    outputBytes: sizeOf,
+    parentAlive: () => process.ppid === PARENT_PID,
+    onClosed: () => {}, verify: videoFacts, onEnd: () => {},
+};
+
+export type StopReason = 'asked' | 'max-length' | 'disk' | 'connection-lost' | 'parent-exit' | 'ffmpeg' | 'queue';
+/** How a recording ended. `ok` = the mp4 was read back by ffprobe. `message` always says why it stopped. */
+export interface RecordingEnd { ok: boolean; reason: StopReason; message: string; file: string; bytes: number; seconds?: number; frames?: number }
+export interface TabRecorder {
+    /** Safe to call twice: the same ending comes back. Never throws — read `ok`. */
+    stop: (why?: string) => Promise<RecordingEnd>;
+    kill: () => void;
+}
+
+/** Why the disk is not safe to record on, or null. A disk that can't be checked is not safe. */
+async function diskProblem(file: string, l: RecorderLimits): Promise<string | null> {
+    try {
+        const free = await l.freeBytes(path.dirname(file));
+        if (free < MIN_FREE_BYTES) return `only ${gb(free)} of disk is free (the limit is ${gb(MIN_FREE_BYTES)})`;
+        const size = l.outputBytes(file);
+        if (size > MAX_OUTPUT_BYTES) return `the video file reached ${gb(size)} (the limit is ${gb(MAX_OUTPUT_BYTES)})`;
+        return null;
+    } catch (e) {
+        return `the disk could not be checked (${(e as Error).message})`;
+    }
+}
+
+/** Starts filming the tab. Throws a plain error when the disk is nearly full, ffmpeg is missing or dies, or the tab sends no picture — never a fake path. */
 export async function startTabRecorder(send: CdpSend, on: CdpOn, file: string, size: { width: number; height: number },
-    spawn: typeof nodeSpawn = nodeSpawn, firstFrameMs = 3_000): Promise<TabRecorder> {
+    spawn: typeof nodeSpawn = nodeSpawn, firstFrameMs = 3_000, limits: Partial<RecorderLimits> = {}): Promise<TabRecorder> {
+    const l = { ...DEFAULT_LIMITS, ...limits };
+    const full = await diskProblem(file, l);
+    if (full) throw new Error(`Recording not started: ${full}.`);
     const fps = DEFAULT_FPS;
     const even = (n: number) => Math.max(2, Math.floor(n / 2) * 2);
     const child = spawn('ffmpeg', tabRecorderArgs(file, even(size.width), even(size.height), fps), { stdio: ['pipe', 'ignore', 'pipe'] });
     let stderr = '';
-    child.stderr?.on('data', (d) => { stderr += d.toString(); });
+    child.stderr?.on('data', (d) => { stderr = (stderr + d.toString()).slice(-4_000); });
     let died: Error | null = null;
-    child.once('error', (e: NodeJS.ErrnoException) => { died = new Error(e.code === 'ENOENT' ? 'No recorder: ffmpeg is not installed (or not on PATH).' : `Recorder failed to start: ${e.message}`); });
-    child.once('exit', (code) => { died ??= new Error(`ffmpeg stopped (code ${code}): ${stderr.trim().slice(-400) || 'no output'}`); });
-    const write = (b: Buffer) => new Promise<void>((resolve) => { if (died || !child.stdin?.writable) return resolve(); child.stdin.write(b, () => resolve()); });
+    let ready = false, ending: Promise<RecordingEnd> | null = null;
+    let release = () => {}; // lets go of the write in progress (writes are one at a time)
+    const ffmpegGone = (e: Error) => { died ??= e; release(); if (ready) void end('ffmpeg', died.message); };
+    child.once('error', (e: NodeJS.ErrnoException) => ffmpegGone(new Error(e.code === 'ENOENT' ? 'No recorder: ffmpeg is not installed (or not on PATH).' : `Recorder failed: ${e.message}`)));
+    child.once('exit', (code, signal) => ffmpegGone(new Error(`ffmpeg stopped (${signal ? `signal ${signal}` : `code ${code}`}): ${stderr.trim().slice(-400) || 'no output'}`)));
+    // Without a listener, ffmpeg closing its input would crash this whole process. `exit` above names the reason.
+    child.stdin?.on('error', (e) => { stderr += ` [its input closed: ${e.message}]`; });
+    let wroteAt = performance.now();
+    const write = (b: Buffer) => new Promise<void>((resolve) => {
+        if (died || !child.stdin?.writable) return resolve();
+        release = resolve;
+        child.stdin.write(b, () => { wroteAt = performance.now(); resolve(); });
+    });
+    /** A CDP call that can neither hang nor fail the stop; a failure is told in the log. */
+    const tell = async (method: string, params?: Record<string, unknown>) => {
+        let t: NodeJS.Timeout | undefined;
+        try {
+            await Promise.race([send(method, params), new Promise((_, rej) => { t = setTimeout(() => rej(new Error(`no answer in ${l.cdpWaitMs / 1000} s`)), l.cdpWaitMs); })]);
+        } catch (e) {
+            console.error(`[recorder] ${method}: ${(e as Error).message}`);
+        } finally { clearTimeout(t); }
+    };
 
     let startTs: number | undefined;
     let prev: { buffer: Buffer; timestamp: number } | null = null;
     let lastAt = 0; // performance.now() when the frames written so far end
+    let queued = 0; // bytes of pictures waiting in memory for ffmpeg
     let chain = Promise.resolve();
     let gotFirst: () => void = () => {};
     const first = new Promise<void>((r) => { gotFirst = r; });
-    const off = on('Page.screencastFrame', (e: { sessionId: number; data: string; metadata?: { timestamp?: number } }) => {
-        void send('Page.screencastFrameAck', { sessionId: e.sessionId }).catch(() => {});
+    const offs = [on('Page.screencastFrame', (e: { sessionId: number; data: string; metadata?: { timestamp?: number } }) => {
+        void tell('Page.screencastFrameAck', { sessionId: e.sessionId });
         const timestamp = e.metadata?.timestamp;
         if (timestamp === undefined) return;
         const cur = { buffer: Buffer.from(e.data, 'base64'), timestamp };
         if (prev) {
             startTs ??= prev.timestamp;
             const n = countFrames(startTs, prev.timestamp, timestamp, fps), b = prev.buffer;
-            chain = chain.then(async () => { for (let i = 0; i < n; i++) await write(b); });
+            queued += b.length;
+            chain = chain.then(async () => { for (let i = 0; i < n; i++) await write(b); queued -= b.length; });
         }
         prev = cur; lastAt = performance.now(); gotFirst();
-    });
+        if (ready && queued > l.maxQueueBytes) void end('queue', `ffmpeg can't keep up: ${gb(queued)} of pictures are waiting in memory`);
+    })];
+    let timer: NodeJS.Timeout | undefined;
+    const off = () => { clearInterval(timer); for (const o of offs) o(); };
     const kill = () => { off(); child.kill('SIGKILL'); };
+    let lost = false;
+    const connectionLost = (why: string) => { lost = true; if (ready) void end('connection-lost', why); };
+    l.onClosed(() => connectionLost('the connection to the browser tab closed'));
+    offs.push(on('Inspector.detached', () => connectionLost('the browser tab let go of the recorder (Inspector.detached)')));
+    offs.push(on('Inspector.targetCrashed', () => connectionLost('the browser tab crashed')));
     try {
         // A window that isn't showing (another workspace) draws no frames — focus emulation keeps the tab drawing
         // (measured live 2026-11-27: 0 frames in 2 s without it, 42 with it). Off again at stop.
@@ -258,28 +347,65 @@ export async function startTabRecorder(send: CdpSend, on: CdpOn, file: string, s
         await send('Page.startScreencast', { format: 'png' });
         const t = await Promise.race([first.then(() => 'ok'), new Promise<string>((r) => setTimeout(() => r('none'), firstFrameMs))]);
         if (died) throw died;
+        if (lost) throw new Error('The connection to the browser tab closed before recording began.');
         if (t === 'none') throw new Error(`The tab sent no picture in ${firstFrameMs / 1000} s (Page.startScreencast) — nothing was recorded.`);
     } catch (e) {
-        kill(); await send('Page.stopScreencast').catch(() => {});
-        await send('Emulation.setFocusEmulationEnabled', { enabled: false }).catch(() => {});
+        kill();
+        await tell('Page.stopScreencast');
+        await tell('Emulation.setFocusEmulationEnabled', { enabled: false });
         throw e;
     }
-    let stopped = false;
-    return {
-        kill,
-        stop: async () => {
-            if (stopped) return; stopped = true;
-            await send('Page.stopScreencast').catch(() => {}); // flushes the frames
-            await send('Emulation.setFocusEmulationEnabled', { enabled: false }).catch(() => {});
-            off();
+
+    /** Let ffmpeg finish the file. Throws when it can't; a stuck ffmpeg is killed, never waited on forever. */
+    const save = async () => {
+        if (!lost) {
+            await tell('Page.stopScreencast'); // flushes the frames
+            await tell('Emulation.setFocusEmulationEnabled', { enabled: false });
+        }
+        off();
+        wroteAt = performance.now();
+        let stuck = false;
+        const stall = setInterval(() => { if (performance.now() - wroteAt > l.saveStallMs) { stuck = true; child.kill('SIGKILL'); } }, Math.min(1_000, l.saveStallMs));
+        try {
             await chain;
             // Repeat the newest frame up to now (Puppeteer's fill; see the header for the one change).
-            if (prev) for (let i = Math.max(1, Math.round((fps * (performance.now() - lastAt)) / 1000)); i > 0; i--) await write(prev.buffer);
+            if (prev) for (let i = Math.max(1, Math.round((fps * (performance.now() - lastAt)) / 1000)); i > 0 && !died; i--) await write(prev.buffer);
+            if (stuck) throw new Error(`ffmpeg took no data for ${l.saveStallMs / 1000} s while saving, so it was killed`);
             if (died) throw died;
             const closed = new Promise<number | null>((r) => child.once('close', (code) => r(code)));
             child.stdin?.end();
             const code = await closed;
+            if (stuck) throw new Error(`ffmpeg did not finish the video in ${l.saveStallMs / 1000} s, so it was killed`);
             if (code !== 0) throw new Error(`ffmpeg could not save the video (code ${code}): ${stderr.trim().slice(-400) || 'no output'}`);
-        },
+        } finally { clearInterval(stall); }
     };
+    function end(reason: StopReason, why: string): Promise<RecordingEnd> {
+        return ending ??= (async () => {
+            clearInterval(timer);
+            let result: RecordingEnd;
+            try {
+                await save();
+                const { seconds, frames } = l.verify(file);
+                result = { ok: true, reason, file, bytes: sizeOf(file), seconds, frames, message: `Recording stopped: ${why}. Saved and checked: ${seconds.toFixed(1)} s, ${frames} frames.` };
+            } catch (e) {
+                off();
+                const bytes = sizeOf(file);
+                result = { ok: false, reason, file, bytes, message: `Recording stopped: ${why}. THE VIDEO IS NOT GOOD: ${(e as Error).message}. ${bytes ? `The part written so far is kept at ${file} (${bytes} bytes)` : `Nothing was written at ${file}`}.` };
+            }
+            console.error(`[recorder] ${result.message}`);
+            try { l.onEnd(result); } catch (e) { console.error(`[recorder] could not log the ending: ${(e as Error).message}`); }
+            return result;
+        })();
+    }
+
+    const startedAt = performance.now();
+    const check = async () => {
+        if (!l.parentAlive()) return void end('parent-exit', 'the program that started the recorder has exited');
+        if (performance.now() - startedAt >= l.maxMinutes * 60_000) return void end('max-length', `it reached the maximum length of ${l.maxMinutes} minutes`);
+        const disk = await diskProblem(file, l);
+        if (disk) void end('disk', disk);
+    };
+    timer = setInterval(() => void check(), l.checkMs);
+    ready = true;
+    return { kill, stop: (why = 'stop was asked for') => end('asked', why) };
 }

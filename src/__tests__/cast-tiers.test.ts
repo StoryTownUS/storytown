@@ -57,10 +57,9 @@ describe('the scene plan reads the tiers', () => {
         { id: 'maya', name: 'Maya' }, { id: 'sal', name: 'Sal' },
         { id: 'deke', name: 'Deke', extra: true as const }, { id: 'walt', name: 'Walt', extra: true as const },
     ];
-    it('background people are in the Wide only — no Medium, no Close', () => {
+    it('background people get no Medium, no Close (and no Wide is added by itself)', () => {
         const p = proposeCoverage(script, emptySceneCoverage('s1'), chars);
-        const wide = p.setups.find((s) => s.subjectIds.length > 1)!;
-        expect(wide.subjectIds).toEqual(expect.arrayContaining(['deke', 'walt']));
+        expect(p.setups.some((s) => s.subjectIds.length > 1)).toBe(false);
         const singles = p.setups.filter((s) => s.subjectIds.length === 1).flatMap((s) => s.subjectIds);
         expect(singles).not.toContain('deke');
         expect(singles).not.toContain('walt');

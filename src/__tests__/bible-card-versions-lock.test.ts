@@ -64,7 +64,7 @@ describe('1 · go back — one action, two doors', () => {
     it('the strip and the AD call the SAME function; the AD door is last (cache order), checked, targeted by name', () => {
         expect(src('src/components/bible/BiblePictureVersions.tsx')).toMatch(/setBibleCardVersion\(entityId, v\)/);
         expect(src('src/lib/assistant-director/ad-bible-doors.ts')).toMatch(/setBibleCardVersion\(c\.e\.id, v\)/);
-        expect(AD_TOOLS.at(-3)?.key).toBe('setBiblePictureVersion'); // rehearsal-5 +1 2026-11-28 (setClipOn)
+        expect(AD_TOOLS.at(-19)?.key).toBe('setBiblePictureVersion'); // shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2-play +2 2026-11-30 (playShotInRoom, playSceneInRoom); rehearsal-5 +1 2026-11-28 (setClipOn); set-viewer +2 2026-11-29 (openLocationSet, takeSetPicture); previs-1 +1 2026-11-30 (setPersonAction)
         expect('setBiblePictureVersion' in CONFIRMS).toBe(true);
         expect(TARGET_PARAMS.setBiblePictureVersion).toEqual({ card: 'bible-card' });
     });

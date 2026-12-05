@@ -11,6 +11,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import type { ADTool, ADToolResult } from './ad-types';
+import { runWithLoader } from '@/components/ui/page-loader-store';
 import { listProjectsForMenu, openProjectFromMenu, startNewProject, lastProjectMenuList, type ProjectMenuEntry } from '@/lib/project-open';
 import { useProjectStore } from '@/stores/project-store';
 import { useADConversationStore, jobTurns, type ADTurn } from '@/stores/ad-conversation-store';
@@ -216,7 +217,8 @@ export const openProject: ADTool = {
         }
         return `Open the project "${ref}"?${savedFirst()} To go back, open it again from Load project.`;
     },
-    run: async (args) => {
+    // Slow internet (owner 2026-11-29): the project list read runs BEFORE the open — one horse covers both, no blank wait.
+    run: (args) => runWithLoader(`Opening ${String(args.project ?? '').trim() || 'the project'}…`, async () => {
         const ref = String(args.project ?? '').trim();
         const { projects, problems } = await listProjectsForMenu();
         const pick = pickProject(projects, ref);
@@ -242,7 +244,7 @@ export const openProject: ADTool = {
         } catch (e) {
             return fail(`"${pick.entry.name}" could not be opened: ${e instanceof Error ? e.message : String(e)}. No empty project was saved in its place.`);
         }
-    },
+    }),
 };
 
 /** Registry order (newest tools go last — the cache order stays). */

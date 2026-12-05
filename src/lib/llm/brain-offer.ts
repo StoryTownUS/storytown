@@ -4,7 +4,8 @@
    useful-error-popups (owner 2026-11-27): "add a close X. And a quick explanation of how to solve the problem ... a
    little click here to either change the model or add money." The pop-up = WHAT · WHY · HOW + up to 2 buttons; the
    ✕ is Sonner's own close button (components/ui/sonner.tsx). The Bell line is written by the caller, never here.
-   CLIENT-SAFE (pure types + one toast). Doors: the script read (technical-script/run.ts), the AD chat. */
+   CLIENT-SAFE (pure types + one toast). Doors: the script read (technical-script/run.ts), the AD chat, and (ai-switch-offer,
+   owner GO 2026-11-29) every older AI caller through `offerFromBody` / `saySwitched` — see docs/ai/credit-switch-doors.md. */
 
 export interface BrainOffer { brain: string; label: string; maker: string }
 
@@ -67,4 +68,38 @@ export async function offerBrains(o: { what: string; message: string; offers: re
     });
     const [action, cancel] = p.buttons;
     toast(p.title, { description: p.description, duration: 60_000, closeButton: true, ...(action ? { action } : {}), ...(cancel ? { cancel } : {}) });
+}
+
+/** ai-switch-offer (owner GO 2026-11-29): THE client door for an AI route's failure body. When it is the switch's own
+ *  answer (`fix` / `offers`: out of credits, bad key, no access, busy) → the SAME pop-up as the AD / script read
+ *  ([Use X] = setSelectedBrain + `retry`, or "add credits / add a key" when no other key reaches) and returns the plain
+ *  line for the caller's Bell / error text. Anything else → undefined (the caller words it as before). */
+export function offerFromBody(body: unknown, what: string, retry?: () => void): string | undefined {
+    const offers = offersOf(body);
+    const fix = fixOf(body);
+    if (!offers.length && !fix) return undefined;
+    const b = (body ?? {}) as { said?: unknown; error?: unknown };
+    const message = typeof b.said === 'string' ? b.said : typeof b.error === 'string' ? b.error : what;
+    void offerBrains({ what, message, offers, fix, retry }).catch((e) => console.error('[brain-offer] the pop-up could not be shown:', e));
+    return message;
+}
+
+/** Brain: Auto moved on (`switched` in a good answer: "OpenAI is out of credits — using … now") → one plain line, said. */
+export function saySwitched(body: unknown): void {
+    const line = (body as { switched?: unknown } | null)?.switched;
+    if (typeof line !== 'string' || !line) return;
+    void import('@/hooks/use-app-toast').then(({ toast }) => { toast(line); }).catch((e) => console.error('[brain-offer] the switch line could not be shown:', e));
+}
+
+/** A failed AI route's body as the Error a client service throws: the switch's plain line first, the body kept on the
+ *  error (`.body`) so the screen that catches it can show the pop-up with its own retry (`offerFromError`). */
+export function aiBodyError(body: unknown, fallback: string): Error & { body: unknown } {
+    const b = (body ?? {}) as { said?: unknown; error?: unknown };
+    const words = typeof b.said === 'string' ? b.said : typeof b.error === 'string' && b.error ? b.error : fallback;
+    return Object.assign(new Error(words), { body });
+}
+
+/** `offerFromBody` for an error a service threw with `aiBodyError` (anything else → undefined). */
+export function offerFromError(err: unknown, what: string, retry?: () => void): string | undefined {
+    return offerFromBody((err as { body?: unknown } | null)?.body, what, retry);
 }

@@ -15,6 +15,8 @@
 
 'use client';
 
+import { appEventHeader, APP_EVENT_HEADER } from '@/lib/app-events/shape';
+
 let installed = false;
 
 function isOwnApi(url: URL): boolean {
@@ -58,6 +60,9 @@ export function installApiAuthFetch(): void {
             const token = await currentAccessToken();
             if (token) { headers.set('authorization', `Bearer ${token}`); changed = true; }
         }
+        // app-events: a recorded person's call says which tab / page / AD turn it came from (nothing for anyone else).
+        const from = appEventHeader();
+        if (from) { headers.set(APP_EVENT_HEADER, from); changed = true; }
         // Personal copy: the disk projects folder is one subfolder per account — say which account is asking.
         const projectCall = url.pathname.startsWith('/api/project/');
         const pm = projectCall ? await import('@/lib/personal-mode') : null;

@@ -40,7 +40,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
     RUNS_ROOT, runFolderName, captureFile, runLogLine, appendRunLog, prepareForShot, screenshotPng, tryFullscreen,
-    startTabRecorder, videoSeconds, type CdpSend, type CdpOn, type LastCall, type Recording,
+    startTabRecorder, DEFAULT_MAX_MINUTES, type CdpSend, type CdpOn, type LastCall, type RecordingEnd, type TabRecorder,
 } from './ad-mcp-capture';
 
 const cdpPortArg = process.argv.find((a) => a.startsWith('--cdp-port='));
@@ -56,6 +56,8 @@ interface CdpConn {
     send: CdpSend;
     /** CDP events (the tab recorder's Page.screencastFrame). */
     on: CdpOn;
+    /** Called once when the tab connection closes (the recorder stops and saves). */
+    onClosed: (cb: () => void) => void;
     close: () => void;
 }
 
@@ -72,20 +74,29 @@ async function connectCdp(port: number, urlMatch = 'http://localhost'): Promise<
     });
 
     let id = 0;
-    const pending = new Map<number, (v: unknown) => void>();
+    const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
+    const closedCbs = new Set<() => void>();
     const listeners = new Set<{ method: string; cb: (p: any) => void }>();
     ws.on('message', (raw) => {
         const msg = JSON.parse(raw.toString());
         if (msg.method) for (const l of listeners) if (l.method === msg.method) l.cb(msg.params);
         if (msg.id && pending.has(msg.id)) {
-            pending.get(msg.id)!(msg);
+            pending.get(msg.id)!.resolve(msg);
             pending.delete(msg.id);
         }
     });
+    // A closed tab answers nothing: fail every waiting call instead of hanging it forever.
+    ws.on('error', (e) => console.error(`[ad-mcp-live-bridge] tab connection error: ${e.message}`)); // 'close' always follows
+    ws.on('close', () => {
+        for (const p of pending.values()) p.reject(new Error('The browser tab connection closed before it answered.'));
+        pending.clear();
+        for (const cb of closedCbs) cb();
+    });
     const send = (method: string, params: Record<string, unknown> = {}) =>
-        new Promise<any>((resolve) => {
+        new Promise<any>((resolve, reject) => {
+            if (ws.readyState !== WebSocket.OPEN) return reject(new Error(`The browser tab connection is closed (${method}).`));
             const myId = ++id;
-            pending.set(myId, resolve);
+            pending.set(myId, { resolve, reject });
             ws.send(JSON.stringify({ id: myId, method, params }));
         });
 
@@ -105,6 +116,7 @@ async function connectCdp(port: number, urlMatch = 'http://localhost'): Promise<
             return r.result;
         },
         on: (method, cb) => { const l = { method, cb }; listeners.add(l); return () => { listeners.delete(l); }; },
+        onClosed: (cb) => { closedCbs.add(cb); },
         close: () => ws.close(),
     };
 }
@@ -112,7 +124,10 @@ async function connectCdp(port: number, urlMatch = 'http://localhost'): Promise<
 /* Capture state (owner 2026-11-27): the run folder sticks for the life of this server; the last liveCallTool goes in run-log.md. */
 let runDir: string | null = null;
 let lastCall: LastCall | null = null;
-let recording: Recording | null = null;
+let recording: { file: string; rec: TabRecorder } | null = null;
+let starting = false; // two starts at once would leave a recorder nobody can stop
+/** A recording a limit stopped, not yet told to the caller: the next start/stopRecording says it. */
+let untold: RecordingEnd | null = null;
 const useRunDir = (folder?: string) => {
     if (folder || !runDir) runDir = path.join(RUNS_ROOT, runFolderName(folder));
     return runDir;
@@ -260,15 +275,18 @@ server.registerTool(
     {
         title: 'Start a video of the app tab',
         description: 'Films the bridged TAB itself (CDP Page.startScreencast → ffmpeg mp4; the app area only), so it works whatever ' +
-            'workspace or window is showing. One at a time. Saves NN-<name>.mp4 next to the screenshots; stop with stopRecording.',
+            'workspace or window is showing. One at a time. Saves NN-<name>.mp4 next to the screenshots; stop with stopRecording. ' +
+            'Stops and saves by itself at maxMinutes, when the disk runs low (under 20 GB free, or the video over 10 GB), when the tab closes, or when its caller exits.',
         inputSchema: {
             name: z.string().describe('What the video shows, e.g. "train-a-lora".'),
             step: z.string().optional().describe('The how-to step (goes in run-log.md).'),
             folder: z.string().optional().describe('Run folder name (same as captureScreenshot).'),
+            maxMinutes: z.number().positive().max(180).optional().describe(`Longest the video may run before it stops by itself. Default ${DEFAULT_MAX_MINUTES}.`),
         },
     },
-    async ({ name, step, folder }) => {
-        if (recording) return textResult({ ok: false, message: `Already recording ${recording.file} — stopRecording first.` }, true);
+    async ({ name, step, folder, maxMinutes }) => {
+        if (recording || starting) return textResult({ ok: false, message: `Already recording ${recording?.file ?? '(one is just starting)'} — stopRecording first.` }, true);
+        starting = true;
         let conn: CdpConn | null = null;
         try {
             conn = await connectCdp(CDP_PORT);
@@ -277,15 +295,27 @@ server.registerTool(
             const dir = useRunDir(folder);
             const file = captureFile(dir, name, 'mp4');
             const c = conn;
-            const rec = await startTabRecorder(c.send, c.on, file, size);
-            // The recording owns this tab connection until stopRecording (frames arrive on it).
-            recording = { file, dir, name, started: Date.now(), stop: async () => { try { await rec.stop(); } finally { c.close(); } }, kill: () => { rec.kill(); c.close(); } };
+            const minutes = maxMinutes ?? DEFAULT_MAX_MINUTES;
+            const rec = await startTabRecorder(c.send, c.on, file, size, undefined, undefined, {
+                maxMinutes: minutes, onClosed: c.onClosed,
+                onEnd: (end) => {
+                    recording = null;
+                    if (end.reason !== 'asked') untold = end;
+                    c.close();
+                    if (end.reason === 'parent-exit') setImmediate(() => process.exit(end.ok ? 0 : 1)); // nobody left to serve
+                    appendRunLog(dir, runLogLine({ time: new Date(), file, last: lastCall, extra: end.message }));
+                },
+            });
+            // The recording owns this tab connection until it ends (frames arrive on it).
+            recording = { file, rec };
             conn = null;
-            appendRunLog(dir, runLogLine({ time: new Date(), step, file, last: lastCall, extra: `recording started (the tab, ${size.width}×${size.height})` }));
-            return textResult({ ok: true, recording: file, size: `${size.width}x${size.height}` });
+            const previousRecording = untold; untold = null;
+            appendRunLog(dir, runLogLine({ time: new Date(), step, file, last: lastCall, extra: `recording started (the tab, ${size.width}×${size.height}, at most ${minutes} min)` }));
+            return textResult({ ok: true, recording: file, size: `${size.width}x${size.height}`, maxMinutes: minutes, ...(previousRecording ? { previousRecording } : {}) });
         } catch (e) {
             return failure(e);
         } finally {
+            starting = false;
             conn?.close();
         }
     },
@@ -295,37 +325,28 @@ server.registerTool(
     'stopRecording',
     {
         title: 'Stop the tab video',
-        description: 'Stops the running recording, saves it, and returns its path, length (read back with ffprobe) and size.',
+        description: 'Stops the running recording, saves it, and returns its path, length and frame count (read back with ffprobe) and size. ' +
+            'If a limit already stopped it, says which one; `ok: false` means the video is not good.',
         inputSchema: {},
     },
     async () => {
-        const rec = recording;
-        if (!rec) return textResult({ ok: false, message: 'No recording is running.' }, true);
-        recording = null;
-        try {
-            await rec.stop();
-            const seconds = videoSeconds(rec.file);
-            const bytes = fs.statSync(rec.file).size;
-            appendRunLog(rec.dir, runLogLine({ time: new Date(), file: rec.file, last: lastCall, extra: `recording stopped, ${seconds.toFixed(1)} s` }));
-            return textResult({ ok: true, file: rec.file, seconds: Number(seconds.toFixed(2)), bytes });
-        } catch (e) {
-            return failure(e);
-        }
+        // A limit may have stopped it already (or be saving it now): stop() gives that same ending.
+        const end = recording ? await recording.rec.stop() : untold;
+        if (!end) return textResult({ ok: false, message: 'No recording is running.' }, true);
+        untold = null;
+        return textResult(end, !end.ok);
     },
 );
 
-/* No orphan recorder: a recording left running is stopped (and saved) when this server goes away. */
-process.on('exit', () => { if (recording) recording.kill(); });
-for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) {
-    process.on(sig, async () => {
-        if (recording) await recording.stop().catch(() => {});
-        process.exit(0);
-    });
-}
-process.stdin.on('close', async () => {
-    if (recording) await recording.stop().catch(() => {});
-    process.exit(0);
-});
+/* No orphan recorder: a recording left running is stopped (and saved) when this server goes away. stop() never throws
+   and can't hang; a killed server closes ffmpeg's input, so ffmpeg ends too. */
+process.on('exit', () => { recording?.rec.kill(); });
+const shutDown = async (why: string) => {
+    const end = await recording?.rec.stop(why);
+    process.exit(end && !end.ok ? 1 : 0);
+};
+for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) process.on(sig, () => void shutDown(`the recorder's server got ${sig}`));
+process.stdin.on('close', () => void shutDown('the program that started the recorder has gone (its connection closed)'));
 
 async function main() {
     const transport = new StdioServerTransport();

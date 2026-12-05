@@ -423,7 +423,7 @@ export function candidatesOf(kind: LookupKind, w: LookupWorld): LookupChoice[] |
 }
 
 /** THE grounding check for ONE resolved target. `stop` = the AD's question (plain names, ≤8 + "…and N more"). */
-export function groundTarget(kindIn: LookupKind, targetIn: LookupTarget, w: LookupWorld, talk: DirectorTalk): { grounded: Grounded; stop?: string } | null {
+export function groundTarget(kindIn: LookupKind, targetIn: LookupTarget, w: LookupWorld, talk: DirectorTalk, label?: string): { grounded: Grounded; stop?: string } | null {
     // A shot named as a clip (G-37) is judged as the SHOT: "the shot" is one of the shots, not one of the clips.
     const asShot = kindIn === 'clip' && !!targetIn.segmentId;
     const kind: LookupKind = asShot ? 'muybridge-shot' : kindIn;
@@ -447,6 +447,16 @@ export function groundTarget(kindIn: LookupKind, targetIn: LookupTarget, w: Look
     // Vague = the latest message doesn't name THIS target: "the shot" / "the clip" / "it" / "that one" / no target word at all
     // — and also a message naming ANOTHER one (the brain's pick differs from the director's words): asked, never run.
     const noun = NOUN[kind] ?? 'one';
+    // ad-ask-not-retry FIX 1 (18 of 18 live "Which shot?" stops: the brain HAD named wand / 1A, read "the director didn't
+    // say which" as a puzzle and sent the same call 3×): when the director's words named ANOTHER one, or no <noun> at all,
+    // the stop says the pick was the brain's and gives the ONE question. "Which shot? The shots are …" stays for the truly
+    // vague ask ("move the shot one second later" — the noun said, no name).
+    const ask = (q: string) => `Ask: "${label ? `Do you want “${label}” for ${target.plainName}${q}` : `Shall I work on ${target.plainName}${q}`}?" and wait.`;
+    if (inLatest.length) return { grounded: 'asked', stop: `Ask the director first: the director asked for ${inLatest.map((c) => c.plainName).join(', ')} — not ${target.plainName}. ${ask(' too')} Nothing was changed.` };
+    const lastWord = noun.split(' ').pop()!.toLowerCase();
+    if (!new RegExp(`\\b${lastWord}s?\\b`, 'i').test(talk.latest)) {
+        return { grounded: 'asked', stop: `Ask the director first: the director's message named no ${noun} — ${target.plainName} was your own pick. ${ask('')} Nothing was changed.` };
+    }
     const first = [...inLatest, ...byDirector, ...byAD]; // the ones just named lead the choices
     const order = [...new Set([...first.map((c) => all.find((o) => o.id === c.id)!), ...all])];
     const shown = order.slice(0, 8).map((c) => c.plainName).join(', ') + (all.length > 8 ? `, …and ${all.length - 8} more` : '');

@@ -18,7 +18,9 @@
    GIVE PRO (owner 2026-11-18, owner by hand only — NO AD door): search every
    account by email → Give Pro (date field + ask first) → the gifts list
    (Change date, End Pro — ask first, danger). Lines come from the read-back.
-   DaVinci-minimal: plain text + numbers, text buttons, no boxes/switches.
+   OBS-READ (2026-12-01): summary numbers on top, three quiet section cards (Guests · Give Pro · Guest AI keys);
+   a guest row is grouped: who · money (Left coloured by what's left) · On/Off dot · budget actions · account
+   actions set apart on the right (Delete in red). Text buttons, no switches.
    ═══════════════════════════════════════════════════════════════ */
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
@@ -35,12 +37,28 @@ import {
 import { when } from './ConversationsView';
 import { PRO_GIFT_STORAGE_GB } from '@/lib/plans';
 import { giftDateField, giftDateWords, giftEndOfDay, giftStatusWords, type ProAccount, type ProGiftRow } from '@/lib/pro-gift';
+import { LoadingLine } from '@/components/ui/loading-line';
 
-const link = 'text-muted-foreground hover:text-foreground disabled:opacity-40';
+const link = 'obs-btn';
+const ROW = 'obs-row hover:bg-transparent';
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
 
-function Head({ children }: { children: ReactNode }) {
-    return <h2 className="mt-6 mb-2 text-[10px] font-medium uppercase tracking-[0.05em] text-muted-foreground">{children}</h2>;
+/** A section card: readable title + one plain line. */
+function Card({ title, sub, children, testId }: { title: string; sub: string; children: ReactNode; testId?: string }) {
+    return (
+        <section className="obs-card" data-testid={testId}>
+            <h2 className="obs-card-title">{title}</h2>
+            <p className="obs-card-sub">{sub}</p>
+            {children}
+        </section>
+    );
+}
+
+/** Left: green with a quarter or more of the budget left, amber under that, red when nothing is left. */
+export function leftTone(budgetCents: number, spentCents: number): 'ok' | 'nt' | 'bad' {
+    const left = budgetCents - spentCents;
+    if (left <= 0) return 'bad';
+    return budgetCents > 0 && left / budgetCents >= 0.25 ? 'ok' : 'nt';
 }
 
 /** Ask first before turning a guest OFF (red "Turn off"); ON just goes. Same function as the AD's setGuestOn. */
@@ -265,7 +283,7 @@ export function GuestsView({ onOpenGuest }: { onOpenGuest?: (guest: GuestRow) =>
         }
     };
 
-    if (!list && !loadError) return <p className="text-[13px] text-muted-foreground">Loading…</p>;
+    if (!list && !loadError) return <p className="text-[13px] text-muted-foreground"><LoadingLine /></p>;
 
     const keyRows = list ? guestKeyRows(list.keys) : null;
 
@@ -278,7 +296,7 @@ export function GuestsView({ onOpenGuest }: { onOpenGuest?: (guest: GuestRow) =>
                 <div className="mb-3">
                     <p data-testid="guest-secret" className="flex flex-wrap items-center gap-x-3">
                         <span>{secret.name} · {secret.email} · password</span>
-                        <span className="font-mono tabular-nums select-all">{secret.password}</span>
+                        <span className="font-medium tabular-nums select-all">{secret.password}</span>
                         <button type="button" data-testid="guest-secret-copy" className={link} onClick={() => void copySecret()}>{secret.copied ? 'copied' : 'Copy'}</button>
                         <button type="button" data-testid="guest-secret-dismiss" aria-label="Hide the password" className={link} onClick={() => setSecret(null)}>×</button>
                     </p>
@@ -286,9 +304,19 @@ export function GuestsView({ onOpenGuest }: { onOpenGuest?: (guest: GuestRow) =>
                 </div>
             )}
 
+            {list && list.guests.length > 0 && (
+                <div data-testid="guests-sum" className="obs-sum">
+                    <div><b>{list.guests.length}</b>{list.guests.length === 1 ? 'guest' : 'guests'}</div>
+                    <div className="obs-sum--ok"><b>{list.guests.filter((g) => g.active).length}</b>on</div>
+                    <div><b>{money(list.guests.reduce((a, g) => a + g.spentCents, 0))}</b>used</div>
+                    <div><b>{money(list.guests.reduce((a, g) => a + g.budgetCents - g.spentCents, 0))}</b>left</div>
+                </div>
+            )}
+
             {list && (
-                <div data-testid="new-guest-row" className="mb-3 flex items-center gap-3">
-                    <span className="text-muted-foreground">Add guest</span>
+                <Card title="Guests" sub="People with a guest pass: they use the AI on your keys, up to the budget you set. Click a name to see their conversations.">
+                <div data-testid="new-guest-row" className="obs-form mb-3">
+                    <span className="obs-lbl">Add guest</span>
                     <Input
                         data-testid="new-guest-email"
                         aria-label="New guest's email"
@@ -297,7 +325,7 @@ export function GuestsView({ onOpenGuest }: { onOpenGuest?: (guest: GuestRow) =>
                         placeholder="email"
                         value={newEmail}
                         onChange={(e) => setNewEmail(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') addGuest(); }}
+                        onKeyDown={(e) => { if (e.key === 'Enter' && !busy) addGuest(); }}
                     />
                     <Input
                         data-testid="new-guest-label"
@@ -307,87 +335,87 @@ export function GuestsView({ onOpenGuest }: { onOpenGuest?: (guest: GuestRow) =>
                         placeholder="Guest 6"
                         value={newLabel}
                         onChange={(e) => setNewLabel(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') addGuest(); }}
+                        onKeyDown={(e) => { if (e.key === 'Enter' && !busy) addGuest(); }}
                     />
                     <button type="button" data-testid="new-guest-add" disabled={busy} className={link} onClick={addGuest}>Add</button>
                 </div>
-            )}
 
-            {list && (list.guests.length === 0 ? (
-                <p className="text-muted-foreground">No guests yet.</p>
+            {list.guests.length === 0 ? (
+                <p className="obs-quiet">No guests yet.</p>
             ) : (
-                <Table data-testid="guests-list">
+                <Table data-testid="guests-list" className="obs-t">
                     <TableHeader>
-                        <TableRow className="obs-row hover:bg-transparent">
+                        <TableRow className={ROW}>
                             <TableHead>Guest</TableHead>
-                            <TableHead>Email</TableHead>
-                            <TableHead className="text-right">Used</TableHead>
-                            <TableHead className="text-right">Budget</TableHead>
-                            <TableHead className="text-right">Left</TableHead>
+                            <TableHead className="obs-num">Used</TableHead>
+                            <TableHead className="obs-num">Left</TableHead>
                             <TableHead>Last used</TableHead>
                             <TableHead>On/Off</TableHead>
-                            <TableHead />
+                            <TableHead>Add to budget</TableHead>
                             <TableHead />
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {list.guests.map((g) => (
-                            <TableRow key={g.userId} data-testid="guest-row" className="obs-row hover:bg-transparent">
+                            <TableRow key={g.userId} data-testid="guest-row" className={ROW}>
                                 <TableCell>
-                                    <button type="button" className="hover:underline" title="Show this guest's conversations" onClick={() => onOpenGuest?.(g)}>{guestName(g)}</button>
+                                    <button type="button" className="font-medium hover:underline" title="Show this guest's conversations" onClick={() => onOpenGuest?.(g)}>{guestName(g)}</button>
+                                    <div className="obs-dim2 text-[12px]">{g.email ?? '—'}</div>
                                 </TableCell>
-                                <TableCell className="text-muted-foreground">{g.email ?? '—'}</TableCell>
-                                <TableCell className="text-right tabular-nums">{money(g.spentCents)} of {money(g.budgetCents)}</TableCell>
-                                <TableCell className="text-right tabular-nums">{money(g.budgetCents)}</TableCell>
-                                <TableCell className="text-right tabular-nums">{money(g.budgetCents - g.spentCents)}</TableCell>
-                                <TableCell className="text-muted-foreground">{g.lastUsedAt ? when(g.lastUsedAt) : 'never'}</TableCell>
+                                <TableCell className="obs-num">{money(g.spentCents)} <span className="obs-dim2">of {money(g.budgetCents)}</span></TableCell>
+                                <TableCell className={`obs-num font-medium obs-left--${leftTone(g.budgetCents, g.spentCents)}`}>{money(g.budgetCents - g.spentCents)}</TableCell>
+                                <TableCell className="obs-dim whitespace-nowrap">{g.lastUsedAt ? when(g.lastUsedAt) : 'never'}</TableCell>
                                 <TableCell>
                                     <button
                                         type="button"
                                         data-testid="guest-onoff"
                                         disabled={busy}
                                         aria-label={g.active ? `${guestName(g)} is on. Turn off` : `${guestName(g)} is off. Turn on`}
-                                        className={g.active ? 'text-foreground hover:underline disabled:opacity-40' : 'text-[#f3a3a3] hover:underline disabled:opacity-40'}
+                                        title={g.active ? 'On: can use the AI. Click to turn off' : 'Off: cannot use the AI. Click to turn on'}
+                                        className={`obs-st ${g.active ? 'obs-st--ok' : 'obs-st--nt'} hover:underline disabled:opacity-40`}
                                         onClick={() => void act(() => toggleGuest(g))}
                                     >
-                                        {g.active ? 'On' : 'Off'}
+                                        <i className="mx-dot" />{g.active ? 'On' : 'Off'}
                                     </button>
                                 </TableCell>
                                 <TableCell>
-                                    <span className="flex items-center gap-3 whitespace-nowrap">
+                                    <span className="obs-acts">
                                         <button type="button" data-testid="guest-add5" disabled={busy} className={link} onClick={() => void act(() => addGuestBudget(g, 500))}>+ $5</button>
                                         <button type="button" data-testid="guest-add20" disabled={busy} className={link} onClick={() => void act(() => addGuestBudget(g, 2000))}>+ $20</button>
-                                        <span className="text-muted-foreground">Add $</span>
-                                        <Input
-                                            data-testid="guest-add-field"
-                                            aria-label={`Dollars to add to ${guestName(g)}`}
-                                            type="number" min="0" step="1" inputMode="decimal" size="xs"
-                                            className="obs-field w-16 px-1"
-                                            placeholder="0"
-                                            value={addField[g.userId] ?? ''}
-                                            onChange={(e) => setAddField((f) => ({ ...f, [g.userId]: e.target.value }))}
-                                            onKeyDown={(e) => { if (e.key === 'Enter') addTyped(g); }}
-                                        />
+                                        <span className="flex items-center gap-1">
+                                            <span className="obs-dim">$</span>
+                                            <Input
+                                                data-testid="guest-add-field"
+                                                aria-label={`Dollars to add to ${guestName(g)}`}
+                                                type="number" min="0" step="1" inputMode="decimal" size="xs"
+                                                className="obs-field w-14 px-1"
+                                                placeholder="0"
+                                                value={addField[g.userId] ?? ''}
+                                                onChange={(e) => setAddField((f) => ({ ...f, [g.userId]: e.target.value }))}
+                                                onKeyDown={(e) => { if (e.key === 'Enter' && !busy) addTyped(g); }}
+                                            />
+                                        </span>
                                         <button type="button" data-testid="guest-add" disabled={busy} className={link} onClick={() => addTyped(g)}>Add</button>
                                     </span>
                                 </TableCell>
                                 <TableCell>
-                                    <span className="flex items-center gap-3 whitespace-nowrap">
-                                        <button type="button" data-testid="guest-new-password" disabled={busy} className={link} onClick={() => newPassword(g)}>New password</button>
-                                        <button type="button" data-testid="guest-delete" disabled={busy} className={link} onClick={() => removeGuest(g)}>Delete</button>
+                                    <span className="obs-acts obs-acts--end">
+                                        <button type="button" data-testid="guest-new-password" disabled={busy} className={`${link} obs-btn--quiet`} onClick={() => newPassword(g)}>New password</button>
+                                        <span className="obs-sep" aria-hidden="true" />
+                                        <button type="button" data-testid="guest-delete" disabled={busy} className={`${link} obs-btn--danger`} onClick={() => removeGuest(g)}>Delete</button>
                                     </span>
                                 </TableCell>
                             </TableRow>
                         ))}
                     </TableBody>
                 </Table>
-            ))}
+            )}
+                </Card>
+            )}
 
             {list && (
-                <>
-                    <Head>Give Pro</Head>
-                    <p className="mb-2 text-[12px] text-muted-foreground">Pro {PRO_GIFT_STORAGE_GB} GB until a date you pick. It turns on their research study; turning the study off ends it.</p>
-                    <div data-testid="gift-search-row" className="mb-3 flex items-center gap-3">
+                <Card title="Give Pro" sub={`Pro ${PRO_GIFT_STORAGE_GB} GB until a date you pick. It turns on their research study; turning the study off ends it.`}>
+                    <div data-testid="gift-search-row" className="obs-form mb-3">
                         <Input
                             data-testid="gift-search"
                             aria-label="Search accounts by email"
@@ -396,17 +424,17 @@ export function GuestsView({ onOpenGuest }: { onOpenGuest?: (guest: GuestRow) =>
                             placeholder="email"
                             value={findWords}
                             onChange={(e) => setFindWords(e.target.value)}
-                            onKeyDown={(e) => { if (e.key === 'Enter') search(); }}
+                            onKeyDown={(e) => { if (e.key === 'Enter' && !busy) search(); }}
                         />
                         <button type="button" data-testid="gift-search-go" disabled={busy} className={link} onClick={search}>Search</button>
                     </div>
                     {found && found.length > 0 && (
-                        <Table data-testid="gift-accounts">
+                        <Table data-testid="gift-accounts" className="obs-t">
                             <TableBody>
                                 {found.map((a) => {
                                     const blocked = giveBlocked(a);
                                     return (
-                                        <TableRow key={a.userId} data-testid="gift-account-row" className="obs-row hover:bg-transparent">
+                                        <TableRow key={a.userId} data-testid="gift-account-row" className={ROW}>
                                             <TableCell>{a.email ?? '—'}</TableCell>
                                             <TableCell className="text-muted-foreground">{a.plan}</TableCell>
                                             <TableCell className="text-muted-foreground">study {a.studyOn ? 'on' : 'off'}</TableCell>
@@ -433,9 +461,9 @@ export function GuestsView({ onOpenGuest }: { onOpenGuest?: (guest: GuestRow) =>
                     )}
                     {list.giftsError && <p data-testid="gifts-error" className="mt-3 text-[#f3a3a3]">{list.giftsError}</p>}
                     {(list.gifts ?? []).length > 0 && (
-                        <Table data-testid="gifts-list" className="mt-3">
+                        <Table data-testid="gifts-list" className="obs-t mt-3">
                             <TableHeader>
-                                <TableRow className="obs-row hover:bg-transparent">
+                                <TableRow className={ROW}>
                                     <TableHead>Gift to</TableHead>
                                     <TableHead>Until</TableHead>
                                     <TableHead>Study</TableHead>
@@ -445,17 +473,17 @@ export function GuestsView({ onOpenGuest }: { onOpenGuest?: (guest: GuestRow) =>
                             </TableHeader>
                             <TableBody>
                                 {(list.gifts ?? []).map((g) => (
-                                    <TableRow key={g.userId} data-testid="gift-row" className="obs-row hover:bg-transparent">
+                                    <TableRow key={g.userId} data-testid="gift-row" className={ROW}>
                                         <TableCell>{g.email ?? '—'}</TableCell>
                                         <TableCell className="tabular-nums">{g.until ? giftDateWords(g.until) : '—'}</TableCell>
                                         <TableCell className="text-muted-foreground">{g.studyOn ? 'on' : 'off'}</TableCell>
-                                        <TableCell data-testid="gift-status" className={g.active ? 'text-foreground' : 'text-muted-foreground'}>{giftStatusWords(g)}</TableCell>
+                                        <TableCell data-testid="gift-status" className={`obs-st ${g.active ? 'obs-st--ok' : 'obs-st--nc'}`}><i className="mx-dot" />{giftStatusWords(g)}</TableCell>
                                         <TableCell>
                                             {g.active && (
                                                 <span className="flex items-center gap-3 whitespace-nowrap">
                                                     {dateField(g.userId, g.email, g.until)}
                                                     <button type="button" data-testid="gift-change-date" disabled={busy} className={link} onClick={() => give(g, g.until)}>Change date</button>
-                                                    <button type="button" data-testid="gift-end" disabled={busy} className={link} onClick={() => endGift(g)}>End Pro</button>
+                                                    <button type="button" data-testid="gift-end" disabled={busy} className={`${link} obs-btn--danger`} onClick={() => endGift(g)}>End Pro</button>
                                                 </span>
                                             )}
                                         </TableCell>
@@ -464,18 +492,16 @@ export function GuestsView({ onOpenGuest }: { onOpenGuest?: (guest: GuestRow) =>
                             </TableBody>
                         </Table>
                     )}
-                </>
+                </Card>
             )}
 
             {list && keyRows && (
-                <>
-                    <Head>Guest AI keys</Head>
-                    <p className="mb-2 text-[12px] text-muted-foreground">Guests use these keys (never their own). A saved key is never shown again: only its last 4 characters.</p>
+                <Card title="Guest AI keys" sub="Guests use these keys (never their own). A saved key is never shown again: only its last 4 characters.">
                     {keyRows.set.length > 0 && (
-                        <Table data-testid="guest-keys">
+                        <Table data-testid="guest-keys" className="obs-t">
                             <TableBody>
                                 {keyRows.set.map((p) => (
-                                    <TableRow key={p.id} data-testid="guest-key-row" className="obs-row hover:bg-transparent">
+                                    <TableRow key={p.id} data-testid="guest-key-row" className={ROW}>
                                         <TableCell className="w-[160px]">{p.name}</TableCell>
                                         <TableCell className="w-[110px] tabular-nums text-muted-foreground" data-testid={`guest-key-${p.id}`}>{p.masked}</TableCell>
                                         <TableCell>
@@ -488,10 +514,10 @@ export function GuestsView({ onOpenGuest }: { onOpenGuest?: (guest: GuestRow) =>
                                                     placeholder="paste key"
                                                     value={keyField[p.id] ?? ''}
                                                     onChange={(e) => setKeyField((f) => ({ ...f, [p.id]: e.target.value }))}
-                                                    onKeyDown={(e) => { if (e.key === 'Enter') saveKey(p.id); }}
+                                                    onKeyDown={(e) => { if (e.key === 'Enter' && !busy) saveKey(p.id); }}
                                                 />
                                                 <button type="button" data-testid={`guest-key-save-${p.id}`} disabled={busy} className={link} onClick={() => saveKey(p.id)}>Save</button>
-                                                <button type="button" data-testid={`guest-key-remove-${p.id}`} disabled={busy} className={link} onClick={() => removeKey(p.id, p.name)}>Remove</button>
+                                                <button type="button" data-testid={`guest-key-remove-${p.id}`} disabled={busy} className={`${link} obs-btn--danger`} onClick={() => removeKey(p.id, p.name)}>Remove</button>
                                             </span>
                                         </TableCell>
                                     </TableRow>
@@ -502,8 +528,8 @@ export function GuestsView({ onOpenGuest }: { onOpenGuest?: (guest: GuestRow) =>
                     {keyRows.unset.length === 0 ? (
                         <p data-testid="guest-key-add-row" className="mt-3 text-muted-foreground">Every key is set.</p>
                     ) : (
-                        <div data-testid="guest-key-add-row" className="mt-3 flex items-center gap-3">
-                            <span className="text-muted-foreground">Add a key</span>
+                        <div data-testid="guest-key-add-row" className="obs-form mt-3">
+                            <span className="obs-lbl">Add a key</span>
                             <Select value={pickProvider} onValueChange={setPickProvider}>
                                 <SelectTrigger data-testid="guest-key-pick" aria-label="Which key" variant="outline" className="h-6 min-w-40 text-[13px]">
                                     <SelectValue placeholder="provider" />
@@ -522,12 +548,12 @@ export function GuestsView({ onOpenGuest }: { onOpenGuest?: (guest: GuestRow) =>
                                 placeholder="paste key"
                                 value={pickKey}
                                 onChange={(e) => setPickKey(e.target.value)}
-                                onKeyDown={(e) => { if (e.key === 'Enter') saveNewKey(); }}
+                                onKeyDown={(e) => { if (e.key === 'Enter' && !busy) saveNewKey(); }}
                             />
                             <button type="button" data-testid="guest-key-add-save" disabled={busy} className={link} onClick={saveNewKey}>Save</button>
                         </div>
                     )}
-                </>
+                </Card>
             )}
         </section>
     );

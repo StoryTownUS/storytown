@@ -263,6 +263,10 @@ export interface ModelSpec {
      *  EXACT MODEL_PROOFS row does (same rule `wireOwner` had, menu-models-builder.ts). */
     ownProofOnly?: boolean;
 
+    /** Marey (2026-11-29): the maker bills ONE flat price per video whatever its length (fal: "$2.00 per video") — the
+     *  grid / AD shelf say it per run (cell-price.ts), never a per-second share of an 8 s example. */
+    pricedPerRun?: boolean;
+
     /** S25 size truth (2026-11-16): video models only — true = this model's image-to-video endpoint has NO
      *  aspect_ratio input (read from its real fal openapi schema): the made video takes the FIRST FRAME's shape, so the
      *  card says "shape follows the first frame" and no shape is sent. false = the schema takes aspect_ratio with a
@@ -447,6 +451,10 @@ export interface CostEstimate {
     /** The real pixels this send makes when the estimator knows them better than the size table (a clip made at
      *  its source's own size, e.g. LTX-2 19B restyle) — the pay card shows this. */
     sizeText?: string;
+
+    /** previs-5-true-price: the input-video seconds this price INCLUDES (a video riding as the input, billed by the maker).
+     *  Absent = the estimator did not price a riding video — a movement quote then refuses loudly (never the normal price). */
+    videoInputSeconds?: number;
 }
 
 // ─── Errors ───

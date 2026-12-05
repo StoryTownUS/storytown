@@ -1,0 +1,8 @@
+/* previs-2-play — the set viewer's Play row (theme vars: reads in dark and light). */
+.st-play-bar { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; }
+.st-play-bar__scrub { width: 140px; }
+.st-play-bar__time { font-size: 12px; font-variant-numeric: tabular-nums; color: rgba(var(--tint-rgb), 0.75); white-space: nowrap; }
+.st-play-bar__stale { color: rgba(var(--tint-rgb), 0.55); font-style: italic; }
+.st-play-bar__length { display: inline-flex; align-items: center; gap: 4px; }
+.st-play-bar__length-field { width: 56px; }
+.st-play-bar__warn { font-size: 12px; color: var(--destructive); max-width: 360px; white-space: normal; }

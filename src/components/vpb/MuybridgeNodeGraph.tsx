@@ -384,6 +384,7 @@ import NewPictureTool from './NewPictureTool';
 import { appToast } from '@/hooks/use-app-toast';
 import { BIBLE_NODE_TYPE, BIBLE_DRAG_MIME, isBibleKind, type BibleCardKind, type BibleCardData } from './bible-canvas';
 import { COVERAGE_NODE_TYPE, coverageCardState, type CoverageCardData } from './coverage-card';
+import { PREVIS_NODE_TYPE, previsCardsToPlace, type PrevisCardData } from './previs-card';
 import { lostLooseMessage } from '@/lib/coverage/lost-loose';
 import { shotName, storyboardCodeOf } from '@/lib/assistant-director/ad-plain-names';
 import { CABLE_IN, applyCables, cableSentence, cablesInto, isCableSourceType, planCable, planCableEdges, PLAN_EDGE, type CablePlan } from './canvas-cables';
@@ -3706,7 +3707,7 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
             const sourceKind = nodeKindOf(sourceNodeId);
             const targetKind = nodeKindOf(targetNodeId);
             // Job 4: a Story Bible / camera cable — the SAME writer the hand's onConnect runs (planCable → the ONE rule).
-            if (sourceKind === 'bible' || sourceKind === 'coverage') {
+            if (sourceKind === 'bible' || sourceKind === 'coverage' || sourceKind === 'previs') {
                 if (targetKind === 'unknown') return { ok: false, message: 'I can’t find that card on the canvas — check the target id (read the canvas first).' };
                 const r = writeCableRef.current({ source: sourceNodeId, target: targetNodeId }, opts?.camera);
                 return r.ok ? { ...r, meaning: 'reference' } : r;
@@ -5681,6 +5682,7 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
             const seedPrompt = (srcShot?.action || srcShot?.scriptText || srcShot?.subjectDescription || '').trim() || '';
             const seg = draftSegment({ job: 'image-to-video' });
             seg.prompt = seedPrompt;
+            if (srcShotId) seg.shotRowId = srcShotId; // shot-box-tie Part 4: the storyboard shot it makes, by id
             const segId = `segment-${seg.id}`;
             pendingDraftPos.current.set(segId, { x: cPos.x + (cW - SEG_W) / 2, y: cPos.y + cH + 80 });
             useSegments.getState().add(seg);
@@ -6808,6 +6810,38 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
         return id;
     }, [setNodes, takeSnapshot]);
 
+    /* previs-4-card: the Previs card (previs-card.ts) — saves only { shotRowId } (its birth shot). The first printed take puts it
+       next to its shot card, cabled in, by itself; the AD's cablePrevisToShot puts / finds it (putPrevisCard). */
+    const placePrevisCard = useCallback((card: PrevisCardData, flowPos: { x: number; y: number }): string => {
+        takeSnapshot();
+        const id = freshCardId('previs');
+        setNodes(prev => [...prev.map(n => (n.selected ? { ...n, selected: false } : n)),
+            { id, type: PREVIS_NODE_TYPE, position: flowPos, selected: true, data: { shotRowId: card.shotRowId } as Record<string, unknown> }]);
+        return id;
+    }, [setNodes, takeSnapshot]);
+    /* The cable of an auto-placed card waits one render (the card must be in the canvas's nodes) and then goes through THE
+       writer (writeCableRef — the hand's onConnect and the AD's connector). */
+    const pendingPrevisCables = useRef<Array<{ source: string; target: string }>>([]);
+    useEffect(() => {
+        const p = projectForPlan;
+        if (!p) return;
+        for (const t of previsCardsToPlace(p.shotRows ?? [], segmentList, nodesRef.current)) {
+            useProjectStore.getState().updateShotRow(t.shotRowId, { previsCardPlaced: true });   // first: once, ever
+            const near = nodesRef.current.find(n => n.id === t.shotNodeId)!;
+            const source = placePrevisCard({ shotRowId: t.shotRowId }, { x: near.position.x - 380, y: near.position.y });
+            pendingPrevisCables.current.push({ source, target: t.shotNodeId });
+        }
+    }, [projectForPlan, segmentList, nodes.length, placePrevisCard]);
+    useEffect(() => {
+        const ready = pendingPrevisCables.current.filter(c => nodesRef.current.some(n => n.id === c.source));
+        if (!ready.length) return;
+        pendingPrevisCables.current = pendingPrevisCables.current.filter(c => !ready.includes(c));
+        for (const c of ready) {
+            const r = writeCableRef.current(c);
+            if (!r.ok) props.onToast?.(`The Previs card is on the canvas, but its cable didn't land: ${r.message}`, 'warning');
+        }
+    }, [nodes]); // eslint-disable-line react-hooks/exhaustive-deps
+
     const onPaneDrop = useCallback((e: React.DragEvent) => {
         const bibleRaw = e.dataTransfer.getData(BIBLE_DRAG_MIME);
         if (bibleRaw) {
@@ -6967,6 +7001,18 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
                 if ('error' in spot) return { ok: false, error: spot.error };
                 return { ok: true, cardId: placeCoverageCard(data, spot) };
             },
+            putPrevisCard: (shotRowId, at) => {
+                // ONE card per birth shot (like putCoverageCard): already there → that card, selected + shown.
+                const have = liveNodes().find(n => n.type === PREVIS_NODE_TYPE && (n.data as Record<string, unknown>)?.shotRowId === shotRowId);
+                if (have) {
+                    setNodes(prev => prev.map(n => (n.id === have.id ? { ...n, selected: true } : n.selected ? { ...n, selected: false } : n)));
+                    getCanvasCardDoors()?.reveal?.(have.id);
+                    return { ok: true, cardId: have.id, existing: true };
+                }
+                const spot = spotOf(at);
+                if ('error' in spot) return { ok: false, error: spot.error };
+                return { ok: true, cardId: placePrevisCard({ shotRowId }, spot) };
+            },
             openNewPicture: (at, refs) => setNewPictureAt({ ...(at ?? {}), ...(refs?.length ? { refs } : {}) }),
             reveal: (cardId) => {
                 const check = () => {
@@ -7015,7 +7061,7 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
         return () => registerCanvasCardDoors(null);
     }, [handleAddPrompt, handleAddSticky, handleAddEmotion, handleAddFx, handleAddTransition, handleAddReframe, handleAddGroup,
         buildOnTextChange, buildOnEmotionChange, buildOnFxChange, buildOnTransitionChange, buildOnCropChange, buildOnLabelChange,
-        deleteNode, duplicateNode, handleGroupSelected, handleUngroup, placeBinAssetCard, placeBibleCard, placeCoverageCard,
+        deleteNode, duplicateNode, handleGroupSelected, handleUngroup, placeBinAssetCard, placeBibleCard, placeCoverageCard, placePrevisCard,
         handleAddMerge, handleAddMatte, handleAddGrade, handleAddFinishing, addDraftShotAt, addNodeToTimeline]);
 
     /* AD-DOOR-3: the picture / clip tool cards — the AD calls the card's + menu pick (handleAddModifierFromCard,

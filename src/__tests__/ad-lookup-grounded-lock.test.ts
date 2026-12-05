@@ -182,7 +182,8 @@ describe('G-39: "recent" counts only ONE named shot', () => {
         chat(['user', 'look at Shot 1B'], ['assistant', 'Shot 1B runs 5–10 s.'], ['user', 'move Shot 1A one second later']);
         const out = await brainMoves('Shot 1B', 30);
         expect(out.status).toBe('error');
-        if (out.status === 'error') expect(out.result.message).toMatch(/The shots are: Shot 1A, Shot 1B,/);
+        // ad-ask-not-retry fix 1: the director named ANOTHER one → the stop says so and asks ONE question (no shot list).
+        if (out.status === 'error') expect(out.result.message).toMatch(/the director asked for Shot 1A[^—]*— not Shot 1B[^.]*\. Ask: "[^"]+" and wait\./);
         expect(out.lookup?.[0]).toMatchObject({ grounded: 'asked' });
         expect(moves).toEqual([]);
     });

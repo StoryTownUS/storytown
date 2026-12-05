@@ -26,6 +26,7 @@ import { RunMapView } from './RunMapView';
 import { XRayTab } from '@/components/xray/XRayTab';
 import { guestName, type GuestRow } from '@/lib/observability/guests-actions';
 import './observability.css';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 /** KEY-G2b · The tab order, fixed: AD · People · Guests · Models · Authorship · X-Ray (BRIDGE-S10; obs-authorship).
  *  X-Ray viewers who aren't admins (admin-accounts.ts) get ONLY the X-Ray tab. */
@@ -70,6 +71,7 @@ type State =
     | { s: 'not-found' }
     | { s: 'xray-only' }
     | { s: 'error'; error: string }
+    | { s: 'offline'; error: string }
     | { s: 'ready'; report: ADReport };
 
 export default function ObservabilityClient() {
@@ -84,11 +86,19 @@ export default function ObservabilityClient() {
     const [session, setSession] = useState<string | null>(null);
     // OBS-3: the exact turn to scroll to in that conversation (`turn-<seq>` / `call-<id>`; null = the top).
     const [anchor, setAnchor] = useState<string | null>(null);
-    const openSession = (id: string | null, at: string | null = null) => { setSession(id); setAnchor(at); setTab('conversations'); };
+    // obs-buttons: a moment from the AD tab can be anyone's — drop a Guests-tab person filter, or "←" names the wrong person.
+    const openSession = (id: string | null, at: string | null = null) => { setPerson(null); setSession(id); setAnchor(at); setTab('conversations'); };
     // KEY-G2: a guest's name on the Guests tab → the Conversations tab, only that person (same pattern as openSession).
     const [person, setPerson] = useState<{ userId: string; label: string } | null>(null);
     const openGuest = (g: GuestRow) => { setPerson({ userId: g.userId, label: guestName(g) }); setSession(null); setTab('conversations'); };
+    // xray-link: Run map "Ran in: <part>" → X-Ray focused on it; an X-Ray failure reason → Run map at that turn.
+    const [xrayFocus, setXrayFocus] = useState<string | null>(null);
+    const [runAt, setRunAt] = useState<{ sessionId: string; turn: number } | null>(null);
+    const openPart = (id: string) => { setXrayFocus(id); setTab('xray'); };
+    const openTurn = (sessionId: string, turn: number) => { setRunAt({ sessionId, turn }); setTab('runmap'); };
 
+    // rec-never-silent: the server couldn't reach sign-in (503, said only to an admin's token) → "Try again" re-runs the load.
+    const [tries, setTries] = useState(0);
     useEffect(() => {
         let live = true;
         setLoading(true);
@@ -97,11 +107,25 @@ export default function ObservabilityClient() {
                 const headers = await getAuthHeaders();
                 const res = await fetch(`/api/observability/ad?range=${range}&page=${encodeURIComponent(page)}`, { headers, cache: 'no-store' });
                 if (!live) return;
+                if (res.status === 503) {
+                    const b = (await res.json().catch(() => null)) as { error?: string } | null;
+                    if (live) setState({ s: 'offline', error: b?.error ?? "StoryTown can't reach sign-in right now." });
+                    return;
+                }
                 if (res.status === 404) {
                     // Not an admin: an X-Ray viewer still gets the X-Ray tab (its own server check), anyone else the 404.
                     const x = await fetch('/api/observability/xray', { headers, cache: 'no-store' }).catch(() => null);
                     if (!live) return;
-                    setState(x && x.status !== 404 ? { s: 'xray-only' } : { s: 'not-found' });
+                    // Owner choice A (2026-12-02): an X-Ray viewer whose check couldn't reach sign-in (503, said only to a
+                    // viewer's token) or whose request never reached the server gets the plain "try again" line, never
+                    // "page not found". Everyone else still gets the 404.
+                    if (!x) { setState({ s: 'offline', error: "Couldn't reach StoryTown — check your connection, then try again." }); return; }
+                    if (x.status === 503) {
+                        const b = (await x.json().catch(() => null)) as { error?: string } | null;
+                        if (live) setState({ s: 'offline', error: b?.error ?? "StoryTown can't reach sign-in right now." });
+                        return;
+                    }
+                    setState(x.status !== 404 ? { s: 'xray-only' } : { s: 'not-found' });
                     return;
                 }
                 const body = (await res.json().catch(() => null)) as { ok?: boolean; report?: ADReport; error?: string } | null;
@@ -121,10 +145,18 @@ export default function ObservabilityClient() {
             }
         })();
         return () => { live = false; };
-    }, [range, page]);
+    }, [range, page, tries]);
 
     if (state.s === 'not-found') notFound();
     if (state.s === 'checking') return null;
+    if (state.s === 'offline') {
+        return (
+            <p className="m-8 flex items-center gap-3 text-[13px] text-amber-400">
+                {state.error}
+                <button type="button" className="underline" onClick={() => { setState({ s: 'checking' }); setTries((n) => n + 1); }}>Try again</button>
+            </p>
+        );
+    }
 
     if (state.s === 'xray-only') {
         return (
@@ -179,7 +211,7 @@ export default function ObservabilityClient() {
                                 </SelectContent>
                             </Select>
                         </span>
-                        {loading && <span className="text-muted-foreground">Loading…</span>}
+                        {loading && <span className="text-muted-foreground"><LoadingLine /></span>}
                     </div>
                     {/* OBS-3: where the AD fails, at the TOP (its own request: shows even if the numbers below fail). */}
                     <ADStruggles range={range} onOpen={(id, at) => openSession(id, at)} />
@@ -246,10 +278,20 @@ export default function ObservabilityClient() {
                             </button>
                         ))}
                     </div>
-                    {tab === 'runmap' && <RunMapView days={range === '24h' ? 1 : range === '30d' ? 30 : 7} />}
+                    {tab === 'runmap' && <RunMapView days={range === '24h' ? 1 : range === '30d' ? 30 : 7} openAt={runAt} onOpenPart={openPart} />}
                 </TabsContent>
                 <TabsContent value="xray">
-                    {tab === 'xray' && <XRayTab />}
+                    {/* xray-link: the same range buttons as the other tabs — the AD's numbers per part follow them. */}
+                    <div className="mb-3 flex items-center gap-3 text-[13px]">
+                        <span className="text-muted-foreground">Last</span>
+                        {RANGES.map((r) => (
+                            <button key={r.id} type="button" onClick={() => setRange(r.id)} aria-pressed={range === r.id}
+                                className={range === r.id ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}>
+                                {r.label}
+                            </button>
+                        ))}
+                    </div>
+                    {tab === 'xray' && <XRayTab days={range === '24h' ? 1 : range === '30d' ? 30 : 7} focus={xrayFocus} onOpenTurn={openTurn} />}
                 </TabsContent>
             </Tabs>
         </main>

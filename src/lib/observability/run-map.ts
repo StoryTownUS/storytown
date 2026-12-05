@@ -21,9 +21,13 @@ import { brainName } from '@/lib/llm/brain-name';
 import { ownerServiceClient } from './owner';
 import TOOL_CODE from './run-map-tool-code.json';
 import { readResearch } from './people-reads';
+import { isApprovalQuestion } from './ad-struggles-shape';
+import { isProblemLevel } from './run-map-graph';
 
 export type RunStepType = 'you' | 'pages' | 'brain' | 'tool' | 'lookup' | 'wait' | 'check' | 'reply';
-export type RunStepLevel = 'ok' | 'warning' | 'error';
+/** obs-honest-counts: 'question' = the app asking the director's yes (pay card / change question) — neutral, never
+ *  a failure or warning (lock: approval-never-failure-lock.test.ts). */
+export type RunStepLevel = 'ok' | 'question' | 'warning' | 'error';
 export interface RunStepCode { file: string; symbol: string; line?: number }
 export interface RunStep {
     id: string;
@@ -38,7 +42,10 @@ export interface RunStep {
     /** Bounded raw data (boundForRecord), shown behind "Show details". */
     details: unknown;
     code: RunStepCode | null;
+    /** xray-link: a tool step's X-Ray part (xray/systems.json id + plain name) — "Ran in: Muybridge canvas". */
+    part?: RunPart | null;
 }
+export interface RunPart { id: string; name: string }
 export interface RunTurn {
     sessionId: string;
     /** The director message's seq in the session. */
@@ -70,8 +77,15 @@ const REPLY_CHECK_KINDS = new Set(['false-success', 'false-failure', 'no-work-cl
     'hidden-flaw', 'memory-claim', 'false-cant', 'false-approval', 'price-not-card', 'wrong-brain', 'no-source', 'false-not-billed',
     'stale-outcome', 'contradicts-now', 'wrong-shot', 'wrong-line', 'fake-result', 'bell-detour', 'not-in-app', 'unasked-price', 'no-proof']);
 
+type ToolCodeRow = RunStepCode & { part: string; partName: string };
 export function toolCode(tool: string): RunStepCode | null {
-    return (TOOL_CODE as Record<string, RunStepCode>)[tool] ?? null;
+    const c = (TOOL_CODE as Record<string, ToolCodeRow>)[tool];
+    return c ? { file: c.file, symbol: c.symbol, line: c.line } : null;
+}
+/** xray-link: the X-Ray part an AD tool runs in (generated into run-map-tool-code.json by run-map-code-gen.ts). */
+export function toolPart(tool: string): RunPart | null {
+    const c = (TOOL_CODE as Record<string, ToolCodeRow>)[tool];
+    return c ? { id: c.part, name: c.partName } : null;
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '' : String(v));
@@ -147,11 +161,11 @@ export function buildTurnSteps(events: readonly RunEventRow[], calls: readonly R
         } else if (kind === 'tool-step') {
             const tool = str(p.tool);
             const parent = parentFor(p);
-            const waiting = str(p.status) === 'needs-approval';
+            const waiting = isApprovalQuestion(p);
             push({
                 id: e.id, parentId: parent, type: 'tool', name: str(p.label) || tool || '(no tool name)', start: minus(e.client_at, p.ms), end: e.client_at,
-                level: waiting ? 'warning' : p.ok === false || str(p.status) === 'error' ? 'error' : 'ok',
-                message: str(waiting ? p.question : p.message) || null, details: p, code: toolCode(tool),
+                level: waiting ? 'question' : p.ok === false || str(p.status) === 'error' ? 'error' : 'ok',
+                message: str(waiting ? p.question : p.message) || null, details: p, code: toolCode(tool), part: toolPart(tool),
             });
             const looked = Array.isArray(p.lookup) ? (p.lookup as Record<string, unknown>[]) : [];
             looked.forEach((l, i) => {
@@ -166,7 +180,7 @@ export function buildTurnSteps(events: readonly RunEventRow[], calls: readonly R
         } else if (kind === 'approval') {
             const d = str(p.decision);
             push({ id: e.id, parentId: parentFor(p), type: 'wait', name: `Waiting on your click → ${d || '?'}`, start: e.client_at, end: e.client_at,
-                level: d === 'yes' || d === 'generate' ? 'ok' : 'warning', message: str(p.question) || null, details: p, code: STEP_CODE.wait });
+                level: d === 'yes' || d === 'generate' ? 'ok' : 'question', message: str(p.question) || null, details: p, code: STEP_CODE.wait });
         } else if (kind === 'honesty-catch') {
             const k = str(p.kind);
             push({ id: e.id, parentId: parentFor(p), type: 'check', name: `Honesty check · caught: ${k || '?'}`, start: e.client_at, end: e.client_at,
@@ -205,14 +219,16 @@ export function codeSource(): RunTurn['code'] {
 }
 
 const PAGE = 1000;
-async function readAll<T>(make: () => { range(from: number, to: number): PromiseLike<{ data: unknown; error: { message: string } | null }> }): Promise<T[]> {
+/** readAll stops here (newest rows first): say so on the page when a read reaches it. */
+export const READ_MAX = 50_000;
+export async function readAll<T>(make: () => { range(from: number, to: number): PromiseLike<{ data: unknown; error: { message: string } | null }> }): Promise<T[]> {
     const rows: T[] = [];
     for (let from = 0; ; from += PAGE) {
         const { data, error } = await make().range(from, from + PAGE - 1);
         if (error) throw new Error(error.message);
         const batch = (data ?? []) as T[];
         rows.push(...batch);
-        if (batch.length < PAGE || rows.length >= 50_000) return rows;
+        if (batch.length < PAGE || rows.length >= READ_MAX) return rows;
     }
 }
 
@@ -243,11 +259,13 @@ export interface RunTurnLine {
     level: RunStepLevel;
     /** A reply (or a failed brain call) is recorded: the turn is over. */
     ended: boolean;
+    /** obs-honest-counts: tool steps in this turn that asked the director to approve (neutral, apart from `level`). */
+    asked?: number;
 }
 export interface RunTurnListRow extends RunEventRow { user_id: string }
 /** Same words ad-struggles uses for a research-off person (ad-struggles.ts WORDS_HIDDEN). */
 export const TURN_WORDS_HIDDEN = 'words hidden: research off';
-const LEVEL_RANK: Record<RunStepLevel, number> = { ok: 0, warning: 1, error: 2 };
+const LEVEL_RANK: Record<RunStepLevel, number> = { ok: 0, question: 1, warning: 2, error: 3 };
 
 /** PURE: every director message in `events` → one line, newest first. The level is the worst step of
  *  buildTurnSteps (the SAME rules the map draws). Words only for the owner + research-on people. */
@@ -264,7 +282,8 @@ export function listTurnLines(events: readonly RunTurnListRow[], ctx: { ownerId:
             const level = steps.reduce<RunStepLevel>((w, s) => (LEVEL_RANK[s.level] > LEVEL_RANK[w] ? s.level : w), 'ok');
             const open = m.user_id === ctx.ownerId || ctx.research.get(m.user_id) === true;
             out.push({ sessionId, turn: m.seq, at: m.client_at, words: open ? words(str(m.payload?.text), 80) : TURN_WORDS_HIDDEN, level,
-                ended: steps.some((s) => s.type === 'reply' || (s.type === 'brain' && s.level === 'error')) });
+                ended: steps.some((s) => s.type === 'reply' || (s.type === 'brain' && s.level === 'error')),
+                asked: steps.filter((s) => s.type === 'tool' && s.level === 'question').length });
         }
     }
     return out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
@@ -272,22 +291,107 @@ export function listTurnLines(events: readonly RunTurnListRow[], ctx: { ownerId:
 
 /** SERVER: the turns of the last `days` days. Call ONLY after the owner check. Reads only the payload fields the
  *  levels need (never a tool's whole result). Throws loudly on a failed read. */
-export async function listTurns(days: number, ownerId: string | null): Promise<{ turns: RunTurnLine[]; note: string | null }> {
+/** SERVER: the last `days` days of turn events (only the payload fields levels, parts and reasons need — never a
+ *  tool's whole result) + each person's research switch. Shared by listTurns and listPartUsage (one read, one truth). */
+async function readTurnRows(days: number): Promise<{ events: RunTurnListRow[]; research: ReadonlyMap<string, boolean>; note: string | null }> {
     const svc = ownerServiceClient();
     if ('error' in svc) throw new Error(svc.error);
     const since = new Date(Date.now() - days * 86_400_000).toISOString();
     type Row = Omit<RunTurnListRow, 'payload'> & Record<string, unknown>;
     const rows = await readAll<Row>(() => svc.sb.from('ad_session_events')
-        .select('id,user_id,session_id,seq,kind,client_at,text:payload->>text,turnId:payload->>turnId,ok:payload->ok,status:payload->>status,gaveUp:payload->gaveUp,failed:payload->>failed,recordKind:payload->>recordKind,decision:payload->>decision,jobId:payload->>jobId,stepIndex:payload->>stepIndex')
+        .select('id,user_id,session_id,seq,kind,client_at,text:payload->>text,turnId:payload->>turnId,ok:payload->ok,status:payload->>status,gaveUp:payload->gaveUp,failed:payload->>failed,recordKind:payload->>recordKind,decision:payload->>decision,jobId:payload->>jobId,stepIndex:payload->>stepIndex,tool:payload->>tool,message:payload->>message,errorKind:payload->>errorKind')
         .gte('client_at', since).in('kind', ['director-message', 'ad-reply', 'tool-step', 'approval', 'honesty-catch', 'honesty-pass', 'verdict'])
         .order('client_at', { ascending: false }))
         .catch((e: Error) => { throw new Error(`The StoryTown cloud refused the read of ad_session_events: ${e.message}`); });
     const events: RunTurnListRow[] = rows.map((r) => ({ id: r.id, user_id: r.user_id, session_id: r.session_id, seq: r.seq, kind: r.kind, client_at: r.client_at,
-        payload: { text: r.text, turnId: r.turnId, ok: r.ok, status: r.status, gaveUp: r.gaveUp, failed: r.failed, recordKind: r.recordKind, decision: r.decision, jobId: r.jobId, stepIndex: r.stepIndex } }));
-    const ids = [...new Set(events.map((e) => e.user_id))];
-    const research = await readResearch(svc.sb, ids);
+        payload: { text: r.text, turnId: r.turnId, ok: r.ok, status: r.status, gaveUp: r.gaveUp, failed: r.failed, recordKind: r.recordKind, decision: r.decision, jobId: r.jobId,
+            stepIndex: r.stepIndex, tool: r.tool, message: r.message, errorKind: r.errorKind } }));
+    const research = await readResearch(svc.sb, [...new Set(events.map((e) => e.user_id))]);
     return {
-        turns: listTurnLines(events, { ownerId, research: 'error' in research ? new Map() : research.map }),
+        events, research: 'error' in research ? new Map() : research.map,
         note: 'error' in research ? `The research switch could not be read (${research.error}); only your own words are shown.` : null,
     };
+}
+
+export async function listTurns(days: number, ownerId: string | null): Promise<{ turns: RunTurnLine[]; note: string | null }> {
+    const { events, research, note } = await readTurnRows(days);
+    return { turns: listTurnLines(events, { ownerId, research }), note };
+}
+
+/* ── xray-link: the X-Ray's live numbers per part, from the SAME turns + steps the run map draws ── */
+export interface PartReason {
+    /** Plain words (the tool's own message; hidden for a research-off person, like the AD tab). */
+    reason: string;
+    count: number;
+    /** The newest turn that failed this way — the click opens the run map there. */
+    sessionId: string;
+    turn: number;
+}
+export interface PartUsage { part: string; name: string; used: number; failed: number; asked: number; reasons: PartReason[] }
+
+/** PURE: every tool step of every turn in `events` (buildTurnSteps — the run map's own levels: 'error' = failed,
+ *  'question' = asked the director to approve, never a failure) → per X-Ray part: uses, failures, approval asks and
+ *  the top 3 failure reasons. Parts the AD never touched are not in the list (the tab says so). */
+export function partUsage(events: readonly RunTurnListRow[], ctx: { ownerId: string | null; research: ReadonlyMap<string, boolean> }): PartUsage[] {
+    const bySession = new Map<string, RunTurnListRow[]>();
+    for (const e of events) bySession.set(e.session_id, [...(bySession.get(e.session_id) ?? []), e]);
+    const out = new Map<string, PartUsage & { all: Map<string, PartReason & { at: string }> }>();
+    for (const [sessionId, evs] of bySession) {
+        for (const m of evs) {
+            if (m.kind !== 'director-message') continue;
+            const picked = turnEvents(evs, m.seq);
+            if (!picked) continue;
+            const open = m.user_id === ctx.ownerId || ctx.research.get(m.user_id) === true;
+            for (const s of buildTurnSteps(picked.events, [])) {
+                if (s.type !== 'tool') continue;
+                const part = s.part ?? { id: 'unknown', name: 'Not mapped to a part yet' };
+                const u = out.get(part.id) ?? { part: part.id, name: part.name, used: 0, failed: 0, asked: 0, reasons: [], all: new Map() };
+                out.set(part.id, u);
+                u.used += 1;
+                if (s.level === 'question') u.asked += 1;
+                if (s.level !== 'error') continue;
+                u.failed += 1;
+                const p = (s.details ?? {}) as Record<string, unknown>;
+                const code = str(p.errorKind);
+                const reason = open ? words(str(p.message), 120) || (code ? `reason: ${code}` : 'no reason given') : (code ? `reason: ${code}` : 'reason hidden: research off');
+                const r = u.all.get(reason) ?? { reason, count: 0, sessionId, turn: m.seq, at: '' };
+                r.count += 1;
+                if (s.end >= r.at) Object.assign(r, { sessionId, turn: m.seq, at: s.end });
+                u.all.set(reason, r);
+            }
+        }
+    }
+    return [...out.values()].map(({ all, ...u }) => ({
+        ...u, reasons: [...all.values()].sort((a, b) => b.count - a.count || (a.at < b.at ? 1 : -1)).slice(0, 3).map(({ at: _at, ...r }) => r),
+    })).sort((a, b) => b.used - a.used);
+}
+
+/** xray-app-events (X-1): the AD part itself = every AD turn. `turns` / `failed` / `asked` are the Run map's own numbers. */
+export interface ADTurnCounts {
+    turns: number;
+    sessions: number;
+    /** Turns the Run map's "Failed only" lists (isProblemLevel). */
+    failed: number;
+    /** Turns that asked the director to approve, and how many questions that was (the Run map's "Asked you to approve"). */
+    askedTurns: number;
+    asked: number;
+    /** The newest 5 failed turns (click → Run map). */
+    failedTurns: RunTurnLine[];
+}
+/** PURE: counted from the Run map's own list (listTurnLines), never a second read of the record. */
+export function adTurnCounts(lines: readonly RunTurnLine[]): ADTurnCounts {
+    const failed = lines.filter((t) => isProblemLevel(t.level));
+    return {
+        turns: lines.length, sessions: new Set(lines.map((t) => t.sessionId)).size, failed: failed.length,
+        askedTurns: lines.filter((t) => (t.asked ?? 0) > 0).length, asked: lines.reduce((n, t) => n + (t.asked ?? 0), 0),
+        failedTurns: failed.slice(0, 5),
+    };
+}
+
+/** SERVER: listTurns' read → partUsage + adTurnCounts. Call ONLY after the owner check. */
+export async function listPartUsage(days: number, ownerId: string | null): Promise<{ parts: PartUsage[]; turns: ADTurnCounts; note: string | null }> {
+    const { events, research, note } = await readTurnRows(days);
+    const ctx = { ownerId, research };
+    const cut = events.length >= READ_MAX ? `Only the newest ${READ_MAX.toLocaleString('en-US')} AD records of this range were counted.` : null;
+    return { parts: partUsage(events, ctx), turns: adTurnCounts(listTurnLines(events, ctx)), note: [note, cut].filter(Boolean).join(' ') || null };
 }

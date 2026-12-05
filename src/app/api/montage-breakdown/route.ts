@@ -10,6 +10,7 @@
    capability, not provider/model: task 'film-spell-check' (standard tier) — Studio Bridge picks both.
    ═══════════════════════════════════════════════════════════════ */
 
+import { aiSwitchFailure } from '@/lib/llm/bridge-text';
 import { NextRequest, NextResponse } from 'next/server';
 import { generateText } from '@/lib/llm/llmClient';
 import { cleanProposal, momentsNeedingSuggestions, type MontageProposal } from '@/lib/montage';
@@ -76,7 +77,7 @@ export async function POST(request: NextRequest) {
             'Return ONLY JSON.',
         ].filter(Boolean).join('\n\n');
 
-        const { text, _usage } = await generateText({
+        const { text, _usage, switched } = await generateText({
             task: 'film-spell-check', llmKeys: keys, brain: body.brain, system: SYSTEM, prompt,
             maxTokens: 5000, jsonMode: true, request,  // bumped from 3000 (audit #12)
         });
@@ -123,10 +124,12 @@ export async function POST(request: NextRequest) {
         // Honesty check: did it keep the writer's words? (shown in the dialog, never hidden)
         const wordsChanged = norm(proposal.moments.map((m) => m.action).join(' ')) !== norm(body.paragraph);
         // each AI call is its own cost line on the usage meter (the client records _usage + _usageExtra)
-        return NextResponse.json({ proposal, wordsChanged, suggestError, _usage, _usageExtra: usages.slice(1) });
+        return NextResponse.json({ proposal, wordsChanged, suggestError, _usage, _usageExtra: usages.slice(1), ...(switched ? { switched } : {}) });
     } catch (err) {
         const guestResp = guestErrorResponse(err);
         if (guestResp) return guestResp;
+        const ai = aiSwitchFailure(err, 'montage-breakdown');
+        if (ai) return ai;
         return NextResponse.json({ error: err instanceof Error ? err.message : 'Montage breakdown failed' }, { status: 500 });
     }
 }

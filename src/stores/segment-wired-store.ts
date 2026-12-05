@@ -43,7 +43,7 @@ export function scrubWiredInfo(raw: unknown): SegmentWiredInfo {
     if (typeof o.wiredStart === 'string') out.wiredStart = o.wiredStart;
     if (typeof o.wiredEnd === 'string') out.wiredEnd = o.wiredEnd;
     if (Array.isArray(o.wiredDirection)) out.wiredDirection = o.wiredDirection.filter((d): d is string => typeof d === 'string');
-    if (Array.isArray(o.cables)) out.cables = o.cables.filter((c): c is CableRef => !!c && typeof c === 'object' && ((c as CableRef).kind === 'bible' || (c as CableRef).kind === 'camera'));
+    if (Array.isArray(o.cables)) out.cables = o.cables.filter((c): c is CableRef => !!c && typeof c === 'object' && ((c as CableRef).kind === 'bible' || (c as CableRef).kind === 'camera' || (c as CableRef).kind === 'previs'));
     return out;
 }
 

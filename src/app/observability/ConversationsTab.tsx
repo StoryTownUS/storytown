@@ -16,6 +16,7 @@ import type { ReportRange } from '@/lib/observability/ad-report';
 import type { PersonRow } from '@/lib/observability/people-shape';
 import { ConversationDetail, RecordedJobsList } from './ConversationsView';
 import { Crumbs, PeopleList, PersonProjects, ProjectConversations, TimeZoneLine } from './PeopleView';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 async function getJSON<T>(url: string): Promise<{ ok: true; body: T } | { ok: false; error: string }> {
     try {
@@ -77,6 +78,8 @@ export function ConversationsTab({ range, sessionId, onOpen, userId, personLabel
     const [texts, setTexts] = useState<Record<string, string>>({});
     const [open, setOpen] = useState<Set<string>>(new Set());
     const [partError, setPartError] = useState<string | null>(null);
+    // obs-buttons: why one part's text could not be shown, by hash — said in place of the endless "Loading".
+    const [partFailed, setPartFailed] = useState<Record<string, string>>({});
 
     // A new Guests-tab person (or "show everyone") starts from the top.
     useEffect(() => { setPersonKey(null); setProjectKey(null); }, [userId]);
@@ -107,14 +110,18 @@ export function ConversationsTab({ range, sessionId, onOpen, userId, personLabel
             if (next.has(key)) next.delete(key); else next.add(key);
             return next;
         });
-        if (texts[hash] !== undefined) return;
+        // obs-buttons: only "Show" asks the server — "Hide" on a part that failed used to ask again.
+        if (open.has(key) || texts[hash] !== undefined) return;
+        setPartFailed((f) => { const n = { ...f }; delete n[hash]; return n; });
         void getJSON<{ parts: Record<string, string>; missing: string[] }>(`/api/observability/conversations?parts=${hash}`).then((r) => {
-            if (!r.ok) { setPartError(r.error); return; }
-            if (r.body.missing?.length) setPartError('That text is no longer stored (its author turned research off).');
-            else setPartError(null);
+            if (!r.ok) { setPartError(r.error); setPartFailed((f) => ({ ...f, [hash]: r.error })); return; }
+            if (r.body.missing?.length) {
+                setPartError('That text is no longer stored (its author turned research off).');
+                if (r.body.missing.includes(hash)) setPartFailed((f) => ({ ...f, [hash]: 'That text is no longer stored (its author turned research off).' }));
+            } else setPartError(null);
             setTexts((t) => ({ ...t, ...r.body.parts }));
         });
-    }, [texts]);
+    }, [texts, open]);
 
     // From the Guests tab the list holds just that person: open them straight away.
     const people = list.people ?? [];
@@ -126,7 +133,7 @@ export function ConversationsTab({ range, sessionId, onOpen, userId, personLabel
 
     if (sessionId) {
         const back = project ? `← ${project.name}` : person ? `← ${person.label}` : '← People';
-        if (conv.loading) return <p className="text-[13px] text-muted-foreground">Loading…</p>;
+        if (conv.loading) return <p className="text-[13px] text-muted-foreground"><LoadingLine /></p>;
         if (conv.error) {
             return (
                 <div className="text-[13px]">
@@ -140,7 +147,7 @@ export function ConversationsTab({ range, sessionId, onOpen, userId, personLabel
             <>
                 {conv.notes.map((n) => <p key={n} className="mb-2 text-[12px] text-[#f3a3a3]">{n}</p>)}
                 {partError && <p className="mb-2 text-[12px] text-[#f3a3a3]">{partError}</p>}
-                <ConversationDetail conversation={conv.data} x={{ texts, open, onToggle }} onBack={() => onOpen(null)} backLabel={back} here={anchor ?? null} />
+                <ConversationDetail conversation={conv.data} x={{ texts, open, onToggle, failed: partFailed }} onBack={() => onOpen(null)} backLabel={back} here={anchor ?? null} />
             </>
         );
     }
@@ -150,7 +157,7 @@ export function ConversationsTab({ range, sessionId, onOpen, userId, personLabel
             <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => onClearPerson?.()}>show everyone</button>
         </p>
     ) : null;
-    if (list.loading) return <>{showing}<p className="text-[13px] text-muted-foreground">Loading…</p></>;
+    if (list.loading) return <>{showing}<p className="text-[13px] text-muted-foreground"><LoadingLine /></p></>;
     if (list.error) return <>{showing}<p className="text-[13px] text-[#f3a3a3]">{list.error}</p></>;
     if (!list.people) return <>{showing}<p className="text-[13px] text-[#f3a3a3]">The server sent the conversations without the People list (it may be running an older version — reload the page).</p></>;
     const notes = list.notes.map((n) => <p key={n} data-testid="people-note" className="mb-2 text-[12px] text-[#f3a3a3]">{n}</p>);

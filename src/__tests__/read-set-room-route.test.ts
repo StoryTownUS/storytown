@@ -5,8 +5,10 @@ import { readFileSync } from 'fs';
 import ROSIES from './fixtures/read-room-rosies.json';
 
 const routeSpy = vi.fn();
-vi.mock('@/lib/studio-bridge', () => ({ route: (...a: unknown[]) => routeSpy(...a) }));
-vi.mock('@/lib/studio-bridge/registry', () => ({
+// ai-switch-offer: the route goes through the ONE switch (credit-switch.ts), which needs the real AllProvidersFailedError.
+vi.mock('@/lib/studio-bridge', async (orig) => ({ ...(await orig<typeof import('@/lib/studio-bridge')>()), route: (...a: unknown[]) => routeSpy(...a) }));
+vi.mock('@/lib/studio-bridge/registry', async (orig) => ({
+    ...(await orig<typeof import('@/lib/studio-bridge/registry')>()),
     getVerifiedProvidersForCapability: (cap: string, keys: Record<string, string>) =>
         cap !== 'llm-vision' ? [] : [...(keys.OPENAI_API_KEY ? [{ id: 'openai-llm' }] : []), ...(keys.GOOGLE_AI_API_KEY ? [{ id: 'google-llm' }] : [])],
 }));

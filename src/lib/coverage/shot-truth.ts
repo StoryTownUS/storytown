@@ -21,10 +21,13 @@
 import type { Framing, Scene, ShotRow } from '@/lib/schema';
 import type { ScreenplayLine } from '@/lib/screenplay-model';
 import { scriptSceneOrder } from '@/lib/script-scene-order';
+import { sceneShotLetters } from '@/lib/shot-letters';
 import { sentenceOffsets, type ScriptSpan } from '@/lib/shot-script-link';
-import { setupLabel, type CoverageLine, type SceneCoverage, type ScriptAnchor } from './model';
+import { type CoverageLine, type SceneCoverage, type ScriptAnchor } from './model';
 import { anchorsFromDrag, framingLabel, isCameraLine, simpleSizeOf } from './lining';
 import { dialogueBlocks, insertWordIn } from './propose';
+import { whomToHold } from './blocking';
+import type { ShotRead } from '@/lib/shot-read';
 import type { CameraSetup } from './types';
 import { NON_FILMABLE_LINE_TYPES } from '@/lib/beat-extractor';
 
@@ -48,7 +51,10 @@ export function shotListNames(scenes: Scene[], shots: ShotRow[], screenplayLines
     const projectNumber = new Map([...scenes].sort((a, b) => a.order - b.order).map((s, i) => [s.id, i + 1]));
     for (const scene of scenes) {
         const n = numbered.get(scene.id) ?? projectNumber.get(scene.id)!;
-        sceneShots(shots, scene.id).forEach((r, i) => names.set(r.id, setupLabel(n, i)));
+        // shot-box-tie Part 3: the shot's STORED letter (lib/shot-letters is pure — safe for the AD MCP child)
+        const rows = sceneShots(shots, scene.id);
+        const letters = sceneShotLetters(rows);
+        rows.forEach((r) => names.set(r.id, `${n}${letters.get(r.id)}`));
     }
     return names;
 }
@@ -93,8 +99,9 @@ export function withShotList(cov: SceneCoverage, shots: readonly ShotRow[], name
 
 /** What is SAVED: no copied name, size or lens (the shot list holds them). Everything Coverage adds stays. */
 export function stripShotCopies(cov: SceneCoverage): SceneCoverage {
+    const { ticks: _clock, ...saved } = cov;
     return {
-        ...cov,
+        ...saved,
         setups: cov.setups.map((s) => {
             const { framing: _f, lens: _l, ...rest } = s;
             return { ...rest, label: '' };
@@ -295,8 +302,16 @@ export function withLineLinks(cov: SceneCoverage, shots: ShotRow[], sceneLines: 
     const coverage = ends.size
         ? { ...cov, lines: cov.lines.map((l) => { const e = ends.get(l.id); return e ? { ...l, start: e.start, end: e.end } : l; }) }
         : cov;
+    // a row that still says its own line's words keeps saying them when the script's words change (a hand-written one never moves)
+    const typeOf = new Map(sceneLines.map((l) => [l.id, l.type]));
+    const said = (spans: readonly ScriptSpan[] | undefined) => (spans ?? []).filter((s) => !['character', 'transition', 'scene-heading'].includes(typeOf.get(s.lineId) ?? ''))
+        .map((s) => s.quote).join(' ').replace(/\s+/g, ' ').trim();
+    const follow = (r: ShotRow, next: readonly ScriptSpan[]) => {
+        const was = said(r.scriptSpans), now = said(next);
+        return was && now && was === r.action.replace(/\s+/g, ' ').trim() ? { action: now } : {};
+    };
     const shotRows = links.size
-        ? shots.map((r) => { const k = links.get(r.id); return k ? { ...r, sourceLineIds: k.sourceLineIds, scriptSpans: k.scriptSpans } : r; })
+        ? shots.map((r) => { const k = links.get(r.id); return k ? { ...r, ...follow(r, k.scriptSpans), sourceLineIds: k.sourceLineIds, scriptSpans: k.scriptSpans } : r; })
         : shots;
     return { coverage, shotRows };
 }
@@ -354,6 +369,10 @@ export function applyMarginJoins(cov: SceneCoverage, joins: readonly MarginJoin[
     if (cov.cameraMoves) next.cameraMoves = strip(cov.cameraMoves);
     if (cov.actorMoves) next.actorMoves = strip(cov.actorMoves);
     if (cov.actorStarts) next.actorStarts = strip(cov.actorStarts);
+    if (cov.offSet) next.offSet = strip(cov.offSet);
+    if (cov.actorActions) next.actorActions = strip(cov.actorActions);
+    if (cov.actorSteps) next.actorSteps = strip(cov.actorSteps);
+    if (cov.cameraKeys) next.cameraKeys = strip(cov.cameraKeys);
     return next;
 }
 
@@ -393,11 +412,13 @@ export function staleMarginRows(cov: SceneCoverage, shots: readonly ShotRow[], s
  *   one person who speaks in it   → "Medium: Maya speaks."
  *   nobody, on a prop / the door  → "Close: the cup."
  *   people who do not speak       → "Medium: stays with Maya."
+ * `read` = the shot's readShot (Step 6): the people = whom the shot means to hold, the speakers = its OWN lines'. Absent
+ * (a line with no shot) = the setup's people and the speeches inside the margin line.
  * `size` = the shot list's size for the row (the boss); absent = the line's own. `nameOf` = Bible names by id.
  */
 export function whyThisShot(
     cov: SceneCoverage, lineId: string, sceneLines: readonly ScreenplayLine[],
-    nameOf: (id: string) => string | undefined, size?: Framing | null,
+    nameOf: (id: string) => string | undefined, size?: Framing | null, read?: Pick<ShotRead, 'meant' | 'words'> | null,
 ): string {
     const line = cov.lines.find((l) => l.id === lineId);
     if (!line) throw new Error(`That line is not in this scene's coverage (${lineId}).`);
@@ -410,8 +431,8 @@ export function whyThisShot(
     if (simple === 'wide') return `${word}: shows the room and everyone in it.`;
     const ids = sceneLines.map((l) => l.id);
     const turn = cov.turnLineId;
-    const subjects = cov.setups.find((s) => s.id === line.setupId)?.subjectIds ?? [];
-    const people = subjects.map((id) => ({ id, name: nameOf(id) ?? '' })).filter((c) => c.name);
+    const on = cov.setups.find((s) => s.id === line.setupId)?.subjectIds ?? [];
+    const people = (read ? whomToHold(read, on) : on).map((id) => ({ id, name: nameOf(id) ?? '' })).filter((c) => c.name);
     if (turn && line.start.lineId === turn) return `${word || 'Shot'} on the turn.`;
     const t = turn ? ids.indexOf(turn) : -1;
     const after = t >= 0 ? sceneLines.slice(t + 1).find((l) => isCameraLine(l)) : undefined;
@@ -419,7 +440,9 @@ export function whyThisShot(
     const a = ids.indexOf(line.start.lineId), b = ids.indexOf(line.end.lineId);
     const span = a >= 0 && b >= a ? sceneLines.slice(a, b + 1) : [];
     const spanIds = new Set(span.map((l) => l.id));
-    const speakers = new Set(dialogueBlocks(sceneLines, people).filter((x) => spanIds.has(x.endLineId)).map((x) => x.speakerId));
+    const speakers = new Set(read?.words.from === 'tech-lines'
+        ? read.words.speakers.filter((id) => people.some((c) => c.id === id))
+        : dialogueBlocks(sceneLines, people).filter((x) => spanIds.has(x.endLineId)).map((x) => x.speakerId));
     if (people.length === 1 && speakers.has(people[0].id)) return lead(`${people[0].name} speaks.`);
     if (!people.length) {
         const thing = span.filter((l) => l.type === 'action').map((l) => insertWordIn(l.text)).find(Boolean);

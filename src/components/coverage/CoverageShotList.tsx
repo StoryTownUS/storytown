@@ -6,7 +6,7 @@
    (src/components/ShotListPanel.css: shot-list-panel, shot-scene-header, shot-timeline-item,
    shot-tl-left / -rail / -dot / -action). No second copy of those styles. Coverage extras:
      · the dot and rail take the line's size colour (--shot-rail-color, .shot-tl-rail.is-sized)
-     · suggested = dashed rail + "suggested" in dim text; decided = solid rail
+     · every rail is solid — every shot is a shot (owner 2026-12-04)
      · "not on the script yet" / "script changed" stays visible (Write's out-of-step badge)
    Hover both ways, like Write: the row under the pointer lights the script words; the row of the
    shot hovered in the script gets is-hover-linked and is scrolled into view (0.4 s, smooth, only
@@ -112,24 +112,22 @@ export default function CoverageShotList({ lines, setups, shotRows, hoverLineId,
                     <div className="shot-timeline">
                         {sorted.map((l) => {
                             const shot = l.shotId ? shotRows.find((r) => r.id === l.shotId) : undefined;
-                            const decided = l.status === 'approved';
                             const off = l.unplaced || l.scriptChanged;
                             const color = sizeColor(l.size);
                             const text = words?.[l.id] || shot?.action || '—';
                             const cls = `shot-timeline-item${l.id === selectedLineId ? ' is-selected-match' : ''}${l.id === hoverLineId ? ' is-hover-linked' : ''}${off ? ' is-out-of-step' : ''}`;
                             return (
-                                <div key={l.id} className={cls} data-shot-line={l.id} data-shot-id={l.shotId} data-status={l.status}
+                                <div key={l.id} className={cls} data-shot-line={l.id} data-shot-id={l.shotId}
                                     role="button" tabIndex={0}
-                                    title={`${setupOf(l.setupId)?.label ?? '?'} · ${sizeLabel(l.size)} · ${decided ? 'decided' : 'suggested — click, then Approve'}`}
+                                    title={`${setupOf(l.setupId)?.label ?? '?'} · ${sizeLabel(l.size)}`}
                                     onMouseEnter={() => enterRow(l)} onMouseLeave={leaveRow} onClick={() => clickRow(l)}
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clickRow(l); } }}>
                                     {off && <span className="shot-tl-oos">{l.unplaced ? 'not on the script yet' : 'script changed'}</span>}
                                     <div className="shot-tl-left">
                                         <span className="shot-tl-number">{setupOf(l.setupId)?.label ?? '?'}</span>
                                         <span className="shot-tl-type" style={{ color }}>{sizeLabel(l.size)}</span>
-                                        {!decided && <span className="shot-tl-movement">suggested</span>}
                                     </div>
-                                    <div className={`shot-tl-rail is-sized ${decided ? 'is-decided' : 'is-suggested'}`}
+                                    <div className="shot-tl-rail is-sized"
                                         style={{ '--shot-rail-color': color } as React.CSSProperties}>
                                         <div className="shot-tl-dot" style={{ background: color }} />
                                     </div>

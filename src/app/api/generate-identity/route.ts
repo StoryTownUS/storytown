@@ -57,6 +57,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({
             logline: parsed.logline?.trim() || '',
             narrative: parsed.narrative?.trim() || '',
+            ...(result.switched ? { switched: result.switched } : {}),
         });
     } catch (err) {
         const guestResp = guestErrorResponse(err);

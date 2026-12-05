@@ -37,6 +37,7 @@ import { shotListNames, scriptSegments } from '@/lib/coverage';
 import { CoverageWorkspace } from '@/components/coverage/CoveragePage';
 import { markBreakdownWords, createShotFromWords, type WordSelection } from '@/components/screenplay/script-menu-actions';
 import { filmCheckLabel } from '@/components/screenplay/ScriptBottomBar';
+import StatusBar from '@/components/screenplay/StatusBar';
 
 const LINES: ScreenplayLine[] = [
     { id: 'h1', type: 'scene-heading', text: 'INT. KLOTHO HALL - NIGHT' },
@@ -100,13 +101,35 @@ describe('1. ONE bottom bar on both pages', () => {
         expect(write).not.toMatch(/className=\{`spe-breakdown-toggle/);   // moved into the shared bar
         expect(write).not.toMatch(/<StatusBar\b/);
     });
-    it('Coverage shows the bar: Breakdown, Film Check, saved, zoom', () => {
+    it('Coverage shows the bar: Breakdown, Film Check — and NO undo/redo, Saved label or zoom (owner 2026-12-04)', () => {
         const html = page();
         const bar = html.slice(html.indexOf('data-script-bottom-bar'));
         expect(bar).toContain('Breakdown off');
         expect(bar).toContain('Film Check');
-        expect(bar).toContain('spe-statusbar-zoom');
         expect(bar).toContain('1 of 1');            // scene 1 of 1
+        // the app already has them: header zoom, Ctrl+Z / Ctrl+Shift+Z, automatic saving
+        for (const gone of ['spe-statusbar-zoom', 'spe-statusbar-saved', 'Unsaved', 'Saved ', 'data-coverage-undo', 'data-coverage-redo', '↶', '↷', '%</span>']) expect(bar).not.toContain(gone);
+        expect(src('src/components/coverage/CoveragePage.tsx')).not.toMatch(/useZoom|onZoomIn|coverageUndoDoor/);
+    });
+    it('Write\'s bar is unchanged: Saved label and − 100% + zoom', () => {
+        const html = renderToStaticMarkup(<StatusBar pageCount={3} currentScene="INT. HALL" isDirty={false} lastSavedLabel="10:00" totalWords={12}
+            zoom={100} onZoomIn={() => {}} onZoomOut={() => {}} onZoomReset={() => {}} isLight={false} />);
+        expect(html).toContain('Saved 10:00');
+        expect(html).toContain('spe-statusbar-zoom');
+        expect(html).toContain('100%');
+        expect(src('src/components/ScreenplayEditor.tsx')).toMatch(/onZoomIn/);
+    });
+    it('never overlaps: the scene picker shrinks first, the tools after, the right side never; the rest is cut', () => {
+        const css = src('src/styles/screenplay.css');
+        const rule = (sel: string) => [...css.matchAll(new RegExp(`(?:^|\\n)${sel.replace(/[.]/g, '\\.')} \\{([^}]*)\\}`, 'g'))].map((m) => m[1]).join(' '); // every block for it
+        expect(rule('.spe-statusbar-row .spe-statusbar')).toMatch(/min-width: 0/);
+        expect(rule('.spe-statusbar-left')).toMatch(/flex: 0 1000 auto; min-width: 0; overflow: hidden/);
+        expect(rule('.spe-statusbar-center')).toMatch(/flex: 0 1 auto; min-width: 0; overflow: hidden/);
+        expect(rule('.spe-statusbar-right')).toMatch(/flex-shrink: 0/);
+        const picker = page().match(/<button[^>]*data-coverage-scene-pick[^>]*>/)?.[0] ?? '';
+        expect(picker).toMatch(/\bshrink\b/);
+        expect(picker).toMatch(/min-w-\[100px\]/);
+        expect(picker).toMatch(/truncate/);
     });
     it('Film Check words are one function', () => {
         expect(filmCheckLabel({ status: 'idle', hasRun: false, findings: [] } as never)).toBe('Film Check');
@@ -116,13 +139,13 @@ describe('1. ONE bottom bar on both pages', () => {
 });
 
 describe('2. the top strip is gone — its tools live in the bottom bar', () => {
-    it('no strip; scene picker, Cover this scene, decided count, undo/redo are inside the bar', () => {
+    it('no strip; scene picker, Cover this scene, decided count are inside the bar', () => {
         const html = page();
         expect(html).not.toContain('data-coverage-strip');
         const at = html.indexOf('data-script-bottom-bar');
         expect(at).toBeGreaterThan(0);
         const bar = html.slice(at);
-        for (const k of ['data-coverage-scene-pick', 'data-coverage-cover', 'data-coverage-undo', 'data-coverage-redo']) expect(bar).toContain(k);
+        for (const k of ['data-coverage-scene-pick', 'data-coverage-cover']) expect(bar).toContain(k);
         // the script page comes before the bar (it starts right under the app header)
         expect(html.indexOf('data-coverage-script')).toBeLessThan(at);
     });

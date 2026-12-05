@@ -15,6 +15,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { isPersonalMode } from '@/lib/personal-mode';
 import { forwardToAccount } from '@/lib/personal-account/forward';
 import { createClient } from '@supabase/supabase-js';
+import { checkSignIn, cloudUnreachableResponse } from '@/lib/sign-in-check';
 import { keyId, verifyES256, isPublicJwk } from '@/lib/authorship/keys';
 import { statementBytes, witnessBytes } from '@/lib/authorship/seal';
 import { checkStatementShape } from '@/lib/authorship/shape';
@@ -129,8 +130,11 @@ export async function POST(request: NextRequest) {
     }
 
     const db = createClient(url, anon, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
-    const { data: { user }, error: authErr } = await db.auth.getUser(token);
-    if (authErr || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // rec-never-silent: could not reach sign-in → 503 offline (the sender keeps its outbox), never "Unauthorized".
+    const who = await checkSignIn(token, db);
+    if ('unreachable' in who) return cloudUnreachableResponse(who.detail);
+    if ('no' in who) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const user = who.user;
 
     const results: Result[] = [];
     for (const a of asks) {

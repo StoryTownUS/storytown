@@ -74,6 +74,9 @@ export interface VideoAsk {
     /** FIX P1 (KC11-3): the shot's shown take's record (`Model`, `Resolution`) — its REAL pixels are this send's size
      *  when the same engine made it (`takeMadeSize`), so the card says "1568×672", never a shape where a size goes. */
     take?: Record<string, string> | readonly Record<string, string>[];
+    /** previs-5-true-price: the Muybridge shot this ask is for — a Previs cable into it (its Movement) is read for the cell
+     *  that runs, and a lit one is priced as the maker's video-input send (previs-card movementSend). */
+    shotId?: string;
 }
 
 /** The fields that change the price — the SAME object the runner puts on the wire. */
@@ -109,6 +112,9 @@ export interface VideoCell {
     sizeText: string | null;
     /** Plain lines said BEFORE the run: a length or size the door can't make exactly. */
     notes: string[];
+    /** previs-5-true-price: the shot's Movement for THIS cell (previs-card shotMovement) — the runner rides exactly this;
+     *  `words` = "movement: Previs 1A take 2" when it is lit (and priced in `usd`). Absent = no Previs cable. */
+    movement?: { row: import('../previs-card').MovementRow | null; gone: string | null; words: string | null };
 }
 
 export type VideoCellAnswer = VideoCell | { error: string };
@@ -211,7 +217,9 @@ export interface VideoCellDeps {
     /** A size a caller (perf-transfer) already decided when the ask names none. There is no film size (2026-11-25). */
     filmResolution?: string;
     /** Price one send (default: the Bridge price door, ad-job-quote.quoteVideoJob). Injected by tests. */
-    quote?: (input: { manifestId: string; modelId?: string; seconds: number; resolution?: string; aspect?: string; capability?: string; sourceWidth?: number; sourceHeight?: number }) => Promise<{ usd: number; sizeText: string | null } | null>;
+    quote?: (input: { manifestId: string; modelId?: string; seconds: number; resolution?: string; aspect?: string; capability?: string; sourceWidth?: number; sourceHeight?: number; sourceSeconds?: number }) => Promise<{ usd: number; sizeText: string | null; videoInputSeconds?: number } | null>;
+    /** The shot's Movement for a cell (default: previs-card shotMovement — the canvas wiring store). Injected by tests. */
+    movement?: (shotId: string, pick: string, aspect: string) => { row: import('../previs-card').MovementRow | null; gone: string | null } | null;
 }
 
 /** GPU TEST H6 (owner report #7): a take your GPU made on a shot left on Best available pins that GPU engine, so a
@@ -495,6 +503,13 @@ export async function videoCell(ask: VideoAsk, deps: VideoCellDeps = {}): Promis
         send.dfr = { frames: dfrFrames(asked), temporal, spatial };
     }
 
+    // previs-5-true-price (owner 2026-11-30, "true pricing = core honesty"): a Previs cable into this shot, read for THIS
+    // cell at the shape sent — the SAME answer the runner rides (cell.movement). Lit → the price is the maker's video-input
+    // send (movementSend: reference-to-video, the take's seconds billed as input), never the normal mode's.
+    const pc = ask.shotId ? await import('../previs-card') : null;
+    const mv = pc && ask.shotId ? (deps.movement ?? pc.shotMovement)(ask.shotId, idOf(row), send.aspect) : null;
+    const ride = pc ? pc.movementSend(mv?.row) : null;
+    const movement = mv && pc ? { ...mv, words: pc.movementEngineWords(mv.row) } : null;
     let usd: number | null = local ? 0 : null;
     let sizeText: string | null = null;
     if (local && !follows) {
@@ -519,8 +534,12 @@ export async function videoCell(ask: VideoAsk, deps: VideoCellDeps = {}): Promis
     }
     if (!local) {
         const quote = deps.quote ?? (await import('@/lib/assistant-director/ad-job-quote')).quoteVideoJob;
-        const q = await quote({ manifestId: door.manifestId, ...(door.modelId ? { modelId: door.modelId } : {}), seconds, ...(resolution ? { resolution } : {}), aspect: send.aspect, capability,
+        const q = await quote({ manifestId: door.manifestId, ...(door.modelId ? { modelId: door.modelId } : {}), seconds, ...(resolution ? { resolution } : {}), aspect: send.aspect,
+            capability: ride ? ride.capability : capability, ...(ride ? { sourceSeconds: ride.sourceSeconds } : {}),
             ...(follows && ask.source ? { sourceWidth: ask.source.w, sourceHeight: ask.source.h } : {}) }).catch(() => null);
+        // A riding movement the price door did NOT price (no video-input price published / known) → refused, loud. Never
+        // the normal mode's price shown as if it were the real one, never a silent run.
+        if (ride && !q?.videoInputSeconds) return { error: `${words} · ${movement!.words}: the price for movement-video mode is unknown — not run. Unplug the Previs cable or pick another engine to make this shot without it. Nothing was spent.` };
         usd = q?.usd ?? null;
         // S25: a shape-from-picture model's pixels follow the picture — the quote's W×H would be a guess at another shape.
         sizeText = fromPicture ? null : q?.sizeText ?? null;
@@ -541,6 +560,7 @@ export async function videoCell(ask: VideoAsk, deps: VideoCellDeps = {}): Promis
         pick: idOf(row), bridgeId: alias ?? row.model.manifestId, modelId: row.model.modelId,
         run: { manifestId: door.manifestId, ...(door.modelId ? { modelId: door.modelId } : {}) },
         words, named: !!want && want.toLowerCase() !== 'best', local, send, usd, ...(priceNote ? { priceNote } : {}), sizeText, notes,
+        ...(movement ? { movement } : {}),
     };
 }
 
@@ -553,8 +573,11 @@ export function cellSizeWords(c: Pick<VideoCell, 'sizeText' | 'send'> & { pick?:
 }
 
 /** "Kling 4.0 Flash · fal.ai · 5 s · 1280×720 · $0.42" — the ONE line the AD card and the shot card show (H-RUN-95: payCardLine). */
+/** "Seedance 2.5 · fal.ai · movement: Previs 1A take 2" — the engine words with the riding movement named (previs-5). */
+export const cellEngineWords = (c: Pick<VideoCell, 'words' | 'movement'>): string => (c.movement?.words ? `${c.words} · ${c.movement.words}` : c.words);
+
 export function videoCellLine(c: VideoCell): string {
-    return payCardLine({ engine: c.words, seconds: c.send.seconds, sizeText: cellSizeWords(c),
+    return payCardLine({ engine: cellEngineWords(c), seconds: c.send.seconds, sizeText: cellSizeWords(c),
         usd: c.local ? null : c.usd, priceNote: c.local ? 'your GPU time' : c.priceNote, notes: c.notes });
 }
 

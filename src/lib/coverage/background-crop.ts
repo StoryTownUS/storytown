@@ -75,6 +75,9 @@ export interface ShotBackgroundCrop {
     lensMm: number;
     heightM: number;
     tiltDeg: number;
+    /** previs-2b: a level shot on a person whose head is well off the camera's height (a child, a giant) looks at
+     *  their head (m above the floor). Absent = it looks level / along the Angle's tilt. */
+    aimHeightM?: number;
     /** The walls the lens sees, left → right across the frame (diagram only). */
     sides: CropSide[];
     /** Plain-words reasons the picture can't be made yet ("Build the 3D set for Rosie's Bar first."). */
@@ -95,6 +98,10 @@ export interface CropContext {
     cameraAngle?: CameraAngleId | null;
     /** The SHOT row's lens (wins over the setup's, which is its first shot's). */
     lens?: FocalLengthId | null;
+    /** previs-2b: the shot row's own camera height (stood there in the 3D room); wins over the Angle's. */
+    cameraHeightM?: number | null;
+    /** previs-2b: the head height (bodies headHeightM) of the person the shot is on, when it is on one. */
+    subjectHeadM?: number | null;
     /** The scene's Story Bible location (sceneLocationId) + its name, for the loud words. undefined = none. */
     locationId?: string;
     locationName?: string;
@@ -121,6 +128,16 @@ export function bibleWarningLine(crop: Pick<ShotBackgroundCrop, 'missing'>): str
 }
 
 const r4 = (v: number) => Math.round(v * 10000) / 10000;
+
+/** previs-2b: a level shot looks at its person's head when that head is this far (m) or more off the camera's height;
+ *  nearer = level, as before (an adult at eye level: no change, no new picture). */
+export const AIM_AT_HEAD_FROM_M = 0.15;
+
+/** Where a level shot (tilt 0) looks: the subject's head when it is AIM_AT_HEAD_FROM_M or more off the camera height. */
+export function aimAtHead(tiltDeg: number, heightM: number, headM: number | null | undefined): number | undefined {
+    if (tiltDeg !== 0 || !Number.isFinite(headM) || headM! <= 0) return undefined;
+    return Math.abs(headM! - heightM) >= AIM_AT_HEAD_FROM_M ? headM! : undefined;
+}
 
 /** The camera pose for one frame of a shot: the move's start / end; no move = the setup's spot. */
 export function cropPose(cov: SceneCoverage, lineId: string, frame: CropFrame): { pose: CameraPose; setup: CameraSetup } {
@@ -163,7 +180,10 @@ export function cropForShot(cov: SceneCoverage, lineId: string, frame: CropFrame
     const plan = cov.floorPlan;
     const cam: CameraSetup = { ...setup, x: pose.x, y: pose.y, aim: { x: pose.aim.x, y: pose.aim.y } };
     const mm = lensMm(ctx.lens && ctx.lens !== 'none' ? ctx.lens : setup.lens);
-    const { heightM, tiltDeg } = CAMERA_HEIGHT[ctx.cameraAngle ?? 'eye-level'] ?? CAMERA_HEIGHT['eye-level'];
+    const angle = CAMERA_HEIGHT[ctx.cameraAngle ?? 'eye-level'] ?? CAMERA_HEIGHT['eye-level'];
+    const ownHeight = Number.isFinite(ctx.cameraHeightM) && ctx.cameraHeightM! > 0 ? Math.round(ctx.cameraHeightM! * 100) / 100 : null;
+    const heightM = ownHeight ?? angle.heightM, tiltDeg = angle.tiltDeg;
+    const aimHeightM = aimAtHead(tiltDeg, heightM, ctx.subjectHeadM);
 
     const sides: CropSide[] = [];
     for (const v of visibleWalls(plan, cam).filter((x) => x.share >= CROP_MIN_SHARE)) {
@@ -187,10 +207,12 @@ export function cropForShot(cov: SceneCoverage, lineId: string, frame: CropFrame
     const r3 = (n: number) => n.toFixed(3);
     const poseKey = [
         lineId, frame, `${r3(pose.x)},${r3(pose.y)}>${r3(pose.aim.x)},${r3(pose.aim.y)}`, `${mm}mm`, FRAME_KEY, ctx.cameraAngle ?? 'eye-level',
+        // previs-2b: only when set (old keys — and the pictures made under them — stay the same)
+        ...(ownHeight !== null ? [`h${ownHeight}`] : []), ...(aimHeightM !== undefined ? [`aim${aimHeightM}`] : []),
         set && set.status === 'ready' && ctx.worldRef ? setViewKey(plan, set, set.worldId ?? ctx.worldRef) : 'no-set',
     ].join('|');
     return {
-        lineId, frame, pose: { x: pose.x, y: pose.y, aim: { ...pose.aim } }, lensMm: mm, heightM, tiltDeg, sides, missing, poseKey,
+        lineId, frame, pose: { x: pose.x, y: pose.y, aim: { ...pose.aim } }, lensMm: mm, heightM, tiltDeg, ...(aimHeightM !== undefined ? { aimHeightM } : {}), sides, missing, poseKey,
         from: 'set',
         ...(set?.status === 'ready' && ctx.worldRef ? { worldRef: ctx.worldRef } : {}),
         ...(ctx.locationId ? { locationId: ctx.locationId } : {}),

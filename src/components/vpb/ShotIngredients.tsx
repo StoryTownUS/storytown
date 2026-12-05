@@ -15,7 +15,7 @@ import React from 'react';
 import { useProjectStore } from '@/stores/project-store';
 import { useScreenplayStore } from '@/stores/screenplay-store';
 import { appToast } from '@/hooks/use-app-toast';
-import { shotCast, shotScriptText } from '@/lib/shot-bible-context';
+import { shotCast, cardCastIds, castTag, shotScriptText } from '@/lib/shot-bible-context';
 import { lensName } from '@/lib/coverage/lens';
 import { lightSentences } from '@/lib/shot-description/facts';
 import { shotSentRefs } from '@/lib/coverage/shot-references';
@@ -50,7 +50,7 @@ export default function ShotIngredients({ shotId, bare }: { shotId: string; /** 
         if (!row || !project) return null;
         const scriptLines = lines ?? [];
         const cast = safe(() => shotCast(row, scriptLines, entities, project), null);
-        const chars = (cast?.all ?? [])
+        const chars = (cast ? cardCastIds(cast) : [])
             .map((id) => entities.find((e) => e.id === id))
             .filter((e): e is BibleEntity => !!e && e.type === 'character');
         const sent = safe(() => shotSentRefs(shotId), null);
@@ -63,7 +63,7 @@ export default function ShotIngredients({ shotId, bare }: { shotId: string; /** 
         const props = (row.propIds ?? []).map((id) => entities.find((e) => e.id === id)?.name).filter(Boolean).join(', ');
         const why = row.sceneId ? safe(() => shotWhyLines(row.sceneId!).get(shotId) ?? '', '') : '';
         const script = safe(() => shotScriptText(row, scriptLines), '');
-        return { chars, bg, set, lights, props, why, script };
+        return { cast, chars, bg, set, lights, props, why, script };
     }, [row, project, entities, lines, shotId]);
 
     if (!row || !read) return null;
@@ -99,11 +99,11 @@ export default function ShotIngredients({ shotId, bare }: { shotId: string; /** 
                                 type="button"
                                 className={`vpb-ingredients__name${on ? '' : ' is-off'}`}
                                 data-ingredient={iid}
-                                title={on ? `${e.name}: sent to the image model and named — click to leave it out` : `${e.name}: off — click to put back`}
+                                title={on ? read.cast?.inFrame.includes(e.id) ? `${e.name}: sent to the image model and named — click to leave it out` : `${e.name}: in the shot, not in its first frame — not sent with the start picture; used for a video made from Ingredients. Click to leave it out` : `${e.name}: off — click to put back`}
                                 onClick={() => clickIngredient(shotId, iid, !on)}
                             >
                                 {e.imageUrl && !e.imageUrl.startsWith('blob:') && <img src={e.imageUrl} alt="" className="vpb-ingredients__thumb" />}
-                                {e.name}
+                                {e.name}{read.cast ? castTag(read.cast, e.id) : ''}
                                 {!on && <span className="vpb-cast-chip-own" title="This shot overrides the scene's default" />}
                             </button>
                         );

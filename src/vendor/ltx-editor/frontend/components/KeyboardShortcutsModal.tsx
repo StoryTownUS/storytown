@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { askConfirm } from '@/components/ui/confirm-host'
 import { X, Search, Keyboard, RotateCcw, Save, AlertTriangle, ChevronDown, GripVertical, Trash2 } from 'lucide-react'
 import { useKeyboardShortcuts } from '../contexts/KeyboardShortcutsContext'
 import {
@@ -390,9 +391,9 @@ export function KeyboardShortcutsModal() {
                     {/* Delete button — only for user-created (non-built-in) presets */}
                     {!p.builtIn && (
                       <button
-                        onClick={(e) => {
+                        onClick={async (e) => {
                           e.stopPropagation()
-                          if (confirm(`Delete preset "${p.name}"?`)) {
+                          if (await askConfirm({ message: `Delete preset "${p.name}"?`, okLabel: 'Delete', danger: true })) {
                             deleteCustomPreset(p.id)
                             if (presets.filter(pr => pr.id !== p.id).length > 0) {
                               setShowPresetDropdown(true)

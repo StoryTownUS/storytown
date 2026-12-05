@@ -36,7 +36,7 @@ vi.mock('@/components/ui/select', async () => {
 });
 vi.mock('@/lib/getAuthHeaders', () => ({ getAuthHeaders: async () => ({ 'Content-Type': 'application/json', Authorization: 'Bearer t' }) }));
 
-import { GuestsView } from '@/app/observability/GuestsView';
+import { leftTone, GuestsView } from '@/app/observability/GuestsView';
 import { conversationListUrl } from '@/app/observability/ConversationsTab';
 import { findGuest, type GuestRow } from '@/lib/observability/guests-actions';
 import { GUEST_PROVIDERS } from '@/lib/guest-pass-providers';
@@ -206,6 +206,26 @@ describe('Guests tab: budget', () => {
         await click(qa('[data-testid="guest-add"]')[0]);
         expect(posts).toEqual([]);
         expect(resultLine()).toMatch(/Type an amount in dollars to add to Guest 2/);
+    });
+});
+
+describe('Guests tab: readable (OBS-READ)', () => {
+    it('summary tiles = the guest list numbers; Left is coloured by what is left; Delete is set apart in red', async () => {
+        await mount();
+        const tiles = qa('[data-testid="guests-sum"] > div').map((t) => `${t.querySelector('b')!.textContent} ${t.textContent!.replace(t.querySelector('b')!.textContent!, '')}`);
+        const gs = server.guests;
+        const m = (c: number) => `$${(c / 100).toFixed(2)}`;
+        expect(tiles).toEqual([
+            `${gs.length} guests`, `${gs.filter((g) => g.active).length} on`,
+            `${m(gs.reduce((a, g) => a + g.spentCents, 0))} used`, `${m(gs.reduce((a, g) => a + g.budgetCents - g.spentCents, 0))} left`,
+        ]);
+        expect(leftTone(2000, 1240)).toBe('ok');
+        expect(leftTone(2000, 1800)).toBe('nt');
+        expect(leftTone(2000, 2000)).toBe('bad');
+        const del = q('[data-testid="guest-delete"]')!;
+        expect(del.className).toContain('obs-btn--danger');
+        expect(del.closest('td')).not.toBe(q('[data-testid="guest-add"]')!.closest('td')); // never next to Add
+        expect(qa('[data-testid="guests"] .obs-card-title').map((h) => h.textContent)).toEqual(['Guests', 'Give Pro', 'Guest AI keys']);
     });
 });
 
@@ -470,7 +490,7 @@ describe('the AD door (one action, two doors)', () => {
     it('addGuestBudget + setGuestOn are registered after the older tools (AD-T4 picture tools, AD-K1 openSkill, AD-T4b enhanceFace and the 4 AD-T6 tools come later), in the guests department, self-checked, never an outside tool', () => {
         expect(AD_GUEST_TOOLS.map((t) => t.key)).toEqual(['addGuestBudget', 'setGuestOn']);
         // newer tools always go last (the cache order stays): AD-T4 appended its 4 picture tools after these, AD-K1 openSkill, AD-T4b enhanceFace, AD-T6 listProjects/createProject/openProject/deleteScene
-        expect(AD_TOOLS.slice(-142, -140).map((t) => t.key)).toEqual(['addGuestBudget', 'setGuestOn']); // coat-versions +1 2026-11-26 (setBiblePictureVersion); leftovers-ad +1 2026-11-26 (keepShotTake); muybridge-playhead +1 2026-11-26 (setPlayhead); bible-page +4 2026-11-26 (renameBibleCard, setPersonOnScreen, setLocationDetails, setLookRows); coverage-page +4 2026-11-25 (askCinematographer, useCinematographerPicks, removeGroupArea, removeGroupWalk); storyboard-doors-3 +5 2026-11-25; F-9 +switchTimeline 2026-11-24; Finish the film +finishFilm 2026-11-23; AD-FIX F2 +2 (listLineReads, setApproval); S24 +5 voice / line-read tools; Step 3 +11 technical-script tools; Step 2 readScriptAgain +1; gpu-smoke-fixes-2 saveProjectToCloud +1; gpu-activity cancelGpuJob +1; gpu-test-holes lookAtPicture +1; ad-takes-drawer showTakesDrawer +1; ; muybridge-holes deleteBinItem +1 (openSettings removed by owner); TOOLS-G3 readToolEngines + TOOLS-D2 appended addToolCard + makeToolCard + TOOLS-H4 4 version/send doors + REPORTS-C reportBug + TOOLS-AD5 setToolCard + TOOLS-AD6 readToolCards + AD-DOOR-1 9 canvas card tools ; AD-DOOR-2 +17 ; AD-DOOR-3 +10 ; Job 1 Bible-on-canvas +2 ; Job 2 pickLocationRoom +1 ; Job 3 Coverage & Blocking +2 ; clip-move moveClips +1 ; clip-relink relinkShotClip +1 // canvas doors appended readCanvas + cropOnCanvas + exportShotAudio (+3) ; LTX citizens +2 listGpuTools / checkClipTakes ; Training Studio +4 ; Make box p2 +2 (fillMakeBox, readMakeBox) ; Training captionTrainingClips +1 ; Project LoRAs +3; Long trainings +continueTraining 2026-11-19; rehearsal-5 +1 2026-11-28 (setClipOn)
+        expect(AD_TOOLS.slice(-158, -156).map((t) => t.key)).toEqual(['addGuestBudget', 'setGuestOn']); // shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2-play +2 2026-11-30 (playShotInRoom, playSceneInRoom); coat-versions +1 2026-11-26 (setBiblePictureVersion); leftovers-ad +1 2026-11-26 (keepShotTake); muybridge-playhead +1 2026-11-26 (setPlayhead); bible-page +4 2026-11-26 (renameBibleCard, setPersonOnScreen, setLocationDetails, setLookRows); coverage-page +4 2026-11-25 (askCinematographer, useCinematographerPicks, removeGroupArea, removeGroupWalk); storyboard-doors-3 +5 2026-11-25; F-9 +switchTimeline 2026-11-24; Finish the film +finishFilm 2026-11-23; AD-FIX F2 +2 (listLineReads, setApproval); S24 +5 voice / line-read tools; Step 3 +11 technical-script tools; Step 2 readScriptAgain +1; gpu-smoke-fixes-2 saveProjectToCloud +1; gpu-activity cancelGpuJob +1; gpu-test-holes lookAtPicture +1; ad-takes-drawer showTakesDrawer +1; ; muybridge-holes deleteBinItem +1 (openSettings removed by owner); TOOLS-G3 readToolEngines + TOOLS-D2 appended addToolCard + makeToolCard + TOOLS-H4 4 version/send doors + REPORTS-C reportBug + TOOLS-AD5 setToolCard + TOOLS-AD6 readToolCards + AD-DOOR-1 9 canvas card tools ; AD-DOOR-2 +17 ; AD-DOOR-3 +10 ; Job 1 Bible-on-canvas +2 ; Job 2 pickLocationRoom +1 ; Job 3 Coverage & Blocking +2 ; clip-move moveClips +1 ; clip-relink relinkShotClip +1 // canvas doors appended readCanvas + cropOnCanvas + exportShotAudio (+3) ; LTX citizens +2 listGpuTools / checkClipTakes ; Training Studio +4 ; Make box p2 +2 (fillMakeBox, readMakeBox) ; Training captionTrainingClips +1 ; Project LoRAs +3; Long trainings +continueTraining 2026-11-19; rehearsal-5 +1 2026-11-28 (setClipOn); set-viewer +2 2026-11-29 (openLocationSet, takeSetPicture); previs-1 +1 2026-11-30 (setPersonAction)
         for (const t of AD_GUEST_TOOLS) {
             expect(t.area).toBe('guests');
             expect(t.classification).toBe('reversible');

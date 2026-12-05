@@ -22,6 +22,14 @@ Rendered only by `src/app/dev/xray/page.tsx` (404 outside development). Never im
   `XRAY_VIEWERS` (admins + a guest); everyone else gets the page's plain 404.
 - `XRayMap` prop `embedded`: fits the tab (`.embedded`), the panel slides over the map. Preview it without signing in
   at `/dev/xray?embedded=1` (`node xray/tools/page-check.mjs --embedded` checks it).
+- xray-link: `XRayMap` props `ad` (`XRayADUsage`: per-part `PartUsage` + `onOpenTurn`) and `focusId` (opens that panel).
+  With `ad`: each card gets an `.nodeAD` line ("AD used it N times · M failed · K asked you to approve" / "Not used by
+  the AD in this range"), the panel a "What the AD did here" section; reasons (page red `text-[#f3a3a3]`) → Run map turn.
+  `XRayTab` fetches `/api/observability/run-map?days=&parts=1` only when given `onOpenTurn` (owner page).
+- `AppRecords.tsx` (xray-app-events) — `AppLine` ("Pages opened N · AI calls N (F failed) · Errors N", + shot warnings when any), `AppTrouble` (click →
+  rows: time · person · project · text; a row with an AD turn opens it in the Run map), `AppNoPart` (errors no part is known
+  for, latest 5 texts), `NO_APP_RECORDS`. `XRayMap` props `app` + `rangeNote`; the AD part shows `ad.turns` (AD turns).
+  `XRayTab` `rangeLine` = the top line (a failed read is said, never 0). Both owner reads go through `useOwnerNumbers`.
 - `xray.module.css` — all X-Ray styles (scoped). Motion only on load (one scan sweep), hover/pick (edge flow, glow)
   and the panel slide; `prefers-reduced-motion` turns them off.
 

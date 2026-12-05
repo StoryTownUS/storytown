@@ -26,6 +26,8 @@
 import { useProjectStore } from '@/stores/project-store';
 import { mediaRole } from '@/lib/bin-grouping';
 import { binSlateName } from '@/lib/bin-naming';
+import { isHiddenSetPart, isSet3dCard, set3dBytes, set3dCardLine, set3dPartsOf } from '@/lib/bin-set3d';
+import { isHiddenPrevisPart } from '@/lib/bin-previs';
 import { recordBinRename } from '@/lib/undo/bin-undo';
 import type { Project, BinAsset, BinFolder, BinAssetType } from '@/lib/schema';
 
@@ -132,6 +134,9 @@ export interface BinListRow {
     height: number | null;
     /** A still whose picture couldn't be decoded (or whose file is gone): its size is unknown, said plainly. */
     sizeUnreadable?: true;
+    /** bin-3d-sets: this row IS a 3D set (ONE row per set, like the Bin card) — the card's line
+     *  ("360 + walk-in · 21 MB"); sizeBytes = every file of the set. Its splat / collider get no row of their own. */
+    set3dLine?: string;
 }
 
 export interface BinListFilter {
@@ -173,6 +178,8 @@ export async function listBinAssets(filter: BinListFilter = {}): Promise<BinList
 
     // Filter BEFORE any I/O so we only touch the blobs we will report.
     const wanted = assets.filter((a) => {
+        if (isHiddenPrevisPart(a)) return false; // previs-3-print: a take's Motion guide is part of its Previs row
+        if (isHiddenSetPart(a)) return false; // bin-3d-sets: the SAME hide as the Bin drawer — parts of the set row
         if (folderId !== undefined && a.folderId !== folderId) return false;
         if (filter.kind && binAssetKind(a) !== filter.kind) return false;
         return true;
@@ -196,6 +203,14 @@ export async function listBinAssets(filter: BinListFilter = {}): Promise<BinList
             ? await probeDurationSec(blob, kind).catch(() => null)
             : null;
         const px = kind === 'still' ? await binStillSize(a, blob) : null;
+        if (isSet3dCard(a)) {
+            const total = await set3dBytes(set3dPartsOf(assets, a).map((p) => p.mediaKey));
+            return {
+                name: project ? binSlateName(a, project) : (a.label || a.mediaKey),
+                kind, mediaKey: a.mediaKey, id: a.id, sizeBytes: total, durationSec: null,
+                width: px?.width ?? null, height: px?.height ?? null, set3dLine: set3dCardLine('', total),
+            };
+        }
         return {
             name: project ? binSlateName(a, project) : (a.label || a.mediaKey),
             kind,
@@ -450,6 +465,8 @@ function classifyOrphanKey(key: string): { type: BinAssetType; label: string } |
     if (key.startsWith('shot-video:'))      return { type: 'shot',       label: 'Recovered video' };
     if (key.startsWith('shot-img:'))        return { type: 'shot',       label: 'Recovered shot' };
     if (key.startsWith('bible-img:'))       return { type: 'bible',      label: 'Recovered reference' };
+    if (key.startsWith('bible-world:'))     return { type: 'set3d',      label: 'Recovered 3D set file' };   // bin-3d-sets
+    if (key.startsWith('shot-previs-video:')) return { type: 'previs',   label: 'Recovered previs take' };   // previs-3-print
     if (key.startsWith('shot-audio:'))      return { type: 'audio',      label: 'Recovered audio' };
     // Video outputs the old classifier ignored (this is the LTX-clip-not-in-Bin bug).
     if (key.startsWith('output-video:'))    return { type: 'transition', label: 'Recovered video' };

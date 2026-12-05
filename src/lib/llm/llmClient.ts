@@ -17,7 +17,9 @@ import type { ProviderManifest, LLMGenerationRequest } from '@/lib/studio-bridge
 import { after } from 'next/server';
 import { recordUsageToSupabase } from '@/lib/usage-recorder';
 import { meterGuestCostLater } from '@/lib/studio-bridge/guest-pass';
-import { executeManifest } from '@/lib/studio-bridge/routing';
+import { executeManifest, AllProvidersFailedError } from '@/lib/studio-bridge/routing';
+import { routeWithCreditSwitch, OutOfCreditsError } from '@/lib/studio-bridge/credit-switch';
+import { buildKeyBag } from '@/lib/ai/key-bag';
 
 /**
  * Resolve API key: request body → throw.
@@ -132,7 +134,8 @@ export async function generateText(opts: GenerateTextOptions): Promise<Normalize
     const keyBag = buildLLMKeyBag(opts);
     const resolved = resolveManifestLLM(keyBag, opts);
 
-    const { manifest, model, apiKey, provider } = resolved;
+    const { manifest, apiKey } = resolved;
+    let { model, provider } = resolved; // ai-switch-offer: Brain: Auto may answer on another door (re-set below)
     const timeoutMs = opts.timeoutMs ?? 120_000;
     const startTime = Date.now();
     const task = opts.task || 'general';
@@ -165,7 +168,24 @@ export async function generateText(opts: GenerateTextOptions): Promise<Normalize
     // ONE door (Bridge S2, 2026-11-06): the wire call is the Studio Bridge's own executor —
     // the same executeManifest() route() runs — never a second fetch here. Only the ONE key
     // this manifest needs is handed over.
-    const bridgeBag: Record<string, string> = { [manifest.auth.envVar]: apiKey };
+    // ai-switch-offer (owner GO 2026-11-29): the SAME out-of-credits switch as bridgeText / the AD (credit-switch.ts).
+    // A brain/model/provider the caller names never switches (402 + offers); Auto moves on and says which ran.
+    const extendedKeys = keyBag as Record<string, string | undefined>;
+    const sendOn = async (door: string | undefined, r: LLMGenerationRequest) => {
+        const m = !door || door === manifest.id ? manifest : PROVIDERS.find((x) => x.id === door);
+        const key = m === manifest ? apiKey : m && extendedKeys[m.auth.clientField];
+        if (!m || !key) throw new Error(`${door}: no key for this door`);
+        try {
+            return await executeManifest(m, r, { [m.auth.envVar]: key }, AbortSignal.timeout(timeoutMs));
+        } catch (e) {
+            // The switch reads the kind off AllProvidersFailedError (what route() throws); the message stays the maker's.
+            const bag = (e ?? {}) as { category?: string; retryable?: boolean; retryAfterMs?: number };
+            if (!bag.category || e instanceof AllProvidersFailedError) throw e;
+            throw new AllProvidersFailedError(r.capability, [(e as Error).message], { category: bag.category, retryable: bag.retryable, retryAfterMs: bag.retryAfterMs });
+        }
+    };
+    const named = !!(opts.brain || opts.model || opts.provider);
+    let switched: string | undefined;
 
     // Retry logic — "fetch failed" in Next.js 16 is often transient
     const MAX_RETRIES = 2;
@@ -180,9 +200,21 @@ export async function generateText(opts: GenerateTextOptions): Promise<Normalize
         try {
             let genResult;
             try {
-                genResult = await executeManifest(manifest, genReq, bridgeBag, AbortSignal.timeout(timeoutMs));
+                const sw = await routeWithCreditSwitch({
+                    req: genReq, keyBag: buildKeyBag(extendedKeys), firstDoor: manifest.id, named,
+                    modelFor: (p) => pickWriter(keyBag, { task: opts.task, brain: p }).model,
+                    send: (r, door) => sendOn(door, r),
+                });
+                genResult = sw.result;
+                if (sw.switched) {
+                    ({ model } = sw.switched);
+                    provider = sw.switched.door.replace(/-llm$/, '');
+                    switched = sw.switched.line;
+                }
             } catch (bridgeErr) {
+                if (isSaidAiError(bridgeErr)) throw bridgeErr; // out of credits / still busy: plain words + offers, as-is
                 const bag = (bridgeErr ?? {}) as { category?: string; name?: string };
+                const said = bridgeErr instanceof AllProvidersFailedError ? bridgeErr.errors.join('; ') : (bridgeErr as Error).message;
                 if (bag.name === 'TimeoutError' || bag.name === 'AbortError') {
                     throw new Error(`timeout: ${(bridgeErr as Error).message}`);
                 }
@@ -190,13 +222,13 @@ export async function generateText(opts: GenerateTextOptions): Promise<Normalize
                     console.warn(`[LLM] Rate limited (attempt ${attempt + 1})`);
                     if (attempt < MAX_RETRIES) continue;
                     throw new LLMError(`Rate limited by ${provider}`, {
-                        code: 'RATE_LIMIT', status: 429, details: (bridgeErr as Error).message,
+                        code: 'RATE_LIMIT', status: 429, details: said,
                     });
                 }
                 if (bag.category) {
                     // The maker answered with an error (manifest errorMapper already worded it).
-                    throw new LLMError(`LLM request failed: ${(bridgeErr as Error).message}`, {
-                        code: 'UPSTREAM_FAILURE', details: (bridgeErr as Error).message,
+                    throw new LLMError(`LLM request failed: ${said}`, {
+                        code: 'UPSTREAM_FAILURE', details: said,
                     });
                 }
                 throw bridgeErr; // network-level → retry below
@@ -319,6 +351,7 @@ export async function generateText(opts: GenerateTextOptions): Promise<Normalize
                 estimatedCost: estCost,
                 success: true,
             };
+            if (switched) normalized.switched = switched;
 
 
             // KEY-G1b/G1c: meter guest spend here — ONE of the 4 places app-wide that does
@@ -332,8 +365,8 @@ export async function generateText(opts: GenerateTextOptions): Promise<Normalize
             const errMsg = err instanceof Error ? err.message : String(err);
             const errCode = err instanceof LLMError ? err.code : undefined;
 
-            // Non-retryable LLM errors (HTTP errors, no content, etc.)
-            if (err instanceof LLMError) {
+            // Non-retryable LLM errors (HTTP errors, no content, out of credits / still busy, etc.)
+            if (err instanceof LLMError || isSaidAiError(err)) {
                 recordCall({
                     task, model, provider,
                     latencyMs: Date.now() - startTime,
@@ -386,6 +419,10 @@ export async function generateText(opts: GenerateTextOptions): Promise<Normalize
     // TypeScript: unreachable but needed for type safety
     throw new LLMError('LLM request failed after all retries', { code: 'LLM_ERROR' });
 }
+
+/** The switch's own final answers (credit-switch.ts): out of credits / bad key / no access, or a maker still busy
+ *  after its one retry. They carry the plain line (`said`) + offers — never retried, never re-worded. */
+const isSaidAiError = (e: unknown) => e instanceof OutOfCreditsError || typeof (e as { said?: unknown } | null)?.said === 'string';
 
 // ════════════════════════════════════════════════
 // ▸ MANIFEST-BASED LLM RESOLVER

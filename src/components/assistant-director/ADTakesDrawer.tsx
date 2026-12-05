@@ -31,16 +31,18 @@ import { useJobStatus } from '@/stores/job-status-store';
 import { useProjectStore } from '@/stores/project-store';
 import { usePipelineUIStore } from '@/stores/pipeline-ui-store';
 import { useBinAssets, useBinFolders, binAssetKind, knownStillSize } from '@/lib/bin-store';
-import { getCachedMimeType, resolveMediaUrl, resolveMediaUrls } from '@/lib/media-url-cache';
+import { getCachedMimeType, resolveMediaUrl, resolveMediaUrls, resolveThumbUrl } from '@/lib/media-url-cache';
 import { useToastStore } from '@/stores/toast-store';
 import { openBinQuickLook } from '@/components/vpb/bin-quicklook-handle';
 import BinContextMenu from '@/components/vpb/BinContextMenu';
 import BinInfoPanel from '@/components/vpb/BinInfoPanel';
-import { useBinItemActions, sendBinAssetToCanvas } from '@/components/vpb/use-bin-item-actions';
+import { useBinItemActions, sendBinAssetToCanvas, openBinSet } from '@/components/vpb/use-bin-item-actions';
 import type { BinAsset } from '@/lib/schema';
 import type { MakeResult } from '@/lib/make-box/make-run';
 import { MakeResultCard, AssetActions, ViewerThumb, shotOfKey } from './MakeBox';
 import { LtxToolsButton } from '@/components/vpb/ltx/LtxToolsButton';
+import { LoadingLine } from '@/components/ui/loading-line';
+import { useProjectStillLoading } from '@/hooks/use-project-hydration';
 
 /** Reduced motion: the card only fades, quickly. */
 const FADE_MS = 150;
@@ -120,7 +122,7 @@ function Frame({ a, onMeta }: { a: BinAsset; onMeta: (m: Meta) => void }) {
     useEffect(() => {
         let live = true;
         setUrl(undefined);
-        resolveMediaUrl(a.mediaKey).then((u) => { if (live) setUrl(u); }, (e) => { if (live) setUrl(null); loud(e); });
+        (a.type === 'set3d' ? resolveThumbUrl : resolveMediaUrl)(a.mediaKey).then((u) => { if (live) setUrl(u); }, (e) => { if (live) setUrl(null); loud(e); });
         return () => { live = false; };
     }, [a.mediaKey]);
     const kind = binAssetKind(a, getCachedMimeType);
@@ -128,11 +130,11 @@ function Frame({ a, onMeta }: { a: BinAsset; onMeta: (m: Meta) => void }) {
         const el = e.currentTarget;
         onMeta({ seconds: Number.isFinite(el.duration) ? el.duration : undefined, ...('videoWidth' in el && el.videoWidth ? { w: el.videoWidth, h: el.videoHeight } : {}) });
     };
-    if (url === undefined) return <div className="ad-dt__frame is-empty">Loading…</div>;
+    if (url === undefined) return <div className="ad-dt__frame is-empty"><LoadingLine /></div>;
     if (url === null) return <div className="ad-dt__frame is-empty" role="alert" data-testid="ad-drawer-missing">{KIND_WORD[kind]} not found in the Bin</div>;
     // ad-drawer-5: a still frame / muted poster, never the browser's own controls (no ⋮ menu); the click = the Bin's viewer.
     return (
-        <ViewerThumb binId={a.id} play={kind !== 'still'}>
+        <ViewerThumb binId={a.id} play={kind !== 'still'} onOpen={a.type === 'set3d' ? () => openBinSet(a) : undefined}>
             {kind === 'audio' ? <span className="ad-dt__frame is-sound"><span className="ad-dt__glyph">♪</span><audio src={url} preload="metadata" onLoadedMetadata={read} /></span>
                 : kind === 'video' ? <video className="ad-dt__frame" src={url} muted preload="metadata" playsInline onLoadedMetadata={read} />
                 // eslint-disable-next-line @next/next/no-img-element
@@ -174,7 +176,7 @@ function DrawerCard({ a, r, name, full, onMenu }: { a: BinAsset; r: MakeResult |
     const [meta, setMeta] = useState<Meta>({});
     return (
         <div data-testid="ad-drawer-item" data-bin-id={a.id} className="ad-dt__card" title={`${name} — double-click to see it full size, right-click for the Bin's menu`}
-            onDoubleClick={() => { try { openBinQuickLook(a.id); } catch (e) { loud(e); } }}
+            onDoubleClick={() => { if (a.type === 'set3d') { openBinSet(a); return; } try { openBinQuickLook(a.id); } catch (e) { loud(e); } }}
             onContextMenu={(e) => { e.preventDefault(); onMenu(a, e.clientX, e.clientY); }}>
             <div className="ad-dt__name" title={full}>{name}</div>
             {r ? <MakeResultCard r={r} inDrawer /> : (
@@ -216,6 +218,7 @@ export default function ADTakesDrawer() {
     const jobs = useJobStatus((s) => s.jobs);
     const shots = useSegments((s) => s.segments);
     const bin = useBinAssets();
+    const projectLoading = useProjectStillLoading();
     const folders = useBinFolders();
     const [tools, setTools] = useState(false);
     useEffect(() => { loadDrawerTools().then(() => setTools(true), loud); }, []);
@@ -296,13 +299,14 @@ export default function ADTakesDrawer() {
                 title={open ? 'Tuck the drawer back (Esc)' : `What this chat made or used — ${count} in the drawer${making ? ', making…' : ''}${status === ' is-failed' ? `, ${unseen.length} take${unseen.length === 1 ? '' : 's'} failed (in the chat)` : ''}`}
                 onClick={() => setView(open ? 'tab' : 'open')}>
                 <span className="ad-dt__arrow" aria-hidden>{open ? '▸' : '◂'}</span>
-                <span className="ad-dt__count" data-testid="ad-drawer-count">{count}</span>
+                <span className="ad-dt__count" data-testid="ad-drawer-count">{projectLoading ? "" : count}</span>
                 {making && <span className="ad-dt__breath" data-testid="ad-drawer-breath" aria-label="making" />}
             </button>
             {open && (
                 <div className="ad-dt__reach" data-testid="ad-drawer-reach">
                 <aside className={`ad-dt__panel${reduced ? '' : ' is-sliding'}`} data-testid="ad-drawer-panel" aria-label="What this chat made or used (the Bin)">
                     {cur ? <DrawerCard key={cur.id} a={cur} r={resultOf(results, cur)} {...rowName(cur, resultOf(results, cur), shots)} onMenu={onMenu} />
+                        : projectLoading ? <div className="ad-dt__none"><LoadingLine text="Opening your project…" /></div>
                         : <div className="ad-dt__none">{all ? 'The Bin is empty.' : 'Nothing made or used in this chat yet.'}</div>}
                     <div className="ad-dt__foot">
                         {count > 1 && <>

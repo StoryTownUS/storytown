@@ -1,5 +1,6 @@
 /* ─── Storytelling Town — API Route: /api/generate ─── */
 
+import { aiSwitchFailure } from '@/lib/llm/bridge-text';
 import { NextRequest, NextResponse } from 'next/server';
 import { ConsoleFormState, GeneratedConcept, GeneratedOutput } from '@/lib/types';
 import { mapParametersToConfig } from '@/engine/story-planner';
@@ -85,6 +86,7 @@ export async function POST(request: NextRequest) {
         // Step 3: Call LLM via gateway
         let content: string;
         let usage: unknown;
+        let switched: string | undefined;
         try {
             pipelineStart('enrich-story', 'Story Enricher', {
                 systemPromptLength: systemPrompt.length,
@@ -108,6 +110,7 @@ export async function POST(request: NextRequest) {
                 request, // MGP FINISH: enables Supabase usage recording
             });
             content = result.text!;
+            switched = result.switched;
             usage = result._usage; // MONEY-GRID: back to the client ledger (generateConcepts recordUsageFromResponse)
             console.log(`LLM responded in ${((Date.now() - start) / 1000).toFixed(1)}s`);
 
@@ -119,6 +122,8 @@ export async function POST(request: NextRequest) {
                 durationMs: Date.now() - start,
             });
         } catch (err: unknown) {
+            const ai = aiSwitchFailure(err, 'generate');
+            if (ai) return ai;
             const errMsg = err instanceof LLMError ? err.message : (err instanceof Error ? err.message : String(err));
             console.error('LLM call failed:', errMsg.substring(0, 300));
             pipelineError('enrich-story', 'Story Enricher', errMsg.substring(0, 200));
@@ -208,6 +213,7 @@ export async function POST(request: NextRequest) {
             concepts: parsed.concepts,
             validationResults,
             ...(usage ? { _usage: usage } : {}),
+            ...(switched ? { switched } : {}),
         };
 
         pipelineDone('story-planner', 'Story Planner', {

@@ -154,10 +154,15 @@ describe('two doors: the AD tools call the SAME functions', () => {
         expect(checkCoverage).toHaveBeenCalledWith('scene-1');
         expect(JSON.stringify(chk)).toContain(FILM_RULES['180-line'].title);
 
-        const mark = await executeADTool({ tool: 'markCoverageRuleOnPurpose', args: { scene: '1', rule: '180', setups: '1C, 1A', reason: 'the turn' } });
+        // owner 2026-12-04: only the director marks — the AD's call is a card; the director's press marks it
+        const call = { tool: 'markCoverageRuleOnPurpose', args: { scene: '1', rule: '180', setups: '1C, 1A', reason: 'the turn' } };
+        const card = await executeADTool(call);
+        expect(card.status).toBe('needs-approval');
+        expect(markOnPurpose).not.toHaveBeenCalled();
+        const mark = await executeADTool(call, { approved: true, card: (card as { prompt: string }).prompt });
         expect(mark.status).toBe('done');
-        expect(markOnPurpose).toHaveBeenCalledWith('scene-1', '180-line', ['setup-m2', 'setup-w'], 'the turn', 'AD');
-        expect(readSceneCoverage('scene-1')!.ruleBreaks![0].by).toBe('AD');
+        expect(markOnPurpose).toHaveBeenCalledWith('scene-1', '180-line', ['setup-m2', 'setup-w'], 'the turn', 'director');
+        expect(readSceneCoverage('scene-1')!.ruleBreaks![0].by).toBe('director');
 
         const undo = await executeADTool({ tool: 'undoCoverageRuleOnPurpose', args: { scene: '1', rule: '180-line', setups: '1A,1C' } });
         expect(undo.status).toBe('done');

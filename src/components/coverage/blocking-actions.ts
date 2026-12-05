@@ -17,7 +17,7 @@ import {
 import { spreadOfLight } from '@/lib/coverage/light-library';
 import { coverageStep } from '@/lib/undo/coverage-undo';
 import { readSceneCoverage, turnActor } from './coverage-actions';
-import { addLibraryLight, placeLight, removeLight, setShotActorMove, shotStartOf } from './dance-actions';
+import { addLibraryLight, placeLight, removeLight, setShotActorMove, personOfShot, shotStartOf } from './dance-actions';
 import { setShotActorStart } from './sequence-actions';
 
 function planOf(sceneId: string): FloorPlan {
@@ -96,7 +96,7 @@ export function duplicateLights(sceneId: string, lightIds: readonly string[]): R
 /* ─── people, in ONE shot ─── */
 
 function actorInShot(sceneId: string, lineId: string, actorId: string): DanceActor {
-    const a = shotStartOf(sceneId, lineId).actors.find((x) => x.id === actorId);
+    const a = personOfShot(sceneId, lineId, actorId);
     if (!a) throw new Error('That character is not in the scene when this shot starts — put them in first.');
     return a;
 }

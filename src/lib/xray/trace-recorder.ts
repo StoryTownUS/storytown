@@ -16,14 +16,14 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { subscribePipeline, type PipelineEvent } from '@/lib/pipeline-bus';
 import { redactString } from '@/lib/redact-keys';
+import { SECRET_NAME } from './secret-name';
 
 export const TEXT_LIMIT = 120;
 const MAX_DEPTH = 4;
 const MAX_ITEMS = 20;
 const MAX_EVENTS = 5000;
 
-/** Field names that may hold credentials. Matched case-insensitively anywhere in the name. */
-export const SECRET_NAME = /key|token|secret|passw|credential|authoriz|cookie|bearer|jwt/i;
+export { SECRET_NAME };
 
 export type TraceText = string | { summary: string; length: number };
 

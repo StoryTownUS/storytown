@@ -123,7 +123,7 @@ describe('buildStruggles', () => {
         expect(by.garbled.text).toContain('{"tool": makeToolCard');
         expect(by.stopped.anchor).toBe('turn-6'); // the job's last reply
         expect(by.stopped.text).toBe('Stopped by the director');
-        expect(r.topTools).toEqual([{ tool: 'makeToolCard', label: 'Make a tool card', failures: 1, lastReason: 'The Upscale card needs a clip on the timeline first.', lastAt: '2026-11-08T10:01:10Z' }]);
+        expect(r.topTools).toEqual([{ tool: 'makeToolCard', label: 'Make a tool card', failures: 1, lastReason: 'The Upscale card needs a clip on the timeline first.', lastFull: 'The Upscale card needs a clip on the timeline first.', lastAt: '2026-11-08T10:01:10Z' }]);
     });
 
     it('research-off people: kind + tool + reason code only, never their words; research-on shows words', () => {
@@ -188,6 +188,28 @@ describe('buildStruggles', () => {
             ['tool6', 7, 'why 6.6'], ['tool5', 6, 'why 5.5'], ['tool4', 5, 'why 4.4'], ['tool3', 4, 'why 3.3'], ['tool2', 3, 'why 2.2'],
         ]);
     });
+
+    it('obs-buttons: every cut line carries its uncut words for "More" (tool reason, top-tools reason, garbled, can’t)', () => {
+        const long = `The Upscale card needs ${'a clip on the timeline and a picked size, '.repeat(5)}first.`;
+        const garbled = `{"tool":"makeToolCard","args":${'{"x":1},'.repeat(30)}`;
+        const cant = `I can’t move the locked shot ${'because it is locked by the director, '.repeat(6)}sorry.`;
+        const events: EventRowIn[] = [
+            ev(OWNER, S1, 1, 'tool-step', { tool: 'makeToolCard', ok: false, message: long }, '2026-11-08T10:00:00Z'),
+            ev(OWNER, S1, 2, 'ad-reply', { text: cant }, '2026-11-08T10:01:00Z'),
+        ];
+        const r = buildStruggles(events, [call(OWNER, S1, 'J9', 0, [{ tool: null, args: null, garbled }], '2026-11-08T10:02:00Z')], [], ctx);
+        const tool = r.lines.find((l) => l.kind === 'tool-failed')!;
+        expect(tool.text.endsWith('…')).toBe(true);
+        expect(tool.full).toBe(`Make a tool card failed — ${long}`);
+        expect(r.topTools[0].lastReason.endsWith('…')).toBe(true);
+        expect(r.topTools[0].lastFull).toBe(long);
+        const g = r.lines.find((l) => l.kind === 'garbled')!;
+        expect(g.text.endsWith('…')).toBe(true);
+        expect(g.full).toBe(`Sent a tool call that could not be read: ${garbled}`);
+        const c = r.lines.find((l) => l.kind === 'cant')!;
+        expect(c.text.length).toBeLessThan(c.full!.length);
+        expect(c.full).toContain('sorry.');
+    });
 });
 
 /* ─── OBS-4 — splitting "Tool failed" into real problems vs honest no's / quality catches / tests ─── */
@@ -250,6 +272,6 @@ describe('buildStruggles — OBS-4 buckets', () => {
             ev(OWNER, S1, 3, 'tool-step', { tool: 'makeToolCard', ok: false, message: 'adfail: forced for the test.', errorKind: 'test-switch' }, '2026-11-08T10:00:02Z'),
         ];
         const r = buildStruggles(events, [], [], ctx);
-        expect(r.topTools).toEqual([{ tool: 'makeToolCard', label: 'Make a tool card', failures: 1, lastReason: 'Unknown tool.', lastAt: '2026-11-08T10:00:00Z' }]);
+        expect(r.topTools).toEqual([{ tool: 'makeToolCard', label: 'Make a tool card', failures: 1, lastReason: 'Unknown tool.', lastFull: 'Unknown tool.', lastAt: '2026-11-08T10:00:00Z' }]);
     });
 });

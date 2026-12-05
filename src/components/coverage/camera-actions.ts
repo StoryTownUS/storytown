@@ -13,7 +13,7 @@ import {
     cameraPatch, chosenValue, framingLabel, parseMoveTerm, parseMoveWithDirection, moveTermInfo, cameraMoveOf, moveDirection, MOVE_TERMS,
     type CameraFields, type CameraRowId, type MoveTerm, type MoveDirection,
 } from '@/lib/coverage';
-import { currentShotNames, followCone } from './coverage-actions';
+import { currentShotNames } from './coverage-actions';
 import { applyMoveTerm, flipShotCameraMove } from './dance-actions';
 
 export type CameraPicks = Partial<Record<CameraRowId, string>>;
@@ -53,19 +53,14 @@ export function setShotCamera(shotId: string, picks: CameraPicks): ShotRow {
         const st = useProjectStore.getState();
         // STEP 1: the size lives on the shot row only — the lined script reads it from there (no line copy to sync)
         const setBy = patch.shotFraming || patch.cameraAngle || patch.focalLength ? { cameraSetBy: 'user' as const } : {};
-        st.updateShotRow(shotId, { ...patch, ...setBy });
+        // previs-2b: an Angle picked = the Angle's height again (the room's stood-there height is dropped)
+        const angleHeight = patch.cameraAngle && before.cameraHeightM !== undefined ? { cameraHeightM: undefined } : {};
+        st.updateShotRow(shotId, { ...patch, ...setBy, ...angleHeight });
         // C16c: a crew move word on a shot in Coverage also sets its camera move (ghost END to drag; Static = none).
         const term = picks.move ? parseMoveTerm(picks.move) : null;
         if (term) for (const line of linesOfShot(shotId)) applyMoveTerm(line.sceneId, line.lineId, term);
-        // t_4dcfdfab: a new lens widens or narrows the cone → who THIS shot is on (and its size) follows, same step.
-        // H-RT-4 (2026-11-13): ONLY this shot — the old whole-scene follow re-saved 2B's size / subjects on a 2A lens pick.
-        // H-RT-4b (2026-11-13, owner): lens and size are SEPARATE fields — a lens write never re-saves the size
-        // (2A 35→85mm turned Wide into Full). `shots` empty = followSize touches no shot; who-is-on still follows.
-        if (patch.focalLength) {
-            const mine = linesOfShot(shotId);
-            const only = { setups: new Set(mine.map((l) => l.setupId)), shots: new Set<string>() };
-            for (const sceneId of new Set(mine.map((l) => l.sceneId))) followCone(sceneId, only);
-        }
+        // H-RT-4 / 4b: a lens pick writes the lens — never the size, never a sibling. What it does to who this shot sees,
+        // or to a size the director set, is said by the agreement watch (coverageStep).
         const after = project().shotRows.find((r) => r.id === shotId);
         if (!after) throw new Error('That shot is not in this project any more.');
         for (const r of rows) {

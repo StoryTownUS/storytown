@@ -43,6 +43,8 @@ Owner 2026-11-24. Lock: `src/__tests__/new-provider-door-lock.test.ts`.
 Never call the maker from a route/component: `npm run check:bridge` fails "unknown-host" / "maker-call".
 
 ## Files
+- Marey Realism V1.5 (2026-11-29): `manifests/fal-marey.ts` (2 manifests) + `video-pricing` `marey-realism-v1.5` ($0.30/s) + `pixel-table` `fal-marey` 1080p row (5 shapes, maker sizes) + `reference-images` START_MODES first frame. Lock `marey-lock.test.ts`. **OFF 2026-11-29 (owner): fal sunsets Marey Nov 30, 2026; Moonvalley API = waitlist. Unregistered; file moved to `studio-bridge/off-models/fal-marey.ts`; menu/route checks skipped, 'Marey is OFF' check added.**
+  `ModelSpec.pricedPerRun` (types.ts) = a flat per-video price (Marey transfers $2.00): `cellPrice` says it per run, never ÷ 8 s.
 - Honest job progress: `fal-queue.ts` remembers each `status()` answer (`takeFalQueueState`, read once); `routing.ts pollAsyncJob` turns IN_QUEUE/IN_PROGRESS into `{done:false, state, place}` (place 1 = next) for the `mode:'poll'` answer — no second fal call, no manifest edits. Manifests polling with raw fetch give no place.
 - `types.ts` — `ProviderManifest` (8 surfaces), `Capability` (incl. `'prompt-rewrite'`),
   `ModelSpec.toolCalling` (OR-4, 2026-11-13): false = an LLM brain that can't use the app's tools (chat only, greyed in BrainPicker). Absent = can.
@@ -56,6 +58,9 @@ Never call the maker from a route/component: `npm run check:bridge` fails "unkno
   `getProviderById`, `getProvidersForCapability`, `getVerifiedProvidersForCapability`,
   `computeCoverage`. Duplicate ids throw at module load.
 - `credit-switch.ts` (ai-fallback-honest 2026-11-23, SERVER) — `routeWithCreditSwitch({req, keyBag, firstDoor, named, modelFor})`:
+  ai-switch-offer (2026-11-29): ALSO inside `generateText` (llmClient, its `send` = executeManifest) + /api/continuity-check +
+  /api/read-set-room — every LLM route; inventory `docs/ai/credit-switch-doors.md`. The other doors come from
+  `job.req.capability` (a picture job only switches to doors that see).
   THE out-of-credits switch for every writing call (bridgeText + /api/chat/open-thought). Only Brain: Auto (`named` false)
   moves to the next verified LLM door; the caller's `modelFor` picks the model there; returns `switched.line`. Named /
   nothing left → `OutOfCreditsError` (`.said` plain line, `.message` the maker's words). Remembers an empty Auto door
@@ -170,6 +175,7 @@ Never call the maker from a route/component: `npm run check:bridge` fails "unkno
   a second hand-rolled price lookup (ad-muybridge-tools.ts's price preview was one such duplicate;
   now calls `videoCostUsd` directly). The full sweep (per-model old/new 8s prices)
   is in the owner's private notes; the test locks the result.
+  previs-5-true-price: `seedance-2.5-video-ref` = fal's Seedance 2.5 reference-to-video rate WITH a video reference ($0.0128/1k 480p/720p, $0.0140 1080p; input + output seconds). `types.ts CostEstimate.videoInputSeconds` = the input video an estimate priced (absent → a movement quote refuses).
 - `sound-cell.ts` `DEPRECATED_PICKS` (model-names-docs 2026-11-24): a saved / spoken pick of a maker-deprecated model (TTS-1 / TTS-1 HD) runs its replacement (GPT-4o mini TTS) and the card's FIRST note says so; a wire's `priceNote` = a maker that bills on what the card can't measure first (OpenAI tokens) → no $, named + clicked only.
 - `retired-models.ts` (retired-models-swap, owner GO 2026-11-24) — THE one list of maker-retired/deprecated models → the maker's named replacement: `RETIRED_MODELS` ({from ids, old names, to, note, source}), `retiredPick(idOrWords)`, `currentModelId(manifestId, modelId)` (manifests send the replacement for an old id), `currentBrain(brain)` (saved "google:gemini-3.5-flash" → 3.6 + note). Readers: sound-cell (DEPRECATED_PICKS/OLD_NAMES), audio-pricing `soundShotCostUsd`, picture-cell `notes`, image-editor-providers `resolveEnginePick`, llmClient/llm-resolver brain, BrainPicker note. Lock: `retired-models-swap.test.ts`.
 - `sound-cell.ts` (SOUND-GRID 2026-11-11) — **THE sound / lip-sync decider**, like `pictureCell`:
@@ -1852,3 +1858,4 @@ writeup and what a real future recipe would need.
 - KR-8 (Klotho 2026-11-17): a price check that awaited `probeComfyReachableNow` per line sat ~4 min on an unreachable ComfyUI. A price / run gate reads `browserTruthContextNow` (time-boxed); a non-GPU job passes `gpu: false`.
 - A GPU row's `modelId` with no LIVE recipe (only `workflows/_archive_*`) must be `"wired": false` — the lock checks it.
 - Never put the token in a query string you build server-side; it rides as `Authorization: Bearer`.
+- app-events (2026-12-01): `routing.ts` `executeManifest` / `submitAsyncJob` / `pollAsyncJob` run through `noteBridgeCall` (lib/app-events/bridge-hook.ts) = one `app_events` row per AI call. Send through them, never `runManifest` / `finishPoll`.

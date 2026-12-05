@@ -8,3 +8,4 @@
 ## Traps
 - Never write shot cameras from the panel itself: go through `applyCinematographerPicks` (the AD's door calls it; lock `coverage-page-lock.test.ts`).
 - Never keep a local size list or colour map here: read `LINE_SIZES` / `ALL_FRAMINGS` (a `Record<Framing,…>` literal breaks when a size is added).
+- `applyCinematographerPicks` writes inside `watchAgreement`: a size / lens that breaks a shot's agreement is said.

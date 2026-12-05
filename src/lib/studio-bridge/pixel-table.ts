@@ -52,6 +52,8 @@ const NB2_DOC = maker(`${GOOGLE_IMG} (3.1 Flash Image table)`);
 const NBPRO_DOC = maker(`${GOOGLE_IMG} (3 Pro Image table)`);
 const OPENAI_DOC = maker('https://platform.openai.com/docs/guides/image-generation');
 const RUNWAY_DOC = maker('https://docs.dev.runwayml.com/api/');
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Marey is OFF (sizes kept commented below)
+const MAREY_DOC = maker('https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=moonvalley/marey/i2v');
 const FLUX3MAX_DOC = maker('https://fal.ai/models/blackforestlabs/flux-3-max/text-to-video/llms.txt');
 // GRID-OUT review fix (2026-11-07): finishing-engine pricing EXAMPLES that happen to publish a
 // real pixel number for one wire setting — the maker's OWN worked example in its $/MP pricing
@@ -198,6 +200,11 @@ export const PIXEL_SIZES: Record<string, SettingSizes> = {
     },
     'fal-kling-v4': { '720p': { '16:9': measured(1280, 720) } },
     'fal-kling-v4-flash': { '720p': { '16:9': measured(1280, 720) } },
+    // OFF 2026-11-29 (Marey sunset on fal Nov 30, 2026; code in off-models/fal-marey.ts). Its sizes, to restore:
+    // 'fal-marey': { '1080p': {
+    // '16:9': MAREY_DOC(1920, 1080, "dimensions '1920x1080'"), '9:16': MAREY_DOC(1080, 1920, "dimensions '1080x1920' (image-to-video only)"),
+    // '1:1': MAREY_DOC(1152, 1152, "dimensions '1152x1152'"), '4:3': MAREY_DOC(1536, 1152, "dimensions '1536x1152'"), '3:4': MAREY_DOC(1152, 1536, "dimensions '1152x1536'"),
+    // } },
     'luma-ray-video': { '720p': { '16:9': measured(1280, 720) } },
     'fal-kling-v3': { '1080p': { '16:9': measured(1920, 1080, 'fal sends no size field; a 720p ask also came back 1920×1080') } },
     'fal-minimax-h3': {

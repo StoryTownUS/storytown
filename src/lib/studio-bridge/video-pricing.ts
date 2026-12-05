@@ -258,6 +258,22 @@ export const VIDEO_PRICING: Record<string, VideoRate> = {
         verified: true,
     },
 
+    // ── Seedance 2.5 reference-to-video WITH a video reference (previs-5-true-price, read 2026-11-30) ──
+    // https://fal.ai/models/bytedance/seedance-2.5/reference-to-video/llms.txt "## Pricing" (verbatim):
+    // "(height of output video * width of output video * (input video duration + output video duration) * 24) / 1024."
+    // "If any video reference is provided, the whole request is billed at $0.0128 per 1,000 tokens for 480p and 720p,
+    //  $0.0140 for 1080p and $0.0058 for 4K, and you are charged for both input and output video duration."
+    // The caller passes input + output seconds (fal-seedance-2.5 seedance25Usd). No 4k: the manifest caps at 1080p.
+    'seedance-2.5-video-ref': {
+        tokenRule: {
+            fps: 24,
+            ratePerKTokens: { '480p': 0.0128, '720p': 0.0128, '1080p': 0.0140 },
+        },
+        pricingUrl: 'https://fal.ai/models/bytedance/seedance-2.5/reference-to-video/llms.txt',
+        verifiedDate: '2026-11-30',
+        verified: true,
+    },
+
     // ── Alibaba Wan 3.0 (via fal.ai) (VERIFIED ✅ 2026-09) ──
     // fal.ai: 480p $0.05/s, 720p $0.10/s, 1080p $0.20/s. 720p base.
     'wan-3.0': {
@@ -647,6 +663,17 @@ export const VIDEO_PRICING: Record<string, VideoRate> = {
         perSecond1080p: 0.18,
         pricingUrl: 'https://fal.ai/models/alibaba/happy-horse/v1.1/text-to-video/llms.txt',
         verifiedDate: '2026-11-07',
+        verified: true,
+    },
+
+    // ── Moonvalley Marey Realism V1.5 (via fal.ai) (VERIFIED ✅ 2026-11-29) ──
+    // t2v + i2v llms.txt: "$1.50 for a 5s video or $3.00 for a 10s video" = $0.30/s, one size class.
+    // (Motion / Pose Transfer = $2.00 per video — flat, in fal-marey.ts MAREY_TRANSFER_USD.)
+    'marey-realism-v1.5': {
+        perSecond: 0.30,
+        perSecond1080p: 0.30,
+        pricingUrl: 'https://fal.ai/models/moonvalley/marey/t2v/llms.txt',
+        verifiedDate: '2026-11-29',
         verified: true,
     },
 

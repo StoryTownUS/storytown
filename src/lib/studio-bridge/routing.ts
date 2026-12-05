@@ -37,6 +37,7 @@ import { ProviderJobFailedError, PaidJobUnusableError } from './provider-job-fai
 import { takeFalQueueState } from './fal-queue';
 import { assertFetchableUrl, BlockedUrlError, guardedFetch } from '@/lib/net-guard';
 import { installServerUrlFetch } from '@/lib/ai/provider-utils';
+import { noteBridgeCall } from '@/lib/app-events/bridge-hook'; // app-events: ONE row per bridge call (ok or error)
 import { xrayStep, xrayDone } from '@/lib/xray/track'; // X-Ray markers (dev-only, xray/reports/job5-tracker-spots.md)
 
 // provider-utils urlToBase64 is client-bundled; give it the server's SSRF-guarded fetch (security hardening 2026-11-27).
@@ -794,6 +795,15 @@ export async function executeManifest(
     keyBag: KeyBag,
     signal?: AbortSignal,
 ): Promise<GenerationResult> {
+    return noteBridgeCall(manifest, req, () => runManifest(manifest, req, keyBag, signal), (r) => r);
+}
+
+async function runManifest(
+    manifest: ProviderManifest,
+    req: GenerationRequest,
+    keyBag: KeyBag,
+    signal?: AbortSignal,
+): Promise<GenerationResult> {
     const apiKey = resolveKey(keyBag, manifest.auth.envVar) || '';
 
     // ── TOOLS-G2a review fix (t_fc8b10e3, 2026-11-07): a model carrying `ModelSpec.wireOwner` is
@@ -1105,7 +1115,8 @@ export async function submitAsyncJob(
     const apiKey = resolveKey(keyBag, manifest.auth.envVar) || '';
     const transformed = manifest.requestTransformer(await hostClipOnFal(manifest, req, apiKey));
     const sent = buildSentInfo(manifest, transformed.url, transformed.body);
-    const { jobId, pollUrl } = await manifest.asyncLifecycle.submit(transformed.body, apiKey);
+    const life = manifest.asyncLifecycle;
+    const { jobId, pollUrl } = await noteBridgeCall(manifest, req, () => life.submit(transformed.body, apiKey), () => null);
     return { manifestId: manifest.id, jobId, pollUrl, sent, generationId: requestIdFromJobId(jobId) };
 }
 
@@ -1145,6 +1156,19 @@ export async function pollAsyncJob(
     if (!manifest.asyncLifecycle) {
         throw new Error(`Provider ${manifest.id} has no async job lifecycle — cannot poll.`);
     }
+    return noteBridgeCall(manifest, req, () => finishPoll(manifest, pollUrl, keyBag, req, sent, generationId),
+        (o) => (o.done ? o.result : null), 'poll');
+}
+
+async function finishPoll(
+    manifest: ProviderManifest,
+    pollUrl: string,
+    keyBag: KeyBag,
+    req: GenerationRequest,
+    sent: SentPayloadInfo | null,
+    generationId?: string,
+): Promise<AsyncJobPollResult> {
+    if (!manifest.asyncLifecycle) throw new Error(`Provider ${manifest.id} has no async job lifecycle — cannot poll.`);
     const apiKey = resolveKey(keyBag, manifest.auth.envVar) || '';
     const pollResult = await manifest.asyncLifecycle.poll(pollUrl, apiKey);
     if (!pollResult.done) {

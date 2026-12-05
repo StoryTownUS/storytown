@@ -8,6 +8,7 @@
    by editing, then Accepts. Nothing in the script changes until Accept.
    ═══════════════════════════════════════════════════════════════ */
 
+import { offerFromBody, saySwitched } from '@/lib/llm/brain-offer';
 import React, { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { fetchAI, recordUsageFromResponse } from '@/lib/fetchAI';
@@ -45,8 +46,14 @@ export function MontageBreakdownDialog({ request, onClose, onAccept }: {
                 body: JSON.stringify({ ...req, llmKeys: getLLMKeyBag(), brain: getSelectedBrain() }),
             });
             const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+            if (!res.ok) {
+                // ai-switch-offer: the AI can't answer → the pop-up ([Use X] asks again on that brain); the dialog says it too.
+                const said = offerFromBody(data, 'Could not break the montage into scenes', () => { void ask(req); });
+                if (said) { setError(said); setStatus('error'); return; }
+                throw new Error(data?.error || `HTTP ${res.status}`);
+            }
             recordUsageFromResponse(data);
+            saySwitched(data);
             for (const u of (data._usageExtra ?? []) as unknown[]) if (u) recordUsageFromResponse({ _usage: u });
             setP(data.proposal); setWordsChanged(!!data.wordsChanged); setStatus('ready');
             if (data.suggestError) appToast.error('No place ideas this time — name the place yourself', String(data.suggestError), 'Film Spell-Check');

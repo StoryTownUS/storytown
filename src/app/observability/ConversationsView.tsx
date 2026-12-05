@@ -3,8 +3,9 @@
    PURE render: data in → plain text + numbers. No hooks, no fetch
    (ConversationsTab in ObservabilityClient owns those), so it renders
    headless in tests.
-   Owner's minimal rule (DaVinci): small dim UPPERCASE headers, plain text,
-   right-aligned numbers, no boxes, no charts. Expand = a text button.
+   OBS-READ (2026-12-01): readable headings (13px, normal case), tables with
+   real row lines (`.obs-t`), lists in quiet cards, a thin line between chat
+   turns, one font (no mono). No charts. Expand = a text button.
    ═══════════════════════════════════════════════════════════════ */
 
 import type { ReactNode } from 'react';
@@ -14,6 +15,7 @@ import type { FullRecordPart, PartRef } from '@/lib/assistant-director/ad-full-r
 import { money, PART_LABEL } from './ADReportView';
 import { NAME_NOT_SAVED } from '@/lib/observability/people-shape';
 import { callAnchor, turnAnchor } from '@/lib/observability/ad-struggles-shape';
+import { LoadingLine } from '@/components/ui/loading-line';
 
 const SENT_ORDER: FullRecordPart[] = ['voice', 'character', 'operations', 'storyCraft', 'language', 'rulesAndTools', 'memory', 'pageContext'];
 
@@ -41,13 +43,13 @@ export const when = (iso: string | null) => {
 const str = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '' : JSON.stringify(v));
 
 function Head({ children }: { children: ReactNode }) {
-    return <h2 className="mt-6 mb-2 text-[10px] font-medium uppercase tracking-[0.05em] text-muted-foreground">{children}</h2>;
+    return <h2 className="obs-card-title mt-6 mb-2">{children}</h2>;
 }
 function Small({ children }: { children: ReactNode }) {
-    return <h4 className="mt-2 text-[10px] uppercase tracking-[0.05em] text-muted-foreground">{children}</h4>;
+    return <h4 className="mt-3 mb-1 text-[12px] font-medium obs-dim">{children}</h4>;
 }
 function Pre({ text, testId }: { text: string; testId?: string }) {
-    return <pre data-testid={testId} className="mt-1 mb-2 max-h-[480px] overflow-auto whitespace-pre-wrap break-words text-[12px] leading-[1.45] text-foreground/90">{text}</pre>;
+    return <pre data-testid={testId} className="mt-1 mb-2 max-h-[480px] overflow-auto whitespace-pre-wrap break-words obs-pre text-[12.5px] leading-[1.5] text-foreground/90">{text}</pre>;
 }
 
 /* ─── The list ─── */
@@ -57,15 +59,15 @@ export function ConversationList({ sessions, onOpen }: { sessions: ConversationL
         return <p data-testid="conv-empty" className="text-[13px] text-muted-foreground">No recorded conversations in this range. Only your account and people who turned research on are recorded.</p>;
     }
     return (
-        <Table data-testid="conv-list" className="text-[13px]">
+        <Table data-testid="conv-list" className="obs-t">
             <TableHeader>
                 <TableRow>
                     <TableHead>Date</TableHead>
                     <TableHead>Project</TableHead>
                     <TableHead>Who</TableHead>
-                    <TableHead className="text-right">Jobs</TableHead>
-                    <TableHead className="text-right">Calls</TableHead>
-                    <TableHead className="text-right">Cost</TableHead>
+                    <TableHead className="obs-num">Jobs</TableHead>
+                    <TableHead className="obs-num">Calls</TableHead>
+                    <TableHead className="obs-num">Cost</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -74,11 +76,11 @@ export function ConversationList({ sessions, onOpen }: { sessions: ConversationL
                         <TableCell>
                             <button type="button" className="hover:underline" onClick={() => onOpen?.(s.sessionId)}>{when(s.startedAt)}</button>
                         </TableCell>
-                        <TableCell className="text-muted-foreground">{s.projectId ?? '—'}</TableCell>
+                        <TableCell className="obs-dim">{s.projectId ?? '—'}</TableCell>
                         <TableCell>{s.who}</TableCell>
-                        <TableCell className="text-right tabular-nums">{int(s.jobs)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{int(s.calls)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{money(s.cost)}</TableCell>
+                        <TableCell className="obs-num">{int(s.jobs)}</TableCell>
+                        <TableCell className="obs-num">{int(s.calls)}</TableCell>
+                        <TableCell className="obs-num">{money(s.cost)}</TableCell>
                     </TableRow>
                 ))}
             </TableBody>
@@ -90,15 +92,16 @@ export function ConversationList({ sessions, onOpen }: { sessions: ConversationL
 export function RecordedJobsList({ jobs, onOpen }: { jobs: RecordedJob[]; onOpen?: (sessionId: string) => void }) {
     if (jobs.length === 0) return null;
     return (
-        <section data-testid="recorded-jobs" className="mb-8">
-            <h2 className="mb-2 text-[10px] font-medium uppercase tracking-[0.05em] text-muted-foreground">Jobs with a full record</h2>
-            <Table className="text-[13px]">
+        <section data-testid="recorded-jobs" className="obs-card">
+            <h2 className="obs-card-title">Jobs with a full record</h2>
+            <p className="obs-card-sub">The newest AD jobs whose every step was saved. Click a date to open that conversation.</p>
+            <Table className="obs-t">
                 <TableHeader>
                     <TableRow>
                         <TableHead>Date</TableHead>
                         <TableHead>Who</TableHead>
-                        <TableHead className="text-right">Calls</TableHead>
-                        <TableHead className="text-right">Cost</TableHead>
+                        <TableHead className="obs-num">Calls</TableHead>
+                        <TableHead className="obs-num">Cost</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -110,8 +113,8 @@ export function RecordedJobsList({ jobs, onOpen }: { jobs: RecordedJob[]; onOpen
                                     : when(j.at)}
                             </TableCell>
                             <TableCell>{j.who}</TableCell>
-                            <TableCell className="text-right tabular-nums">{int(j.calls)}</TableCell>
-                            <TableCell className="text-right tabular-nums">{money(j.cost)}</TableCell>
+                            <TableCell className="obs-num">{int(j.calls)}</TableCell>
+                            <TableCell className="obs-num">{money(j.cost)}</TableCell>
                         </TableRow>
                     ))}
                 </TableBody>
@@ -128,6 +131,8 @@ export interface ExpandProps {
     /** Which hashes are open (keyed `${callId}:${hash}` so the same part opens per call). */
     open: ReadonlySet<string>;
     onToggle?: (key: string, hash: string) => void;
+    /** obs-buttons: why a part's text could not load, by hash (shown in place; Hide + Show tries again). */
+    failed?: Record<string, string>;
 }
 
 function Expandable({ label, refOf, callId, x }: { label: string; refOf: PartRef; callId: string; x: ExpandProps }) {
@@ -143,7 +148,9 @@ function Expandable({ label, refOf, callId, x }: { label: string; refOf: PartRef
                     {isOpen ? 'Hide' : 'Show'}
                 </button>
             </div>
-            {isOpen && (text !== undefined ? <Pre text={text} testId="part-text" /> : <p className="text-[12px] text-muted-foreground">Loading…</p>)}
+            {isOpen && (text !== undefined ? <Pre text={text} testId="part-text" />
+                : x.failed?.[refOf.h] ? <p data-testid="part-failed" className="text-[12px] text-[#f3a3a3]">{x.failed[refOf.h]}</p>
+                : <p className="text-[12px] text-muted-foreground"><LoadingLine /></p>)}
         </div>
     );
 }
@@ -156,7 +163,7 @@ export function CallRecord({ call, x, here }: { call: ConversationCall; x: Expan
         : 0;
     const id = callAnchor(call.id);
     return (
-        <div id={id} data-testid="call-record" data-here={here === id ? 'yes' : undefined} className={`mt-1 mb-3 ml-[96px] border-l border-border/40 pl-3${here === id ? ' obs-turn--here' : ''}`}>
+        <div id={id} data-testid="call-record" data-here={here === id ? 'yes' : undefined} className={`mt-1 mb-3 ml-[122px] obs-call pl-3${here === id ? ' obs-turn--here' : ''}`}>
             <Small>What was sent · {int(totalSent)} chars{call.stepIndex != null ? ` · step ${call.stepIndex + 1}` : ''}</Small>
             {sent ? (
                 <>
@@ -225,9 +232,12 @@ export function ConversationDetail({ conversation, x, onBack, backLabel, here }:
     return (
         <div data-testid="conv-detail" className="text-[13px]">
             <button type="button" className="mb-3 text-[12px] text-muted-foreground hover:text-foreground" onClick={() => onBack?.()}>{backLabel ?? '← All conversations'}</button>
-            <p className="tabular-nums">
-                {when(c.startedAt)} · {c.who} · {project} · {money(c.cost)}
-            </p>
+            <div data-testid="conv-sum" className="obs-sum">
+                <div><b className="text-[16px]">{project}</b>project</div>
+                <div><b className="text-[16px]">{c.who}</b>who</div>
+                <div><b className="text-[16px]">{when(c.startedAt)}</b>started</div>
+                <div><b className="text-[16px]">{money(c.cost)}</b>cost</div>
+            </div>
             <Head>The chat, in order</Head>
             {c.items.length === 0 && <p className="text-muted-foreground">No chat events were recorded for this session (only the model calls below).</p>}
             {c.items.map((it) => {
@@ -235,8 +245,8 @@ export function ConversationDetail({ conversation, x, onBack, backLabel, here }:
                 const id = turnAnchor(it.seq);
                 return (
                 <div key={it.seq} id={id} data-testid="conv-item" data-kind={it.kind} data-here={here === id ? 'yes' : undefined} className={here === id ? 'obs-turn--here' : undefined}>
-                    <div className="flex gap-3 py-0.5">
-                        <span className="w-[84px] shrink-0 text-[11px] uppercase tracking-[0.04em] text-muted-foreground">{KIND_LABEL[it.kind] ?? it.kind}</span>
+                    <div className="obs-turn-row flex gap-3 py-1.5">
+                        <span className="w-[110px] shrink-0 pt-px text-[12px] font-medium obs-dim">{KIND_LABEL[it.kind] ?? it.kind}</span>
                         <span className="whitespace-pre-wrap break-words">{itemText(it.kind, it.payload)}</span>
                     </div>
                     {it.calls.map((call) => <CallRecord key={call.id} call={call} x={x} here={here} />)}

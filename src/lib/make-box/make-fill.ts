@@ -129,7 +129,7 @@ export function videoAskOf(seg: Segment, names: string[], projectAspect: string 
     const fromPlan = planVideoAsk(seg); // AD-FIX K2 (MT-7): a Storyboard shot = its plan's send (the runner's own)
     const take = shotTakeRecords(seg); // GUARD Q2 (KC12-2): every take — the one this engine made says the size
     return { ...(take ? { take } : {}), startPicture: shotHasStartPicture(seg), startPictureSize: startPictureSize(shotStartKey(seg)), job: seg.job, ...(fromPlan ?? {}), want: seg.modelPick, seconds: canonicalLength(seg.job, seg.duration), resolution: seg.size ?? seg.resolution,
-        aspect: seg.aspect || projectAspect || '16:9', fps: seg.fps, names: fromPlan?.names ?? names, ...(seg.dfrSpatial ? { spatial: seg.dfrSpatial } : {}) };
+        aspect: seg.aspect || projectAspect || '16:9', fps: seg.fps, names: fromPlan?.names ?? names, ...(seg.dfrSpatial ? { spatial: seg.dfrSpatial } : {}), shotId: seg.id };
 }
 
 /** The Generate line: "Engine · W×H (or exact size shown after the first take) · 6 s · 24 fps". No price. */

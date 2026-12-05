@@ -69,7 +69,7 @@ describe('the ONE rule knows the Bible + Coverage cards', () => {
         const src = readFileSync(`${process.cwd()}/src/components/vpb/MuybridgeNodeGraph.tsx`, 'utf8');
         expect(src).toMatch(/cablePlanRef\.current = [\s\S]{0,600}return planCable\(/);
         expect(src).toMatch(/writeCableRef\.current = \(c, camera\) => \{\s*const plan = cablePlanRef\.current\(c, camera\)/);
-        expect(src.match(/writeCableRef\.current\(/g)).toHaveLength(2);   // onConnect + registerCanvasConnector
+        expect(src.match(/writeCableRef\.current\(/g)).toHaveLength(3);   // onConnect + registerCanvasConnector + the auto-placed Previs card's cable (previs-4-card)
         expect(src).not.toMatch(/cableTargetRefusal\(/);
     });
 });

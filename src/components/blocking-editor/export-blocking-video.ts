@@ -176,42 +176,11 @@ export async function exportBlockingVideo(
 
     onProgress?.(50, 'Encoding MP4…');
 
-    // Encode with ffmpeg.wasm
-    const { FFmpeg } = await import('@ffmpeg/ffmpeg');
-    const { toBlobURL } = await import('@ffmpeg/util');
-
-    const ffmpeg = new FFmpeg();
-    // Load ffmpeg core
-    await ffmpeg.load({
-        coreURL: await toBlobURL('/ffmpeg/ffmpeg-core.js', 'text/javascript'),
-        wasmURL: await toBlobURL('/ffmpeg/ffmpeg-core.wasm', 'application/wasm'),
-    });
-
-    // Write frames
-    for (let i = 0; i < frames.length; i++) {
-        await ffmpeg.writeFile(`frame_${String(i).padStart(5, '0')}.png`, frames[i]);
-    }
-
-    // Encode
-    await ffmpeg.exec([
-        '-framerate', String(data.fps),
-        '-i', 'frame_%05d.png',
-        '-c:v', 'libx264',
-        '-pix_fmt', 'yuv420p',
-        '-preset', 'ultrafast',
-        '-crf', '23',
-        'output.mp4',
-    ]);
+    // Encode with ffmpeg.wasm — previs-3-print: the ONE encoder (lib/set3d/mp4-encode, lifted from here)
+    const { encodeFramesToMp4 } = await import('@/lib/set3d/mp4-encode');
+    const outputBlob = await encodeFramesToMp4(frames, { fps: data.fps, ext: 'png' });
 
     onProgress?.(90, 'Reading output…');
-
-    const outputData = await ffmpeg.readFile('output.mp4');
-    // ffmpeg.readFile returns FileData (string | Uint8Array). For binary files it's Uint8Array.
-    // Use .slice() to get a proper ArrayBuffer that satisfies BlobPart.
-    const outputBytes = typeof outputData === 'string'
-        ? new TextEncoder().encode(outputData).buffer.slice(0)
-        : outputData.buffer.slice(outputData.byteOffset, outputData.byteOffset + outputData.byteLength);
-    const outputBlob = new Blob([outputBytes as ArrayBuffer], { type: 'video/mp4' });
 
     // Convert to base64 data URL
     const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -220,12 +189,6 @@ export async function exportBlockingVideo(
         reader.onerror = reject;
         reader.readAsDataURL(outputBlob);
     });
-
-    // Clean up ffmpeg files
-    for (let i = 0; i < frames.length; i++) {
-        try { await ffmpeg.deleteFile(`frame_${String(i).padStart(5, '0')}.png`); } catch { /* ignore */ }
-    }
-    try { await ffmpeg.deleteFile('output.mp4'); } catch { /* ignore */ }
 
     onProgress?.(100, 'Done');
     return dataUrl;

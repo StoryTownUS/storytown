@@ -1,5 +1,5 @@
-/* Coverage C5 (t_067fe662): "Cover this scene" + "Approve all" — one function each, ONE store
-   change each, read back; the page buttons and the AD tools (two doors) call the SAME function. */
+/* Coverage C5 (t_067fe662): "Cover this scene" — one function, ONE store
+   change, read back; the page buttons and the AD tools (two doors) call the SAME function. */
 
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -22,7 +22,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {} }), usePa
 // spy on the ONE function each door calls (the real code still runs)
 vi.mock('@/components/coverage/coverage-actions', async (orig) => {
     const m = await orig<typeof import('@/components/coverage/coverage-actions')>();
-    return { ...m, coverScene: vi.fn(m.coverScene), approveAllProposed: vi.fn(m.approveAllProposed) };
+    return { ...m, coverScene: vi.fn(m.coverScene) };
 });
 
 import React from 'react';
@@ -33,7 +33,7 @@ import { createProject, createScene, createShotRow, type Project } from '@/lib/s
 import type { ScreenplayLine } from '@/lib/screenplay-model';
 import { CoverageWorkspace } from '@/components/coverage/CoveragePage';
 import {
-    approveAllProposed, coverScene, openSceneCoverage, readSceneCoverage,
+    coverScene, openSceneCoverage, readSceneCoverage,
 } from '@/components/coverage/coverage-actions';
 import { check180Line, hasSpot, sceneFloorPlan, sizeLabel } from '@/lib/coverage';
 
@@ -85,7 +85,6 @@ function changes(fn: () => void): number {
 
 beforeEach(() => {
     vi.mocked(coverScene).mockClear();
-    vi.mocked(approveAllProposed).mockClear();
     useProjectStore.setState({ project: fixture() });
     useScreenplayStore.setState({
         document: { version: 1, conceptId: 0, title: 'Klotho', lines: LINES, lastModifiedAt: 0, hasUserEdits: true, source: 'manual' } as never,
@@ -94,21 +93,21 @@ beforeEach(() => {
 });
 
 describe('coverScene: propose → ONE store change → read back', () => {
-    it('adds only what the scene lacks (the old Wide + Closes stay), as dashed lines on placed cameras', () => {
+    it('adds only what the scene lacks (the old Wide + Closes stay), as plain lines on placed cameras', () => {
         openSceneCoverage('scene-1');
         const before = readSceneCoverage('scene-1')!;
         let out!: ReturnType<typeof coverScene>;
         expect(changes(() => { out = coverScene('scene-1'); })).toBe(1);
         expect(out.added).toBe(2);
         expect(out.setups).toEqual(['1D', '1E']);
-        expect(out.message).toBe('Added 2 dashed lines: 1D Medium, 1E Medium.');
+        expect(out.message).toBe('Added 2 lines: 1D Medium, 1E Medium.');
         const cov = readSceneCoverage('scene-1')!;
         for (const l of before.lines) expect(cov.lines.find((x) => x.id === l.id)).toEqual(l);
         const added = cov.lines.filter((l) => !before.lines.some((b) => b.id === l.id));
         expect(added.map((l) => [l.status, sizeLabel(l.size), l.start.lineId, l.end.lineId])).toEqual([
             // Film Rule −1 (owner 2026-10-30): a line never starts on a character cue — c1/c2 snap to d1/d2
-            ['proposed', 'Medium', 'd1', 'd1'],
-            ['proposed', 'Medium', 'd2', 'd2'],
+            ['approved', 'Medium', 'd1', 'd1'],   // owner 2026-12-04: no suggested step — a plain shot
+            ['approved', 'Medium', 'd2', 'd2'],
         ]);
         expect(cov.setups.find((s) => s.label === '1D')!.subjectIds).toEqual(['ent-maestro']);
         expect(cov.setups.find((s) => s.label === '1E')!.subjectIds).toEqual(['ent-viola']);
@@ -135,9 +134,9 @@ describe('coverScene: propose → ONE store change → read back', () => {
         expect(out.added).toBe(2);
     });
 
-    it('never touches a decided (solid) line', () => {
+    it('never touches a line already there (an old save\'s \'proposed\' line too)', () => {
         openSceneCoverage('scene-1');
-        useProjectStore.getState().approveCoverageLine('scene-1', 'cline-shot-a');
+        useProjectStore.getState().updateCoverageLine('scene-1', 'cline-shot-a', { status: 'proposed' });
         const wide = readSceneCoverage('scene-1')!.lines.find((l) => l.id === 'cline-shot-a')!;
         coverScene('scene-1');
         expect(readSceneCoverage('scene-1')!.lines.find((l) => l.id === 'cline-shot-a')).toEqual(wide);
@@ -148,36 +147,20 @@ describe('coverScene: propose → ONE store change → read back', () => {
     });
 });
 
-describe('approveAllProposed: every dashed line → solid, ONE change', () => {
-    it('round-trips through the store; a second time approves 0', () => {
-        coverScene('scene-1');
-        let out!: ReturnType<typeof approveAllProposed>;
-        expect(changes(() => { out = approveAllProposed('scene-1'); })).toBe(1);
-        expect(out.approved).toBe(5);
-        const cov = readSceneCoverage('scene-1')!;
-        expect(cov.lines.every((l) => l.status === 'approved')).toBe(true);
-        expect(changes(() => { out = approveAllProposed('scene-1'); })).toBe(0);
-        expect(out.approved).toBe(0);
-        expect(out.message).toMatch(/already decided/);
-    });
-
-    it('loud on a bad scene id', () => {
-        expect(() => approveAllProposed('nope')).toThrow(/not in this project/);
-    });
-});
-
 describe('two doors: the AD tools call the SAME functions', () => {
-    it('coverScene + approveAllCoverageLines', async () => {
+    it('coverScene adds plain lines; the old approveAllCoverageLines changes nothing', async () => {
         const { executeADTool } = await import('@/lib/assistant-director/ad-executor');
         const cover = await executeADTool({ tool: 'coverScene', args: { scene: '1' } });
         expect(cover.status).toBe('done');
         expect(coverScene).toHaveBeenCalledWith('scene-1', { style: undefined }); // t_8ca711a6: no style = the shot list's
-        expect(readSceneCoverage('scene-1')!.lines.filter((l) => l.status === 'proposed')).toHaveLength(5);
+        expect(readSceneCoverage('scene-1')!.lines).toHaveLength(5);
+        expect(readSceneCoverage('scene-1')!.lines.every((l) => l.status === 'approved')).toBe(true);
 
+        const before = useProjectStore.getState().project;
         const all = await executeADTool({ tool: 'approveAllCoverageLines', args: { scene: '1' } });
         expect(all.status).toBe('done');
-        expect(approveAllProposed).toHaveBeenCalledWith('scene-1');
-        expect(readSceneCoverage('scene-1')!.lines.every((l) => l.status === 'approved')).toBe(true);
+        expect(all.result?.message).toMatch(/Nothing changed/);
+        expect(useProjectStore.getState().project).toBe(before);   // no keep step: not one write
     });
 
     it('fail loudly on a bad scene', async () => {
@@ -188,14 +171,11 @@ describe('two doors: the AD tools call the SAME functions', () => {
 });
 
 describe('page buttons', () => {
-    it('"Cover this scene" at the top; "Approve all" only while a dashed line is left', () => {
+    it('"Cover this scene" in the bar; never an "Approve all" or a decided count (owner 2026-12-04)', () => {
         openSceneCoverage('scene-1');
-        let h = html();
+        useProjectStore.getState().updateCoverageLine('scene-1', 'cline-shot-a', { status: 'proposed' });   // an old save
+        const h = html();
         expect(h).toContain('Cover this scene');
-        expect(h).toContain('Approve all');
-        approveAllProposed('scene-1');
-        h = html();
-        expect(h).toContain('Cover this scene');
-        expect(h).not.toMatch(/>Approve all<\/button>/); // (the ↶ tooltip may still say "Undo: Approve all")
+        expect(h).not.toMatch(/Approve all|decided/);
     });
 });

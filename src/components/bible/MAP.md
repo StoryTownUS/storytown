@@ -44,7 +44,64 @@ first" lock). The Writer's Room "Characters & Places" tab is the writer's view o
 - (`LocationSidesPanel.tsx` REMOVED, t_673ac818 — the 4 side pictures are retired; old saved side pictures stay in the Bin, unused.)
 - `LocationSetLine.tsx` (t_b58d8805) — the "Build 3D set" line, shown right under a location's Main picture in BibleStudio's Looks timeline via `MainPictureSetLine` (locations only; wraps to the 150px card; t_9d12e52e moved it out of LocationSidesPanel): Build 3D set + "Sends: North, South, East" / building status / "3D set ready · Open in Marble · Rebuild" (askConfirm first) / failed in red. `LocationSetLineView` is store-free. Calls `components/coverage/location-set-actions.ts` buildLocationSet (same as AD buildLocationSet3D); on mount resumeLocationSetBuilds(). No cost on the button (Settings → Usage only).
 
+- `BodyRow.tsx` + `body-row.css` (previs-1b, 2026-11-30) — a person's Body in the 3D room: StSelect of `lib/set3d/bodies`
+  BODY_KINDS + Height slider (ui/slider, saves on release = one Ctrl+Z) + "1.20 m" + "Match the description" when byHand. Mounted
+  on the Bible detail panel (`bdp-entry-words`, Body field) AND the set viewer's person card. Calls bible-actions `setPersonBody`
+  (= the AD's setPersonBody). Selects a computed string (updateBibleEntity edits the entry in place).
+- previs-2-play (2026-11-30): Shot mode bar + `PlayBar.tsx` / `play-bar.css` (ui Button + ui Slider): ▶ / ❚❚, scrub "1.2 / 4.0 s",
+  "Play the scene". SetViewer owns the clock (`playRef` run: queue of line ids, t, playing; the figures loop calls `previsFrameAt`
+  each frame, `mixer.setTime`, `Live.drive` puts the camera on the shot camera; `driveRef` stops Spark's look / W A S D). Space =
+  play / pause, Home = start; any other key / a press = pause + hand back; ‹ › stop it; an edit → back to t 0. End = last frame.
+  ▶ on a finished / no run = `previs-play-actions playShotInRoom` (or `playSceneInRoom`), the AD's doors; the viewer sets store `playing`.
+- previs-3-print (2026-11-30): PlayBar `Print` (onPrint → SetViewer `printShot` → `previs-print-actions printShotPrevis`, info toast
+  "Printing …" / "in line"; the green toast comes only when saved) + the quiet "Previs take 2 · Blocking changed" (`previsStatusOf`,
+  re-read on every rebuild; hover = "Blocking changed since take 2 — Print to update"). Never prints on close or edit.
+- previs-2c-steps (2026-11-30): `StepLanes.tsx` + `step-lanes.css` under the bar: one 12 px lane per person (their colour, names
+  only with Tab), step blocks (click = scrub, drag = movePersonStep on release, right-click = the DirectBox to change / Remove),
+  a slate camera lane (◆ keys: drag / ui/context-menu Remove), the scrub line, one chevron to collapse, "⚠ Walks fast — give it
+  more time". SetViewer: right-click / Walk to… / Face… at the scrubbed second = a step (`directAtRef`); K / "Add camera key";
+  an edit pauses Play but KEEPS the scrub second; frames go on the mannequins via `poseMannequin` (+ fade).
+- `SetViewer.tsx` + `set-viewer.css` (set-viewer, owner go 2026-11-29; polish same day) — the location's OWN 3D set viewer,
+  UNDER the app header (top = `readHeaderBottom()`, measured live), from the saved files only (never a World Labs link/key).
+  `SetViewerHost` (one mount: the pipeline layout) shows it while `stores/set-viewer-store` has a location id. One 38px bar in
+  the header's look: green-dot name · 360 / Walk in tabs (`--st-sel`) · lens strip (`SET_LENSES` mm as text, `[` `]` step) ·
+  height / facing · ? (key guide) · Back to start · Take picture (`.st-btn` orange; → `coverage/set-viewer-actions.ts
+  takeSetPicture`, = the AD's) · ONE ✕. Esc = capture listener, skips typing and anything open above. Key guide (bottom-left,
+  Settings-window colours, keycaps light while held). Registers the door (pose / goTo / renderPicture).
+  Shot mode (blocking-3d): store `shot` {sceneId, lineId} → stands at `shotInRoomPose`, bar = ‹ "1C · 35mm · from the Blocking" › ·
+  Back to the shot · Put the camera here · Use as this shot's background; figures from `lib/set3d/blocking-figures` redrawn on every
+  coverage / Show: row change; HTML tags (`.set-viewer__tag`, chip in the person's `--tag-c`) at the body top via `tagScreenSpot`, shown ONLY
+  on hover / Tab / a legend flash; guide card legend (colour dots + names = `roomFigures` colours, ▣ camera; click = `flash`); the room
+  shape (`media.colliderRef`) loads with three's GLTFLoader as `makeOccluder` (walls hide figures; failed = guide note); a press on a person is caught in
+  the stage's CAPTURE phase (Spark never sees it): drag = move, Alt / faint copy = walk end, right-drag or R = turn. Lens pick = the shot's lens.
+- set-viewer-loading (2026-11-29): until `roomReady` (set-viewer-ui: loaded + not failed + THIS mode's first frame drawn — the frame loop samples
+  the canvas with render-set-view `pictureIsBlank`, cap `ROOM_DRAW_CAP_MS`) the stage shows `ui/HorseLoading` (horse + "Loading the room…" + the
+  real file sizes) or its failure (`roomFailedWords` + Try again = `tries` re-runs the load). Figures / drag / guide / actions wait for `ready`.
+  Tab chips + the colour key show the person's face (`faceKeyOfPerson` → thumb via `resolveThumbUrl` / `useThumbUrl`, display only).
+- `set-viewer-ui.ts` — the viewer's pure bits: `readHeaderBottom`, `stepLens`, `PANO_OPEN_LENS_MM`, `readKeysShown` /
+  `saveKeysShown` (`storytown-set-viewer-keys`), `facingAwayFromMain` + `SOFT_SIDE_WORDS`.
+- The ready line ("● 3D set ready · Open the set · Rebuild · Open in Marble ↗", the last only while `set.worldUrl`) is
+  `set-viewer.css .set-line` — shared by LocationSetLine and Muybridge's `vpb/LocationSteps.tsx`.
+- Plan doors (`TrainActorLine`, `ProjectLorasList`) read `useAuth().planKnown`: not known = `LoadingLine` (never "· Pro" / hidden Train), a failed read = `PLAN_READ_ERROR_LINE`. Their `<Link>`s call `beginPageSwitch`. `useCreateProjectLora` runs create + `goToPage` inside ONE `runWithLoader` (one continuous horse); `TrainKindMenu` shows `LoadingLine` by its button (the dialog sits above the horse). Small "Loading…" spots here use the shared `LoadingLine` (`components/ui/loading-line.tsx`, owner 2026-11-29) — never a grey text or spinner of their own.
+
+- ai-switch-offer (2026-11-29): `BibleStudio` "Add zone" picture read (now sends the picked `brain`) — an AI that can't answer shows the shared pop-up via `lib/llm/brain-offer.ts` `offerFromBody` / `offerFromError` ([Use X] = setSelectedBrain + the same action again), a good answer's `switched` line via `saySwitched`. Inventory: `docs/ai/credit-switch-doors.md`.
+- previs-2b (2026-11-30): Shot mode = TWO ways to move — `view` 'camera' (opens in it; C) / 'free' (V), `ui/toggle-group` in the bar.
+  Camera view: the frame loop marks a gesture when Spark's `controls.update` moved the view; no press + no move key + still
+  GESTURE_END_MS → `cameraGestureRef` = ONE `putCameraHere` (spot + aim + lens + height), then `goTo(shotInRoomPose)` (you see
+  the SAVED camera). The lens strip writes the shot lens only in Camera view. Free view never writes; the figures group
+  holds `buildShotCameraKeys` (start solid, end faint, CameraHelper frames) shown only there. Set start (1) / Set end (2) /
+  Clear end = `setRoomCameraKey` (= the AD's setShotCameraInRoom). Right-click (no drag) a person = `DirectBox`
+  (coverage/ActionPick) at the cursor; "Walk to…" / "Face…" wait for a floor click (`floorAsk`, Esc cancels), Walk to then
+  opens the box again with WALK_SHAPES; Stays put = blocking-actions staysPut; Body… = the person card (BodyRow).
+  Render on demand: `set-viewer-ui drawScheduler` (poke / take), `roomCanBeSeen` (tab shown, no other dialog), idle mixers
+  through `idleTicker` (≤ 15 / s); `Live.poke` for everything that changes the picture. Dev: stage `data-set-draws` = draws / s.
+- shot-lengths (2026-12-01): PlayBar `Length [n] s` (ui NumberField; Enter / blur commits; disabled while playing) → SetViewer `setLength` → `coverage/shot-length-actions setPrevisLength` (same as the AD). Steps at / past the end: red line `st-play-bar__warn` (`stepsPastLengthOf`).
 ## Traps
+- PlayBar Length field: stop key propagation (the room's Space / 1 / 2 / K keys) — `onKeyDown` stops it.
+- set-viewer-loading: `mesh.initialized` is NOT "the room is on screen" — Spark can still draw black for ~30 s after it. Gate on `roomReady`, never on `loading`.
+- blocking-3d-polish: Shot mode's `place` loop calls `hideNearCameras` every frame (you walk) — a camera next to you is only its cone.
+- Set viewer: the app header's z-index is lifted only while the viewer is open (`body:has(.set-viewer) .app-header-bar`); the viewer z is 9000 so header menus stay on top. Never `inset: 0` it over the header again.
+- The Train menu dialog (z-[2000000]) sits ABOVE the page horse: a wait inside it must show its own `LoadingLine` too.
 - versions strip lives under the main picture for every kind — never inside renderLooksStrip (characters don't render it). One `<BiblePictureVersions>` per card branch (char / loc / prop); lock: `bible-card-versions-every-kind.test.tsx`.
 - BIBLE CARD VERSIONS: the strip is `image-editor/VersionsStrip` — never copy its markup here. The Main picture click's image tool (`lightboxUrl` editor) saves through `persistBibleImage` (it used to set an in-memory imageUrl only — lost on reload); a LOOK picture opened there still lands as the MAIN picture (old behaviour, now a version you can go back from). Looks have no versions yet. The `.iel-*` colours come from `.bdp-versions` (ImageEditLightbox.css) — outside `.iel-app` they are undefined.
 - KLOTHO-A/A2: an off-screen character card (character-kind `offScreenKind`) hides Wardrobe, ContinuityStrip and the desks; the face slot + CastRefs hide only for 'voice' / 'mentioned' (`noFace`) — a photo-only person keeps them (the photo needs the face). Voice line and Inner life stay. The "On screen" / "Off screen" button = bible-actions `setOnScreen` (by id). The board card says "Voice only" / "In a photo only" / "Mentioned only" instead of a tier; the Cast panel lists them under one "Off screen" heading with their kind (`castFolders(…, scenes).voices[].kind`).
@@ -107,3 +164,8 @@ first" lock). The Writer's Room "Characters & Places" tab is the writer's view o
   member; the name finder (`findBibleCard`) skips it, so "Orchestra" the background group and "Orchestra" the LoRA never collide.
 - (bible-page) The card's name, On screen / Off screen and a place's Time of Day / Atmosphere have AD doors that call the SAME bible-actions functions (`ad-bible-doors.ts`; lock `bible-page-lock.test.ts` pins the handler text) — change a handler there and the lock tells you which tool to move with it.
 - (bible-durable-fix 2026-11-26) Location Extras and prop Visual Details / Significance / Current State are BibleEntity fields (`extras`, `visualDetails`, `significance`, `currentState`) written by `bible-actions.updateLocation` / `updateObject` AND the legacy `bible-store` update*Bible (both must carry a new field, or the box vanishes again) and read back by `project-bible-adapter`. The prop reference photo = putMediaToBin + `MediaKey.bibleReference` → `media.referenceRef` (updateObject refuses a data:/blob:). Lock `bible-durable-save-lock.test.ts`.
+- previs-2b: the room draws ONLY when poked. A new thing that changes the picture (a mesh moves, a mixer steps, the camera
+  is set) must call `Live.poke()` or it shows a frame late / never. Spark sorts splats a few frames behind the camera:
+  keep ROOM_SETTLE_FRAMES after the last poke.
+- previs-2b: the directing box is portaled to body but React still bubbles its events through the host tree — it stops
+  pointer / click / key events itself; a host must not add its own close-on-press around it.

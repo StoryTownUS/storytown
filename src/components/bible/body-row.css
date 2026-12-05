@@ -1,0 +1,7 @@
+/* previs-1b-bodies — the Body row (BodyRow.tsx): Story Bible person card + the 3D room's person card. Layout only;
+   colours come from the surrounding card (currentColor), so it reads in dark and light. */
+.st-body-row { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.st-body-row__slider { width: 110px; }
+.st-body-row__height { font-variant-numeric: tabular-nums; min-width: 3.6em; opacity: 0.8; font-size: 12px; }
+.st-body-row__match { background: none; border: 0; padding: 0; color: inherit; opacity: 0.7; font-size: 11px; text-decoration: underline; cursor: pointer; }
+.st-body-row__match:hover { opacity: 1; }

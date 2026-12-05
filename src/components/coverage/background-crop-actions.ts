@@ -27,7 +27,9 @@ import {
     CROP_IMAGE_H, CROP_IMAGE_W, cropForShot, cropPose, cropWords, currentBackgroundCrop, shortHash,
     type CropContext, type CropFrame, type ShotBackgroundCrop,
 } from '@/lib/coverage/background-crop';
+import { withFocus } from '@/lib/coverage/prompt-bridge';
 import { sceneLocationId } from '@/lib/coverage/scene-location';
+import { headHeightM, personBody } from '@/lib/set3d/bodies';
 import { sharpZoneForPlan, viewSharpness, type ViewSharpness } from '@/lib/set3d/sharp-zone';
 import type { SavedBackgroundCrop } from '@/lib/coverage/model';
 import type { LocationSet3D } from '@/lib/coverage/location-set';
@@ -59,7 +61,19 @@ export function backgroundCropContext(
         ...(loc?.media?.worldRef ? { worldRef: loc.media.worldRef } : {}),
         cameraAngle: shot?.cameraAngle ?? null,
         lens: shot?.focalLength ?? null,
+        cameraHeightM: shot?.cameraHeightM ?? null,
+        subjectHeadM: subjectHeadOf(p, cov, line?.setupId),
     };
+}
+
+/** previs-2b: the head height of the person the shot's camera is on (its first subject, bodies personBody), or null.
+ *  ponytail: the FIRST subject only — a two-shot of a child and an adult aims at whoever is listed first. */
+function subjectHeadOf(p: Pick<Project, 'bibleEntities'>, cov: SceneCoverage, setupId: string | undefined): number | null {
+    // ponytail: the people's saved spots, not the move's first frame
+    const id = withFocus(cov, null, p.bibleEntities).setups.find((s) => s.id === setupId)?.subjectIds?.[0];
+    if (!id) return null;
+    const e = p.bibleEntities.find((x) => x.id === id);
+    return e ? headHeightM(personBody(e)) : null;
 }
 
 export interface ShotBackgroundCropView {

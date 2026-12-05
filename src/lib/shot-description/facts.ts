@@ -17,7 +17,7 @@
    Identity by id; array order means nothing.
    ═══════════════════════════════════════════════════════════════ */
 
-import type { PlacementParts, PlacedPerson } from '@/lib/coverage/placement-words';
+import { roomThirdWords, type PlacementParts, type PlacedPerson } from '@/lib/coverage/placement-words';
 import type { FacingDetail, LookSide } from '@/lib/coverage/geometry';
 import type { FrameThird } from '@/lib/coverage/types';
 
@@ -50,7 +50,9 @@ export interface ShotFacts {
     moment: string;
     /** Bible names of people who are NOT in this frame — the paragraph must not bring them in. */
     notInFrame: string[];
-    /** Cast members who SHOULD be in this shot (by cast list) but have no blocking spot — the check must flag them. */
+    /** Shot plan Step 9: the room's things in frame, in thirds ("the window is in the left third of the frame"), left to right. */
+    room?: string[];
+    /** In the picture's cast with no Blocking spot: said without a place (their faces are sent), warned on the pay card, never a refusal. */
     castNotPlaced: string[];
     /** H-RUN-31: the shot card's own action, word for word (what the director wrote for THIS shot). */
     shotAction?: string;
@@ -63,7 +65,12 @@ export interface ShotFacts {
 
 /** Daylight words — dropped from the light at night (H-RUN-31: "warm hard sunlight" in a NIGHT scene). */
 const DAYLIGHT = /\b(sun|sunlight|sunshine|daylight|sunny)\b/i;
-const isNight = (time: string | undefined) => /\b(night|midnight|evening|dusk)\b/i.test(time ?? '');
+export const isNight = (time: string | undefined) => /\b(night|midnight|evening|dusk)\b/i.test(time ?? '');
+/** shot-agrees-words: is this SCENE at night? Its heading's time ("INT. NIGHT CLUB - DAY" is day), else its saved time. */
+export function isNightScene(scene: { heading?: string | null; timeOfDay?: string } | null | undefined): boolean {
+    const parts = (scene?.heading ?? '').split(/\s[-–—]+\s/);
+    return isNight(parts.length > 1 ? parts.slice(1).join(' ') : scene?.timeOfDay);
+}
 
 /** One fixed sentence (code, not the writer): the set is the background picture's. */
 export const KEEP_SET_LINE =
@@ -206,12 +213,20 @@ export function buildShotFacts(input: {
         moment: input.moment.trim(),
         notInFrame: [...new Set(notInFrame)],
         castNotPlaced,
+        ...(parts.room?.length ? { room: parts.room.map(roomThirdWords) } : {}),
         ...(input.shotAction?.trim() ? { shotAction: input.shotAction.trim() } : {}),
         ...(input.time?.trim() ? { time: input.time.trim().toUpperCase() } : {}),
     };
 }
 
 function sideRank(s: FrameThird): number { return s === 'left' ? 0 : s === 'centre' ? 1 : 2; }
+
+/** Who the paragraph must not bring in (someone with no Blocking spot IS in the picture). */
+export const notInFrameNames = (f: ShotFacts): string[] => f.notInFrame.filter((n) => !f.castNotPlaced.includes(n));
+
+/** Is a saved paragraph written from these facts? The director's OWN paragraph from before the room was said still counts. */
+export const writtenFrom = (d: { factsHash: string; editedByUser?: boolean }, f: ShotFacts): boolean =>
+    d.factsHash === factsHash(f) || (!!d.editedByUser && d.factsHash === factsHash({ ...f, room: undefined }));
 
 /** Stable fingerprint of the facts: the description is out of date when this changes. */
 export function factsHash(f: ShotFacts): string {
@@ -253,13 +268,16 @@ export function factsSheet(f: ShotFacts): string {
             + (p.where ? ` Screenplay places them: ${p.where}.` : '')
             + (p.actions.length ? ` Screenplay action: ${p.actions.join(' ')}` : ' Screenplay action: none written.'));
     }
+    for (const n of f.castNotPlaced) out.push(`- ${n}: no blocking yet: place them where the action puts them.`);
     // H-RUN-31: the card's own action leads (it is what THIS shot shows); the script moment is background.
     if (f.shotAction) out.push(`This shot shows (the director's words on the card): ${f.shotAction}`);
     if (f.moment) out.push(`The moment (script): ${f.moment}`);
     if (f.time) out.push(`Time of day: ${f.time}${isNight(f.time) ? ' — it is night: no daylight or sunlight anywhere in the frame.' : '.'}`);
     if (f.behind) out.push(`Behind them: ${f.behind}`);
+    if (f.room?.length) out.push(`The room in frame: ${f.room.join('; ')}.`);
     if (f.light) out.push(`Light: ${f.light}`);
     for (const line of f.package ?? []) out.push(line);
-    if (f.notInFrame.length) out.push(`NOT in this frame (never mention): ${f.notInFrame.join(', ')}.`);
+    const notHere = notInFrameNames(f);
+    if (notHere.length) out.push(`NOT in this frame (never mention): ${notHere.join(', ')}.`);
     return out.join('\n');
 }

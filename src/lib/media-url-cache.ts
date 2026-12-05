@@ -13,6 +13,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { getMedia, onMediaWritten, putMedia } from './media-store';
+import { thumbKeyOf } from './bin-set3d';
 
 const _cache = new Map<string, string>();
 /** Parallel cache: mediaRef → MIME type (e.g. 'video/mp4', 'image/jpeg') */
@@ -33,13 +34,15 @@ const FAILED_REFS_MAX = 5000;
 // and evict the (now stale) cached thumbnail URL for that key.
 onMediaWritten((key) => {
     _failedRefs.delete(key);
-    const staleThumb = _cache.get(`thumb:${key}`);
+    const tKey = thumbKeyOf(key);
+    const staleThumb = _cache.get(tKey);
     if (staleThumb) {
         URL.revokeObjectURL(staleThumb);
-        _cache.delete(`thumb:${key}`);
-        _sizeCache.delete(`thumb:${key}`);
+        _cache.delete(tKey);
+        _sizeCache.delete(tKey);
     }
 });
+
 
 /**
  * Resolve a media ref to a blob: URL.
@@ -160,6 +163,17 @@ async function makeThumb(blob: Blob): Promise<Blob | null> {
     }
 }
 
+/** A 3D set's 360° picture → its straight Main-picture slice (bin-set3d-thumb). Can't draw (no WebGL) → said in the
+ *  console and null: the card shows the whole picture this time, NOTHING is saved, so the next open tries again. */
+async function makeSetSliceThumb(blob: Blob): Promise<Blob | null> {
+    try {
+        return await (await import('./bin-set3d-thumb')).panoSliceThumb(blob);
+    } catch (e) {
+        console.warn('[bin] 3D set card picture: straight slice failed, showing the whole 360 —', e instanceof Error ? e.message : e);
+        return null;
+    }
+}
+
 /** Extract a small poster frame from a video blob. The video element and
  *  its object URL are transient — only the ≤320px JPEG survives. */
 /* open-speed (2026-11-13): at most 2 video decodes for thumbs at a time — a timeline/board opening asks for many
@@ -213,7 +227,7 @@ async function grabVideoThumb(blob: Blob, atSec: number): Promise<Blob | null> {
 const _thumbInFlight = new Map<string, Promise<string | null>>();
 export function resolveThumbUrl(ref: string): Promise<string | null> {
     if (!ref) return Promise.resolve(null);
-    const cached = _cache.get(`thumb:${ref}`);
+    const cached = _cache.get(thumbKeyOf(ref));
     if (cached) return Promise.resolve(cached);
     let p = _thumbInFlight.get(ref);
     if (!p) {
@@ -223,7 +237,7 @@ export function resolveThumbUrl(ref: string): Promise<string | null> {
     return p;
 }
 async function resolveThumbUrlOnce(ref: string): Promise<string | null> {
-    const tKey = `thumb:${ref}`;
+    const tKey = thumbKeyOf(ref);
 
     // Persisted thumb from a previous session?
     let thumbBlob = await getMedia(tKey);
@@ -231,7 +245,8 @@ async function resolveThumbUrlOnce(ref: string): Promise<string | null> {
     if (!thumbBlob) {
         const full = await getMedia(ref);
         if (!full) return resolveMediaUrl(ref);
-        if (full.type.startsWith('image/')) thumbBlob = await makeThumb(full);
+        if (tKey.endsWith('@slice')) thumbBlob = await makeSetSliceThumb(full);
+        else if (full.type.startsWith('image/')) thumbBlob = await makeThumb(full);
         else if (full.type.startsWith('video/')) thumbBlob = await makeVideoPosterThumb(full);
         else return resolveMediaUrl(ref);
         if (!thumbBlob) return resolveMediaUrl(ref);

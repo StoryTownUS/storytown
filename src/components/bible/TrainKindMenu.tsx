@@ -4,6 +4,7 @@
  *  lora-kinds.ts — ltx.io/blog/when-to-train-a-lora, ltx.io/model/ltx-trainer). A card → a form asking ONLY what that
  *  kind needs (`KIND_FIELDS`) → `onCreate` (= createProjectLora, the AD's newProjectLora door) → the studio's shared
  *  steps (upload → captions → train). Voice / Sound and Control say COMING_NEXT and start nothing. Store-free. */
+import { LoadingLine } from '@/components/ui/loading-line';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -98,7 +99,9 @@ export function TrainKindMenu({ onCreate, onCancel, start }: TrainKindMenuProps)
                 );
             })}
             {error && <div className="text-destructive" role="alert">{error}</div>}
-            <div className="flex justify-end gap-2">
+            <div className="flex items-center justify-end gap-2">
+                {/* the window sits above the page's horse, so the wait shows here too (owner 2026-11-29) */}
+                {busy && <LoadingLine text="Creating the LoRA…" style={{ marginRight: 'auto' }} />}
                 <Button size="sm" variant="ghost" onClick={back}>Back</Button>
                 <Button size="sm" className="st-btn" disabled={!name.trim() || busy} onClick={() => void add()} data-train-add="">Add and train</Button>
             </div>

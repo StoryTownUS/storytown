@@ -42,6 +42,7 @@ export type ConnectNodeKind =
     | 'finishing'    // TOOLS-B4: Refine Details / Upscale / Decompression (clip in, clip out)
     | 'bible'        // Job 4: a Story Bible card (one out point `bible-out`)
     | 'coverage'     // Job 4: a Coverage & Blocking card (one out point per camera, `camera:<shotId>`)
+    | 'previs'       // previs-4-card: a Previs card (one out point `previs-out`) → a shot's Movement
     | 'edit'         // Job 4: the Edit tool card (a modifier whose toolKey is 'edit') — takes a Bible / camera cable
     | 'unknown';
 
@@ -49,7 +50,8 @@ export type ConnectNodeKind =
 export type ConnectMeaning = 'picture' | 'sound' | 'timeline' | 'prompt' | 'reference';
 
 /** Job 4: the Story Bible / camera cable points (canvas-cables re-exports them). A camera's point = prefix + its shot id. */
-export const REFERENCE_HANDLES = { bibleOut: 'bible-out', cameraPrefix: 'camera:', in: 'bible-in' } as const;
+export const REFERENCE_HANDLES = { bibleOut: 'bible-out', cameraPrefix: 'camera:', in: 'bible-in', previsOut: 'previs-out' } as const;
+export const PREVIS_TARGET_REFUSAL = 'A Previs cable goes into a shot card — its Movement.';
 export const REFERENCE_TARGET_REFUSAL = 'A Story Bible or camera cable goes into a shot card or an Edit card — or let go on empty canvas for a New picture.';
 export const REFERENCE_SOUND_REFUSAL = 'A sound takes no Story Bible or camera cable — wire it into a picture shot.';
 
@@ -389,6 +391,12 @@ export function resolveConnectionMeaning(req: ConnectRequest): ConnectResolution
         return { ok: false, message: targetKind === 'sound' ? REFERENCE_SOUND_REFUSAL : REFERENCE_TARGET_REFUSAL };
     }
 
+    // ── previs-4-card: Previs card → shot : the picked take is the shot's Movement (read at run time, canvas-cables). ──
+    if (sourceKind === 'previs') {
+        if (targetKind === 'shot') return { ok: true, meaning: 'reference', sourceHandle: REFERENCE_HANDLES.previsOut, targetHandle: REFERENCE_HANDLES.in };
+        return { ok: false, message: targetKind === 'sound' ? REFERENCE_SOUND_REFUSAL : PREVIS_TARGET_REFUSAL };
+    }
+
     // ── picture → shot : BLUE. The next free role is filled by the shooter's hand. ──
     if (sourceKind === 'picture' && targetKind === 'shot') {
         return { ok: true, meaning: 'picture', sourceHandle: CONNECT_HANDLES.pictureOut, targetHandle: CONNECT_HANDLES.pictureIn };
@@ -647,6 +655,8 @@ export function nodeKindFromType(nodeType: string | undefined, isSound?: boolean
             return 'bible';
         case 'coverageNode':
             return 'coverage';
+        case 'previsNode':
+            return 'previs';
         case 'importNode':
         case 'cardNode':
         case 'shotCard':

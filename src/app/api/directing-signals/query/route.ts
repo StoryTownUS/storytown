@@ -15,6 +15,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { checkSignIn, cloudUnreachableResponse } from '@/lib/sign-in-check';
 
 export async function GET(request: NextRequest) {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -34,10 +35,10 @@ export async function GET(request: NextRequest) {
 
     // Verify the token is real (not just "any string")
     const verifyClient = createClient(url, anonKey);
-    const { data: { user }, error: authError } = await verifyClient.auth.getUser(token);
-    if (authError || !user?.id) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const who = await checkSignIn(token, verifyClient);
+    if ('unreachable' in who) return cloudUnreachableResponse(who.detail); // can't reach ≠ "Unauthorized"
+    if ('no' in who) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const user = who.user;
 
     // Use the user's JWT so RLS enforces ownership (never service-role key)
     const supabase = createClient(url, anonKey, {

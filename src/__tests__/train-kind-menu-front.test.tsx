@@ -9,7 +9,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
-vi.mock('@/lib/auth', () => ({ useAuth: () => ({ tier: 'pro', proStorageGb: 10 }) }));
+vi.mock('@/lib/auth', () => ({ useAuth: () => ({ tier: 'pro', proStorageGb: 10, planKnown: true }) }));
 
 import { usePipelineUIStore } from '@/stores/pipeline-ui-store';
 import { useProjectStore } from '@/stores/project-store';

@@ -54,7 +54,7 @@ vi.mock('@supabase/supabase-js', () => ({
 import { GET } from '@/app/api/observability/ad/route';
 import { aggregateADReport, fullPriceOf, type ADMetricRowIn } from '@/lib/observability/ad-report';
 import { OBSERVABILITY_OWNERS } from '@/lib/observability/owner';
-import { ADReportView } from '@/app/observability/ADReportView';
+import { ADReportView, PART_LABEL } from '@/app/observability/ADReportView';
 import { NextRequest } from 'next/server';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -329,6 +329,27 @@ describe('ADReportView', () => {
         expect(html).toContain('Not right');
         expect(html).not.toMatch(/<svg|<canvas|role="switch"|<progress/);
         expect(html).not.toContain(OWNER_ID);
+    });
+
+    it('OBS-READ: the summary tiles carry the numbers the old top line had; the biggest part stands out', () => {
+        const report = aggregateADReport(fixture(), { range: '7d', page: 'all', now: NOW });
+        const html = renderToStaticMarkup(createElement(ADReportView, { report }));
+        const sum = /data-testid="ad-report-sum"[^>]*>([\s\S]*?)<\/div><\/div>/.exec(html)![1];
+        const tiles = [...sum.matchAll(/<b>([^<]*)<\/b>([^<]*)/g)].map((m) => [m[1], m[2]]);
+        expect(tiles.slice(0, 3)).toEqual([
+            [report.people.toLocaleString('en-US'), report.people === 1 ? 'person' : 'people'],
+            [report.size.calls.toLocaleString('en-US'), report.size.calls === 1 ? 'model call' : 'model calls'],
+            [report.jobs.count.toLocaleString('en-US'), report.jobs.count === 1 ? 'job' : 'jobs'],
+        ]);
+        // Section titles are readable card titles (not 10px caps) with one plain line under them.
+        expect(html).toMatch(/<h2 class="obs-card-title">Size<\/h2><p class="obs-card-sub">/);
+        expect(html).not.toMatch(/uppercase/);
+        // The parts table: the biggest share is the gold row with the gold bar; the Total row is set apart.
+        const top = [...report.size.parts].sort((a, b) => b.share - a.share)[0];
+        expect(html).toMatch(new RegExp(`<tr[^>]*class="[^"]*obs-top"[^>]*><td[^>]*>${PART_LABEL[top.part].replace('+', '\\+')}<`));
+        expect(html).toContain('obs-bar obs-bar--top');
+        expect(html).toMatch(/<tr[^>]*class="[^"]*obs-total[^"]*"[^>]*><td[^>]*>Total</);
+        expect(html).toContain('obs-t w-auto obs-t--wide');
     });
 
     it('an empty range still shows every section, with zeros', () => {

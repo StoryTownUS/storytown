@@ -11,7 +11,7 @@ import { cellBaseFacts } from '@/lib/studio-bridge/cell-facts';
 import { GPU_GROUP, KEY_HELD, KEY_MISSING, type TruthContext } from '@/lib/studio-bridge/cell-truth';
 import {
     catalogModels, catalogText, listModelsText, doorTruth, isGpuDoor, shortPrice, statusWord, gpuHeading, jobWords,
-    isFinishingOnly, FINISHING_JOBS, compactStatus, COMPACT_LEGEND, GPU_PRICE, GPU_NOT_CONNECTED, GPU_CONNECTED, type CatalogModel,
+    isFinishingOnly, FINISHING_JOBS, SHELF_FOLD_JOBS, compactStatus, COMPACT_LEGEND, GPU_PRICE, GPU_NOT_CONNECTED, GPU_CONNECTED, type CatalogModel,
 } from '@/lib/assistant-director/ad-model-catalog';
 import type { GridRow } from '@/lib/studio-bridge/grid';
 import { EARLIER_MARK, FOLD_OVER_CHARS, foldForModel, foldLimitFor, noteTool, studioNote, type ADLoopTurn } from '@/lib/assistant-director/ad-loop';
@@ -204,7 +204,7 @@ describe('5 · the shelf scales: finishing engines share one line per job, every
         expect(new Set(jobsSeen).size, 'no job said twice').toBe(jobsSeen.length);
         for (const l of lines) {
             const word = l.trim().split(':')[0];
-            const job = [...FINISHING_JOBS].find((j) => jobWords(j) === word)!;
+            const job = [...SHELF_FOLD_JOBS].find((j) => jobWords(j) === word)!;
             expect(job, word).toBeTruthy();
             const n = models.filter((m) => isFinishingOnly(m) && m.doors.some((d) => !d.gpu) && m.jobs.includes(job)).length;
             expect(l, word).toMatch(new RegExp(`^  ${word}: ${n} engines?( \\(\\d+ can run now\\))? — `));

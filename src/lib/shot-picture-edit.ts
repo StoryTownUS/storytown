@@ -280,6 +280,8 @@ export async function saveShotPictureTake(shotId: string, blob: Blob, how: 'edit
                     ...(recipe?.local ? { local: recipe.local } : {}),
                     // BIBLE CARD VERSIONS: an edit is made FROM the current take — it keeps the Bible picture versions that take used.
                     ...(() => { const ev = shotRow.media?.imageVersionMeta?.find(m => m.ref === shotRow.media?.imageRef)?.entityVersions; return ev ? { entityVersions: ev } : {}; })(),
+                    // shot plan Step 9: … and what that take was made from
+                    ...(() => { const mf = shotRow.media?.imageVersionMeta?.find(m => m.ref === shotRow.media?.imageRef)?.madeFrom; return mf ? { madeFrom: mf } : {}; })(),
                 },
             ],
         },

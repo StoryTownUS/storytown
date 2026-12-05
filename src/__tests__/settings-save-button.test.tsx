@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
 vi.mock('@/lib/auth', () => ({
-    useAuth: () => ({
+    useAuth: () => ({ planKnown: true,
         user: null, tier: 'free', proStorageGb: null, proStorageError: null,
         refreshTier: async () => 'free', signOut: async () => {},
     }),

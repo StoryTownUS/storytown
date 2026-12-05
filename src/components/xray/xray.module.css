@@ -259,6 +259,12 @@
 .nodeFoot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .nodeNums { font-family: var(--x-mono); font-size: 10.5px; color: var(--x-dim2); white-space: nowrap; }
 .nodeNums b { color: var(--x-dim); font-weight: 500; }
+/* xray-link: the AD record's numbers for this part (owner's tab only) */
+.nodeAD { margin-top: 6px; font-family: var(--x-mono); font-size: 10.5px; color: var(--x-dim2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nodeAD b { color: var(--x-dim); font-weight: 500; }
+.nodeApp { white-space: normal; line-height: 1.4; }
+.adReason { background: none; border: 0; padding: 0; font: inherit; font-size: 12px; cursor: pointer; text-align: left; }
+.adReason:hover, .adReason:focus-visible { text-decoration: underline; }
 
 /* evidence bar: ran · reachable but not seen · unreachable */
 .bar { display: flex; flex: 1; height: 4px; border-radius: 2px; overflow: hidden; background: rgba(255, 255, 255, 0.06); }

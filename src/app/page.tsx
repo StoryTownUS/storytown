@@ -29,6 +29,7 @@ import { useToastStore } from '@/stores/toast-store';
 import { migrateChatStoreToAIChat } from '@/lib/ai-chat/migration';
 import { useAuth } from '@/lib/auth';
 import { readReturnTo, peekReturnTo, takeReturnTo } from '@/lib/return-to';
+import { goToPage } from '@/components/ui/page-loader';
 
 type RootMode = 'loading' | 'onboarding' | 'welcome' | 'landing-room';
 
@@ -183,15 +184,15 @@ export default function Home() {
     <WelcomePage
       onContinue={async () => {
         await resetAllProjectScoped('Untitled');
-        router.push('/develop?tab=console');
+        goToPage(router, '/develop?tab=console');
       }}
       onExpert={async () => {
         await resetAllProjectScoped('Untitled');
-        router.push('/develop?tab=write');
+        goToPage(router, '/develop?tab=write');
       }}
       onChat={async () => {
         await resetAllProjectScoped('Untitled');
-        router.push('/develop');
+        goToPage(router, '/develop');
       }}
       onChangeLanguage={() => setMode('onboarding')}
       onLoad={async () => {
@@ -232,11 +233,11 @@ export default function Home() {
             const path = mapping.tab
               ? `${mapping.route}?tab=${mapping.tab}`
               : mapping.route;
-            router.push(path);
+            goToPage(router, path);
             return;
           }
         }
-        router.push('/develop?tab=console');
+        goToPage(router, '/develop?tab=console');
       }}
     />
   );

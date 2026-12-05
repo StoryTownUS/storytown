@@ -23,7 +23,9 @@
 
 /* OBS-1: the page itself (<main>) is full width now; text-heavy tabs (AD, Conversations, Guests) wrap their
    content in this so paragraphs/lists stay readable while only the Models grid goes edge to edge. */
-.obs-text-col { max-width: 1180px; }
+/* OBS-FLUID (owner 2026-12-01: "make the window responsive — look how much space on the side is not used"):
+   every tab uses the full window width; long reasons / names get the room instead of being cut at 1180px. */
+.obs-text-col { max-width: none; width: 100%; }
 
 /* One tab: no pill, no glow, no animation. Plain CSS (unlayered) beats the shared trigger's Tailwind utilities. */
 .obs-tab.obs-tab {
@@ -112,10 +114,10 @@
 
 /* summary numbers */
 .mx-sum { display: flex; flex-wrap: wrap; gap: 34px; margin: 2px 0 16px; padding: 12px 0; border-top: 1px solid var(--mx-line); border-bottom: 1px solid var(--mx-line); }
-.mx-sum div { font-size: 11px; color: var(--mx-dim2); letter-spacing: .04em; text-transform: uppercase; }
-.mx-sum b { display: block; font-size: 22px; font-weight: 500; color: var(--mx-txt); letter-spacing: 0; text-transform: none; margin-bottom: 1px; }
-.mx-sum .mx-sum--ok b { color: var(--mx-green); }
-.mx-sum .mx-sum--nt b { color: var(--mx-amber); }
+.mx-sum div, .obs-sum > * { font-size: 11px; color: var(--mx-dim2); letter-spacing: .04em; text-transform: uppercase; }
+.mx-sum b, .obs-sum b { display: block; font-size: 22px; font-weight: 500; color: var(--mx-txt); letter-spacing: 0; text-transform: none; margin-bottom: 1px; }
+.mx-sum .mx-sum--ok b, .obs-sum .obs-sum--ok b { color: var(--mx-green); }
+.mx-sum .mx-sum--nt b, .obs-sum .obs-sum--nt b { color: var(--mx-amber); }
 .mx-sum .mx-sum--rec b { color: var(--mx-gold2); }
 
 /* kind tabs + tool filter */
@@ -161,9 +163,9 @@
 .mx-st--nt { color: var(--mx-amber); }
 .mx-st--nc { color: var(--mx-dim2); }
 .mx-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
-.mx-st--ok .mx-dot { background: var(--mx-green); }
-.mx-st--nt .mx-dot { background: transparent; border: 1.2px solid var(--mx-amber); width: 5px; height: 5px; }
-.mx-st--nc .mx-dot { background: var(--mx-dot-nc); }
+.mx-st--ok .mx-dot, .obs-st--ok .mx-dot { background: var(--mx-green); }
+.mx-st--nt .mx-dot, .obs-st--nt .mx-dot { background: transparent; border: 1.2px solid var(--mx-amber); width: 5px; height: 5px; }
+.mx-st--nc .mx-dot, .obs-st--nc .mx-dot { background: var(--mx-dot-nc); }
 .mx-ex { display: block; font-size: 10.5px; color: var(--mx-dim2); margin-top: 1px; }
 .mx-ex--w { color: var(--mx-amber); }
 .mx-none { color: var(--mx-none); }
@@ -208,6 +210,106 @@
 .mx-leg { display: flex; gap: 20px; font-size: 11.5px; color: var(--mx-dim2); margin-top: 12px; flex-wrap: wrap; }
 .mx-leg--rec { color: var(--mx-gold2); }
 .mx-leg--act { color: var(--mx-act); }
+
+/* OBS-READ (2026-12-01) · ONE readable look for the text tabs (AD, People, Guests, Authorship, conversations).
+   The vocabulary is the Models tab's (owner-approved): summary numbers (`.mx-sum` → `.obs-sum`, shared rules above),
+   status word + dot (`.mx-dot` inside `.obs-st--ok/--nt/--nc/--bad`), colour with one meaning (green fine, amber
+   heads-up, red problem, gold = the biggest part). Sections = quiet solid cards (6px corners, thin line, no glow).
+   Theme vars only (the --mx-* set on .obs-scroll + --tint-rgb + --tc-ln-94a3b8-08): reads in dark AND light. */
+.obs-sum { display: flex; flex-wrap: wrap; gap: 8px 34px; margin: 4px 0 14px; padding: 12px 0; border-top: 1px solid rgba(var(--tint-rgb), .07); border-bottom: 1px solid rgba(var(--tint-rgb), .07); }
+.obs-sum--sm { gap: 6px 26px; padding: 8px 0; border-top: 0; margin-top: -14px; }
+.obs-sum--sm b { font-size: 16px; }
+.obs-sum .obs-sum--bad b { color: var(--obs-err); }
+.obs-sum .obs-sum--dim b { color: var(--mx-dim2); }
+.obs-sum button { background: none; border: 0; padding: 0 0 4px; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; cursor: pointer; }
+.obs-sum button:hover { box-shadow: inset 0 -2px 0 rgba(var(--tint-rgb), .18); }
+.obs-sum button[data-on="yes"] { box-shadow: inset 0 -2px 0 #f97316; color: var(--mx-txt); }
+.obs-st { white-space: nowrap; }
+.obs-st--ok { color: var(--mx-green); }
+.obs-st--nt { color: var(--mx-amber); }
+.obs-st--nc { color: var(--mx-dim2); }
+.obs-st--bad { color: var(--obs-err); }
+.obs-st--bad .mx-dot { background: var(--obs-err); }
+
+/* A section = a quiet card: readable title (14px semibold, normal case) + ONE plain line saying what it shows. */
+.obs-card { background: var(--mx-panel); border: 1px solid rgba(var(--tint-rgb), .07); border-radius: 6px; padding: 16px 18px; margin-bottom: 16px; font-size: 13px; color: var(--mx-txt); }
+.obs-card-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 0 16px; align-items: start; }
+.obs-card-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--mx-txt); }
+.obs-card-sub { margin: 2px 0 12px; font-size: 12px; color: var(--mx-dim); }
+.obs-h3 { margin: 18px 0 6px; font-size: 13px; font-weight: 500; color: var(--mx-txt); }
+.obs-h3 .obs-n { margin-left: 6px; font-weight: 400; color: var(--mx-dim2); font-variant-numeric: tabular-nums; }
+.obs-quiet { font-size: 12px; color: var(--mx-dim); }
+.obs-dim { color: var(--mx-dim); }
+.obs-dim2 { color: var(--mx-dim2); }
+.obs-err { color: var(--obs-err); }
+.obs-warn { color: var(--mx-amber); }
+
+/* Label · value rows (was a floating two-column list): a thin line under each row. */
+.obs-kv { display: grid; grid-template-columns: minmax(200px, max-content) minmax(90px, max-content); width: fit-content; margin: 0; font-size: 13px; }
+.obs-kv > div { display: contents; }
+.obs-kv dt, .obs-kv dd { margin: 0; padding: 5px 0; border-bottom: 1px solid var(--tc-ln-94a3b8-08); }
+.obs-kv dt { color: var(--mx-dim); padding-right: 32px; }
+.obs-kv dd { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Tables (on the shared ui/table): real row lines in the page's subtle colour (the shared row's bare border-b is
+   white on dark), muted header, numbers right + tabular, a totals row set apart, the big part in gold. */
+.obs-t { font-size: 13px; font-variant-numeric: tabular-nums; }
+.obs-t tr, .obs-t thead tr { border-color: var(--tc-ln-94a3b8-08); }
+.obs-t tr:hover { background: rgba(var(--tint-rgb), .025); }
+.obs-t th { height: auto; padding: 6px 12px; font-size: 11.5px; font-weight: 500; color: var(--mx-dim2); white-space: nowrap; }
+.obs-t td { padding: 6px 12px; }
+.obs-t th:first-child, .obs-t td:first-child { padding-left: 0; }
+.obs-t .obs-num { text-align: right; white-space: nowrap; }
+.obs-t tr.obs-total td { border-top: 1px solid var(--mx-line2); font-weight: 600; }
+.obs-t tr.obs-top td:first-child { color: var(--mx-gold2); font-weight: 500; }
+.obs-t .obs-col-mute { color: var(--mx-dim2); }
+.obs-t .obs-col-key { color: var(--mx-gold2); font-weight: 500; }
+/* The wide "By page" table scrolls inside its own box (the shared Table's wrapper); its first column stays put. */
+.obs-t--wide th:first-child, .obs-t--wide td:first-child { position: sticky; left: 0; z-index: 1; background: var(--mx-panel); padding-right: 16px; }
+/* A thin share bar next to a number; `.obs-bar--top` = the biggest part, gold. */
+.obs-bar { display: inline-block; width: 72px; height: 4px; margin-left: 10px; vertical-align: middle; border-radius: 2px; background: rgba(var(--tint-rgb), .07); overflow: hidden; }
+.obs-bar > i { display: block; height: 100%; border-radius: 2px; background: var(--mx-dim2); }
+.obs-bar--top > i { background: var(--mx-gold); }
+.obs-bar--bad > i { background: var(--obs-err); }
+
+/* Event lists (failures, ledger events): a day heading, then one compact row each —
+   time · who/project · WHAT (bold, the thing to scan) · status dot; the reason on a muted second line, one line,
+   full text on "More". The whole row is the "open that moment" button when there is a conversation. */
+.obs-day { margin: 12px 0 2px; font-size: 11.5px; font-weight: 500; color: var(--mx-dim2); }
+.obs-ev { list-style: none; margin: 0; padding: 0; }
+.obs-ev > li { display: flex; align-items: flex-start; gap: 8px; border-bottom: 1px solid var(--tc-ln-94a3b8-08); }
+.obs-ev-row { flex: 1; min-width: 0; display: grid; grid-template-columns: 70px minmax(110px, clamp(180px, 18vw, 340px)) minmax(0, 1fr); column-gap: 14px; padding: 6px 4px; text-align: left; background: none; border: 0; font: inherit; color: inherit; }
+button.obs-ev-row { cursor: pointer; border-radius: 4px; }
+button.obs-ev-row:hover { background: rgba(var(--tint-rgb), .04); }
+button.obs-ev-row:hover .obs-ev-what { text-decoration: underline; text-decoration-color: #f97316; text-underline-offset: 3px; }
+.obs-ev-time { font-size: 12px; color: var(--mx-dim2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.obs-ev-who { font-size: 12px; color: var(--mx-dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.obs-ev-what { font-weight: 500; color: var(--mx-txt); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.obs-ev-why { grid-column: 3; font-size: 12px; color: var(--mx-dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.obs-ev--open .obs-ev-what, .obs-ev--open .obs-ev-why, .obs-ev--plain .obs-ev-what, .obs-ev--plain .obs-ev-why { white-space: normal; overflow-wrap: anywhere; }
+.obs-ev-more { flex: none; padding: 6px 4px; background: none; border: 0; font: inherit; font-size: 11.5px; color: var(--mx-dim2); cursor: pointer; }
+.obs-ev-more:hover { color: var(--mx-txt); }
+.obs-ev-dot { flex: none; padding: 8px 0 0 4px; }
+.obs-showall { margin-top: 6px; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--mx-act); cursor: pointer; }
+.obs-showall:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* "The tools that fail most": the reason cell is a button that opens the full text in place. */
+.obs-clip { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: var(--mx-dim); cursor: pointer; }
+.obs-clip[aria-expanded="true"] { white-space: normal; }
+
+/* Guests: grouped cells (money · state · budget actions · account actions set apart, Delete in red). */
+.obs-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--mx-act); cursor: pointer; white-space: nowrap; }
+.obs-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.obs-btn:disabled { opacity: .4; cursor: default; text-decoration: none; }
+.obs-btn--quiet { color: var(--mx-dim); }
+.obs-btn--danger { color: var(--obs-err); }
+.obs-acts { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.obs-acts--end { justify-content: flex-end; }
+.obs-sep { width: 1px; align-self: stretch; background: var(--tc-ln-94a3b8-08); }
+.obs-left--ok { color: var(--mx-green); }
+.obs-left--nt { color: var(--mx-amber); }
+.obs-left--bad { color: var(--obs-err); }
+.obs-form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.obs-form > .obs-lbl { font-size: 12px; color: var(--mx-dim); }
 
 /* OBS-3: the turn opened from "Where the AD struggles" (a faint wash, no box). */
 .obs-turn--here { background: rgba(var(--tint-rgb), .06); }
@@ -309,3 +411,11 @@
 .obs-runmap .rm-facts dd { margin: 0; min-width: 0; }
 .obs-runmap .rm-panel pre { font-family: var(--x-mono); font-size: 11px; max-height: 320px; overflow: auto; white-space: pre-wrap; background: var(--x-bg); border: 1px solid var(--x-line); padding: 10px; border-radius: 4px; color: var(--x-dim); }
 .obs-runmap .rm-link { color: var(--x-gold-hi); text-decoration: underline; text-underline-offset: 2px; }
+
+/* OBS-READ · a plain list with a thin line under each row (Authorship's waiting stamps). */
+.obs-lines { list-style: none; margin: 0; padding: 0; }
+.obs-lines > li { padding: 5px 0; border-bottom: 1px solid var(--tc-ln-94a3b8-08); }
+/* OBS-READ · one conversation: a thin line between chat turns; a model call hangs off its turn by a quiet left rule. */
+.obs-turn-row { border-bottom: 1px solid var(--tc-ln-94a3b8-08); }
+.obs-call { border-left: 1px solid var(--mx-line2); }
+.obs-pre { font-family: inherit; } /* one font on this page: the AD texts too */

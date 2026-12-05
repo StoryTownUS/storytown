@@ -18,17 +18,18 @@ describe('tab recording', () => {
     it('no ffmpeg / a tab that sends no picture → a plain error, never a fake path', async () => {
         const send: CdpSend = async () => ({});
         const on: CdpOn = () => () => {};
+        const roomy = { freeBytes: async () => 100e9 }; // not this machine's disk
         await expect(startTabRecorder(send, on, '/x/01-a.mp4', { width: 10, height: 10 },
-            ((...a: Parameters<typeof spawn>) => spawn('no-such-ffmpeg-xyz', a[1] as string[], a[2] as never)) as typeof spawn, 300)).rejects.toThrow(/No recorder|no picture/);
+            ((...a: Parameters<typeof spawn>) => spawn('no-such-ffmpeg-xyz', a[1] as string[], a[2] as never)) as typeof spawn, 300, roomy)).rejects.toThrow(/No recorder|no picture/);
         // 2026-11-28: GitHub's test machine has no ffmpeg (the connector only runs on the owner's computer, which does),
         // so the "no picture" half needs a real ffmpeg; without one the first half above already proves the plain error.
         if (spawnSync('ffmpeg', ['-version']).status === 0) {
-            await expect(startTabRecorder(send, on, join(mkdtempSync(join(os.tmpdir(), 'tabrec-')), '01-a.mp4'), { width: 10, height: 10 }, spawn, 300)).rejects.toThrow(/sent no picture/);
+            await expect(startTabRecorder(send, on, join(mkdtempSync(join(os.tmpdir(), 'tabrec-')), '01-a.mp4'), { width: 10, height: 10 }, spawn, 300, roomy)).rejects.toThrow(/sent no picture/);
         }
     });
     it('the connector\'s startRecording uses the tab recorder, not the screen one', () => {
         const src = readFileSync(join(process.cwd(), 'scripts/ad-mcp-live-bridge.ts'), 'utf8');
-        expect(src).toMatch(/startTabRecorder\(c\.send, c\.on, file, size\)/);
+        expect(src).toMatch(/startTabRecorder\(c\.send, c\.on, file, size,/);
         expect(src).not.toMatch(/startRecorder\(|appRegion\(/);
     });
 
@@ -47,7 +48,7 @@ describe('tab recording', () => {
         const file = join(mkdtempSync(join(os.tmpdir(), 'tabrec-')), '01-live.mp4');
         const rec = await startTabRecorder(send, on, file, { width: 1280, height: 720 });
         await new Promise((r) => setTimeout(r, 3_000));
-        await rec.stop();
+        expect((await rec.stop()).ok).toBe(true);
         ws.close();
         const s = videoSeconds(file);
         process.stdout.write(`[live] tab visibility ${vis?.result?.value}; ${file}: ${s.toFixed(2)} s, ${frames} frames\n`);
