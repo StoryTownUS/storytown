@@ -107,7 +107,7 @@
     "unpdf": "^1.4.0",
     "use-deep-compare-effect": "^1.8.1",
     "vaul": "^1.1.2",
-    "wavesurfer.js": "^7.12.1",
+    "wavesurfer.js": "^8.1.1",
     "zundo": "^2.3.0",
     "zustand": "^5.0.11"
   },
