@@ -19,6 +19,7 @@ import { FINISHING_CARDS, finishingSizes } from '../finishing-cards';
 import type { GridJob } from '@/lib/studio-bridge/grid';
 import { GRADE_CARD } from '../grade-card';
 import { sizeMismatch } from './made-size';
+import { upscaleOutputs } from '@/lib/studio-bridge/upscale-outputs';
 import { findFinishingInputKey, findSourceSegmentId, type FinishingRunEdge, type FinishingRunNode, type RanWith, type RunFinishingCardResult } from './finishing-card-run';
 
 export type FinishStepKind = 'decompress' | 'refine' | 'upscale' | 'grade';
@@ -157,11 +158,19 @@ export interface FinishPlanInput {
 
 /** The size a step sends: the director's pick, else the card's own default (Upscale = the biggest real size,
  *  Refine Details = the smallest, so it adds detail without a second upscale). */
-export function stepSize(pick: FinishStepPick, aspect?: string | null): { w: number; h: number } | undefined {
+export function stepSize(pick: FinishStepPick, aspect?: string | null, src?: { w: number; h: number }): { w: number; h: number; upscaleTarget?: string; sizeAfterRun?: boolean } | undefined {
     if (!finishStepSpec(pick.kind).size) return undefined;
-    if (pick.size) return pick.size;
     const sizes = finishingSizes(aspect);
-    return pick.kind === 'refine' ? sizes[sizes.length - 1] : sizes[0];
+    const asked = pick.size ?? (pick.kind === 'refine' ? sizes[sizes.length - 1] : sizes[0]);
+    // SOURCE-SIZE TRUTH: an Upscale step sends a size its engine REALLY makes from THIS shot's measured clip, in the
+    // clip's own shape — the film-wide pick only says how big (its short side): that row, else the biggest under it.
+    if (pick.kind === 'upscale' && src && pick.engine) {
+        const rows = upscaleOutputs(engineKey(pick.engine), src);
+        const short = Math.min(asked.w, asked.h);
+        const r = rows.find((x) => Math.min(x.w, x.h) === short) ?? rows.filter((x) => Math.min(x.w, x.h) <= short).pop() ?? rows[0];
+        return r ? { w: r.w, h: r.h, ...(r.target ? { upscaleTarget: r.target } : {}), ...(r.confirmed ? {} : { sizeAfterRun: true }) } : undefined;
+    }
+    return asked;
 }
 
 /** Pure: which shots, which steps in chain order, what is reused / skipped, and ONE total = the sum of each
@@ -183,8 +192,8 @@ export function planFinishFilm(input: FinishPlanInput): FinishPlan {
         let sourceKey: string | undefined, fresh = false;
         const steps: FinishPlanStep[] = chosen.map((pick) => {
             const spec = finishStepSpec(pick.kind);
-            const size = stepSize(pick, input.aspect);
-            const settings: Record<string, unknown> = size ? { width: size.w, height: size.h } : {};
+            const size = stepSize(pick, input.aspect, w && h ? { w, h } : undefined);
+            const settings: Record<string, unknown> = size ? { width: size.w, height: size.h, ...(size.upscaleTarget ? { upscaleTarget: size.upscaleTarget } : {}), ...(size.sizeAfterRun ? { sizeAfterRun: true } : {}) } : {};
             const reuse = skipFinished && !fresh
                 ? existingCardFor(pick.kind, shot.segmentId!, input.nodes, input.edges, { engine: pick.engine!, settings, sourceKey, clipKeyOfNode: input.clipKeyOfNode })
                 : undefined;

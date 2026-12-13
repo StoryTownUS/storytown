@@ -138,6 +138,8 @@ export interface VideoJobInput {
     sourceHeight?: number;
     /** previs-5-true-price: a video that RIDES as the input (a shot's Movement) — its seconds; the maker bills them too. */
     sourceSeconds?: number;
+    /** UPRES LADDER: the maker's own draft (providerOptions.draft — the same key the run sends). */
+    draft?: boolean;
 }
 
 /**
@@ -150,7 +152,7 @@ async function priceAt(manifest: LooseManifest, modelId: string | undefined, inp
             const src = input.sourceWidth && input.sourceHeight
                 ? { sourceWidth: input.sourceWidth, sourceHeight: input.sourceHeight, sourceSeconds: input.seconds }
                 : input.sourceSeconds ? { sourceSeconds: input.sourceSeconds } : {};
-            const opts = { ...(input.modelId ? { model: input.modelId } : {}), ...src };
+            const opts = { ...(input.modelId ? { model: input.modelId } : {}), ...src, ...(input.draft ? { draft: true } : {}) };
             const est = manifest.costEstimator({
                 capability: input.capability ?? 'text-to-video',
                 prompt: '',
@@ -247,7 +249,8 @@ export async function quoteVideoJob(asked: VideoJobInput): Promise<JobQuote | nu
     let cheaper: JobQuote['cheaper'] = null;
     const current = input.resolution ?? '720p';
     // A send made at its source's size (estimator sizeText) has no smaller setting to offer.
-    const offered = priced.sizeText ? [] : await offeredSettings(input.manifestId, modelId);
+    // A maker draft has ONE size (its draft) — no smaller setting to offer.
+    const offered = priced.sizeText || input.draft ? [] : await offeredSettings(input.manifestId, modelId);
     const smaller = offered.filter((s) => SETTING_ORDER.indexOf(s) < SETTING_ORDER.indexOf(current)).reverse();
     for (const s of smaller) {
         const p = (await priceAt(manifest, modelId, input, s))?.usd;

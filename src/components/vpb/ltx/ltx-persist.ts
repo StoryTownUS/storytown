@@ -27,8 +27,9 @@ import type { Project, Asset } from '@ltx-editor/types/project-model';
 import { resolveMediaUrls } from '@/lib/media-url-cache';
 import { LOCAL_PREFIX, isLocalPath, localIdOf, urlForLocal, linkState, getRecord, type LinkState } from '@/lib/local-footage';
 import { bell } from '@/stores/error-log-store';
-import { markProjectHasWork, syncMuybridgeCut } from '@/stores/project-store';
-import { segmentStorageKey, localSegmentsSavedAt } from '@/stores/segment-store';
+import { markProjectHasWork, syncMuybridgeCut, useProjectStore } from '@/stores/project-store';
+import { segmentStorageKey, localSegmentsSavedAt, useSegments } from '@/stores/segment-store';
+import { repairTakeFiles, type TakeFileRepairRecord } from './take-file-repair';
 import { getProjectData, setProjectData, onProjectDataChange, openProjectData } from '@/lib/project-data-store';
 
 const key = (projectId: string) => `st:ltx-project:${projectId}`;
@@ -133,10 +134,13 @@ const pathKeys = maps.pathKeys;
 export function rememberPathKey(url: string, mediaKey: string): void {
     if (url && mediaKey) pathKeys.set(url, mediaKey);
 }
-/** Before adding a take, pin what the asset shows now (a vault drop) so take 0 survives a reload. */
+/** Before adding a take, pin what the asset shows now (a vault drop) so take 0 survives a reload.
+ *  take-maker-honest (2026-12-11): a path that already has its OWN key is never re-pinned — the asset's path follows
+ *  its newest take (vendor addAssetTake) while assetMediaKeys still holds the key from load, so overwriting saved
+ *  the earlier take of a session under ANOTHER take's key (after reload it played that take's file). */
 export function pinAssetPath(assetId: string, currentPath: string | undefined): void {
     const mk = assetMediaKeys.get(assetId);
-    if (mk && currentPath) pathKeys.set(currentPath, mk);
+    if (mk && currentPath && !pathKeys.has(currentPath)) pathKeys.set(currentPath, mk);
 }
 /** A preview picture for a result made in the editor (a segment's shot): stored by vault key. */
 export function rememberAssetThumbKey(assetId: string, thumbKey?: string | null): void {
@@ -157,6 +161,8 @@ export type Saved = {
     /** MUYB-CLOUD step 2: when this save landed — the ONE clock `reconcileCloudMuybridgeCut`
      *  compares against the cloud copy's `muybridgeCut.savedAt` to decide which is newer. */
     savedAt?: number;
+    /** take-file-repair: the one-time repair's flag + its change log (every re-point and every flag, with evidence). */
+    takeFileRepair?: TakeFileRepairRecord;
 };
 
 /** The vault key behind an asset RIGHT NOW, from the live maps (no localStorage read):
@@ -206,7 +212,7 @@ export function durableClipKey(project: Pick<Project, 'assets' | 'timelines'>, c
 
 /** LTX-8: every take of a clip with the vault key the SAVER writes (null = a reload loses it) — what the AD reads
  *  after a reload to say whether each take is really there (checkClipTakes), never "for your eyes". Take = 1-based. */
-export function durableTakeKeys(project: Pick<Project, 'assets' | 'timelines'>, clipId: string): Array<{ take: number; key: string | null; active: boolean; settings?: Record<string, string> }> {
+export function durableTakeKeys(project: Pick<Project, 'assets' | 'timelines'>, clipId: string): Array<{ take: number; key: string | null; active: boolean; settings?: Record<string, string>; width?: number; height?: number }> {
     const r = resolveForSave(project);
     for (const t of r.timelines) {
         const c = t.clips?.find((x) => x.id === clipId);
@@ -214,7 +220,10 @@ export function durableTakeKeys(project: Pick<Project, 'assets' | 'timelines'>, 
         const a = r.assets.find((x) => x.id === c.assetId) ?? c.asset ?? undefined;
         const active = c.takeIndex ?? a?.activeTakeIndex ?? 0;
         return (a?.takes ?? []).map((tk, i) => ({ take: i + 1, key: r.takeKeys[c.assetId!]?.[i] ?? null, active: i === active,
-            ...(tk.settings ? { settings: tk.settings as Record<string, string> } : {}) }));
+            ...(tk.settings ? { settings: tk.settings as Record<string, string> } : {}),
+            ...(tk.recipe ? { recipe: tk.recipe } : {}), // take-reuse: the shot request that made it
+            ...(tk.repairedFrom ? { repairedFrom: tk.repairedFrom } : {}), // take-file-repair: the key it was saved under before
+            ...(tk.width && tk.height ? { width: tk.width, height: tk.height } : {}) })); // SOURCE-SIZE TRUTH: its measured pixels
     }
     return [];
 }
@@ -324,7 +333,7 @@ export function saveLtxProject(projectId: string, project: Project): boolean {
     }
     const { assets, timelines, mediaKeys, localIds, thumbKeys, takeKeys } = resolveForSave(project, prevAsset);
     const savedAt = Date.now();
-    const savedBlob: Saved = { project: { ...project, assets, timelines }, mediaKeys, localIds, thumbKeys, takeKeys, savedAt };
+    const savedBlob: Saved = { project: { ...project, assets, timelines }, mediaKeys, localIds, thumbKeys, takeKeys, savedAt, ...((repairFlag.get(projectId) ?? prev?.takeFileRepair) ? { takeFileRepair: repairFlag.get(projectId) ?? prev?.takeFileRepair } : {}) /* this load's flag wins: a v1 flag in prev must not undo v2 */ };
     try {
         writeCut(projectId, JSON.stringify(savedBlob));
     } catch (e) {
@@ -462,6 +471,28 @@ export function reportOfflineFootage(assets: Asset[], alsoMissing: UnresolvedFoo
     }
     return all;
 }
+/* RECORDING HOLES (owner 2026-12-08): a clip whose FILE TYPE no browser can play (an MXF from an XML import) used to sit
+   on the timeline as a silent black clip. ONE pure rule (`cantPlayWords` — by the file's own name: XML imports keep it in
+   `prompt`, media imports as "Imported: <name>"), shown ON the clip (VideoEditorTimelineEditingPanel) and said once per
+   file in the Bell (`reportUnplayableFootage`, beside the offline check — import + project load). */
+const BROWSER_CANT_PLAY = new Set(['mxf', 'r3d', 'braw', 'ari', 'avi', 'wmv', 'flv', 'dpx', 'gxf', 'lxf']);
+export function cantPlayWords(a: Pick<Asset, 'type' | 'path' | 'prompt'> | null | undefined): string | null {
+    if (!a || a.type !== 'video') return null;
+    const name = (a.prompt || '').replace(/^Imported: /, '') || (a.path && !/^(blob|data|local):/.test(a.path) ? fileNameOf(a.path) : '');
+    const ext = /\.([a-z0-9]{2,5})$/i.exec(name.trim())?.[1]?.toLowerCase();
+    return ext && BROWSER_CANT_PLAY.has(ext) ? `can't play this file type in the browser (.${ext}) — convert it to MP4 or MOV (H.264) and relink` : null;
+}
+const saidUnplayable = new Set<string>();
+export function reportUnplayableFootage(assets: readonly Asset[]): string[] {
+    const fresh = assets.filter((a) => cantPlayWords(a) && !saidUnplayable.has(a.id));
+    for (const a of fresh) saidUnplayable.add(a.id);
+    if (fresh.length) {
+        const names = fresh.map((a) => a.prompt.replace(/^Imported: /, '') || a.id);
+        bell(`${fresh.length} clip${fresh.length === 1 ? '' : 's'} can't play in the browser (file type) — the clip says so on the timeline.`, 'warning',
+            names.slice(0, 6).join(', ') + (names.length > 6 ? ` and ${names.length - 6} more` : '') + ' · convert to MP4 / MOV (H.264), then relink.', 'Timeline');
+    }
+    return fresh.map((a) => a.id);
+}
 let unresolved: UnresolvedFootage[] = [];
 /** KR-3: the last offline check (bell-recheck clears the "files are offline" Bell line once a newer check finds none). */
 let lastOfflineCheck = { at: 0, gone: 0 };
@@ -496,6 +527,46 @@ export function lostRecordingRepair(saved: Asset, loaded: Asset, hasLocalFile: b
     return out;
 }
 
+/** take-file-repair (owner GO 2026-12-11): ONCE per project (flag in the saved cut), before the keys resolve — takes the
+ *  old pinAssetPath bug saved under another take's key are pointed back at their own file, or flagged. Evidence = the
+ *  shots' version records + the Bin (both loaded before the cut: LtxEditorMount). Saved at once + logged (Bell + X-Ray). */
+let repairedNow: Array<{ assetId: string; takeCreatedAt: number }> = [];
+const repairFlag = new Map<string, TakeFileRepairRecord>();
+function runTakeFileRepair(projectId: string, saved: Saved): Saved {
+    const segs = useSegments.getState().segments;
+    const { cut, record } = repairTakeFiles(saved, {
+        versions: segs.flatMap((s) => (s.versions ?? []).map((v) => ({ ...v, clipId: s.clipId }))),
+        binKeys: (useProjectStore.getState().project?.binAssets ?? []).map((b) => b.mediaKey),
+    });
+    if (!record) return saved;
+    const pass2 = !!record.restamped, r2 = record.restamped ?? [];
+    const n = pass2 ? 0 : record.changed.length, f = pass2 ? 0 : record.flagged.length;  // a v2 pass re-points nothing
+    // Nothing to fix → the stored cut is not rewritten by opening it (big-save-lock); the flag rides the next save.
+    repairFlag.set(projectId, record);
+    if (n || f || r2.length) {
+        try { writeCut(projectId, JSON.stringify(cut)); } catch (e) {
+            bell('The take file repair could not be saved — it runs again next time.', 'error', String(e), 'Timeline');
+            return saved;
+        }
+        repairedNow = (pass2 ? r2 : record.changed).map((c) => ({ assetId: c.assetId, takeCreatedAt: c.takeCreatedAt }));
+        console.info('[take-file-repair]', record);
+        if (pass2) bell(`${r2.length} repaired take${r2.length > 1 ? 's' : ''}: maker set from ${r2.length > 1 ? 'their' : 'its'} own record, size measured again from the right file.`,
+            'info', r2.map((c) => `Take ${c.take} (${c.assetId}): ${c.evidence}`).join('\n'), 'Timeline');
+        else bell(`${n ? `${n} take${n > 1 ? 's' : ''} pointed back at ${n > 1 ? 'their' : 'its'} own file` : ''}${n && f ? '; ' : ''}${f ? `${f} take${f > 1 ? 's' : ''} marked "file may be wrong — check"` : ''}.`,
+            f ? 'warning' : 'info', [...record.changed.map((c) => `Take ${c.take} (${c.assetId}): ${c.from} → ${c.to} — ${c.evidence}`),
+                ...record.flagged.map((c) => `Take ${c.take} (${c.assetId}) check: ${c.evidence}`)].join('\n'), 'Timeline');
+        // X-Ray: one action row (counts only); lazy — the app-events host pulls the AD recorder in
+        if (n || f) void import('@/lib/app-events/host').then((m) => m.noteTakeFileRepair({ changed: n, flagged: f }))
+            .catch((e) => bell('The take file repair could not be noted in the app record.', 'warning', String(e), 'Timeline'));
+    }
+    return cut as Saved;
+}
+/** The repaired takes of this load (asset id + the take's createdAt), once — use-clip-ai re-measures them (+ the strict
+ *  maker filler where the evidence named no maker). `ready` = the take is in the editor now; the rest wait for the next drain. */
+export function drainRepairedTakes(ready: (r: { assetId: string; takeCreatedAt: number }) => boolean): Array<{ assetId: string; takeCreatedAt: number }> {
+    const r = repairedNow.filter(ready); repairedNow = repairedNow.filter((x) => !r.includes(x)); return r;
+}
+
 /** Returns null when nothing is stored, so the caller falls back to a blank timeline. */
 export async function loadLtxProject(projectId: string): Promise<Project | null> {
     if (typeof window === 'undefined' || !projectId) return null;
@@ -510,6 +581,7 @@ export async function loadLtxProject(projectId: string): Promise<Project | null>
         saved = JSON.parse(raw);
     } catch { setUnresolved([]); return null; }
     if (!saved?.project?.timelines?.length) { setUnresolved([]); return null; }
+    saved = runTakeFileRepair(projectId, saved);
 
     const wanted = [
         ...Object.values(saved.mediaKeys ?? {}), ...Object.values(saved.thumbKeys ?? {}),
@@ -566,6 +638,7 @@ export async function loadLtxProject(projectId: string): Promise<Project | null>
     const clipOnly = new Map<string, Asset>();
     for (const a of clipOnlyAssets(saved.project)) clipOnly.set(a.id, await loadAsset(a));
     reportOfflineFootage([...assets, ...clipOnly.values()], missing);
+    reportUnplayableFootage([...assets, ...clipOnly.values()]);
     const byId = new Map(assets.map((a) => [a.id, a]));
     const timelines = (saved.project.timelines ?? []).map((t) => ({
         ...t,

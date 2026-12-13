@@ -407,16 +407,17 @@ export const editPictureTool: ADTool = {
         if (!prompt) return fail('Say what to change in the picture.');
         const eng = await theEngine('instruct-edit', 'Change', { want: args.engine });
         if ('error' in eng) return fail(eng.error!);
-        const pic = await thePicture(args);
+        const pic = await thePicture(args, { measure: true });
         if ('error' in pic) return fail(pic.error);
         try {
-            const [{ changePicture }, { defaultPictureResolution }] = await Promise.all([
+            const [{ changePicture }, { sourcePictureResolution }] = await Promise.all([
                 import('@/lib/image-tools/picture-actions'), import('@/lib/image-tools/picture-cell'),
             ]);
             const made = await changePicture({
                 source: pic.url, instruction: prompt, kind: 'change',
                 aspectRatio: 'measure',
-                resolution: defaultPictureResolution(eng.engine),   // the engine's TOP size (shape-not-resolution)
+                // LTX-RUN-FIX-2: the smallest size that covers the source (a 1280×720 frame → 1K, never 4K 5504×3072)
+                resolution: sourcePictureResolution(eng.engine, pic.width, pic.height),
                 engine: eng.engine,
             });
             await sameCell(eng, made.data);

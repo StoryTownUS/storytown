@@ -98,7 +98,10 @@ describe('Properties panel: tools', () => {
         expect(CLIP_TOOLS.filter(t => t.on === 'audio').map(t => t.id)).toEqual(['voice-changer']);
         const names = CLIP_TOOLS.map(t => t.name);
         expect(names).toContain('New Take');
-        expect(names).toContain('Make it 4K');
+        expect(names).toContain('Finish…'); // FINISH vs UPSCALE 2026-12-08: 'make-it-4k' row = "Finish…" (id kept), opens its model's sizes
+        expect(names).toContain('Upscale…');
+        // the panel lists the MENU rows (CLIP_MENU_TOOLS = CLIP_TOOLS minus the GPU engines that live inside a tool)
+        expect(PANEL).toMatch(/CLIP_MENU_TOOLS\.filter\(t => t\.on === 'video'/);
         expect(names).toContain('Voice Changer');
     });
 

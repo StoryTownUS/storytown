@@ -80,6 +80,7 @@ AD tool → the Bin file (transient blob: URL) → the SAME fn → `saveNewStill
 + MediaKey) → a new Bin still. Failures throw `BridgeError` (plain line + `.detail` = the provider's raw words).
 
 ## Traps
+- LTX-RUN-FIX-2 (2026-12-10): a CHANGE of a picture (AD `editPicture`, its pay card) asks `picture-cell` `sourcePictureResolution(engine, w, h)` — the smallest offered size whose long side covers the source (1280×720 → Nano Banana Pro 1K). `defaultPictureResolution` (TOP size) made a 5504×3072 guide frame that LTX Shot Edit refused (> 15 MB). The director's Picture size pick still wins.
 - leftovers-bridge: a picture action that sends a size must be priced at that size on the AD card (ad-budget
   `resolveAndPricePictureCell`) — money-grid-guards caught Recreate quoted $0.101 (no size), sent $0.151 (top size).
 - shapes-menu (2026-11-25): `engineShape`/`shapeOnEngine` now ask `lib/shape-fit` — `FilmPictureSize.trimTo` (the answer is trimmed to it after the run) and `.error` (refuse before money; every caller must check it). `text` = the TRIMMED pixels + "made at 21:9 (…), trimmed to 2.39:1". `makeImageCell`'s `send.trimTo` must reach `makePicture` (spread). `defaultPictureResolution` = the director's Picture size pick (`PICTURE_SIZE_KEY` in image-engine-store `promptByModel[providerId]`, only a size in `pictureSizeChoices`), else the TOP size.

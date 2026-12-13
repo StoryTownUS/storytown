@@ -63,8 +63,10 @@ describe('hole #55: Seedance real token pricing (w*h*s*fps/1024)', () => {
         // 1920*1080*8*24/1024 = 388800; *0.0234/1000 = 9.10
         expect(videoCostUsd('seedance-2.5', 8, '1080p')).toBe(9.0979);
     });
-    it('seedance-2.5 has NO 4k tier — loud error, never a silently-guessed rate', () => {
-        expect(() => videoCostUsd('seedance-2.5', 8, '4k')).toThrow(/no token rate for resolution '4k'/);
+    // UPRES LADDER 2026-12-08: Seedance 2.5 now sells 4k (maker page rate) — an unknown size still throws loudly.
+    it('seedance-2.5 prices 4k from the maker rate; an unknown size is a loud error, never a guessed rate', () => {
+        expect(videoCostUsd('seedance-2.5', 8, '4k')).toBeGreaterThan(videoCostUsd('seedance-2.5', 8, '1080p'));
+        expect(() => videoCostUsd('seedance-2.5', 8, '8k')).toThrow(/no token rate for resolution '8k'/);
     });
 
     it('VIDEO_PRICING seedance entries use tokenRule, not a flat perSecond', () => {

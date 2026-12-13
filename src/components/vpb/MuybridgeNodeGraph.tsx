@@ -33,8 +33,11 @@ import { guardCanvasTextSelection } from './muybridge-selection-guard';
 // change batch actually drop?" — shared by the canvas remove path here so the undo
 // snapshot and the edge sweep agree on the same id list (identity by id, never position).
 import { removedNodeIds } from './muybridge-node-ops';
+import { migrateOldUpscalers } from './old-upscaler-migration';
+import { useOutputAspect } from '@/stores/output-aspect-store';
 import { isPictureHandle, migratePictureHandles, orderedPictureEdges, resolvePictureWires, applyTimelineRequest, onTimelineShotIndexes, persistGroupMembers, restoreGroupMembers, collapseGroupsOnLoad, unrerouteForSave } from './muybridge-wiring';
-import { resolveConnectionMeaning, nodeKindFromType, CONNECT_HUB_IN, CONNECT_HUB_OUT, isHubSourceHandle, cableKindForDrag, dropFromPointer, buildCompassConnection, resolveSideDrop, resolveToolInputConnection, isToolInputHandle, resolveToolDrop, cardRectFrom, UNREADABLE_DROP_MESSAGE, type ConnectNodeKind, type ConnectMeaning } from './muybridge-connect';
+import { extraPictureSlot } from './change-card-facts';
+import { resolveConnectionMeaning, nodeKindFromType, CONNECT_HUB_IN, CONNECT_HUB_OUT, isHubSourceHandle, cableKindForDrag, dropFromPointer, buildCompassConnection, resolveSideDrop, resolveToolInputConnection, isToolInputHandle, resolveToolDrop, CHANGE_HANDLES, cardRectFrom, UNREADABLE_DROP_MESSAGE, type ConnectNodeKind, type ConnectMeaning } from './muybridge-connect';
 import { ToolDropContext, toolDropAtPoint, type ToolDropContextValue } from './ToolCardShell';
 import { runFrameExport } from './muybridge-frame-export';
 /* t_db1fc890 — the ONE live drag-line (compass-aware). The duplicate that used to sit in
@@ -354,10 +357,10 @@ import { modeFollowsInputs, effectivePick } from './ltx/segment-provider-pick';
 import { JOB_LABEL } from '@/lib/capability-map';
 import { pickAllowsJob } from './ltx/StoryTownMenuItems';
 import { planWall, sizesByKind, fitViewportFor, ARRANGE_STAYS, assembleArrangedNodes, dropBelowFrames, boundsOfCards, fitZoomFor, isSpreadBoard, wrapBudgetFor, paneAspectOf, openViewDecision, MIN_CANVAS_ZOOM, ARRANGE_GAP, CARD_WIDTH, CARD_H_FALLBACK, seedShotX, type Viewport } from './muybridge-row-layout';
-import { removeShot, takePendingFocus, registerStoryboardPictures, linkPictureToShot, getStoryboardPictures, registerCanvasPictureWirer, registerCanvasPictureReader, registerCanvasFrameExporter, registerCanvasArranger, readArrangeInputsAbove, writeArrangeInputsAbove, registerCanvasConnector, registerCanvasEdgeReader, registerCanvasPositionsReader, registerCanvasDisconnector, registerSoundCardPlacer, registerSoundCardReader, registerSoundCardMenuHandler, getSoundCardPlacer, getSoundTimelinePlacer, registerToolCardAdder, registerCardToolCardAdder, registerMergeOverAdder, registerToolCardRunDeps, registerCanvasCardDoors, getCanvasCardDoors, registerPictureToolDoor, type CanvasCardSpot, getClipKeyReader, type CanvasShotPictures, type SoundCardPayload } from '@/components/vpb/ltx/muybridge-handle';
+import { removeShot, takePendingFocus, takePendingCardFocus, registerModifierCardForClip, getGpuToolRunner, addSegmentVersion, registerStoryboardPictures, linkPictureToShot, getStoryboardPictures, registerCanvasPictureWirer, registerCanvasPictureReader, registerCanvasFrameExporter, registerCanvasArranger, readArrangeInputsAbove, writeArrangeInputsAbove, registerCanvasConnector, registerCanvasEdgeReader, registerCanvasPositionsReader, registerCanvasDisconnector, registerSoundCardPlacer, registerSoundCardReader, registerSoundCardMenuHandler, getSoundCardPlacer, getSoundTimelinePlacer, registerToolCardAdder, registerCardToolCardAdder, registerMergeOverAdder, registerToolCardRunDeps, registerCanvasCardDoors, getCanvasCardDoors, registerPictureToolDoor, type CanvasCardSpot, getClipKeyReader, type CanvasShotPictures, type SoundCardPayload } from '@/components/vpb/ltx/muybridge-handle';
 import { newMatteNode, newMergeNode, newFinishingNode, newGradeNode } from './muybridge-node-factory';
 import type { FinishingKind } from './finishing-cards';
-import { planToolCardForClip, planToolCardForCard, planMergeOver } from './ltx/tool-card-door';
+import { planToolCardForClip, planToolCardForCard, planMergeOver, shotNodeForClip, TOOL_CARD_H } from './ltx/tool-card-door';
 import { canvasCardKindOf, CARD_WORD } from './ltx/canvas-card-door';
 import { clipKeyOfToolInput, type ClipKeyNode } from './ltx/tool-card-clip-key';
 import { makeToolCardRunDeps, addCardNow, makeMergeOverAdder } from './ltx/tool-card-run-deps';
@@ -910,7 +913,7 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
     }, []);
 
     // Phase A2: ref-forward for handleAddModifierFromCard (defined after buildShotData)
-    const addModifierRef = useRef<((cardNodeId: string, toolKey: string) => void) | undefined>(undefined);
+    const addModifierRef = useRef<((cardNodeId: string, toolKey: string, opts?: { sourceHandle?: string; toolParams?: Record<string, unknown> }) => string | void) | undefined>(undefined);
 
     /* ── Initial nodes ── */
     const buildShotData = useCallback((shot: ApprovedShot, i: number): ShotNodeData => {
@@ -1496,19 +1499,33 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
     // Jumping to a shot (double-click on the timeline, "Show its card", the AD) brings its card into view
     // and selects it — EVERY time. Before, it only ran when the open shot changed, so a second
     // double-click on the same shot did nothing ("sometimes it does, sometimes it doesn't").
-    const [focusTick, setFocusTick] = useState<{ id: string; n: number } | null>(null);
+    // `node` = the React Flow node id; flash = a card that was just LANDED by a row / the AD (landCardAndShow).
+    const [focusTick, setFocusTick] = useState<{ node: string; n: number; flash?: boolean } | null>(null);
     useEffect(() => {
         // a jump asked for from Preview (canvas not mounted then) is taken now
         const waiting = takePendingFocus();
-        if (waiting) setFocusTick({ id: waiting, n: 1 });
-        const onOpen = (e: Event) => { takePendingFocus(); setFocusTick(p => ({ id: String((e as CustomEvent).detail), n: (p?.n ?? 0) + 1 })); };
+        if (waiting) setFocusTick({ node: `segment-${waiting}`, n: 1 });
+        const waitingCard = takePendingCardFocus();
+        if (waitingCard) setFocusTick({ node: waitingCard, n: 1, flash: true });
+        const onOpen = (e: Event) => { takePendingFocus(); setFocusTick(p => ({ node: `segment-${String((e as CustomEvent).detail)}`, n: (p?.n ?? 0) + 1 })); };
+        // CHANGE-IT CARDS (owner 2026-12-08): a card a menu row / the AD just added → select it, frame it, flash it.
+        const onCard = (e: Event) => { takePendingCardFocus(); setFocusTick(p => ({ node: String((e as CustomEvent).detail), n: (p?.n ?? 0) + 1, flash: true })); };
         window.addEventListener('storytown:open-segment', onOpen);
-        return () => window.removeEventListener('storytown:open-segment', onOpen);
+        window.addEventListener('storytown:focus-card', onCard);
+        return () => { window.removeEventListener('storytown:open-segment', onOpen); window.removeEventListener('storytown:focus-card', onCard); };
     }, []);
+    useEffect(() => {
+        if (!focusTick?.flash) return;
+        // The flash: a class on the node (React Flow puts node.className on its wrapper) — removed after the pulse.
+        const id = focusTick.node;
+        const set = (on: boolean) => setNodes(prev => prev.map(x => x.id !== id ? x : { ...x, className: on ? `${x.className ?? ''} st-card-flash`.trim() : (x.className ?? '').replace(/\s*st-card-flash/g, '') || undefined }));
+        const t1 = setTimeout(() => set(true), 300), t2 = setTimeout(() => set(false), 2300);
+        return () => { clearTimeout(t1); clearTimeout(t2); };
+    }, [focusTick]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => {
         if (!focusTick) return;
         const focus = (fit: boolean) => {
-            const n = rfInstance.current?.getNode(`segment-${focusTick.id}`);
+            const n = rfInstance.current?.getNode(focusTick.node);
             if (!n) return;
             setNodes(prev => prev.map(x => (x.selected !== (x.id === n.id) ? { ...x, selected: x.id === n.id } : x)));
             // Whole card in view (top bar included), never zoomed past 100%. setCenter (not fitView: in the
@@ -2144,6 +2161,12 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
                     }
                 } catch { /* ignore */ }
             }
+        }
+
+        // ONE-DOOR (owner 2026-12-08): a saved old Upscale Video modifier loads as the Upscale card — same id, same wires.
+        {
+            const m = migrateOldUpscalers(savedExtras, savedEdges, useOutputAspect.getState().aspect);
+            if (m.moved) { savedExtras = m.extras; savedEdges = m.edges; } // the next autosave keeps it
         }
 
         // GROUPS REMEMBER CARDS BY ID: saved members (lasting ids, or an old save's list positions)
@@ -3715,6 +3738,19 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
             if (sourceKind === 'unknown' || targetKind === 'unknown') {
                 return { ok: false, message: 'I can’t find one of those cards on the canvas — check the ids (read the canvas first).' };
             }
+            // AD-CHANGE-IT: a picture card onto a Change it card = its picture slot (Character / Style / Background picture),
+            // through THE writer the hand's drop on that port uses (connectToolInput → resolveToolInputConnection).
+            const tgtData = nodesRef.current.find(n => n.id === targetNodeId)?.data as Record<string, unknown> | undefined;
+            const tgtTool = typeof tgtData?.toolKey === 'string' ? TOOL_BY_KEY[tgtData.toolKey] : undefined;
+            if (sourceKind === 'picture' && tgtTool?.inputMedia === 'video' && tgtTool.gridJob === 'video-to-video') {
+                const slot = extraPictureSlot(tgtTool.key, String((tgtData?.toolParams as Record<string, unknown> | undefined)?.preferredProvider ?? ''));
+                if (!slot) return { ok: false, message: `The ${tgtTool.label} card’s picked model takes no extra picture, so there is no picture slot to wire into.` };
+                const conn = { source: sourceNodeId, target: targetNodeId, sourceHandle: null, targetHandle: CHANGE_HANDLES.pictureIn };
+                const rule = resolveToolInputConnection({ sourceNodeId, targetNodeId, sourceKind, sourceHandle: null, targetHandle: CHANGE_HANDLES.pictureIn });
+                if (!rule.ok) return { ok: false, message: rule.message };
+                connectToolInputRef.current(conn);
+                return { ok: true, message: `Connected the picture card into the ${tgtTool.label} card’s ${slot.label} slot (a picture cable) — the slot now holds that picture.`, meaning: 'picture' };
+            }
             const res = resolveConnectionMeaning({ sourceKind, targetKind });
             if (!res.ok) return { ok: false, message: res.message };
 
@@ -4453,7 +4489,7 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
             // Image Lab: one node can run several ops. The Lab passes the active mode's
             // tool key here; otherwise we use the node's own toolKey.
             toolKeyOverride?: string,
-        ): Promise<{ ok: boolean; error?: string; needsKey?: { provider: string; url: string } }> => {
+        ): Promise<{ ok: boolean; error?: string; needsKey?: { provider: string; url: string }; note?: string }> => {
             const node = nodesRef.current.find(n => n.id === nodeId);
             if (!node) return { ok: false, error: 'Node not found.' };
             const nd = node.data as Record<string, unknown>;
@@ -4497,6 +4533,40 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
                             if (u) { if (mt === 'video') sourceVideoUrl = u; else sourceImageUrl = u; }
                         } catch { /* leave unset → the guard below reports it */ }
                     }
+                }
+            }
+
+            // CHANGE-IT CARDS (owner GO 2026-12-08): a card wired to a SHOT changes that shot's clip — the result is a NEW
+            // take on it (addSegmentVersion, original kept). A your-GPU engine picked on the card (`comfyui|<recipe>`,
+            // clip-tools gpuToolOfEngine) runs through the ONE GPU runner (runGpuTool — it lands its own take).
+            const shotEdge = edgesRef.current.find(e => e.target === nodeId && e.targetHandle === 'image-in' && e.source.startsWith('segment-'));
+            const shotSeg = shotEdge ? useSegments.getState().segments.find(x => `segment-${x.id}` === shotEdge.source) : undefined;
+            const { gpuToolOfEngine } = await import('@/lib/clip-tools');
+            const gpuTool = shotSeg ? gpuToolOfEngine(params.preferredProvider as string | undefined) : null;
+            if (shotSeg && gpuTool) {
+                if (!shotSeg.clipId) return { ok: false, error: 'This shot has no clip on the timeline yet — make the shot first.' };
+                const runGpu = getGpuToolRunner();
+                if (!runGpu) return { ok: false, error: 'The GPU runner is not open — open Muybridge with the timeline, then press Make it again.' };
+                const words = String(params.prompt ?? '').trim();
+                const r = await runGpu(gpuTool, shotSeg.clipId, words ? { words } : {});
+                return r.ok ? { ok: true } : { ok: false, error: r.error };
+            }
+            // take-no-switch (owner 2026-12-10): a card wired to a SHOT sends the take the CARD is wired to — its recorded
+            // `sourceTake` (by id, card-source-take); no record yet → the shown take, recorded on the card now. Never "what
+            // the shot shows now" (a landed take used to become the shown one → the next run sent 1152×704 → no fit).
+            let sentSrc: { w: number; h: number } | null = null; // card-source-take-2: the SENT file's pixels (the fit's source)
+            let sentTake: { segmentId: string; key: string } | undefined; // take-reuse: the sent take, kept in the recipe
+            if (shotSeg) {
+                const { cardSendTake } = await import('./card-source-take');
+                const sent = await cardSendTake(shotSeg.clipId ? getClipKeyReader()?.(shotSeg.clipId) : null, shotSeg.id,
+                    (nodesRef.current.find(n => n.id === nodeId)?.data as Record<string, unknown> | undefined)?.sourceTake,
+                    { resolve: resolveMediaUrl, probe: async (u) => (await import('./ltx/clip-ai')).probeMedia(u, 'video') });
+                if (sent && 'error' in sent) return { ok: false, error: sent.error };
+                if (sent) {
+                    sourceVideoUrl = sent.url;
+                    sentSrc = sent.src;
+                    sentTake = { segmentId: shotSeg.id, key: sent.key };
+                    if (sent.record) { const rec = sent.record; setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, sourceTake: rec, sourceVideoUrl: sent.url } } : n)); }
                 }
             }
 
@@ -4622,31 +4692,19 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
                 // EVERY modifier also drops its result onto the canvas as a connected node
                 // (owner: "whatever comes out needs to be wired to it and in the canvas").
                 const spawnOuts: Array<{ mediaKey: string; url: string; label: string }> = [];
+                const fitNotes: string[] = [];
+                // take-shape-fit-2: ONE landing (land-change-output) — the card's Make it and the AD's makeToolCard both land here.
+                const { landChangeOutput } = await import('./land-change-output');
+                const isTake = !!shotSeg && (tool.outputMedia ?? 'image') === 'video';
+                // card-source-take-2: the SENT file's own pixels, probed (cardSendTake), else the sent take's record
                 for (const out of result.outputs) {
-                    const blob = await (await fetch(out.imageUrl)).blob();
                     const mediaKey = `mod-${toolKey}:${pid}:${nodeId}:t${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-                    const objUrl = URL.createObjectURL(blob);
-                    setCachedMediaUrl(mediaKey, objUrl);
-
-                    let label = `${tool.label} — ${nodeId.slice(-6)}`;
-                    const tempAsset = {
-                        id: '', mediaKey, type: 'reframe' as const, shotRowId: sourceShotRowId,
-                        lineage: { sourceAssetId, modifier: toolKey },
-                        usedOnTimeline: false, createdAt: Date.now(),
-                    };
-                    try {
-                        const { binSlateName } = await import('@/lib/bin-naming');
-                        label = binSlateName(tempAsset as Parameters<typeof binSlateName>[0], project);
-                    } catch { /* keep fallback label */ }
-
-                    await putMediaToBin(blob, {
-                        mediaKey,
-                        type: 'reframe',
-                        label,
-                        shotRowId: sourceShotRowId,
-                        lineage: {
-                            sourceAssetId,
-                            modifier: toolKey,
+                    const landed = await landChangeOutput({
+                        outUrl: out.imageUrl, mediaKey, fallbackLabel: `${tool.label} — ${nodeId.slice(-6)}`,
+                        tool: { key: toolKey, label: (await import('./change-card-facts')).changeCardName(toolKey, tool.label, params), outputMedia: tool.outputMedia }, // change-it-polish-3: the card's shown name
+                        ...(isTake ? { shot: { segmentId: shotSeg!.id, src: sentSrc, engine: (await import('./change-card-facts')).engineWords(String(params.preferredProvider || result.provenance.engine)) } } : {}), // take-recipe: the model's name, never an id
+                        bin: {
+                            shotRowId: sourceShotRowId, sourceAssetId,
                             recipe: {
                                 tool: toolKey,
                                 // Keep the recipe light — replace any big mask/image data URL with a
@@ -4659,12 +4717,25 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
                                 engine: result.provenance.engine,
                                 sourceLabel,
                                 timestamp: Date.now(),
+                                ...(sentTake ? { sourceTake: sentTake } : {}),
                             },
                             recipeLine: `${tool.label}${sourceLabel ? ` from ${sourceLabel}` : ''}`,
                         },
+                    }, {
+                        fetchBlob: async (u) => (await fetch(u)).blob(),
+                        cacheUrl: (k, b) => { const u = URL.createObjectURL(b); setCachedMediaUrl(k, u); return u; },
+                        putMediaToBin,
+                        addSegmentVersion,
+                        binLabel: async (k) => {
+                            const { binSlateName } = await import('@/lib/bin-naming');
+                            const tempAsset = { id: '', mediaKey: k, type: 'reframe' as const, shotRowId: sourceShotRowId, lineage: { sourceAssetId, modifier: toolKey }, usedOnTimeline: false, createdAt: Date.now() };
+                            return binSlateName(tempAsset as Parameters<typeof binSlateName>[0], project);
+                        },
+                        say: (n, failed) => { if (failed) appToast.warning(n, 'VPB · ' + tool.label); else appToast.info(n); },
                     });
-
-                    spawnOuts.push({ mediaKey, url: objUrl, label });
+                    if (!landed.ok) return { ok: false, error: landed.error };
+                    if (landed.note) fitNotes.push(landed.note);
+                    spawnOuts.push({ mediaKey, url: landed.url, label: landed.label });
                 }
 
                 // ── Drop each result onto the canvas as an import node, wired from this
@@ -4703,6 +4774,17 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
                     }))]);
                 }
 
+                // CHANGE-CARDS-ONE-FACE (owner GO 2026-12-09): a Change it card keeps its results as versions (v1 ▾) — the
+                // Expand window's Before / After plays the picked one. Keys only (durable vault keys), never a blob.
+                if (spawnOuts.length && tool.inputMedia === 'video' && tool.gridJob === 'video-to-video') {
+                    const made = spawnOuts.map(s => s.mediaKey);
+                    setNodes(prev => prev.map(n => {
+                        if (n.id !== nodeId) return n;
+                        const was = Array.isArray((n.data as Record<string, unknown>).results) ? (n.data as Record<string, unknown>).results as string[] : [];
+                        return { ...n, data: { ...n.data, results: [...was, ...made], resultMediaKey: made[made.length - 1] } };
+                    }));
+                }
+
                 // ── Lifecycle: ephemeral → poof; persistent (Edit, etc.) → stay ──
                 // BUT a Lab run (toolKeyOverride) never poofs the node — the Image Lab is a
                 // persistent workbench even when running an ephemeral op like Upscale.
@@ -4716,7 +4798,7 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
                     }, 380);
                 }
 
-                return { ok: true };
+                return { ok: true, ...(fitNotes.length ? { note: fitNotes.join(' ') } : {}) };
             } catch (err) {
                 if (err instanceof runMod.MissingModifierKeyError) {
                     return { ok: false, needsKey: { provider: err.providerName, url: err.signupUrl } };
@@ -5263,11 +5345,16 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
                 const sd = src?.data as Record<string, unknown> | undefined;
                 const vid = (sd?.motionState as { videoUrl?: string } | undefined)?.videoUrl || '';
                 const img = (sd?.approvedImageUrl as string) || (sd?.imageUrl as string) || '';
-                return `${e.source}:${e.sourceHandle}>${e.target}|${img.slice(-20)}|${vid ? 'v' : ''}`;
+                // take-shape-fit-2: a SHOT's shown take (its current version) — a new / switched take re-resolves the
+                // cards' sourceVideoUrl, so the card, the Go-ahead's size + length and the run read the SAME take.
+                const take = src?.type === 'segmentNode' ? segmentList.find(x => `segment-${x.id}` === src.id)?.currentVersionId ?? '' : '';
+                // card-source-take-2: the card's WIRED take (its Source pick / the AD's setToolCard take) re-resolves its sourceVideoUrl
+                const wired = ((nodes.find(n => n.id === e.target)?.data as Record<string, unknown> | undefined)?.sourceTake as { key?: string } | undefined)?.key ?? '';
+                return `${e.source}:${e.sourceHandle}>${e.target}|${img.slice(-20)}|${vid ? 'v' : ''}|${take}|${wired}`;
             })
             .sort()
             .join(','),
-        [edges, nodes],
+        [edges, nodes, segmentList],
     );
 
     useEffect(() => {
@@ -5287,10 +5374,10 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
                     e => e.target === n.id && e.targetHandle === 'image-in'
                 );
                 if (!inEdge) {
-                    // No connection — clear sourceImageUrl if set
-                    if (d.sourceImageUrl) {
+                    // No connection — clear sourceImageUrl + the recorded source take (take-no-switch: a rewire records anew)
+                    if (d.sourceImageUrl || d.sourceTake) {
                         changed = true;
-                        return { ...n, data: { ...d, sourceImageUrl: undefined } };
+                        return { ...n, data: { ...d, sourceImageUrl: undefined, sourceTake: undefined } };
                     }
                     return n;
                 }
@@ -5324,7 +5411,7 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
         // monitor plays AND the run handler can fetch the bytes.
         (async () => {
             const proj = useProjectStore.getState().project;
-            const updates: Array<{ id: string; url: string; field?: 'sourceImageUrl' | 'sourceVideoUrl' }> = [];
+            const updates: Array<{ id: string; url: string; field?: 'sourceImageUrl' | 'sourceVideoUrl'; take?: import('./card-source-take').CardTake }> = [];
             for (const n of currentNodes) {
                 if (n.type !== 'reframeNode') continue;
                 const inEdge = currentEdges.find(e => e.target === n.id && e.targetHandle === 'image-in');
@@ -5346,6 +5433,20 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
                             });
                         }
                     } catch { /* noop */ }
+                    continue;
+                }
+
+                // CHANGE-IT CARDS: a SHOT card (segmentNode) on the cable → the take the CARD is wired to (take-no-switch:
+                // its recorded `sourceTake`, else the shown take — recorded now), resolved from the vault.
+                if (srcNode?.type === 'segmentNode') {
+                    const seg = useSegments.getState().segments.find(x => `segment-${x.id}` === srcNode.id);
+                    const ck = seg?.clipId ? getClipKeyReader()?.(seg.clipId) : null;
+                    const { cardSourceTake } = await import('./card-source-take');
+                    const pick = seg ? cardSourceTake(ck, seg.id, (n.data as Record<string, unknown>).sourceTake) : null;
+                    if (pick && !('error' in pick)) { // a lost take is said loudly by Make it (the run's own check)
+                        try { const url = await resolveMediaUrl(pick.key); if (url) updates.push({ id: n.id, url, ...(pick.record ? { take: pick.record } : {}) }); }
+                        catch (e) { console.warn('[muybridge] the shot clip for a Change-it card could not be read', e); }
+                    }
                     continue;
                 }
 
@@ -5374,9 +5475,9 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
                     if (!u) return n;
                     const field = u.field ?? 'sourceVideoUrl';
                     const d = n.data as Record<string, unknown>;
-                    if (d[field] === u.url) return n;
+                    if (d[field] === u.url && (!u.take || d.sourceTake)) return n;
                     ch = true;
-                    return { ...n, data: { ...d, [field]: u.url } };
+                    return { ...n, data: { ...d, [field]: u.url, ...(u.take && !d.sourceTake ? { sourceTake: u.take } : {}) } };
                 });
                 return ch ? next : prev;
             });
@@ -5505,6 +5606,30 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
         registerToolCardAdder(handleAddToolCardForClip);
         return () => registerToolCardAdder(null);
     }, [handleAddToolCardForClip]);
+
+    /* CHANGE-IT CARDS (owner GO 2026-12-08): a timeline clip's "Change it" row → the EXISTING modifier card (Restyle,
+       Performance Reimagination, Replace Character, Relight, Replace Background, Edit Video, VFX) wired to the clip's shot
+       card BY ID, through the SAME card + dial handler (`handleAddModifierFromCard`, also the AD's addToolCard). The same
+       key gate as that dial / the AD door: a 'soon' tool or one with no key is refused in plain words. */
+    const handleAddModifierCardForClip = useCallback((toolKey: string, clipId: string, init?: { prompt?: string; preferredProvider?: string; data?: Record<string, unknown> }): { ok: true; cardId: string; reused: boolean } | { ok: false; error: string } => {
+        const shot = shotNodeForClip(clipId, nodesRef.current, useSegments.getState().segments);
+        if (!shot.ok) return shot;
+        const tool = TOOL_BY_KEY[toolKey];
+        if (!tool) return { ok: false, error: `"${toolKey}" is not a tool the cards offer.` };
+        if (tool.runState === 'soon') return { ok: false, error: `${tool.label} is not working yet.` };
+        const before = new Set(nodesRef.current.map(n => n.id));
+        const toolParams = init?.prompt || init?.preferredProvider ? { ...(init.prompt ? { prompt: init.prompt } : {}), ...(init.preferredProvider ? { preferredProvider: init.preferredProvider } : {}) } : undefined;
+        const id = addModifierRef.current?.(shot.node.id, toolKey, { sourceHandle: CONNECT_HUB_OUT, toolParams });
+        if (!id) return { ok: false, error: `The canvas didn't add a ${tool.label} card.` };
+        // take-reuse: the recipe's values onto the card found or made — a functional update, queued AFTER the add's own
+        if (init?.data) { const data = init.data; setNodes(prev => prev.map(n => n.id === id ? { ...n, data: { ...n.data, ...data } } : n)); }
+        return { ok: true, cardId: id, reused: before.has(id) };
+    }, [setNodes]);
+
+    useEffect(() => {
+        registerModifierCardForClip(handleAddModifierCardForClip as Parameters<typeof registerModifierCardForClip>[0]);
+        return () => registerModifierCardForClip(null);
+    }, [handleAddModifierCardForClip]);
 
     /* merge-over (owner 2026-11-27): the Matte card's "Merge over…" — a Merge card wired Foreground = the Matte card's
        own clip, Matte = the Matte card, Background = the named shot (planMergeOver, the SAME connect rule a drag uses). */
@@ -5651,7 +5776,9 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
        Phase A2: + auto-wire — card + → pick tool → create modifier
        + edge, positioned above the card (§6a float-above).
        ═══════════════════════════════════════════════════════════════ */
-    const handleAddModifierFromCard = useCallback((cardNodeId: string, toolKey: string) => {
+    // CHANGE-IT CARDS: `opts` from the timeline door — a shot card's grab spot is its hub `out` (never 'image-out'), and the
+    // card opens with the row's words / engine (`toolParams`, the SAME field the card's own controls write).
+    const handleAddModifierFromCard = useCallback((cardNodeId: string, toolKey: string, opts?: { sourceHandle?: string; toolParams?: Record<string, unknown> }) => {
         takeSnapshot();
 
         // ── Story Town (card t_eb29cc5d, 2026-10-17): "Animate → Video" — a still becomes a
@@ -5780,16 +5907,20 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
             ...(kindDefaults[kind] ?? kindDefaults.reframe),
             modifierKind: kind,
             toolKey,
+            ...(opts?.toolParams ? { toolParams: opts.toolParams } : {}),
             onModifierKindChange: buildOnModifierKindChange(),
             onToolParamsChange: buildOnToolParamsChange(),
             onModifierRun: buildOnModifierRun(),
         };
 
         // Create the modifier node
+        // card-lands-clear (2026-12-08, Leo: a Replace Character card covered two cards): the spot below the card,
+        // stepped down into free space by the canvas's ONE free-spot rule (new-picture `freeSpot`) — read from `prev`,
+        // so two adds in a row see each other.
         setNodes(prev => [...prev, {
             id: modId,
             type: 'reframeNode', // all modifiers use the unified shell
-            position: modifierPos,
+            position: freeSpot(modifierPos, prev as CardBox[], MOD_W, TOOL_CARD_H),
             data,
         }]);
 
@@ -5818,7 +5949,7 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
             // Image tools: card image-out → modifier image-in
             edgeSource = cardNodeId;
             edgeTarget = modId;
-            sourceHandle = 'image-out';
+            sourceHandle = opts?.sourceHandle ?? 'image-out';
             targetHandle = 'image-in';
         }
 

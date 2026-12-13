@@ -90,6 +90,11 @@ export interface VideoRequest {
     makerSettings?: import('@/lib/maker-settings').MakerChoices;
     modelId?: string;            // the exact model picked (LTX: ltx-2-5-fast / ltx-2-5-pro → tier)
     bitrateMode?: 'standard' | 'high'; // Seedance 2.5: encode quality (default high — owner directive 2026-10-20)
+    /** UPRES LADDER: the shot's Draft row — the maker's own draft mode (ModelSpec.draft) → providerOptions.draft. */
+    makerDraft?: boolean;
+    /** CHANGE-CARDS-SETTINGS: the picked engine's own settings from its Change it card (ModelSpec.cardSettings keys →
+     *  values; media already read to data:/https) → providerOptions.cardSettings, applied by the manifest LAST. */
+    cardSettings?: Record<string, unknown>;
     v2vMode?: string;            // Video to Video: how far to change it (Luma adhere_* / flex_* / reimagine_*)
     /** Video to Video: the source file's pixels + exact length (probed) — a source-sized engine (LTX-2 19B) reads them. */
     sourceWidth?: number;
@@ -120,6 +125,8 @@ export interface VideoResult {
     model?: string;
     /** Your GPU: the settings that ran + the words that reached the model, read from the GPU's record (maker-readback). */
     madeWith?: import('@/lib/maker-readback').MadeWith;
+    /** UPRES LADDER: a maker draft's finish fact (`draft_id` / `draft_cache` URL) — the take keeps it (lib/maker-draft). */
+    makerDraft?: import('@/lib/maker-draft').MakerDraftAnswer;
 }
 
 // ─── Provider Definitions ───
@@ -1147,6 +1154,11 @@ export async function routeVideo(req: VideoRequest, keyBag?: KeyBag): Promise<Vi
                 model: asked && runwayModels.includes(asked) ? asked : 'gen4_turbo',
             };
         }
+        // CHANGE-CARDS-SETTINGS: the card's engine settings ride to the manifest (media hosted first, loud on failure).
+        if (req.cardSettings) { // `{}` too: a card run with none set = the maker's defaults (the manifest drops its own picks)
+            const { hostCardSettingMedia } = await import('./prepare-frames');
+            sbReq.providerOptions = { ...(sbReq.providerOptions ?? {}), cardSettings: await hostCardSettingMedia(req.cardSettings) };
+        }
         // VIDEO REFS: ask the ONE plan (manifests + GRID) about the door that will REALLY run. It takes
         // them → host + attach (switching to the same model's reference door when the GRID says so).
         // It doesn't → stop loudly before anything is spent (never drop the pictures silently).
@@ -1271,6 +1283,7 @@ export async function routeVideo(req: VideoRequest, keyBag?: KeyBag): Promise<Vi
             cost: sbResult.cost,
             model: (sbResult.metadata?.model as string | undefined) || (sbReq.providerOptions?.model as string | undefined) || req.modelId,
             ...(sbResult.metadata?.madeWith ? { madeWith: sbResult.metadata.madeWith as VideoResult['madeWith'] } : {}),
+            ...(sbResult.metadata?.makerDraft ? { makerDraft: sbResult.metadata.makerDraft as VideoResult['makerDraft'] } : {}),
         };
         // No catch — errors propagate directly. No silent legacy fallback.
         // Studio Bridge throws MissingKeyError or AllProvidersFailedError,

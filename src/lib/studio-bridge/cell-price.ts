@@ -24,7 +24,7 @@ import { soundExampleUsd } from './sound-cell';
 /** Example length for the price lines (owner: "an 8 s example"). */
 export const EXAMPLE_SECONDS = 8;
 
-export const VIDEO_JOBS = new Set<GridJob>(['text-to-video', 'image-to-video', 'first-last-frame', 'keyframes', 'extend', 'video-to-video', 'audio-to-video', 'retake', 'reframe', 'upscale-video', 'hdr', 'lipsync', 'colorize', 'video-matte'] as GridJob[]); // video-matte: G8 — billed per second of input (was an 8 s "per run" $0.80)
+export const VIDEO_JOBS = new Set<GridJob>(['text-to-video', 'image-to-video', 'first-last-frame', 'keyframes', 'extend', 'video-to-video', 'audio-to-video', 'retake', 'reframe', 'upscale-video', 'hdr', 'lipsync', 'colorize', 'video-matte', 'finish-draft'] as GridJob[]); // finish-draft (owner 2026-12-08): the maker's finish is billed per second like every row — never "$9.10 per run" // video-matte: G8 — billed per second of input (was an 8 s "per run" $0.80)
 export const PICTURE_JOBS = new Set<GridJob>(['text-to-image', 'image-edit', 'upscale-image', 'remove-background'] as GridJob[]);
 export const AUDIO_JOBS = new Set<GridJob>(['text-to-speech', 'text-to-music', 'text-to-sfx', 'audio-to-audio', 'video-to-audio'] as GridJob[]);
 
@@ -109,8 +109,8 @@ export function cellPrice(cell: GridCell, job: GridJob): CellPrice {
         if (manifest?.models.find((m) => m.id === cell.doorModelId)?.pricedPerRun) return { price: total, priceUnit: 'run', priceListed: false, size: s ?? null };
         return { price: unit === 's' ? +(total / EXAMPLE_SECONDS).toFixed(4) : total, priceUnit: unit, priceListed: false, size: s ?? null };
     }
-    // VIDEO-GRID: a router cell (no Bridge manifest — "perf-transfer-router:…", "post-processing-router:…") is priced
-    // from the ONE video table by its own model id, when the maker's rate is on file there (H3 Max Recast, Topaz fal).
+    // VIDEO-GRID: a router cell (no Bridge manifest — "perf-transfer-router:…") is priced
+    // from the ONE video table by its own model id, when the maker's rate is on file there (H3 Max Recast).
     if (!manifest && unit === 's' && VIDEO_PRICING[cell.doorModelId]) {
         for (const s of sizes.length ? sizes : [undefined]) {
             const total = videoCostUsd(cell.doorModelId, EXAMPLE_SECONDS, s);

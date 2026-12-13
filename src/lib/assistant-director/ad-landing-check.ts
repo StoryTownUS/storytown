@@ -170,6 +170,8 @@ function str(v: unknown): string | undefined {
 export function claimsIn(toolKey: string, data: unknown, expect: { aspect?: string; seconds?: number; size?: string } = {}): LandingClaim[] {
     const d = rec(data);
     if (!d) return [];
+    // ad-approval-loop-2: a batch (makeToolCard cardIds) claims what EACH of its runs claims — every file read back.
+    if (Array.isArray(d.each)) return d.each.flatMap((x) => claimsIn(toolKey, x, expect));
     const out: LandingClaim[] = [];
     const ex = (o: LandingClaim): LandingClaim => (expect.aspect ? { ...o, expectAspect: expect.aspect } : o);
     for (const [field, kind] of KIND_FIELDS) {

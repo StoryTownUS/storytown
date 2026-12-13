@@ -203,6 +203,13 @@ export const VIDEO_PRICING: Record<string, VideoRate> = {
         verifiedDate: '2026-10',
         verified: true,
     },
+    // FINISH (owner GO 2026-12-08): "$0.42 regardless of whether audio is on or off" (fal llms.txt, 2026-12-08)
+    'kling-o3-reference-4k': {
+        perSecond: 0.42,
+        pricingUrl: 'https://fal.ai/models/fal-ai/kling-video/o3/4k/video-to-video/reference/llms.txt',
+        verifiedDate: '2026-12-08',
+        verified: true,
+    },
 
     // ── LTX 2.5 (VERIFIED ✅ 2026-10-12) ──
     // fal.ai: https://fal.ai/ltx-2.5 — fast $0.09/s@720p $0.13/s@1080p $0.19/s@1440p $0.30/s@4K
@@ -246,15 +253,15 @@ export const VIDEO_PRICING: Record<string, VideoRate> = {
     // ── ByteDance Seedance 2.5 (via fal.ai) (TOKEN RULE — hole #55, 2026-11-07) ──
     // fal.ai/models/bytedance/seedance-2.5/image-to-video/llms.txt "## Pricing":
     // "$0.0214 per 1000 tokens for 480p and 720p video and roughly $0.0234 per
-    //  1000 tokens for 1080p." No 4k tier exists for 2.5 (caps at 1080p per the
-    // manifest's own resolution enum) — deliberately absent, never guessed.
+    //  1000 tokens for 1080p." UPRES LADDER (re-read 2026-12-08): "… roughly $0.0234 per 1,000 tokens for 1080p and
+    //  $0.0094 per 1,000 tokens for 4K." (4k = $1.840/s at 3840×2160 — the doc's own per-second figure.)
     'seedance-2.5': {
         tokenRule: {
             fps: 24,
-            ratePerKTokens: { '480p': 0.0214, '720p': 0.0214, '1080p': 0.0234 },
+            ratePerKTokens: { '480p': 0.0214, '720p': 0.0214, '1080p': 0.0234, '4k': 0.0094 },
         },
         pricingUrl: 'https://fal.ai/models/bytedance/seedance-2.5/image-to-video/llms.txt',
-        verifiedDate: '2026-11-07',
+        verifiedDate: '2026-12-08',
         verified: true,
     },
 
@@ -263,11 +270,11 @@ export const VIDEO_PRICING: Record<string, VideoRate> = {
     // "(height of output video * width of output video * (input video duration + output video duration) * 24) / 1024."
     // "If any video reference is provided, the whole request is billed at $0.0128 per 1,000 tokens for 480p and 720p,
     //  $0.0140 for 1080p and $0.0058 for 4K, and you are charged for both input and output video duration."
-    // The caller passes input + output seconds (fal-seedance-2.5 seedance25Usd). No 4k: the manifest caps at 1080p.
+    // The caller passes input + output seconds (fal-seedance-2.5 seedance25Usd). 4K added 2026-12-08 (same paragraph).
     'seedance-2.5-video-ref': {
         tokenRule: {
             fps: 24,
-            ratePerKTokens: { '480p': 0.0128, '720p': 0.0128, '1080p': 0.0140 },
+            ratePerKTokens: { '480p': 0.0128, '720p': 0.0128, '1080p': 0.0140, '4k': 0.0058 },
         },
         pricingUrl: 'https://fal.ai/models/bytedance/seedance-2.5/reference-to-video/llms.txt',
         verifiedDate: '2026-11-30',
@@ -286,6 +293,41 @@ export const VIDEO_PRICING: Record<string, VideoRate> = {
 
     // ── Black Forest Labs Flux 3 (via fal.ai) (VERIFIED ✅ 2026-09) ──
     // fal.ai: $0.17/s @720p, $0.29/s @1080p.
+    // ── UPRES LADDER (2026-12-08): the makers' own draft / finish doors ──
+    // https://fal.ai/models/bytedance/seedance-2.5/draft/complete/llms.txt "## Pricing" (verbatim): "$0.0234 per 1,000
+    // tokens for 1080p video and $0.0094 per 1,000 tokens for 4K video. The number of tokens is roughly given by (height
+    // of output video * width of output video * (input video duration + output video duration) * 24) / 1024. If the
+    // draft used a video input, the whole request is billed at $0.0140 per 1,000 tokens for 1080p and $0.0058 for 4K"
+    // "Completion is billed in addition to the 480p draft, at the full 1080p or 4K rate."
+    'seedance-2.5-draft-complete': {
+        tokenRule: { fps: 24, ratePerKTokens: { '1080p': 0.0234, '4k': 0.0094 } },
+        pricingUrl: 'https://fal.ai/models/bytedance/seedance-2.5/draft/complete/llms.txt',
+        verifiedDate: '2026-12-08',
+        verified: true,
+    },
+    'seedance-2.5-draft-complete-video-ref': {
+        tokenRule: { fps: 24, ratePerKTokens: { '1080p': 0.0140, '4k': 0.0058 } },
+        pricingUrl: 'https://fal.ai/models/bytedance/seedance-2.5/draft/complete/llms.txt',
+        verifiedDate: '2026-12-08',
+        verified: true,
+    },
+    // https://fal.ai/models/blackforestlabs/flux-3/image-to-video/draft/llms.txt: "$0.06 per second of generated draft
+    // video (720p)" (same line on keyframes-to-video/draft).
+    'flux-3-draft': {
+        perSecond: 0.06,
+        pricingUrl: 'https://fal.ai/models/blackforestlabs/flux-3/image-to-video/draft/llms.txt',
+        verifiedDate: '2026-12-08',
+        verified: true,
+    },
+    // https://fal.ai/models/blackforestlabs/flux-3/draft-enhance/llms.txt: "$0.29 per second of the enhanced video
+    // (full-quality 1080p render). Synchronized audio is included at no extra cost."
+    'flux-3-draft-enhance': {
+        perSecond: 0.29,
+        pricingUrl: 'https://fal.ai/models/blackforestlabs/flux-3/draft-enhance/llms.txt',
+        verifiedDate: '2026-12-08',
+        verified: true,
+    },
+
     'flux-3': {
         perSecond: 0.17,
         perSecond1080p: 0.29,
@@ -556,6 +598,20 @@ export const VIDEO_PRICING: Record<string, VideoRate> = {
         verified: true,
     },
 
+    // ── MiniMax H3 Max Relight (via fal.ai) (VERIFIED ✅ 2026-12-09) ──
+    // Its OWN rate, fal's page (https://fal.ai/models/minimax/h3-max/relight/llms.txt, fetched 2026-12-09):
+    // "Video costs $0.05 per second at 480p, $0.08 per second at 768p, $0.16 per second at 1080p, and $0.32 per second at
+    // 2K. A 5-second video at 768p costs $0.40." — billed per second of output (= the source length).
+    'minimax/h3-max/relight': {
+        perSecond: 0.08,
+        perSecond480p: 0.05,
+        perSecond1080p: 0.16,
+        perSecond1440p: 0.32,
+        pricingUrl: 'https://fal.ai/models/minimax/h3-max/relight/llms.txt',
+        verifiedDate: '2026-12-09',
+        verified: true,
+    },
+
     // ── Higgsfield Cinema Studio 4.0 — token-metered (VERIFIED ✅ 2026-11-09) ──
     // Higgsfield's own model page (pricingUrl below):
     // "Billable video tokens = ceil((input video seconds + generated video seconds) × output width ×
@@ -591,22 +647,6 @@ export const VIDEO_PRICING: Record<string, VideoRate> = {
         ],
         pricingUrl: 'https://fal.ai/models/minimax/h3-max-turbo/text-to-video/llms.txt',
         verifiedDate: '2026-11-07',
-        verified: true,
-    },
-
-    // ── Topaz Video Upscale (via fal.ai) — VERIFIED ✅ 2026-11-11 (VIDEO-GRID) ──
-    // https://fal.ai/models/fal-ai/topaz/upscale/video/llms.txt, read 2026-11-11: "For every second a video your
-    // request will cost $0.01 for up to 720p, $0.02 for 720p to 1080p and $0.08 for above 1080p output. Price
-    // doubles for 60fps output." Keyed by the OUTPUT size (the router's targetResolution). 60 fps = ×2 at the caller.
-    'fal-ai/topaz/upscale/video': {
-        perSecond: 0.02,
-        perSecond480p: 0.01,
-        perSecond720p: 0.01,
-        perSecond1080p: 0.02,
-        perSecond1440p: 0.08,
-        perSecond4k: 0.08,
-        pricingUrl: 'https://fal.ai/models/fal-ai/topaz/upscale/video/llms.txt',
-        verifiedDate: '2026-11-11',
         verified: true,
     },
 

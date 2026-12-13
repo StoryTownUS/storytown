@@ -11,7 +11,7 @@ const provider = (p: Partial<VideoProviderInfo> & { id: string }): VideoProvider
 });
 
 const av = (providers: VideoProviderInfo[]): ClipToolAvailability => ({
-    videoProviders: providers, video: new Set(), videoUpscale: false, lipsync: new Set(),
+    videoProviders: providers, video: new Set(), lipsync: new Set(),
 });
 
 const seg = (p: Partial<Pick<Segment, 'modelPick' | 'job' | 'duration'>>): Pick<Segment, 'modelPick' | 'job' | 'duration'> => ({

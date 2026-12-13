@@ -48,6 +48,7 @@ export const falBirefnetManifest: ProviderManifest = {
     id: 'fal-birefnet',
     name: 'BiRefNet (Remove BG)',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/birefnet/v2'],
     description: 'Background removal / subject cut-out to transparent PNG (BiRefNet v2) via fal.ai — high edge fidelity on hair, glass and fine structure.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

@@ -121,7 +121,7 @@ describe('H-RUN-10 the Bin card shows the ITEM\'s name (what rename writes)', ()
     it('name = the item label, and the card renames the item, not the active take', () => {
         expect(binCardName({ label: 'QA name', mediaKey: 'shot-img:x/y.png' })).toBe('QA name');
         const card = src('src/components/vpb/BinAssetCard.tsx');
-        expect(card).toContain('{binCardName(asset)}');
+        expect(card).toContain('{binCardName(asset, ');   // bin-labels: + where it plays (Shot · Take); still the ITEM, never displayAsset
         expect(card).toContain('onRenameStart(asset)');
         expect(card).not.toContain("{displayAsset.label || displayAsset.mediaKey.split('/').pop() || '—'}");
     });

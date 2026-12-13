@@ -110,6 +110,7 @@ function buildKlingV4Manifest(spec: KlingV4Spec): ProviderManifest {
         id: spec.id,
         name: spec.name,
         organization: 'fal.ai',
+        falEndpoints: [`${spec.base}/text-to-video`, `${spec.base}/image-to-video`, `${spec.base}/reference-to-video`],
         description: spec.description,
         billingUrl: 'https://fal.ai/dashboard/billing',
         brandColor: 'hsl(340, 60%, 50%)',

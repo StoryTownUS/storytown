@@ -85,6 +85,23 @@ const FORMAT_LABEL_TO_CODEC: Record<string, typeof CODECS[number]> = {
 
 const DESIRED_INCREASE = ['2', '4'] as const;
 
+/** UPRES LADDER (2026-12-08): the card's pixels (providerOptions width/height) → `desired_increase` ("Options: 2x, 4x"):
+ *  the smaller one that reaches the asked size, the clip's shape kept. Not exactly the asked pixels → plain words
+ *  (sizeNote, before the click); past 8K ("enhancing videos up to 8K resolution") → a refusal, never a smaller send.
+ *  An explicit `desiredIncrease` wins; no size asked → the maker default '2'. */
+export function briaIncreasePlan(o: Record<string, unknown>): { increase: typeof DESIRED_INCREASE[number]; note?: string; refuse?: string } {
+    if (DESIRED_INCREASE.includes(o.desiredIncrease as never)) return { increase: o.desiredIncrease as typeof DESIRED_INCREASE[number] };
+    const n = (v: unknown) => (typeof v === 'number' && v > 0 ? v : 0);
+    const [tw, th, sw, sh] = [n(o.width), n(o.height), n(o.sourceWidth), n(o.sourceHeight)];
+    if (!tw || !th) return { increase: '2' };
+    if (!sw || !sh) return { increase: '2', note: `Bria Video Upscaling scales the clip by 2× or 4× and this clip's size couldn't be read, so it makes 2× — maybe not ${tw} × ${th}.` };
+    const increase = Math.min(tw / sw, th / sh) > 2 ? '4' : '2';
+    const [mw, mh] = [sw * Number(increase), sh * Number(increase)];
+    if (Math.min(mw, mh) > 4320) return { increase, refuse: `Bria Video Upscaling makes up to 8K — ${increase}× this ${sw} × ${sh} clip would be ${mw} × ${mh}. Pick a smaller size or another engine.` };
+    if (mw === tw && mh === th) return { increase };
+    return { increase, note: `Bria Video Upscaling makes ${mw} × ${mh} (${increase}×), not ${tw} × ${th} — it scales by 2× or 4× only.` };
+}
+
 function mapBriaUpscaleError(status: number, body?: string): MappedError {
     const blocked = falContentBlockMapping(status, body, 'Bria Video Upscaling');
     if (blocked) return blocked;
@@ -114,6 +131,7 @@ export const falBriaVideoUpscaleManifest: ProviderManifest = {
     id: 'fal-bria-video-upscale',
     name: 'Bria Video Upscaling',
     organization: 'fal.ai',
+    falEndpoints: ['bria/video/increase-resolution'],
     description: 'Professional-grade clip upscaler (2x/4x, up to 8K) with strong temporal consistency — Bria, via fal.ai. $0.14/s.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',
@@ -160,6 +178,11 @@ export const falBriaVideoUpscaleManifest: ProviderManifest = {
                 checkedAt: '2026-11-08',
             },
             supportedSizes: [], // output follows desired_increase × source, not a picked size
+            // UPRES LADDER (2026-12-08): fal page — "enhancing videos up to 8K resolution"; Bria's doc title
+            // "Increase Resolution - up to 8K" (docs/model-names.md row). 8K = 7680 × 4320.
+            upscaleMaxShortEdge: 4320,
+            upscaleRule: { kind: 'factors', field: 'desired_increase', factors: [2, 4] }, // "Options: 2x, 4x"
+            sizeNote: (o) => { const p = briaIncreasePlan(o); return p.refuse ?? p.note ?? null; },
         },
     ],
 
@@ -178,7 +201,9 @@ export const falBriaVideoUpscaleManifest: ProviderManifest = {
             || (opts.outputContainerAndCodec && CODECS.includes(opts.outputContainerAndCodec) ? opts.outputContainerAndCodec : undefined)
             || 'webm_vp9';
 
-        const desiredIncrease = DESIRED_INCREASE.includes(opts.desiredIncrease as never) ? opts.desiredIncrease : '2';
+        const plan = briaIncreasePlan(opts as Record<string, unknown>);
+        if (plan.refuse) throw new Error(plan.refuse);
+        const desiredIncrease = plan.increase;
 
         const body: Record<string, unknown> = {
             video_url: videoUrl,

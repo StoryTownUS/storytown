@@ -48,6 +48,8 @@ Playback-time readers, and which one each uses:
 - `editor-project-bridging.ts` — EditorState ⇄ project model mapping.
 - `usePlaybackEngine.ts` — transport clock: rAF loop, play/stop, time sinks.
 - `ProgramMonitor.tsx` — the preview: video pool, compositing, frame render, monitor timecode.
+  StoryTown 100% VIEW (2026-12-08): a "100%" button beside Fit = the shown clip at real pixels (`@/lib/real-pixels`, the clip's asset pixels via `selectClipDimensionsFromAssets`), label "W × H · 100%"; Fit / wheel / a dropdown pick leave it. No key: Premiere has no default monitor-100% key.
+  Vendor change (bin-facts-fix 2026-12-08): the Fit dropdown's "100%" entry (1× the FITTED frame) is removed — ONE 100% = real pixels.
   Seamless cut: at a cut the outgoing pool video is HELD (`heldPoolPathRef`, paused, opacity 1 underneath) and the incoming stays
   opacity 0 until `readyState >= 2 && !seeking`; the held path stays in the pool until then.
 - `preroll.ts` — `clipsToPreload(clips, time, windowSec)`: video clips (by id, ANY track) starting in (time, time+window] — what
@@ -85,6 +87,7 @@ Playback-time readers, and which one each uses:
 - `video-editor-utils.ts` — `formatTime`, layout defaults, small pure helpers. `commitClipMove(clips, targets, movedIds)` = the clip DRAG's mouseup commit (positions + `resolveOverlaps`); the AD door's `move` calls it too.
 - `premiere-edits.ts` — ripple/roll/slip/slide edit commands + `CLIP_SPEEDS` / `clipAtSpeed(clip, speed, maxDur)` (THE Speed rule: clip menu single + multi, Properties slider, AD `setClipSpeed`).
 - `timeline-undo.ts` — `undoTimelineEdit(getState, actions)` → `'undone' | 'nothing' | 'canvas-newer'`: THE timeline Ctrl+Z (create-shots undo, shot-delete undo, app-wide undo order). ONE action, TWO doors: `edit.undo` key + AD `undoEdit`.
+- `ClipContextMenu.tsx` single-clip layout = CLIP MENU v4 (Story Town edit, owner GO 2026-12-11): Take (`StoryTownTakeRow`) alone at the top, Edit (Copy · Paste · Copy+ · Split · Replace) / Speed / Clip (… Flip H · Flip V) button rows (`ToolButton`) + "Label" dots under Clip, AI side folders, File folder (`MenuFolder`), Delete (`deleteTimelineItems`, = Del key) · Ripple Delete side by side. Cut lives on its key only. The clip right-click stores `atTime` (timeline s under the click) in `ClipContextMenuState` → `StoryTownClipTools clickTime` → `frameTimeInClip` ("Use this frame" = playhead on the clip, else the click point). Multi-clip + background menus = upstream shape. Lock `clip-menu-short-lock`.
 - `ClipContextMenu.tsx` / `AssetContextMenu.tsx` / `TakeContextMenu.tsx` / `TrackRulerMenu.tsx` — right-click menus (all announce on `menu-bus`); `buildMenuDefinitions.ts` — top menu bar.
   `TrackRulerMenu`'s `st-sel-item` row is the ONE menu look; a KF-4 marker right-click hands the menu a
   `keyframeKey` (same `kind:'segment'` state) and the menu then reads THAT picture — "Remove this keyframe".
@@ -239,3 +242,5 @@ Playback-time readers, and which one each uses:
 - **A cut must never paint black (owner 2026-11-13):** never hide the outgoing pool video at the switch, and never pre-load only
   "the clip after the current one ENDS" — a clip stacked on a higher track starting mid-way is a cut too. Pre-load through
   `clipsToPreload`; hold until the incoming has a decoded frame.
+
+- StoryTown (2026-12-08): the timeline clip shows `takeTag` (DRAFT · W × H · N days to finish + `.st-take-stripe`, or Finished W × H) beside the Preview tag; `VideoEditorAssetsPanel` takes grid shows the same tag per take.

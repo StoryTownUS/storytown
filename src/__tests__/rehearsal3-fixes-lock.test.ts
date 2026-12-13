@@ -15,7 +15,7 @@ import { toolEngines } from '@/lib/studio-bridge/tool-engines';
 import { keyFieldSet } from '@/lib/studio-bridge/cell-truth';
 import { cardCannotRun } from '@/lib/studio-bridge/finishing-tool';
 import { falSeedvrManifest } from '@/lib/studio-bridge/manifests/fal-seedvr';
-import { finishingSizes, UPSCALE_SHORT_EDGES, defaultUpscaleSize, cardDefaultSize } from '@/components/vpb/finishing-cards';
+import { finishingSizes, UPSCALE_SHORT_EDGES, upscaleShortEdgesFor, defaultUpscaleSize, cardDefaultSize } from '@/components/vpb/finishing-cards';
 
 const LTX = { manifestId: 'fal-ltx-alpha-gen', modelId: 'ltx-alpha-gen' };
 const CUT = 'finishing:video-matte:fal-ltx-alpha-gen:1';
@@ -83,9 +83,8 @@ describe('#3 — a Bin-only perfTransfer result → new version of its source sh
 describe('G5 — the Upscale list and the run agree', () => {
     it('every engine the list calls usable is one the run takes', () => {
         const rows = toolEngines('upscale-video', { keyBag: keyFieldSet(['fal', 'replicate']), gpuReachable: false, today: '2026-11-28' } as never);
-        const router = rows.find((r) => r.manifestId === 'post-processing-router:topaz-fal');
-        expect(router?.truth.usable).toBe(false);
-        expect(router?.truth.reason).toMatch(/not connected to the tool cards/);
+        // ONE-DOOR (owner 2026-12-08): the old router-only Topaz rows are gone — no row without a Bridge manifest.
+        expect(rows.some((r) => r.manifestId.startsWith('post-processing-router:'))).toBe(false);
         for (const r of rows.filter((x) => x.truth.usable)) expect(cardCannotRun('upscale-video', r.cell)).toBeNull();
     });
 });
@@ -110,7 +109,7 @@ describe('G9 — SeedVR2 price on the REAL output size; the Upscale card\'s Size
     // fal: "$0.001 per megapixel of video data (width × height × frames)"; factor mode "Will multiply the dimensions".
     // 1536×672, 5.2 s at 24 fps = 125 frames. Output = the clip × (target short side ÷ 672).
     const OUT: Record<number, [number, number]> = { 720: [1646, 720], 1080: [2469, 1080], 1440: [3291, 1440], 2160: [4937, 2160] };
-    const sizes = finishingSizes('16:9', UPSCALE_SHORT_EDGES);
+    const sizes = finishingSizes('16:9', upscaleShortEdgesFor(2160)); // SeedVR2's own top (UPRES LADDER: 4320 is per engine)
     it('estimate at each target = the maker formula on that output, and the send asks for exactly that', () => {
         for (const s of sizes) {
             const short = Math.min(s.w, s.h);
@@ -135,7 +134,9 @@ describe('G9 — SeedVR2 price on the REAL output size; the Upscale card\'s Size
         expect(defaultUpscaleSize(sizes, { w: 1536, h: 672 }).h).toBe(720);
         expect(defaultUpscaleSize(sizes, { w: 1920, h: 1080 }).h).toBe(1440);
         expect(defaultUpscaleSize(sizes, {}).h).toBe(2160);
-        expect(cardDefaultSize('upscale', '16:9', { w: 1536, h: 672 })?.h).toBe(720);
+        // SOURCE-SIZE TRUTH: the picked engine's smallest real output in the clip's OWN shape (1646 × 720, not 1280 × 720)
+        expect(cardDefaultSize('upscale', '16:9', { w: 1536, h: 672 }, 'fal-seedvr|seedvr2')).toMatchObject({ w: 1646, h: 720 });
+        expect(cardDefaultSize('upscale', '16:9', { w: 1536, h: 672 })).toBeUndefined(); // no engine → no guess
         expect(cardDefaultSize('refine', '16:9')?.h).toBe(2160); // Refine keeps its own list
     });
 });

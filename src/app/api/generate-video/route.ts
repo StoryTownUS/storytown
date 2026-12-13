@@ -85,6 +85,8 @@ interface GenerateVideoRequest {
     modelId?: string;
     /** Seedance 2.5: encode quality — 'standard' (lower quality) or 'high' (default, owner take 2026-10-20). */
     bitrateMode?: 'standard' | 'high';
+    /** UPRES LADDER: the shot's Draft row (the maker's own draft mode). */
+    makerDraft?: boolean;
     /** VIDEO REFS: Story Bible reference pictures (data URIs from MediaKeys), picture then wardrobe. */
     referenceImages?: Array<{ label: string; dataUrl: string; entityId: string; role: 'picture' | 'wardrobe' }>;
     /** owner GO 2026-11-14: the shot's mode (its job) when it is the reference / video mode, + its own reference pictures (data URIs). */
@@ -335,6 +337,7 @@ export async function POST(request: NextRequest) {
             makerSettings: makerChoicesOf(body.makerSettings),
             modelId: typeof body.modelId === 'string' && body.modelId ? body.modelId : undefined,
             bitrateMode: body.bitrateMode === 'standard' || body.bitrateMode === 'high' ? body.bitrateMode : undefined,
+            ...(body.makerDraft === true ? { makerDraft: true } : {}),
             referenceImages,
             refImageUrls,
         }, keyBag);
@@ -363,6 +366,7 @@ export async function POST(request: NextRequest) {
                 durationSec: result.durationSec,
                 resolution: result.resolution,
                 ...(result.madeWith ? { madeWith: result.madeWith } : {}),
+                ...(result.makerDraft ? { makerDraft: result.makerDraft } : {}),
             },
             {
                 channel: 'video',

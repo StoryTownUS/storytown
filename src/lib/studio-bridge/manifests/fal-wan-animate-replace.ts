@@ -15,11 +15,14 @@
      720p $0.08 · 580p $0.06 · 480p $0.04 per video second. Billed seconds = seconds × fps ÷ 16.
      ponytail: the source clip's fps isn't sent to the server, so the price uses 24 fps (StoryTown's clips);
      a 30/60 fps clip costs 1.25×/2.5× — send the clip's fps on the request if that misleads.
-   580p is not a StoryTown size word → offered sizes 480p / 720p only.
-   wireVerified: false — the first real run proves it (proofs.ts).
+   GUIDE-FRAMES leftover (owner 2026-12-09): 580p is offered too — the card's Size row is fal's own `resolution` enum
+   (480p / 580p / 720p, default 480p). fal publishes no pixel size for them (llms.txt + openapi, read 2026-12-09), so the
+   maker's words are shown, never invented pixels.
+   wireVerified: true — proven by a live paid run 2026-12-10 (proofs.ts).
    ═══════════════════════════════════════════════════════════════ */
 
-import type { ProviderManifest, GenerationRequest, VideoGenerationRequest, GenerationResult, MappedError, CostEstimate } from '../types';
+import type { ProviderManifest, GenerationRequest, VideoGenerationRequest, GenerationResult, MappedError, CostEstimate, CardSetting } from '../types';
+import { applyCardSettings } from '../card-settings';
 import { validateFalKey } from '../fal-key-check';
 import { falQueue, takeEndpointMarker } from '../fal-queue';
 import { falContentBlockMapping } from '../fal-content-block';
@@ -28,12 +31,41 @@ import { ProviderJobFailedError } from '../provider-job-failed';
 export const FAL_WAN_REPLACE_ENDPOINT = 'fal-ai/wan/v2.2-14b/animate/replace';
 const ENDPOINT = FAL_WAN_REPLACE_ENDPOINT;
 /** fal's $ per 16-frame "video second" by size (llms.txt above). */
-const RATE: Record<'480p' | '720p', number> = { '480p': 0.04, '720p': 0.08 };
+type WanSize = '480p' | '580p' | '720p';
+const RATE: Record<WanSize, number> = { '480p': 0.04, '580p': 0.06, '720p': 0.08 };
 const FPS = 24;
 
-const sizeOf = (req: GenerationRequest): '480p' | '720p' => ((req as VideoGenerationRequest).resolution === '480p' ? '480p' : '720p');
+/** CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): every field of fal's schema (fal-schemas/fal-ai__wan__v2.2-14b__animate__replace.json,
+ *  read 2026-12-09), maker's names / ranges / defaults verbatim. The door owns `video_url`, `image_url` (the card's
+ *  Character picture) and `return_frames_zip` (StoryTown keeps the clip only). `resolution` = the card's Size row (fal's
+ *  own words — no pixel size published). */
+const WAN_SETTINGS: CardSetting[] = [
+    { kind: 'choice', key: 'resolution', label: 'Size', sendAs: 'resolution', def: '480p', size: true,
+        choices: [{ value: '480p', label: '480p' }, { value: '580p', label: '580p' }, { value: '720p', label: '720p' }] },
+    { kind: 'switch', key: 'use_turbo', label: 'Turbo', sendAs: 'use_turbo', def: false },
+    { kind: 'slider', key: 'guidance_scale', label: 'Guidance', sendAs: 'guidance_scale', min: 1, max: 10, step: 0.1, def: 1, advanced: true },
+    { kind: 'slider', key: 'shift', label: 'Shift', sendAs: 'shift', min: 1, max: 10, step: 0.1, def: 5, advanced: true },
+    { kind: 'slider', key: 'num_inference_steps', label: 'Steps', sendAs: 'num_inference_steps', min: 2, max: 40, step: 1, def: 20, advanced: true },
+    { kind: 'number', key: 'seed', label: 'Seed', sendAs: 'seed', integer: true, advanced: true },
+    { kind: 'choice', key: 'video_quality', label: 'File quality', sendAs: 'video_quality', def: 'high', advanced: true,
+        choices: ['low', 'medium', 'high', 'maximum'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) })) },
+    { kind: 'choice', key: 'video_write_mode', label: 'File write', sendAs: 'video_write_mode', def: 'balanced', advanced: true,
+        choices: [{ value: 'fast', label: 'Fast' }, { value: 'balanced', label: 'Balanced' }, { value: 'small', label: 'Small' }] },
+    { kind: 'switch', key: 'enable_safety_checker', label: 'Safety check (inputs)', sendAs: 'enable_safety_checker', def: false, advanced: true },
+    { kind: 'switch', key: 'enable_output_safety_checker', label: 'Safety check (result)', sendAs: 'enable_output_safety_checker', def: false, advanced: true },
+];
+
+/** The size sent: the card's Size row; a Change it card run with it untouched sends nothing (fal's default 480p);
+ *  an older caller (no card settings) keeps its 480p / 720p rule. */
+const sizeOf = (req: GenerationRequest): WanSize => {
+    const card = req.providerOptions?.cardSettings as Record<string, unknown> | undefined;
+    const picked = card?.resolution;
+    if (picked === '480p' || picked === '580p' || picked === '720p') return picked;
+    if (card) return '480p';
+    return (req as VideoGenerationRequest).resolution === '480p' ? '480p' : '720p';
+};
 /** $ of one send: seconds × fps ÷ 16 billed video seconds × the size's rate. */
-export function falWanReplaceUsd(seconds: number, size: '480p' | '720p', fps = FPS): number {
+export function falWanReplaceUsd(seconds: number, size: WanSize, fps = FPS): number {
     return +((seconds * fps / 16) * RATE[size]).toFixed(4);
 }
 
@@ -50,13 +82,14 @@ export const FAL_WAN_ANIMATE_REPLACE_MANIFEST: ProviderManifest = {
     id: 'fal-wan-animate-replace',
     name: 'Wan 2.2 Animate Replace',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/wan/v2.2-14b/animate/replace'],
     description: 'Wan 2.2 Animate Replace (via fal.ai) — put a new character into a clip, keeping its performance.',
     billingUrl: 'https://fal.ai/dashboard/billing',
     brandColor: 'hsl(25, 70%, 50%)',
     capabilities: ['performance-transfer'],
     priority: 7,
-    resolutions: ['480p', '720p'],
-    wireVerified: false,
+    resolutions: ['480p', '720p'], // the shared Resolution union has no 580p — the card's Size row (WAN_SETTINGS) offers it
+    wireVerified: true, // PROVEN 2026-12-10: Replace Character, 832×480 (proofs.ts)
     aggregator: true,
     auth: {
         type: 'apiKey',
@@ -74,7 +107,8 @@ export const FAL_WAN_ANIMATE_REPLACE_MANIFEST: ProviderManifest = {
             sourceUrl: 'https://huggingface.co/Wan-AI/Wan2.2-Animate-14B',
             checkedAt: '2026-11-27',
             technicalName: 'fal-ai/wan/v2.2-14b/animate/replace',
-            capabilities: ['performance-transfer'],
+            capabilities: ['performance-transfer', 'reimagine-performance'],
+            cardSettings: WAN_SETTINGS,
             costPerUnit: falWanReplaceUsd(1, '720p'), // $/s at 720p, 24 fps
             unit: 'per-second',
             supportedFeatures: ['performance-transfer'],
@@ -86,10 +120,9 @@ export const FAL_WAN_ANIMATE_REPLACE_MANIFEST: ProviderManifest = {
         const vid = req as VideoGenerationRequest;
         if (!vid.sourceVideo) throw new Error('Wan 2.2 Animate Replace needs the clip whose character is replaced.');
         if (!vid.firstFrame) throw new Error('Wan 2.2 Animate Replace needs the new character picture.');
-        return {
-            url: `https://queue.fal.run/${ENDPOINT}`, method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: { video_url: vid.sourceVideo, image_url: vid.firstFrame, resolution: sizeOf(req), _endpoint: ENDPOINT },
-        };
+        const body = applyCardSettings({ video_url: vid.sourceVideo, image_url: vid.firstFrame, resolution: sizeOf(req), _endpoint: ENDPOINT } as Record<string, unknown>,
+            'Wan 2.2 Animate Replace', WAN_SETTINGS, req.providerOptions?.cardSettings);
+        return { url: `https://queue.fal.run/${ENDPOINT}`, method: 'POST', headers: { 'Content-Type': 'application/json' }, body };
     },
     responseTransformer: (raw: unknown, req: GenerationRequest): GenerationResult => {
         const url = (raw as { video?: { url?: string } })?.video?.url;

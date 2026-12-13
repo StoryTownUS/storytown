@@ -99,3 +99,21 @@ export async function hostReferenceImages<T extends { url: string }>(refs: reado
         }
     }));
 }
+
+/**
+ * CHANGE-CARDS-SETTINGS (2026-12-09): a Change it card's engine settings (`providerOptions.cardSettings`) may carry Bin
+ * media read in the browser as data: URIs (a Relight lighting picture, Seedance's extra clips / sounds). Each one is
+ * hosted on a short-lived signed URL (hostMedia — any media type) so the maker can fetch it. A hosting failure is LOUD
+ * (nothing is sent) — never a silent drop.
+ */
+export async function hostCardSettingMedia(values: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const { hostMedia } = await import('./host-frame');
+    const one = async (v: unknown, key: string): Promise<unknown> => {
+        if (typeof v !== 'string' || !v.startsWith('data:')) return v;
+        try { return await hostMedia(v); }
+        catch (err) { throw new Error(`Couldn't send the card's "${key}" media to the engine: ${(err as Error).message}. Nothing was spent.`); }
+    };
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(values)) out[k] = Array.isArray(v) ? await Promise.all(v.map((x) => one(x, k))) : await one(v, k);
+    return out;
+}

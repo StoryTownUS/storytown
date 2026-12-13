@@ -1,6 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════
    fal-flashvsr.ts — FlashVSR video upscaler (Studio Bridge manifest).
 
+   RETIRED 2026-12-08 (UPRES LADDER): fal's page says "This endpoint is deprecated — This model is no longer
+   supported." (https://fal.ai/models/fal-ai/flashvsr/upscale/video). Unregistered; moved here from manifests/.
+   Its replacement is FlashVSR+ (manifests/fal-upres-upscalers.ts, openimaginglab/flashvsr-plus); a saved pick
+   opens on FlashVSR+ with the note said first (retired-models.ts). Kept, not deleted (house rule).
+
    Provider:  fal.ai · FlashVSR "Upscale Video" (fastest-speed clip upscaler)
    Key:       FAL_KEY (the user's key bag — BYOK, house law 1)
    Capability: video-to-video (the fal endpoint's own category is

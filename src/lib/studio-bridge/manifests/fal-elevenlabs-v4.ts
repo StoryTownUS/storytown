@@ -58,6 +58,7 @@ export const falElevenlabsV4Manifest: ProviderManifest = {
     id: 'fal-elevenlabs-v4',
     name: 'Eleven V4 (via fal.ai)',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/elevenlabs/tts/eleven-v4'],
     description: 'ElevenLabs Eleven V4 text-to-speech, routed through fal.ai — for users with a fal key but no direct ElevenLabs key.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

@@ -14,6 +14,7 @@ import { CARD_W, HEAD_H, dataStr, type LightBoxOf } from './card/light-box';
 import { nodeKindFromType, resolveToolInputConnection, type ConnectNodeKind } from './muybridge-connect';
 
 import { StSelect } from '@/components/ui/select';
+import ToolExpandOverlay from './ToolExpandOverlay';
 /* ═══════════════════════════════════════════════════════════════
    ToolCardShell — the ONE tool card look (TOOLS-B3, 2026-11-07).
 
@@ -117,6 +118,8 @@ export interface ToolCardShellProps {
     };
     error?: string;
     pending?: string;
+    /** The clip the card works on (durable vault key) — the ⤢ Expand window's "Before". Omitted = result only. */
+    sourceKey?: string;
 }
 
 /** Layout-space (unscaled by RF zoom) top of `el` relative to `card`: walk the offsetParent chain. */
@@ -311,6 +314,25 @@ function ToolCardPanel({ nodeId, version, engine, engineNote, engineSub, warning
     );
 }
 
+/* ⤢ EXPAND (owner GO 2026-12-09): the SAME card big — the Properties rows (ToolCardPanel: the SAME controls the card
+   builds, one data field each → one state), a big monitor (its clip → Before, its result → After) and Make it. None of
+   these engines takes guide frames, so no Guide Frames strip (grid `guideFramesOf` = 0 for every finishing engine). */
+function ToolCardExpand(props: ToolCardShellProps & { onClose: () => void }) {
+    const result = useMediaUrl(props.preview?.mediaKey ?? null);
+    const source = useMediaUrl(props.sourceKey ?? null);
+    const { footer } = props;
+    return (
+        <ToolExpandOverlay name={props.name} onClose={props.onClose} sourceUrl={source ?? undefined} resultUrl={result ?? undefined}
+            resultKind={props.preview?.kind === 'image' ? 'image' : 'video'}
+            foot={<>
+                <span>{footer.left}</span>
+                <button type="button" className="tool-card__go mb-tool-card__make-it nodrag" disabled={footer.go.disabled} title={footer.go.title} onClick={footer.go.onClick}>{footer.go.label}</button>
+            </>}>
+            <ToolCardPanel {...props} />
+        </ToolExpandOverlay>
+    );
+}
+
 function ToolCardOnCanvas(props: ToolCardShellProps) {
     const { nodeId, name, className, version, engine, engineNote, engineSub, warning, preview, groups, inPort, outPort, footer, error, pending } = props;
     const cardRef = useRef<HTMLDivElement>(null);
@@ -422,6 +444,8 @@ function ToolCardOnCanvas(props: ToolCardShellProps) {
                         <span className="tool-card__ver">{version.label}</span>
                     )
                 )}
+                <button type="button" className="tool-card__expand nodrag" data-testid="tool-expand-btn" title="Open this card big (Esc closes)"
+                    onClick={(e) => { e.stopPropagation(); updateNodeData(nodeId, { expanded: true }); }}>⤢ Expand</button>
             </StCardHead>
 
             {/* TOOLS-B6: the engine line is ALWAYS drawn (same closed size on every tool card);
@@ -528,6 +552,7 @@ function ToolCardOnCanvas(props: ToolCardShellProps) {
             </div>
 
             {showZones && <DropZones nodeId={nodeId} zones={zones} source={dragSource!} />}
+            {nodeData?.expanded === true && <ToolCardExpand {...props} onClose={() => updateNodeData(nodeId, { expanded: false })} />}
 
             {/* Handles: one per INPUT row (left, level with that row) + optional standalone in + the out. */}
             {groups.flatMap(g => g.rows).filter(r => r.port).map(r => (

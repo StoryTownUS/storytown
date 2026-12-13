@@ -59,6 +59,7 @@ export const falColorCorrectionManifest: ProviderManifest = {
     id: 'fal-color-correction',
     name: 'fal Post-Processing Color Correction',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/post-processing/color-correction'],
     description: 'Adjusts temperature/brightness/contrast/saturation/gamma on a picture (fal post-processing) — PICTURES ONLY. $0.001/image. NOT TESTED.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

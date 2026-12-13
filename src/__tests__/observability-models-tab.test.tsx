@@ -19,6 +19,9 @@ import * as actions from '@/lib/observability/model-grades-actions';
 import type { ModelGrade, ModelsData } from '@/lib/observability/model-grades-actions';
 import { buildModelMatrix, matrixCellTruth, type MatrixKind } from '@/lib/observability/model-matrix';
 import { GRID } from '@/lib/studio-bridge/grid';
+import { FILTER_STORE_KEY } from '@/lib/observability/model-page-filter';
+// models-page-filters: the page remembers filters per tab in localStorage — every test starts clean.
+beforeEach(() => { globalThis.localStorage?.removeItem?.(FILTER_STORE_KEY); });
 
 const TODAY = '2026-11-07';
 const MATRIX = buildModelMatrix(GRID, TODAY);
@@ -209,6 +212,7 @@ describe('Models matrix — clicks', () => {
         const spy = vi.spyOn(actions, 'setRecommended');
         await act(async () => root.render(<ModelsView />));
         await flush();
+        await click(q('[data-group="make"]')); // models-page-filters: Make opens its job chips
         await click(q('[data-tool="image-to-video"]'));
         await click(q('[data-cell="seedance-2-0|falKey"] button'));
         await click(btn(q('[data-detail="seedance-2-0|falKey"]'), '☆ Recommend for Picture'));

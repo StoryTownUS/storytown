@@ -83,7 +83,7 @@ describe('S3-28 / S3-17 — a job the engine can\'t take is refused BEFORE the c
     });
     it('Kling O3 Edit refuses a 960×544 source (720 px minimum) with the plain reason', async () => {
         const c = await cellOf({ job: 'video-to-video', want: 'fal-kling-o3-edit|kling-o3-edit-standard', seconds: 5, source: { w: 960, h: 544 } });
-        expect('error' in c && c.error).toMatch(/at least 720 px .* 960×544.*Nothing was spent/);
+        expect('error' in c && c.error).toMatch(/at least 720 px tall — this take is 544\..*or pick another model\. Nothing was spent/);
         const ok = await cellOf({ job: 'video-to-video', want: 'fal-kling-o3-edit|kling-o3-edit-standard', seconds: 5, source: { w: 1920, h: 1080 } });
         expect('error' in ok ? ok.error : '').toBe('');
     });

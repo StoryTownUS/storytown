@@ -17,7 +17,7 @@ const MAKER_BY_NAME: [RegExp, string][] = [
     [/\bveo\b|\bgemini\b|nano banana/i, 'Google'],
     [/\bkling\b/i, 'Kling'],
     [/\bminimax\b|\bhailuo\b/i, 'MiniMax'],
-    [/\bgen-4|\baleph\b/i, 'Runway'],
+    [/\bgen-4|\baleph\b|\bact-two\b/i, 'Runway'],
     [/^ltx\b/i, 'LTX'],
     [/\bflux\b/i, 'Black Forest Labs'],
     [/\bray ?\d|\bluma\b/i, 'Luma'],
@@ -25,13 +25,15 @@ const MAKER_BY_NAME: [RegExp, string][] = [
     [/\bgpt[- ]image\b|^tts-1\b|^gpt-4o mini tts\b/i, 'OpenAI'],
     [/\beleven|^flash v2\.5$|^multilingual v2$/i, 'ElevenLabs'],
     [/\bgrok\b/i, 'xAI'],
-    [/^wan \d|\bqwen\b/i, 'Alibaba'],
+    [/^wan ?\d|\bqwen\b/i, 'Alibaba'], // 'Wan3.0' / 'Wan2.1' rows too (maker-guides 2026-12-10)
     [/\btopaz\b/i, 'Topaz Labs'],
     [/\bstable audio\b/i, 'Stability AI'],
     [/\bsync lipsync\b/i, 'Sync Labs'],
     [/\bhedra\b/i, 'Hedra'],
     [/\brecraft\b/i, 'Recraft'],
     [/\bbria\b/i, 'Bria'],
+    [/\bakool\b/i, 'Akool'],
+    [/\bworld labs\b|\bmarble\b/i, 'World Labs'],
 ];
 
 /** Door org names that are NOT makers — a row only these name goes to "Other makers". */
@@ -53,4 +55,13 @@ export function compareMakers(a: string, b: string): number {
 export function makerOf(name: string, gridMaker: string): string {
     for (const [re, maker] of MAKER_BY_NAME) if (re.test(name)) return maker;
     return DOOR_ONLY.has(gridMaker) ? OTHER_MAKERS : gridMaker;
+}
+
+/** Every maker a free text names ("make it with kling, then veo"), table order. `^`/`$` anchors become word edges
+ *  so a name mid-sentence counts. Used by the AD's maker prompt-guide hint (assistant-director/ad-maker-guides). */
+export function makersNamedIn(text: string): string[] {
+    const found = MAKER_BY_NAME
+        .filter(([re]) => new RegExp(re.source.replace(/\^/g, '\\b').replace(/\$/g, '\\b'), re.flags).test(text))
+        .map(([, maker]) => maker);
+    return [...new Set(found)];
 }

@@ -1,3 +1,4 @@
+import { takeTag } from '@/components/vpb/ltx/finish-choices'
 import React, {
   forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState,
 } from 'react'
@@ -719,6 +720,7 @@ export const VideoEditorAssetsPanel = forwardRef<VideoEditorAssetsPanelHandle, V
                         }`}>
                           Take {idx + 1}
                         </span>
+                        {(() => { const tag = takeTag(take.settings as Record<string, string> | undefined); return tag ? <span className="st-take-tag" data-kind={tag.kind} data-take-tag="">{tag.text}</span> : null })()}
                       </div>
 
                       {isActive && (

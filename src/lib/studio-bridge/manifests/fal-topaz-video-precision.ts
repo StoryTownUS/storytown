@@ -83,6 +83,7 @@ export const falTopazVideoPrecisionManifest: ProviderManifest = {
     id: 'fal-topaz-video-precision',
     name: 'Topaz Upscale Video Precision',
     organization: 'fal.ai',
+    falEndpoints: ['topaz/upscale/video/precision'],
     description: 'Faithful clip upscale up to 4x (Proteus, Artemis, Iris, Dione, Theia, Gaia, Rhea) — Topaz Labs, via fal.ai. $0.20/10s at 1080p.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',
@@ -120,6 +121,9 @@ export const falTopazVideoPrecisionManifest: ProviderManifest = {
             },
             cardSettings: CARD_SETTINGS,
             sizeNote: (opts) => topazUpscalePlan(opts, NAME).note ?? null,
+            // UPRES LADDER (2026-12-08): the page prices output only "at 720p, … 1080p, and … 4K" — 4K is its top.
+            upscaleMaxShortEdge: 2160,
+            upscaleRule: { kind: 'range', field: 'upscale_factor', min: 1, max: 4 }, // "2.0 doubles width and height"
         },
     ],
 

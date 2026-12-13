@@ -121,6 +121,7 @@ export const falLLMManifest: ProviderManifest = {
     id: 'fal-llm',
     name: 'Thinking models via fal.ai',
     organization: 'fal.ai',
+    falEndpoints: ['openrouter/router'],
     // useful-error-popups: the maker's own add-credits page — per fal.ai/docs/documentation/model-apis/faq.md (billing dashboard)
     billingUrl: 'https://fal.ai/dashboard/billing',
     description: 'Claude, GPT, and Gemini through your fal.ai key — one key for everything.',

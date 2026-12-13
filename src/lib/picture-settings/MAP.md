@@ -58,6 +58,10 @@ and always SENT explicitly — no hidden maker default.
   Texture/Sharpen/Denoise (Redefine only), Detail (Recovery V2 only), Crop to fill
   (onoff def false). Defaults lacking on the maker page = documented midpoints,
   always sent; model-scoped fields separated by info rows.
+- `fal-gpt-image.ts` — GPT-Image-2.6 Sunburst/Flare via fal: Quality (auto/low/medium/high/xhigh/max def high),
+  Reasoning effort (low/medium/high def high), Background, Output format (png/jpeg/webp; gif/svg left off — not a still),
+  Compression (text, blank = omitted), Safety checker (def true). From fal's openapi for all 4 endpoints. num_images
+  not offered (one picture per run); size = the Picture size row, not a field.
 - `index.ts` — `PICTURE_SPECS` + the functions everyone calls: `pictureSpec`,
   `pictureValuesToSend` (keyed by field key), `pictureApiFields` (keyed by `sendAs` — what a
   manifest puts in the request body), `pictureRefusal` (loud plain-words reason or null),

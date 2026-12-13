@@ -101,6 +101,12 @@ export const assetTakeSchema = z.object({
   /** StoryTown cutout-as-take: THIS take is see-through (a Matte cut-out) — the monitor draws lower tracks under it
    *  only while this take is the one shown (the asset's own `hasAlpha` is the old whole-asset flag). */
   hasAlpha: z.boolean().optional(),
+  /** StoryTown take-reuse: the shot request that made THIS take (vpb/ltx/take-reuse `ShotTakeRecipe`) — "↺ Reuse this
+   *  recipe" puts it back on the shot. Only shot-generation takes carry it. */
+  recipe: z.record(z.string(), z.unknown()).optional(),
+  /** StoryTown take-file-repair: the media key this take was saved under before the one-time repair pointed it back at
+   *  its OWN file (vpb/ltx/take-file-repair) — kept so the repair can be undone. */
+  repairedFrom: z.string().optional(),
 })
 
 export const subtitleStyleSchema = z.object({

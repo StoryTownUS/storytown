@@ -112,6 +112,9 @@ export type BinKind = 'still' | 'video' | 'audio';
  * and gets the same answer by prefix. ONE rule, two doors.
  */
 export function binAssetKind(asset: BinAsset, mimeOf?: (mediaKey: string) => string | undefined): BinKind {
+    // bin-labels (owner 2026-12-08, Axon's trace): the kind the FILE said when it was filed / read (putMediaToBin,
+    // bin-file-facts fillBinFacts) wins — a 'finishing:upscale-video:…' MP4 was a "still" by its key prefix.
+    if (asset.fileKind) return asset.fileKind;
     const mime = mimeOf?.(asset.mediaKey);
     if (mime) return mime.startsWith('video/') ? 'video' : mime.startsWith('audio/') ? 'audio' : 'still';
     const role = mediaRole(asset.mediaKey);
@@ -137,6 +140,10 @@ export interface BinListRow {
     /** bin-3d-sets: this row IS a 3D set (ONE row per set, like the Bin card) — the card's line
      *  ("360 + walk-in · 21 MB"); sizeBytes = every file of the set. Its splat / collider get no row of their own. */
     set3dLine?: string;
+    /** bin-labels (owner 2026-12-08): the SAME words as the Bin tile — `plainName` ("Upscaled with SeedVR2 · Shot 1A ·
+     *  Take 4") and `line` ("4420 × 1872 · SeedVR2"), from the file's own facts (take-label binItemName / binItemLine). */
+    plainName?: string;
+    line?: string;
 }
 
 export interface BinListFilter {
@@ -186,6 +193,9 @@ export async function listBinAssets(filter: BinListFilter = {}): Promise<BinList
     });
 
     const { getMedia } = await import('@/lib/media-store');
+    // bin-labels: the tile's own words (lazy — take-label / muybridge-handle are UI-side modules).
+    const [{ binItemName, binItemLine }, { mediaWhereMap }] = await Promise.all([import('@/components/vpb/ltx/take-label'), import('@/components/vpb/ltx/muybridge-handle')]);
+    const where = mediaWhereMap();
 
     return Promise.all(wanted.map(async (a): Promise<BinListRow> => {
         const kind = binAssetKind(a);
@@ -211,15 +221,19 @@ export async function listBinAssets(filter: BinListFilter = {}): Promise<BinList
                 width: px?.width ?? null, height: px?.height ?? null, set3dLine: set3dCardLine('', total),
             };
         }
+        if (!a.facts?.checked && blob && typeof document !== 'undefined') await (await import('./bin-file-facts')).fillBinFacts(a);
+        const live = readBinAssets().find((x) => x.id === a.id) ?? a;
         return {
             name: project ? binSlateName(a, project) : (a.label || a.mediaKey),
+            plainName: binItemName(live, where.get(a.mediaKey)),
+            line: binItemLine(live, where.get(a.mediaKey), { from: true }),
             kind,
             mediaKey: a.mediaKey,
             id: a.id,
             sizeBytes,
             durationSec,
-            width: px?.width ?? null,
-            height: px?.height ?? null,
+            width: px?.width ?? live.width ?? null,
+            height: px?.height ?? live.height ?? null,
             ...(kind === 'still' && !px ? { sizeUnreadable: true as const } : {}),
         };
     }));
@@ -248,6 +262,9 @@ export async function binStillSize(a: BinAsset, blob?: Blob | null): Promise<{ w
     if (known) return known;
     if (blob === undefined) {
         const { getMedia } = await import('@/lib/media-store');
+    // bin-labels: the tile's own words (lazy — take-label / muybridge-handle are UI-side modules).
+    const [{ binItemName, binItemLine }, { mediaWhereMap }] = await Promise.all([import('@/components/vpb/ltx/take-label'), import('@/components/vpb/ltx/muybridge-handle')]);
+    const where = mediaWhereMap();
         blob = await getMedia(a.mediaKey).catch(() => null);
     }
     if (!blob) return null;
@@ -311,7 +328,7 @@ export function renameBinAsset(id: string, name: string): BinRenameResult {
     if (!asset) throw new Error(`There is no Bin item with id "${id}".`);
     const from = asset.label;
     if (from === to) return { id, from, to, changed: false };
-    st.updateBinAsset(id, { label: to });
+    st.updateBinAsset(id, { label: to, labelTyped: true });
     const now = useProjectStore.getState().project?.binAssets?.find((a) => a.id === id)?.label;
     if (now !== to) throw new Error(`Tried to rename "${from ?? id}" to "${to}" but the Bin did not take the new name.`);
     recordBinRename(id, from, to);

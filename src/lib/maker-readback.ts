@@ -27,6 +27,8 @@ export const LENGTH_RAN = 'Length made';
 /** The recipe that ran (its manifest id, from the GPU's own record) — machine-read by draft-finish `takeGrade`
  *  (Draft / Final). Kept on the take, never drawn as a row (a code name). */
 export const RECIPE_RAN = 'Recipe';
+/** take-label (2026-12-08): the job that made a take (Reimagine / Restyle / a finishing card's name) — its label says it. */
+export const MADE_WITH = 'Made with';
 /** A setting's row key on the take: "Setting · Prompt Enhance". */
 export const SETTING_PREFIX = 'Setting · ';
 

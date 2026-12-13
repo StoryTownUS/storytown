@@ -25,6 +25,7 @@ import { resolveKey } from '@/lib/ai/key-bag';
 // Add new manifests here as they are created.
 import { comfyUIManifest, kickoffComfyUISync } from './manifests/comfyui';
 import { falNanoBananaManifest } from './manifests/fal-nano-banana';
+import { falGptImageManifest } from './manifests/fal-gpt-image';
 import { falEsrganManifest } from './manifests/fal-esrgan';
 import { falBirefnetManifest } from './manifests/fal-birefnet';
 import { falFluxFillManifest } from './manifests/fal-flux-fill';
@@ -39,7 +40,9 @@ import { falSeedreamEditManifest } from './manifests/fal-seedream-edit';
 import { falTopazUpscaleManifest } from './manifests/fal-topaz-upscale';
 import { falLumaModifyManifest } from './manifests/fal-luma-modify';
 import { falSeedvrManifest } from './manifests/fal-seedvr';
-import { falFlashvsrManifest } from './manifests/fal-flashvsr';
+// import { falFlashvsrManifest } from './off-models/fal-flashvsr';   // RETIRED 2026-12-08, see below
+import { falFluxVideoUpscaleManifest, falLtx25UpscaleManifest, falFlashvsrPlusManifest } from './manifests/fal-upres-upscalers';
+import { falGeminiOmniUpscaleManifest, falCrystalVideoUpscaleManifest, falTopazStarlightUpscaleManifest, falBytedanceUpscalerManifest, falKandinskyVideoSrManifest, falVideoUpscalerManifest } from './manifests/fal-upres-upscalers-2';
 import { falBriaRmbgManifest } from './manifests/fal-bria-rmbg';
 import { falBriaVideoMatteManifest } from './manifests/fal-bria-video-matte';
 import { falVeedVideoMatteManifest } from './manifests/fal-veed-video-matte';
@@ -58,6 +61,8 @@ import { falTopazSdrToHdrManifest } from './manifests/fal-topaz-sdr-to-hdr';
 import { falLtxDetailerManifest } from './manifests/fal-ltx-detailer';
 import { falLtxHdrManifest } from './manifests/fal-ltx-hdr';
 import { falLtxColorizationManifest } from './manifests/fal-ltx-colorization';
+import { falLtxQualityEffectsManifest } from './manifests/fal-ltx-quality-effects';
+import { falLtx25HdrManifest } from './manifests/fal-ltx-25-hdr';
 import { falColorCorrectionManifest } from './manifests/fal-color-correction';
 import { falTopazColorizeVideoManifest } from './manifests/fal-topaz-colorize-video';
 import { falRecraftV4Manifest } from './manifests/fal-recraft-v4';
@@ -94,6 +99,8 @@ import { FAL_SEEDANCE_2_5_MANIFEST } from './manifests/fal-seedance-2.5';
 import { falSeedanceA2vManifest } from './manifests/fal-seedance-a2v';
 import { FAL_WAN3_MANIFEST } from './manifests/fal-wan3';
 import { FAL_FLUX3_MANIFEST } from './manifests/fal-flux3';
+import { falFlux3DraftEnhanceManifest } from './manifests/fal-flux3-draft-enhance';
+import { falSeedance25DraftCompleteManifest } from './manifests/fal-seedance-2.5-draft-complete';
 import { FAL_FLUX_3_MAX_MANIFEST } from './manifests/fal-flux-3-max';
 import { FAL_MINIMAX_H3_MANIFEST } from './manifests/fal-minimax-h3';
 import { FAL_MINIMAX_H3_MAX_MANIFEST } from './manifests/fal-minimax-h3-max';
@@ -152,6 +159,7 @@ export const PROVIDERS: ProviderManifest[] = [
     googleNanoBanana21Manifest, // Google AI · Nano Banana 2.1 (gemini-nano-banana-2.1) via the Interactions API (priority 2, t_a2242a6f)
     falNanoBananaManifest,     // Sprint 1: fal.ai · Nano Banana Pro (priority 2)
     openaiManifest,            // Sprint 2: OpenAI DALL-E 3 / GPT Image 1 (priority 3)
+    falGptImageManifest,       // 2026-12-11: fal.ai · GPT Image 2.6 Sunburst + Flare — same models as openai, second door ('text-to-image'+'instruct-edit'+'inpaint' w/ mask, FAL_KEY, wireVerified:false)
     falEsrganManifest,         // Step 4: fal.ai · Real-ESRGAN image upscale ('upscale' capability)
     falBirefnetManifest,       // Remove BG: fal.ai · BiRefNet v2 ('remove-background' capability, FAL_KEY, wireVerified:true — live-verified 2026-10-12)
     falFluxFillManifest,       // Expand/Inpaint: fal.ai · FLUX.1 Fill ('outpaint'+'inpaint', mask-based, FAL_KEY, wireVerified:true — live-verified 2026-10-12, priority 2 for 'inpaint' behind nano-banana)
@@ -172,7 +180,19 @@ export const PROVIDERS: ProviderManifest[] = [
     // ── Video ──
     falLumaModifyManifest,     // Video to Video (Restyle / Reimagine): fal.ai · Luma Ray 2 (Flash) Modify (FAL_KEY, live-verified 2026-10-18)
     falSeedvrManifest,         // Video to Video (Upscale): fal.ai · SeedVR2 clip upscaler to 4K (FAL_KEY, live-verified 2026-10-26, t_1c7d465c — replaces the gated HF 4K-video-upscale recipe)
-    falFlashvsrManifest,       // Video to Video (Upscale): fal.ai · FlashVSR clip upscaler, 1-4x (FAL_KEY, wireVerified:false — fal marks the endpoint deprecated, t_55a5aac4)
+    // RETIRED 2026-12-08: FlashVSR (fal-ai/flashvsr/upscale/video) — fal: "This endpoint is deprecated — This model is no
+    // longer supported." Code kept in off-models/fal-flashvsr.ts; a saved pick opens on FlashVSR+ (retired-models.ts).
+    // falFlashvsrManifest,
+    falFlashvsrPlusManifest,   // UPRES LADDER 2026-12-08: fal.ai · FlashVSR+ (openimaginglab/flashvsr-plus), 1-4x to about 4K — replaces FlashVSR (wireVerified:false)
+    falFluxVideoUpscaleManifest, // UPRES LADDER 2026-12-08: fal.ai · Flux Video Upscale (blackforestlabs/flux-video-upscale), 1080p/2K/4K (wireVerified:false)
+    falLtx25UpscaleManifest,   // UPRES LADDER 2026-12-08: fal.ai · LTX 2.5 Upscale (lightricks/ltx-2.5/upscale), 1080p/4K/8K (wireVerified:false)
+    // MORE UPSCALERS (owner GO 2026-12-08): six more Upscale-card engines on fal (manifests/fal-upres-upscalers-2.ts, wireVerified:false)
+    falGeminiOmniUpscaleManifest,     // Gemini Omni Flash 1.2 Upscale (google/gemini-omni-flash/v1.2/upscale), 720p/1080p/4K
+    falCrystalVideoUpscaleManifest,   // Crystal Upscaler [Video] (clarityai/crystal-video-upscaler), up to 5K, wireVerified:true — live-verified 2026-12-08 (1914×810 and 2546×1080 from 1472×624)
+    falTopazStarlightUpscaleManifest, // Topaz Upscale Video Generative / Starlight (topaz/upscale/video/generative), up to 4K, wireVerified:true — live-verified 2026-12-08 (2544×1078 from 1472×624)
+    falBytedanceUpscalerManifest,     // ByteDance Upscaler (fal-ai/bytedance-upscaler/upscale/video), up to 8K
+    falKandinskyVideoSrManifest,      // Kandinsky Video SR 2.0 (kandinsky/video-sr/v2), x2/x2.25/x4
+    falVideoUpscalerManifest,         // Video Upscaler (fal-ai/video-upscaler, RealESRGAN), x1-x8
     falLtxAlphaGenManifest, // ltx-alpha-gen-api (owner 2026-11-27): LTX Alpha Gen on fal — the Matte card's first choice ('video-matte', FAL_KEY)
     ltxDirectAlphaGenManifest, // ltx-alpha-gen-api: LTX Alpha Gen on the LTX key ('video-matte', ltxDirectKey) — second
     falBriaVideoMatteManifest, // TOOLS-C1: fal.ai · Bria Video Background Removal ('video-matte' capability, priority 1, FAL_KEY, wireVerified:false)
@@ -189,6 +209,8 @@ export const PROVIDERS: ProviderManifest[] = [
     falTopazSdrToHdrManifest,       // TOPAZ-TRIO (2026-11-23): fal.ai · Topaz SDR to HDR / Hyperion 2.5 ('hdr-look', job 'grade' beside LTX 2.3 HDR, FAL_KEY, wireVerified:false, usable today)
     falLtxDetailerManifest, // TOOLS-C5 (2026-11-08): fal.ai · LTX 2.3 22B Detailer ('refine' capability, FAL_KEY, wireVerified:false, usable today)
     falLtxHdrManifest,         // TOOLS-C3: fal.ai · LTX 2.3 Quality HDR ('hdr-look' capability, job 'grade', FAL_KEY, status not tested)
+    falLtxQualityEffectsManifest, // LTX-LATEST 2026-12-10: LTX 2.3 Quality Day to Night / Clean Plate / Water Simulation / Render to Real on the Change it cards
+    falLtx25HdrManifest, // LTX-LATEST 2026-12-10: LTX 2.5 SDR to HDR on the HDR card ('hdr-look')
     falLtxColorizationManifest, // TOOLS-C3: fal.ai · LTX 2.3 Quality Colorization ('colorize' capability, job 'colorize', FAL_KEY, status not tested)
     falColorCorrectionManifest, // TOOLS-C3: fal.ai · post-processing/color-correction ('color-correction' capability, job 'grade', PICTURES ONLY, FAL_KEY, status not tested)
     falTopazColorizeVideoManifest, // TOOLS-C3: fal.ai · Topaz Colorize Video ('colorize' capability, job 'colorize', FAL_KEY, status not tested)
@@ -214,6 +236,9 @@ export const PROVIDERS: ProviderManifest[] = [
     FAL_WAN3_MANIFEST,         // Wan 3.0 (fal): 2–30s T2V/I2V, up to 1080p, native audio, first+optional last frame (wireVerified:false)
     FAL_FLUX_3_MAX_MANIFEST,   // FLUX 3 Max (fal): BFL post-trained FLUX 3 — T2V/I2V(first+last)/keyframes(≤10), 5–20s, 720p/1080p, native audio, reasoning_level (priority 1, owner pick 2026-10-21)
     FAL_FLUX3_MANIFEST,        // Flux 3 (fal): BFL frontier native-audio I2V, 5–20s, 720p/1080p (wireVerified:false)
+    // UPRES LADDER (2026-12-08): the makers' own "finish a draft" doors (job 'finish-draft' — same take, bigger).
+    falSeedance25DraftCompleteManifest, // Seedance 2.5 draft/complete → 1080p / 4K
+    falFlux3DraftEnhanceManifest,       // FLUX 3 draft-enhance → full-quality 1080p
     FAL_MINIMAX_H3_MANIFEST,   // MiniMax H3 (fal): up to 2K/15s @24fps, native stereo audio, first+last frame, T2V/I2V (wireVerified:false)
     FAL_MINIMAX_H3_MAX_MANIFEST, // MiniMax H3 Max (fal): post-trained H3, up to 1080P/15s, first+last frame, prompt_expansion_mode, target_audio_url (wireVerified:false)
     // ── MiniMax H3 Max extras (fal) — t_4f84858e: link the remaining H3 Max endpoints

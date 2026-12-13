@@ -87,6 +87,8 @@
 - `ad-mcp-reply-check.ts` — Claude Code Stop hook: last reply vs this turn's liveCallTool results through the AD's OWN
   `checkReply` (ad-honesty; `note` read by `receiptsSinceDirector`). Held → `{"decision":"block"}`; else silent.
   Install snippet: docs/design/ad-mcp-dev-tools.md. Test `src/__tests__/ad-mcp-reply-check.test.ts`.
+- `sync-maker-guides.mjs` — copies the maker prompt-guide pages (`~/StoryTown/internal/ad-skills/maker-*/SKILL.md`)
+  verbatim into `src/lib/maker-guides/` (pages.ts + open/ + reserved/). Lock `maker-guides-lock.test.ts`.
 - `release/make-public-copy.sh` — makes the public copy. Public-only files live beside it and are copied over the
   private ones: `LICENSE-public.txt`, `README-public.md`, `dependabot-public.yml` (2026-11-29: security fixes only,
   every `open-pull-requests-limit: 0` so no routine bump PRs land on a copy the next release overwrites). Lock:

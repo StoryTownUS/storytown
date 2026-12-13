@@ -29,7 +29,7 @@
    Nothing is swallowed.
    ═══════════════════════════════════════════════════════════════ */
 
-import { ProviderJobFailedError } from './provider-job-failed';
+import { ProviderJobFailedError, isFalRetiredAnswer, retiredByFalWords } from './provider-job-failed';
 import { createFalClient } from '@fal-ai/client';
 
 /** One fal queue job handle, derived from the client's submit response. */
@@ -139,7 +139,7 @@ function falReason(body?: string): string {
 }
 
 /** Build a loud Error carrying `status` + the verbatim upstream body. */
-function falQueueError(what: string, e: unknown): Error {
+function falQueueError(what: string, e: unknown, endpoint?: string): Error {
     const rec = (e ?? {}) as Record<string, unknown>;
     const status = typeof rec.status === 'number' ? rec.status : undefined;
     const body = rec.body !== undefined ? describeUpstreamError(rec.body) : '';
@@ -149,7 +149,10 @@ function falQueueError(what: string, e: unknown): Error {
     else parts.push('(no HTTP status)');
     if (body) parts.push(`: ${body.slice(0, 300)}`);
     else if (msg && msg !== body) parts.push(`: ${msg.slice(0, 300)}`);
-    const err = new Error(parts.join(' '));
+    // RETIRED (live 2026-12-08, fal-ai/video-upscaler result poll → 410): final, never "check again".
+    const err = isFalRetiredAnswer(status, body || msg, what.startsWith('submit'))
+        ? new ProviderJobFailedError(`${retiredByFalWords(`This fal model (${endpoint ?? what})`)} fal: ${falReason(body) || msg.slice(0, 300)} (HTTP ${status ?? 'no status'})`)
+        : new Error(parts.join(' '));
     if (status !== undefined) (err as unknown as Record<string, unknown>).status = status;
     if (body) (err as unknown as Record<string, unknown>).body = body;
     (err as unknown as Record<string, unknown>).cause = e;
@@ -173,7 +176,7 @@ export function falQueue(key: string, endpoint: string): FalQueue {
             try {
                 res = await client.queue.submit(endpoint, { input, method: 'post' });
             } catch (e) {
-                throw falQueueError(`submit (${endpoint})`, e);
+                throw falQueueError(`submit (${endpoint})`, e, endpoint);
             }
             const requestId = res?.request_id;
             if (!requestId) {
@@ -194,7 +197,11 @@ export function falQueue(key: string, endpoint: string): FalQueue {
             try {
                 data = await client.queue.status(endpoint, { requestId, logs: false });
             } catch (e) {
-                throw falQueueError(`status (${endpoint})`, e);
+                const err = falQueueError(`status (${endpoint})`, e, endpoint);
+                // Every manifest's poll treats a thrown status error as "ask again" — a retired endpoint answers FAILED
+                // instead, so each poll's own `status === 'FAILED'` line ends the job (one place, every fal card).
+                if (err instanceof ProviderJobFailedError) return { status: 'FAILED', errorDetail: err.message, responseUrl: '' };
+                throw err;
             }
             if (lastSeen.size > 200) lastSeen.clear();
             lastSeen.set(requestId, { status: data?.status ?? 'UNKNOWN', ...(typeof data?.queue_position === 'number' ? { queuePosition: data.queue_position } : {}) });
@@ -221,7 +228,7 @@ export function falQueue(key: string, endpoint: string): FalQueue {
                 }
                 return res.data;
             } catch (e) {
-                const err = falQueueError(`result (${endpoint})`, e);
+                const err = falQueueError(`result (${endpoint})`, e, endpoint);
                 // SHIP R-8 (2026-11-13): a 400/422 on the RESULT of a finished job = fal refused the job's input for
                 // good (e.g. "resolution: Input should be a valid dictionary"). Asking again gives the same answer
                 // forever — so it is the maker's terminal failure (stop checking, red, the maker's own reason).
@@ -238,7 +245,7 @@ export function falQueue(key: string, endpoint: string): FalQueue {
             try {
                 await client.queue.cancel(endpoint, { requestId });
             } catch (e) {
-                throw falQueueError(`cancel (${endpoint})`, e);
+                throw falQueueError(`cancel (${endpoint})`, e, endpoint);
             }
         },
     };

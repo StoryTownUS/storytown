@@ -531,11 +531,12 @@ export function selectClipDimensions(state: EditorState, clip: TimelineClip): Cl
 export function selectClipResolutionFromAssets(assets: Asset[], clip: TimelineClip): ClipResolutionInfo | null {
   const dims = selectClipDimensionsFromAssets(assets, clip)
   if (!dims) return null
-  const dimsSuffix = ` (${dims.width}x${dims.height})`
-  if (dims.height >= 2160) return { label: `4K${dimsSuffix}`, color: '#22c55e', height: dims.height }
-  if (dims.height >= 1080) return { label: `1080p${dimsSuffix}`, color: '#3b82f6', height: dims.height }
-  if (dims.height >= 720) return { label: `720p${dimsSuffix}`, color: '#f59e0b', height: dims.height }
-  return { label: `${dims.height}p${dimsSuffix}`, color: '#ef4444', height: dims.height }
+  // StoryTown (owner 2026-12-08): real pixels always ("4420 × 1872"), never a "1872p" / "4K" label.
+  const label = `${dims.width} × ${dims.height}`
+  if (dims.height >= 2160) return { label, color: '#22c55e', height: dims.height }
+  if (dims.height >= 1080) return { label, color: '#3b82f6', height: dims.height }
+  if (dims.height >= 720) return { label, color: '#f59e0b', height: dims.height }
+  return { label, color: '#ef4444', height: dims.height }
 }
 
 export function selectClipResolution(state: EditorState, clip: TimelineClip): ClipResolutionInfo | null {

@@ -15,13 +15,37 @@
    wireVerified: false — the first real run proves it.
    ═══════════════════════════════════════════════════════════════ */
 
-import type { ProviderManifest, GenerationRequest, VideoGenerationRequest, GenerationResult, MappedError } from '../types';
+import type { ProviderManifest, GenerationRequest, VideoGenerationRequest, GenerationResult, MappedError, CardSetting } from '../types';
+import { applyCardSettings } from '../card-settings';
 import { validateFalKey } from '../fal-key-check';
 import { falQueue, takeEndpointMarker } from '../fal-queue';
 import { falContentBlockMapping } from '../fal-content-block';
 import { ProviderJobFailedError } from '../provider-job-failed';
 
 const ENDPOINT = 'fal-ai/live-portrait';
+
+/** CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): every field of fal's schema (fal-schemas/fal-ai__live-portrait.json, read
+ *  2026-12-09), maker's names / ranges / defaults verbatim. The door owns `video_url` (the driving face clip) and
+ *  `image_url` (the portrait). Face-only engine: it sits on Replace Character only. */
+const face = (key: string, label: string, min: number, max: number, advanced?: true): CardSetting =>
+    ({ kind: 'slider', key, label, sendAs: key, min, max, step: 1, def: 0, ...(advanced ? { advanced } : {}) });
+const flag = (key: string, label: string, def: boolean): CardSetting => ({ kind: 'switch', key, label, sendAs: key, def, advanced: true });
+const num = (key: string, label: string, def: number, integer?: true): CardSetting =>
+    ({ kind: 'number', key, label, sendAs: key, def, ...(integer ? { integer } : {}), advanced: true });
+const LIVE_PORTRAIT_SETTINGS: CardSetting[] = [
+    { kind: 'slider', key: 'smile', label: 'Smile', sendAs: 'smile', min: -2, max: 2, step: 0.1, def: 0 },
+    face('blink', 'Blink', -30, 30), face('wink', 'Wink', 0, 25), face('eyebrow', 'Eyebrow', -30, 30),
+    face('pupil_x', 'Eyes left / right', -45, 45), face('pupil_y', 'Eyes up / down', -45, 45),
+    face('rotate_yaw', 'Turn (yaw)', -45, 45), face('rotate_pitch', 'Tilt (pitch)', -45, 45), face('rotate_roll', 'Roll', -45, 45),
+    face('aaa', "Mouth 'aaa'", -200, 200, true), face('eee', "Mouth 'eee'", -40, 40, true), face('woo', "Mouth 'woo'", -100, 100, true),
+    num('scale', 'Face crop scale', 2.3), num('vx_ratio', 'Face crop left / right', 0), num('vy_ratio', 'Face crop up / down', -0.125),
+    num('dsize', 'Face crop size (pixels)', 512, true), num('batch_size', 'Batch size', 32, true),
+    flag('flag_do_crop', 'Crop to the face', true), flag('flag_do_rot', 'Rotate with the crop', true),
+    flag('flag_pasteback', 'Paste the face back', true), flag('flag_stitching', 'Stitching', true),
+    flag('flag_relative', 'Relative motion', true), flag('flag_lip_zero', 'Close lips first', true),
+    flag('flag_eye_retargeting', 'Eye retargeting', false), flag('flag_lip_retargeting', 'Lip retargeting', false),
+    flag('enable_safety_checker', 'Safety check', false),
+];
 
 function mapErr(status: number, body?: string): MappedError {
     const blocked = falContentBlockMapping(status, body, 'LivePortrait');
@@ -35,6 +59,7 @@ export const FAL_LIVE_PORTRAIT_MANIFEST: ProviderManifest = {
     id: 'fal-live-portrait',
     name: 'LivePortrait',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/live-portrait'],
     description: 'LivePortrait (via fal.ai) — move a portrait picture with the face performance of a driving video.',
     billingUrl: 'https://fal.ai/dashboard/billing',
     brandColor: 'hsl(25, 70%, 50%)',
@@ -58,7 +83,10 @@ export const FAL_LIVE_PORTRAIT_MANIFEST: ProviderManifest = {
             sourceUrl: 'https://github.com/KwaiVGI/LivePortrait',
             checkedAt: '2026-11-24',
             technicalName: 'fal-ai/live-portrait (expression transfer)',
+            // CHANGE-CARDS-SETTINGS: face only ("Transfer expression from a video to a portrait", fal) → Replace Character
+            // only; never 'reimagine-performance' (Reimagine keeps the whole performance + world).
             capabilities: ['performance-transfer'],
+            cardSettings: LIVE_PORTRAIT_SETTINGS,
             costPerUnit: 0,
             unit: 'per-second',
             priceNote: 'price not published by fal.ai (billed by GPU time)',
@@ -70,10 +98,9 @@ export const FAL_LIVE_PORTRAIT_MANIFEST: ProviderManifest = {
         const vid = req as VideoGenerationRequest;
         if (!vid.sourceVideo) throw new Error('LivePortrait needs the driving face video.');
         if (!vid.firstFrame) throw new Error('LivePortrait needs the portrait picture to move.');
-        return {
-            url: `https://queue.fal.run/${ENDPOINT}`, method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: { video_url: vid.sourceVideo, image_url: vid.firstFrame, _endpoint: ENDPOINT },
-        };
+        const body = applyCardSettings({ video_url: vid.sourceVideo, image_url: vid.firstFrame, _endpoint: ENDPOINT } as Record<string, unknown>,
+            'LivePortrait', LIVE_PORTRAIT_SETTINGS, req.providerOptions?.cardSettings);
+        return { url: `https://queue.fal.run/${ENDPOINT}`, method: 'POST', headers: { 'Content-Type': 'application/json' }, body };
     },
     responseTransformer: (raw: unknown, req: GenerationRequest): GenerationResult => {
         const url = (raw as { video?: { url?: string } })?.video?.url;

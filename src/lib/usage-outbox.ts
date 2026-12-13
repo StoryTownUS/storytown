@@ -26,6 +26,25 @@ const LOUD_AFTER = 3;
 /** Postgres "unique violation" = this row id is already saved (same as usage-recorder ALREADY_SAVED; not imported: server module). */
 const ALREADY_SAVED = '23505';
 
+/** PostgREST's expired / bad sign-in answers (PGRST301 "JWT expired", PGRST303). */
+const STALE_SIGN_IN = /PGRST30[13]|jwt expired|jwt.*invalid|invalid jwt/i;
+/** When a flush last emptied the outbox (0 = never) — bell-recheck marks the "Not being saved: the cost records" line
+ *  fixed when every waiting row was saved after it was posted. */
+let usageSavedAt = 0;
+export const usageOutboxClearedAt = (): number => usageSavedAt;
+
+/** The rows this browser saved leave the server's waiting list (its health then says fine). Loud on failure; the
+ *  rows are saved either way (a re-pull is refused by the primary key, billed once). */
+async function confirmToServer(ids: string[]): Promise<void> {
+    try {
+        const { getAuthHeaders } = await import('@/lib/getAuthHeaders');
+        const res = await fetch('/api/usage/record', { method: 'DELETE', headers: (await getAuthHeaders()) as Record<string, string>, body: JSON.stringify({ ids }) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    } catch (e) {
+        console.error('[usage-outbox] saved, but the server could not be told — it may list them as waiting until it restarts', e);
+    }
+}
+
 let timer: ReturnType<typeof setTimeout> | null = null;
 let sending = false;
 let failures = 0;
@@ -80,14 +99,30 @@ export async function flushUsageOutbox(): Promise<{ sent: number; left: number }
     let sent = 0;
     try {
         const { supabase } = await import('@/lib/supabase');
+        const saved: string[] = [];
+        let refreshed = false;
         for (const row of q) {
-            const { error } = await supabase.from('usage_events').insert(row);
+            let { error } = await supabase.from('usage_events').insert(row);
+            // LTX-RUN-FIX-2 (live 2026-12-10 "JWT expired"): a stale sign-in is refreshed ONCE (supabase-js
+            // auth.refreshSession) and the row sent again — never retried on the same dead token.
+            if (error && !refreshed && STALE_SIGN_IN.test(`${error.code ?? ''} ${error.message}`)) {
+                refreshed = true;
+                const r = await supabase.auth.refreshSession();
+                if (r.error) throw new Error(`your sign-in ran out and could not be refreshed (${r.error.message}) — sign in again`);
+                ({ error } = await supabase.from('usage_events').insert(row));
+            }
             if (error && error.code !== ALREADY_SAVED) throw new Error(error.message);
             sent += 1;
+            saved.push(row.id);
             save(load().filter((r) => r.id !== row.id));
         }
         failures = 0;
         warned = false;
+        if (saved.length) await confirmToServer(saved);
+        if (!load().length) {
+            usageSavedAt = Date.now();
+            void import('@/lib/bell-recheck').then((m) => m.recheckBell()).catch((e) => console.error('[usage-outbox] Bell re-check failed', e));
+        }
         return { sent, left: load().length };
     } catch (e) {
         failures += 1;
@@ -106,5 +141,5 @@ export async function flushUsageOutbox(): Promise<{ sent: number; left: number }
 /** Tests only. */
 export function __resetUsageOutboxBrowser(): void {
     if (timer) clearTimeout(timer);
-    timer = null; sending = false; failures = 0; warned = false;
+    timer = null; sending = false; failures = 0; warned = false; usageSavedAt = 0;
 }

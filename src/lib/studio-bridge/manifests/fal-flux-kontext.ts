@@ -51,6 +51,7 @@ export const falFluxKontextManifest: ProviderManifest = {
     id: 'fal-flux-kontext',
     name: 'FLUX.1 Kontext [pro]',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/flux-pro/kontext'],
     description: 'Instruct-edit an image from a text prompt + reference frame, preserving character and style (FLUX.1 Kontext [pro]) via fal.ai.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

@@ -20,7 +20,9 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { getProviderConfig } from '@/lib/providerStore';
 import {
     gradeOf, loadModels, loadStudyShelf, setNote, setRecommended, setScore, type ModelGrade, type ModelsData, type StudyShelfData,
+    checkFalNow, loadFalCheck, type FalCheckData,
 } from '@/lib/observability/model-grades-actions';
+import type { FalDriftLine } from '@/lib/studio-bridge/catalog/fal-drift';
 // GRID 5b/5c: TYPES ONLY from the pure catalog file — never '@/lib/studio-bridge' (index) or a door file.
 import type { CatalogEntry, StudyShelfRow } from '@/lib/studio-bridge/catalog/fal-catalog';
 import {
@@ -36,6 +38,12 @@ import {
 import { probeComfyReachableNow } from '@/lib/studio-bridge/comfy-reachability';
 import { buildKeyBag, resolveKey } from '@/lib/ai/key-bag';
 import { LoadingLine } from '@/components/ui/loading-line';
+import { Input } from '@/components/ui/input';
+// models-page-filters (owner GO 2026-12-11): Job × status × Only my keys × search, remembered per tab.
+import {
+    STATUS_PICKS, CLOSING_SOON_DAYS, closingSoon, filterView, loadFilters, pickedChips, saveFilters, validFilter,
+    type PageFilter, type SavedFilters, type StatusPick,
+} from '@/lib/observability/model-page-filter';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** '2026-11-06' → '6 Nov' (no time zone shift: the date is a plain day). */
@@ -48,9 +56,8 @@ export function shortDay(d: string): string {
 export { usd };
 const UNIT: Record<PriceUnit, string> = { s: '/s', picture: '/picture', run: '/run', '1k chars': '/1k chars' };
 
-/** Closing within this many days counts as "closing soon". */
-export const CLOSING_SOON_DAYS = 60;
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+/** Closing within this many days counts as "closing soon" (ONE copy: model-page-filter). */
+export { CLOSING_SOON_DAYS };
 
 /** Which doors the user holds a key for — from the browser key bag (providerStore). colId = config field. */
 export type HeldKeys = Record<string, boolean>;
@@ -76,11 +83,42 @@ export interface ModelsMatrixProps {
     initialTool?: Job | null;
     /** Open detail: rowId + colId. */
     initialOpen?: { rowId: string; colId: string } | null;
+    /** Start filters per tab (tests); default = the ones this browser remembered. */
+    initialFilters?: SavedFilters;
     onScore: (tool: string, gradeKey: string, score: number | null) => void;
     onNote: (tool: string, gradeKey: string, note: string) => void;
     onRecommend: (tool: string, gradeKey: string, on: boolean) => void;
     /** GRID 5b "To study" shelf (own request). undefined/null = still loading. */
     study?: StudyShelfData | null;
+    /** grid-locks: the last weekly fal check (own request). undefined = still loading. */
+    falCheck?: FalCheckData | null;
+    falCheckError?: string | null;
+    falBusy?: boolean;
+    onCheckFal?: () => void;
+}
+
+/** The fal check's lines that belong to this cell (by manifest id — identity by id). */
+const falLinesFor = (c: MatrixCell, lines: FalDriftLine[]) => lines.filter((l) => l.manifestIds.some((m) => (c.manifestIds ?? [c.manifestId]).includes(m)));
+const whenWords = (iso: string) => `${shortDay(iso.slice(0, 10))} ${iso.slice(11, 16)} UTC`;
+
+/** "fal changes waiting" line: last check time, couldn't-check reason, the lines no grid cell shows, and the button. */
+function FalCheckLine({ falCheck, error, busy, onCheckFal, offGrid }: { falCheck?: FalCheckData | null; error?: string | null; busy?: boolean; onCheckFal?: () => void; offGrid: FalDriftLine[] }) {
+    const r = falCheck?.report;
+    return (
+        <div className="mx-quiet" data-fal-check>
+            {error ? <span className="mx-ex--w">couldn&apos;t read the fal check ({error})</span>
+                : falCheck === undefined ? 'reading the last fal check…'
+                : !r ? 'fal not checked yet (weekly, Mondays 07:00 UTC)'
+                : r.ok ? <>fal checked {whenWords(r.checkedAt)} ({r.by === 'cron' ? 'weekly' : 'by you'}) · {r.endpoints} endpoints · {r.lines.length} changes · prices compared {r.prices.filter((p) => p.state !== 'not-checked').length}, price not checked {r.prices.filter((p) => p.state === 'not-checked').length} (fal gives no single price in words)</>
+                : <span className="mx-ex--w">couldn&apos;t check fal ({r.error}) — tried {whenWords(r.checkedAt)}</span>}
+            {onCheckFal && <> · <button type="button" className="mx-link" disabled={busy} onClick={onCheckFal}>{busy ? 'Checking fal… (about 2 minutes)' : 'Check fal now'}</button></>}
+            {offGrid.length > 0 && (
+                <ul data-fal-offgrid>
+                    {offGrid.map((l, i) => <li key={i} className="mx-ex--w">{l.manifestIds.join(', ')} (not on this tab): {l.words}</li>)}
+                </ul>
+            )}
+        </div>
+    );
 }
 
 /* ── GRID 5b: the "To study" shelf ── every fal model NOT in the app yet. Never a menu
@@ -158,12 +196,12 @@ export function groupByMaker(rows: MatrixRow[]): [string, MatrixRow[]][] {
     return [...m.entries(), ...(gpu.length ? [[GPU_GROUP, gpu] as [string, MatrixRow[]]] : [])];
 }
 /** The first column (in table order) this row is sold on — what a click on the model name opens. */
-function firstCol(r: MatrixRow, v: MatrixKindView): string {
+function firstCol(r: MatrixRow, v: Pick<MatrixKindView, 'columns'>): string {
     return v.columns.find((c) => r.cells[c.colId])?.colId ?? Object.keys(r.cells)[0];
 }
 
 /** PURE: the matrix (view state — kind, tool, open detail, open "Older" — lives here). */
-export function ModelsMatrix({ data, held, gpuReachable = false, busy, today = new Date().toISOString().slice(0, 10), initialKind = 'video', initialTool = null, initialOpen = null, onScore, onNote, onRecommend, study }: ModelsMatrixProps) {
+export function ModelsMatrix({ data, held, gpuReachable = false, busy, today = new Date().toISOString().slice(0, 10), initialKind = 'video', initialTool = null, initialOpen = null, initialFilters, onScore, onNote, onRecommend, study, falCheck, falCheckError, falBusy, onCheckFal }: ModelsMatrixProps) {
     const [kindId, setKindId] = useState<MatrixKind | 'study'>(initialKind);
     const [tool, setTool] = useState<Job | null>(initialTool);
     const [open, setOpen] = useState<{ rowId: string; colId: string } | null>(initialOpen);
@@ -174,25 +212,56 @@ export function ModelsMatrix({ data, held, gpuReachable = false, busy, today = n
     const ctx: TruthContext = useMemo(() => ({ keyBag: keyBagOf(held), gpuReachable, today }), [held, gpuReachable, today]);
     const truth = useCallback((c: MatrixCell) => matrixCellTruth(c, ctx), [ctx]);
 
+    // Filters per tab, remembered in this browser (localStorage). A saved tool the app no longer has falls back to all.
+    const [saved, setSaved] = useState<SavedFilters>(() => initialFilters ?? loadFilters());
+    const groups = view ? data.matrix.jobs?.[view.kind] : undefined;
+    const f: PageFilter = validFilter(view ? saved[view.kind] : undefined, groups);
+    const setF = (patch: Partial<PageFilter>) => {
+        if (!view) return;
+        const next = { ...saved, [view.kind]: { ...f, ...patch } };
+        setSaved(next);
+        if (!initialFilters) saveFilters(next);
+        setOpen(null);
+    };
+    const fv = useMemo(() => (view ? filterView(view, groups, f, truth, ctx) : null), [view, groups, f, truth, ctx]); // eslint-disable-line react-hooks/exhaustive-deps
+    const chips = pickedChips(groups, f);
+    const offGrid = [...new Set((chips ?? []).flatMap((c) => c.offGrid))];
+    // A one-job chip (Make → Picture, Voice, Upscale …) is also the ★ / rating tool.
+    useEffect(() => { if (groups && chips?.length === 1 && chips[0].job) setTool(chips[0].job); else if (groups) setTool(null); }, [groups, f.group, f.chip, f.row]); // eslint-disable-line react-hooks/exhaustive-deps
+
     const sum = useMemo(() => {
-        if (!view) return null;
+        if (!view || !fv) return null;
         const cells = (r: MatrixRow) => Object.values(r.cells).map(truth);
         const toolIds = new Set(view.tools.map((t) => t.gradeTool));
         return {
-            models: view.rows.length,
-            providers: view.columns.length,
-            proven: view.rows.filter((r) => cells(r).some((t) => t.proven)).length,
-            notTested: view.rows.filter((r) => !cells(r).some((t) => t.proven) && cells(r).some((t) => t.status === 'not-tested')).length,
-            closing: view.rows.filter((r) => Object.values(r.cells).some((c) => c.closesOn && c.closesOn >= today && daysBetween(today, c.closesOn) <= CLOSING_SOON_DAYS)).length,
+            models: fv.rows.length,
+            providers: fv.columns.length,
+            proven: fv.rows.filter((r) => cells(r).some((t) => t.proven)).length,
+            notTested: fv.rows.filter((r) => !cells(r).some((t) => t.proven) && cells(r).some((t) => t.status === 'not-tested')).length,
+            closing: fv.rows.filter((r) => Object.values(r.cells).some((c) => closingSoon(c, today))).length,
             recommended: grades.filter((g) => g.recommended && toolIds.has(g.tool)).length,
         };
-    }, [view, grades, today, truth]);
+    }, [view, fv, grades, today, truth]);
+
+    const falLines = falCheck?.report?.ok ? falCheck.report.lines : [];
+    const falOffGrid = useMemo(() => {
+        const all = data.matrix.kinds.flatMap((k) => k.rows.flatMap((r) => Object.values(r.cells)));
+        return falLines.filter((l) => !all.some((c) => falLinesFor(c, [l]).length));
+    }, [data, falLines]);
 
     const isPick = (row: MatrixRow, colId: string, j: Job) => pickFor(grades, gradeTool(j))?.modelKey === cellGradeKey(row.modelKey, colId);
     const pickKind = (k: MatrixKind | 'study') => { setKindId(k); setTool(null); setOpen(null); };
     const pickTool = (t: Job | null) => { setTool(t); setOpen(null); };
     const toggle = (rowId: string, colId: string) => setOpen((o) => (o && o.rowId === rowId && o.colId === colId ? null : { rowId, colId }));
-    const ncol = (view?.columns.length ?? 0) + 1;
+    const ncol = (fv?.columns.length ?? 0) + 1;
+    const filtered = f.group !== null || f.status.length > 0 || f.mine || f.q.trim() !== '';
+    const toggleStatus = (s: StatusPick) => setF({ status: f.status.includes(s) ? f.status.filter((x) => x !== s) : [...f.status, s] });
+    const chipBtn = (key: string, label: string, on: boolean, onClick: () => void, extra?: Record<string, string>) => (
+        <button key={key} type="button" aria-pressed={on} className={on ? 'mx-tool mx-tool--on' : 'mx-tool'} onClick={onClick} {...extra}>{label}</button>
+    );
+    const cardChip = groups?.find((g) => g.id === f.group)?.chips.find((c) => c.id === f.chip);
+    const rowsOf = cardChip?.rows && cardChip.rows.length > 1 ? cardChip : null;
+    const flatJobs = !!groups && (groups.length === 1 || groups.every((g) => g.chips.length === 1));
 
     return (
         <div className="obs-mx" data-kind={kindId}>
@@ -205,8 +274,10 @@ export function ModelsMatrix({ data, held, gpuReachable = false, busy, today = n
                     <div className="mx-sum--nt"><b>{sum.closing}</b>closing soon</div>
                     <div className="mx-sum--rec"><b>{sum.recommended}</b>recommended</div>
                     <div><b>{study ? study.toStudy.length : '—'}</b>to study</div>
+                    <div className="mx-sum--nt" data-fal-waiting><b>{falCheck?.report?.ok ? falLines.length : '—'}</b>fal changes waiting</div>
                 </div>
             )}
+            <FalCheckLine falCheck={falCheck} error={falCheckError} busy={falBusy} onCheckFal={onCheckFal} offGrid={falOffGrid} />
 
             <div className="mx-kinds" role="tablist">
                 {KINDS.map((k) => {
@@ -224,6 +295,27 @@ export function ModelsMatrix({ data, held, gpuReachable = false, busy, today = n
 
             {view && (
                 <>
+                    {groups ? (
+                        <div className="mx-tools mx-jobs" data-jobs>
+                            <span className="mx-lbl">Job</span>
+                            {chipBtn('all', 'All', f.group === null, () => setF({ group: null, chip: null, row: null }))}
+                            {groups.map((g) => {
+                                const chipOf = (c: (typeof g.chips)[number]) => chipBtn(c.id, c.label, f.group === g.id && f.chip === c.id,
+                                    () => setF(f.group === g.id && f.chip === c.id && f.row === null ? { group: g.id, chip: null, row: null } : { group: g.id, chip: c.id, row: null }),
+                                    { 'data-chip': c.id, ...(c.job ? { 'data-tool': c.job } : {}) });
+                                if (flatJobs || g.chips.length === 1) return g.chips.length === 1 && !flatJobs
+                                    ? chipBtn(g.id, g.label, f.group === g.id, () => setF({ group: g.id, chip: g.chips[0].id, row: null }), { 'data-group': g.id, 'data-chip': g.chips[0].id, ...(g.chips[0].job ? { 'data-tool': g.chips[0].job } : {}) })
+                                    : <Fragment key={g.id}>{g.chips.map(chipOf)}</Fragment>;
+                                const on = f.group === g.id;
+                                return (
+                                    <Fragment key={g.id}>
+                                        {chipBtn(g.id, `${g.label} ${on ? '▾' : '▸'}`, on && f.chip === null, () => setF({ group: g.id, chip: null, row: null }), { 'data-group': g.id })}
+                                        {on && <span className="mx-sub">{g.chips.map(chipOf)}</span>}
+                                    </Fragment>
+                                );
+                            })}
+                        </div>
+                    ) : (
                     <div className="mx-tools">
                         <span className="mx-lbl">Tool</span>
                         <button type="button" className={tool === null ? 'mx-tool mx-tool--on' : 'mx-tool'} aria-pressed={tool === null} onClick={() => pickTool(null)}>All tools</button>
@@ -235,6 +327,27 @@ export function ModelsMatrix({ data, held, gpuReachable = false, busy, today = n
                         ))}
                         {tool && <span className="mx-hint">greyed = can&apos;t do {TOOL_LABEL[tool]} there · click a cell to set ★</span>}
                     </div>
+                    )}
+                    <div className="mx-tools mx-filt" data-filters>
+                        {/* change-chips-both (owner GO 2026-12-11): a picked Change it card with 2+ clip-menu rows → its rows here,
+                            at the head of the Show row (the 15" header stays two rows). */}
+                        {rowsOf && (
+                            <span className="mx-sub mx-rows" data-rows>
+                                {chipBtn('row-all', `All ${rowsOf.label}`, f.row === null, () => setF({ row: null }), { 'data-row': '' })}
+                                {rowsOf.rows!.map((r) => chipBtn(`row-${r.id}`, r.label, f.row === r.id, () => setF({ row: f.row === r.id ? null : r.id }), { 'data-row': r.id }))}
+                                <span className="mx-sep" />
+                            </span>
+                        )}
+                        <span className="mx-lbl">Show</span>
+                        {STATUS_PICKS.map((s) => chipBtn(s.id, s.label, f.status.includes(s.id), () => toggleStatus(s.id), { 'data-status-pick': s.id }))}
+                        <span className="mx-sep" />
+                        {chipBtn('mine', 'Only my keys', f.mine, () => setF({ mine: !f.mine }), { 'data-mine': '', title: KEY_TOOLTIP })}
+                        <Input className="obs-field mx-search" type="search" placeholder="Search model or maker" aria-label="Search model or maker"
+                            value={f.q} onChange={(e) => setF({ q: e.target.value })} data-search />
+                        {groups && tool && <span className="mx-hint">click a cell to rate it for {TOOL_LABEL[tool]} · greyed = can&apos;t do {TOOL_LABEL[tool]} there</span>}
+                        {filtered && <button type="button" className="mx-link" data-clear onClick={() => setF({ group: null, chip: null, row: null, status: [], mine: false, q: '' })}>Clear</button>}
+                    </div>
+                    {offGrid.length > 0 && <p className="mx-quiet" data-off-grid>Also on this card, not on this tab: {offGrid.join(' · ')}</p>}
                     {!ready && <p className="mx-quiet">Scores switch on after migration 023 is run.{data.gradesError ? ` ${data.gradesError}` : ''}</p>}
 
                     <div className="mx-wrap">
@@ -242,7 +355,7 @@ export function ModelsMatrix({ data, held, gpuReachable = false, busy, today = n
                         <thead>
                             <tr>
                                 <th className="mx-mh">Model</th>
-                                {view.columns.map((c) => {
+                                {fv!.columns.map((c) => {
                                     const word = doorHeaderWord(c.local, c.keyField, ctx);
                                     const ok = c.local ? gpuReachable : ctx.keyBag.has(c.keyField);
                                     return (
@@ -255,12 +368,16 @@ export function ModelsMatrix({ data, held, gpuReachable = false, busy, today = n
                             </tr>
                         </thead>
                         <tbody>
-                            {groupByMaker(view.rows).map(([maker, rows]) => {
-                                const older = rows.filter((r) => r.older);
-                                const shown = rows.filter((r) => !r.older || olderOpen[maker]);
+                            {fv!.rows.length === 0 && (
+                                <tr className="mx-none-row" data-nothing><td colSpan={ncol}>Nothing matches these filters.{filtered && <> <button type="button" className="mx-link" onClick={() => setF({ group: null, chip: null, row: null, status: [], mine: false, q: '' })}>Clear</button></>}</td></tr>
+                            )}
+                            {/* One tool chip → that tool's menu order, no maker groups; else maker groups + "Older". */}
+                            {(fv!.ordered ? [['', fv!.rows] as [string, MatrixRow[]]] : groupByMaker(fv!.rows)).map(([maker, rows]) => {
+                                const older = maker ? rows.filter((r) => r.older) : [];
+                                const shown = rows.filter((r) => !maker || !r.older || olderOpen[maker]);
                                 return (
-                                    <Fragment key={maker}>
-                                        <tr className="mx-grp"><td colSpan={ncol}>{maker}</td></tr>
+                                    <Fragment key={maker || 'menu-order'}>
+                                        {maker && <tr className="mx-grp"><td colSpan={ncol}>{maker}</td></tr>}
                                         {shown.map((r) => {
                                             const rowDim = !!tool && !r.jobs.includes(tool);
                                             const openCell = open?.rowId === r.rowId ? r.cells[open.colId] : undefined;
@@ -268,14 +385,14 @@ export function ModelsMatrix({ data, held, gpuReachable = false, busy, today = n
                                                 <Fragment key={r.rowId}>
                                                     <tr className={rowDim ? 'mx-row mx-row--dim' : 'mx-row'} data-row={r.rowId}>
                                                         <td>
-                                                            <button type="button" className="mx-mn" onClick={() => toggle(r.rowId, firstCol(r, view))}>{r.name}</button>
+                                                            <button type="button" className="mx-mn" onClick={() => toggle(r.rowId, firstCol(r, fv!))}>{r.name}</button>
                                                             <span className="mx-does">
                                                                 {r.jobs.map((j, i) => (
                                                                     <Fragment key={j}>{i > 0 && ' · '}{j === tool ? <b>{TOOL_LABEL[j]}</b> : TOOL_LABEL[j]}</Fragment>
                                                                 ))}
                                                             </span>
                                                         </td>
-                                                        {view.columns.map((col) => {
+                                                        {fv!.columns.map((col) => {
                                                             const c = r.cells[col.colId];
                                                             if (!c) return <td key={col.colId} data-cell={`${r.rowId}|${col.colId}`}><span className="mx-none">—</span></td>;
                                                             const cant = !!tool && !c.jobs.includes(tool);
@@ -284,6 +401,7 @@ export function ModelsMatrix({ data, held, gpuReachable = false, busy, today = n
                                                             const isOpen = open?.rowId === r.rowId && open.colId === col.colId;
                                                             const t = truth(c);
                                                             const sizeLabel = c.priceSizeLabels[0];
+                                                            const drift = falLinesFor(c, falLines);
                                                             return (
                                                                 <td key={col.colId} data-cell={`${r.rowId}|${col.colId}`} data-usable={t.usable ? 'yes' : 'no'} className={cant ? 'mx-td--dim' : undefined}>
                                                                     <button type="button" className={isOpen ? 'mx-cell mx-cell--open' : 'mx-cell'} title={sizeLabel ? `Price at the smallest size: ${sizeLabel}` : undefined} onClick={() => toggle(r.rowId, col.colId)}>
@@ -292,6 +410,7 @@ export function ModelsMatrix({ data, held, gpuReachable = false, busy, today = n
                                                                         {c.sender === 'aisdk' && <span className="mx-ex" data-sender="aisdk" title="This call sends through the Vercel AI SDK, not this manifest's own fetch.">AI SDK</span>}
                                                                         {limits && <span className="mx-ex">{limits}</span>}
                                                                         {c.closesOn && t.status !== 'closed' && <span className="mx-ex mx-ex--w">closes {shortDay(c.closesOn)}</span>}
+                                                                        {drift.length > 0 && <span className="mx-ex mx-ex--w" data-fal-drift title={drift.map((l) => `${l.endpoint}: ${l.words}`).join('\n')}>{drift[0].words}{drift.length > 1 ? ` (+${drift.length - 1} more fal changes)` : ''}</span>}
                                                                         {stars.length > 0 && <span className="mx-rec">★ {stars.map((j) => TOOL_LABEL[j]).join(', ')}</span>}
                                                                     </button>
                                                                 </td>
@@ -300,9 +419,9 @@ export function ModelsMatrix({ data, held, gpuReachable = false, busy, today = n
                                                     </tr>
                                                     {open && openCell && (
                                                         <Detail
-                                                            row={r} cell={openCell} truth={truth(openCell)} colName={view.columns.find((c) => c.colId === open.colId)?.name ?? open.colId}
+                                                            row={r} cell={openCell} truth={truth(openCell)} colName={fv!.columns.find((c) => c.colId === open.colId)?.name ?? open.colId}
                                                             tool={tool && openCell.jobs.includes(tool) ? tool : openCell.jobs[0]}
-                                                            grades={grades} ready={ready} busy={busy} ncol={ncol}
+                                                            grades={grades} ready={ready} busy={busy} ncol={ncol} falLines={falLinesFor(openCell, falLines)}
                                                             onScore={onScore} onNote={onNote} onRecommend={onRecommend}
                                                         />
                                                     )}
@@ -345,12 +464,12 @@ export function ModelsMatrix({ data, held, gpuReachable = false, busy, today = n
 }
 
 interface DetailProps {
-    row: MatrixRow; cell: MatrixCell; truth: CellTruth; colName: string; tool: Job; grades: ModelGrade[]; ready: boolean; busy?: boolean; ncol: number;
+    row: MatrixRow; cell: MatrixCell; truth: CellTruth; colName: string; tool: Job; grades: ModelGrade[]; ready: boolean; busy?: boolean; ncol: number; falLines?: FalDriftLine[];
     onScore: ModelsMatrixProps['onScore']; onNote: ModelsMatrixProps['onNote']; onRecommend: ModelsMatrixProps['onRecommend'];
 }
 
 /** The detail row under a model: one door's sizes + prices, limits, last proof, and the grade controls (per tool + cell). */
-function Detail({ row, cell, truth, colName, tool, grades, ready, busy, ncol, onScore, onNote, onRecommend }: DetailProps) {
+function Detail({ row, cell, truth, colName, tool, grades, ready, busy, ncol, onScore, onNote, onRecommend, falLines = [] }: DetailProps) {
     const gTool = gradeTool(tool);
     const key = cellGradeKey(row.modelKey, cell.colId);
     const g = gradeOf(grades, gTool, key);
@@ -379,6 +498,11 @@ function Detail({ row, cell, truth, colName, tool, grades, ready, busy, ncol, on
                             </div>
                         ) : <p className="mx-proof">No price yet.</p>}
                         </>)}
+                        {cell.ladder.length > 0 && (<>
+                            <h5 className="mx-h5gap">Draft → biggest</h5>
+                            {cell.ladder.map((l, i) => <p key={i} className="mx-proof" data-ladder>{l}</p>)}
+                        </>)}
+                        {cell.upscaleMax && <p className="mx-proof" data-upscale-max>Upscales up to {cell.upscaleMax}</p>}
                         <h5 className="mx-h5gap">Can&apos;t do here</h5>
                         <p className="mx-proof">{cant.length ? cant.join(' · ') : 'Nothing missing'}</p>
                     </div>
@@ -394,7 +518,12 @@ function Detail({ row, cell, truth, colName, tool, grades, ready, busy, ncol, on
                             ) : truth.proven ? 'Proven — no run on file for this door yet'
                                 : truth.status === 'not-connected' ? 'Not connected yet' : 'Not tested yet'}
                         </p>
-                        {cell.closesOn && <p className="mx-proof mx-ex--w">The maker closes it on {shortDay(cell.closesOn)}.</p>}
+                        {cell.fitsToShot && <p className="mx-proof mx-ex--w" data-fits-to-shot>{cell.fitsToShot}</p>}
+                        {cell.closesOn && <p className="mx-proof mx-ex--w">{truth.status === 'closed' ? 'The maker retired it' : 'The maker closes it'} on {shortDay(cell.closesOn)}.{cell.closesNote ? ` ${cell.closesNote}` : ''}</p>}
+                        {falLines.length > 0 && (<>
+                            <h5 className="mx-h5gap">fal says (weekly check)</h5>
+                            {falLines.map((l, i) => <p key={i} className="mx-proof mx-ex--w" data-fal-drift-detail>{l.endpoint}: {l.words}</p>)}
+                        </>)}
                     </div>
                     <div>
                         <h5>Your rating · {TOOL_LABEL[tool]}</h5>
@@ -438,6 +567,9 @@ export function ModelsView() {
     const [held, setHeld] = useState<HeldKeys>({});
     const [gpuReachable, setGpuReachable] = useState(false);
     const [study, setStudy] = useState<StudyShelfData | null>(null);
+    const [falCheck, setFalCheck] = useState<FalCheckData | undefined>(undefined);
+    const [falCheckError, setFalCheckError] = useState<string | null>(null);
+    const [falBusy, setFalBusy] = useState(false);
 
     useEffect(() => {
         let live = true;
@@ -450,7 +582,16 @@ export function ModelsView() {
         // GRID 5b: the shelf is its own request (never slows the matrix); a failure is shown as the shelf's error line.
         loadStudyShelf().then((s) => { if (live) setStudy(s); },
             (e: unknown) => { if (live) setStudy({ toStudy: [], toStudyError: e instanceof Error ? e.message : String(e) }); });
+        loadFalCheck().then((f) => { if (live) setFalCheck(f); }, (e: unknown) => { if (live) setFalCheckError(e instanceof Error ? e.message : String(e)); });
         return () => { live = false; };
+    }, []);
+
+    const checkFal = useCallback(async () => {
+        setFalBusy(true);
+        setFalCheckError(null);
+        try { setFalCheck(await checkFalNow()); }
+        catch (e) { setFalCheckError(e instanceof Error ? e.message : String(e)); } // shown word for word
+        finally { setFalBusy(false); }
     }, []);
 
     const run = useCallback(async (act: () => Promise<ModelsData>) => {
@@ -479,6 +620,10 @@ export function ModelsView() {
                     onNote={(tool, key, n) => run(() => setNote(tool, key, n))}
                     onRecommend={(tool, key, on) => run(() => setRecommended(tool, key, on))}
                     study={study}
+                    falCheck={falCheck}
+                    falCheckError={falCheckError}
+                    falBusy={falBusy}
+                    onCheckFal={checkFal}
                 />
             )}
         </div>

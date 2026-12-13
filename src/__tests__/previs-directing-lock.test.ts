@@ -324,7 +324,7 @@ describe('6 · render on demand', () => {
 
 describe('7 · the AD', () => {
     it('setShotCameraInRoom is appended last, calls setRoomCameraKey and is read back', async () => {
-        const t = AD_TOOLS[AD_TOOLS.length - 9]; // shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey)
+        const t = AD_TOOLS[AD_TOOLS.length - 10]; // take-reuse +1 2026-12-11 (reuseTakeRecipe); shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey)
         expect(t.key).toBe('setShotCameraInRoom');
         expect(CONFIRMS.setShotCameraInRoom).toBeTypeOf('function');
         expect(readFileSync('src/lib/assistant-director/ad-set-viewer-tools.ts', 'utf8')).toMatch(/setRoomCameraKey\(key,/);

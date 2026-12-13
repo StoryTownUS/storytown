@@ -65,10 +65,10 @@ describe('THE lookup — Storyboard ↔ Muybridge shots', () => {
         expect(args.segmentId).toBe('1A');
         const before = JSON.stringify(segs());
         const out = await executeADTool({ tool: 'setVideoEngine', args: { segmentId: '1A', engine: 'best' } });
-        expect(out.status).toBe('error');
-        if (out.status === 'error') {
-            expect(out.result.errorKind).toBe('ask-director');
-            expect(out.result.message).not.toMatch(/seg-a/); // plain names only
+        expect(out.status).toBe('needs-approval'); // ad-approval-loop-2: the choice card
+        if (out.status === 'needs-approval') {
+            expect(out.prompt).not.toMatch(/seg-a/); // plain names only (ids ride as the buttons' values)
+            expect(out.choices?.map((c) => c.value).sort()).toEqual(['seg-a', 'seg-a2']);
         }
         expect(out.lookup).toEqual([{ param: 'segmentId', status: 'several', choices: 2 }]);
         expect(JSON.stringify(segs())).toBe(before);

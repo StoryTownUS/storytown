@@ -12,6 +12,7 @@
    Pure: no React, no store.
    ═══════════════════════════════════════════════════════════════ */
 import type { GridJob } from '@/lib/studio-bridge/grid';
+import { upscaleOutputs } from '@/lib/studio-bridge/upscale-outputs';
 
 export type FinishingKind = 'refine' | 'upscale' | 'decompress';
 
@@ -85,7 +86,14 @@ export function sizeId(p: { w: number; h: number }): string {
 
 /** rehearsal 3 G9 (2026-11-28): the Upscale card's sizes reach down to 720 on the short side — SeedVR2's smallest
  *  wire size (fal: target_resolution 720p | 1080p | 1440p | 2160p) and what Kling O3 Edit needs (sourceMinPx 720). */
-export const UPSCALE_SHORT_EDGES: readonly number[] = [2160, 1440, 1080, 720];
+/** UPRES LADDER (2026-12-08): + 4320 (7680 × 4320, 8K) — shown only for an engine whose maker allows it. */
+export const UPSCALE_SHORT_EDGES: readonly number[] = [4320, 2160, 1440, 1080, 720];
+
+/** The Upscale card's short edges for the PICKED engine: only those up to its own max (`upscaleMaxShortEdgeOf`, read
+ *  from the manifest — never a hand list here). No max known → the old top, 2160. */
+export function upscaleShortEdgesFor(maxShort = 2160): number[] {
+    return UPSCALE_SHORT_EDGES.filter(e => e <= maxShort);
+}
 
 /** The Upscale card's default Size: the SMALLEST one bigger than the clip (an upscale costs by the output's pixels —
  *  never 4K unasked; a 1536×672 clip → 720 short side, just what "Upscale first" for Kling needs). Clip size unknown,
@@ -98,10 +106,16 @@ export function defaultUpscaleSize(sizes: readonly PixelChoice[], source?: { w?:
 }
 
 /** The Size a card SENDS when nobody picked one — the card's shown default, the run's (card button AND the AD) and the
- *  pay card's price all read THIS, so the price is for the size that runs. Upscale = `defaultUpscaleSize`; others = the
- *  biggest. undefined = this card has no Size row. */
-export function cardDefaultSize(kind: FinishingKind, aspect: string | null | undefined, source?: { w?: number; h?: number }): PixelChoice | undefined {
+ *  pay card's price all read THIS, so the price is for the size that runs. SOURCE-SIZE TRUTH (owner 2026-12-08): Upscale
+ *  = the picked engine's SMALLEST real output from the clip's MEASURED pixels (upscale-outputs `upscaleOutputs`, the
+ *  clip's own shape — never the project's); clip unmeasured or no engine = undefined (the run is refused in plain words).
+ *  Others = the biggest. undefined = this card has no Size row. */
+export function cardDefaultSize(kind: FinishingKind, aspect: string | null | undefined, source?: { w?: number; h?: number }, engineId?: string): (PixelChoice & { target?: string }) | undefined {
     if (!FINISHING_CARDS[kind].size) return undefined;
-    if (kind === 'upscale') return defaultUpscaleSize(finishingSizes(aspect, UPSCALE_SHORT_EDGES), source);
+    if (kind === 'upscale') {
+        if (!source?.w || !source.h || !engineId) return undefined;
+        const r = upscaleOutputs(engineId, { w: source.w, h: source.h })[0];
+        return r ? { w: r.w, h: r.h, label: r.label, ...(r.target ? { target: r.target } : {}) } : undefined;
+    }
     return finishingSizes(aspect)[0];
 }

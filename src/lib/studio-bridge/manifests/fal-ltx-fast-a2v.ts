@@ -70,6 +70,7 @@ export const falLtxFastA2vManifest: ProviderManifest = {
     id: 'fal-ltx-fast-a2v',
     name: 'LTX 2.5 Fast · Audio to Video',
     organization: 'fal.ai',
+    falEndpoints: ['lightricks/ltx-2.5/audio-to-video/fast'],
     description:
         'LTX 2.5 Fast audio-to-video via fal.ai queue. ' +
         'Generates a video clip synced to an audio track (2–20 s). ' +

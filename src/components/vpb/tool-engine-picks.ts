@@ -17,6 +17,7 @@
 import { toolEngines, type ToolEngine, type ToolEnginesOptions } from '@/lib/studio-bridge/tool-engines';
 import type { GridJob } from '@/lib/studio-bridge/grid';
 import type { TruthContext } from '@/lib/studio-bridge/cell-truth';
+import { getProviderById } from '@/lib/studio-bridge/registry';
 
 export interface ToolEnginePick {
     /** 'auto', or the canonical `manifestId|modelId` this pick writes to the tool's `engine` param. */
@@ -28,6 +29,9 @@ export interface ToolEnginePick {
     /** The GRID cell's own price (null = no price published) — never invented. */
     price: number | null;
     doorName?: string;
+    /** CHANGE-CARDS-HONEST: other GRID cells that are the SAME engine on the SAME door under the same name (one maker
+     *  endpoint wired twice) — folded into this one row, never listed twice. */
+    alsoIds?: string[];
 }
 
 export function canonicalEngineId(e: Pick<ToolEngine, 'manifestId' | 'modelId'>): string {
@@ -50,21 +54,32 @@ export function toolEnginePicks(
     ];
 
     let matched = targetId === 'auto';
+    // CHANGE-CARDS-HONEST (owner 2026-12-08, live: Restyle listed "Kling 3.0 Omni Edit (fal.ai)" three times): ONE row per
+    // engine. Same name on the same door = the maker's own tier names ("Kling 3.0 Omni Edit (Pro)", the model's registry
+    // name); still the same words = the same endpoint wired twice → one row (`alsoIds`). Another door → "(door)".
+    const specName = (e: ToolEngine) => getProviderById(e.manifestId)?.models.find(m => m.id === e.modelId)?.name ?? e.name;
+    const byName = new Map<string, ToolEnginePick>();
     for (const engine of engines) {
         const id = canonicalEngineId(engine);
         const selected = id === targetId;
         if (selected) matched = true;
-        const sameNameCount = engines.filter(e => e.name === engine.name).length;
-        picks.push({
+        const sameDoor = engines.filter(e => e.name === engine.name && e.doorName === engine.doorName).length > 1;
+        const otherDoor = engines.some(e => e.name === engine.name && e.doorName !== engine.doorName);
+        const name = `${sameDoor ? specName(engine) : engine.name}${otherDoor ? ` (${engine.doorName})` : ''}`;
+        const kept = byName.get(name);
+        if (kept) { kept.alsoIds = [...(kept.alsoIds ?? []), id]; if (selected) kept.selected = true; continue; }
+        const pick: ToolEnginePick = {
             id,
             // GRAYED-MENUS lock: a cell these keys can't reach stays listed, grayed, with what unlocks it.
-            label: `${sameNameCount > 1 ? `${engine.name} (${engine.doorName})` : engine.name}${engine.truth.usable ? '' : ` — ${engine.truth.unlock ?? engine.truth.label}`}`,
+            label: `${name}${engine.truth.usable ? '' : ` — ${engine.truth.unlock ?? engine.truth.label}`}`,
             usable: engine.truth.usable,
             reason: engine.truth.reason,
             selected,
             price: engine.cell.price,
             doorName: engine.doorName,
-        });
+        };
+        byName.set(name, pick);
+        picks.push(pick);
     }
 
     if (!matched && targetId !== 'auto') {

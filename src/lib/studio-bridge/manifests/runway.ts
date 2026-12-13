@@ -31,7 +31,9 @@ import type {
     AsyncLifecycle,
     Resolution,
     VideoControlsDescriptor,
+    CardSetting,
 } from '../types';
+import { applyCardSettings } from '../card-settings';
 import { ProviderJobFailedError } from '../provider-job-failed';
 
 // ─── Constants ───
@@ -50,6 +52,30 @@ function mapRatio(aspectRatio?: string): string {
         default:     return '1280:720';
     }
 }
+
+// ─── Card settings (CHANGE-CARDS-SETTINGS, owner GO 2026-12-09) ───
+// Runway's own fields, names / values verbatim (research/change-cards-mockup/maker-docs/runway-aleph-2.md and
+// runway-act-two.md, read 2026-12-09 from docs.dev.runwayml.com/api.md). Door-owned: the clip / character / prompt,
+// Aleph's timed `keyframes` (Guide Frames, providerOptions.keyframes), the deprecated `ratio`, and Aleph's
+// `outputFormat` / `proresProfile` (mp4 only: a card shows a playable clip and the non-mp4 surcharge isn't priced).
+const PUBLIC_FIGURES: CardSetting = {
+    kind: 'choice', key: 'publicFigureThreshold', label: 'Public figures', sendAs: 'contentModeration.publicFigureThreshold', advanced: true,
+    choices: [{ value: 'auto', label: 'Model decides' }, { value: 'low', label: 'Less strict' }],
+};
+const RUNWAY_SEED: CardSetting = { kind: 'number', key: 'seed', label: 'Seed', sendAs: 'seed', integer: true, advanced: true };
+const ALEPH2_SETTINGS: CardSetting[] = [
+    { kind: 'choice', key: 'targetAspectRatio', label: 'Expand to shape', sendAs: 'targetAspectRatio',
+        choices: ['16:9', '4:3', '3:2', '1:1', '2:3', '3:4', '9:16', '21:9'].map((v) => ({ value: v, label: v })) },
+    RUNWAY_SEED, PUBLIC_FIGURES,
+];
+const ACT_TWO_SETTINGS: CardSetting[] = [
+    { kind: 'choice', key: 'bodyControl', label: 'Body moves too', sendAs: 'bodyControl',
+        choices: [{ value: true, label: 'On' }, { value: false, label: 'Off (face only)' }] },
+    { kind: 'slider', key: 'expressionIntensity', label: 'Expression strength', sendAs: 'expressionIntensity', min: 1, max: 5, step: 1, def: 3 },
+    { kind: 'choice', key: 'ratio', label: 'Size', sendAs: 'ratio',
+        choices: ['1280:720', '720:1280', '960:960', '1104:832', '832:1104', '1584:672'].map((v) => ({ value: v, label: v.replace(':', ' × ') })) },
+    RUNWAY_SEED, PUBLIC_FIGURES,
+];
 
 // ─── Model Pricing ───
 // Credits-based: 1 credit = $0.01. Verified 2026-07-14 against docs.dev.runwayml.com.
@@ -157,6 +183,17 @@ const runwayAsyncLifecycle: AsyncLifecycle = {
         const endpoint = (reqBody._endpoint as string) || '/text_to_video';
         // Remove internal marker before sending
         const { _endpoint: _, ...cleanBody } = reqBody;
+        // CHANGE-CARDS-SEND-CLIP (live 2026-12-08): Runway fetches the clip by https — a data-URI clip is put on our own
+        // short-lived signed link first, the SAME hosting fal-seedvr's submit uses (host-frame hostMedia).
+        const host = async (v: unknown): Promise<unknown> => {
+            if (typeof v !== 'string' || !v.startsWith('data:')) return v;
+            try { return await (await import('@/lib/ai/host-frame')).hostMedia(v); } catch (e) {
+                throw new Error(`Couldn't send the clip to Runway: ${e instanceof Error ? e.message : String(e)}. Nothing was spent.`);
+            }
+        };
+        if (cleanBody.videoUri) cleanBody.videoUri = await host(cleanBody.videoUri);
+        const ref = cleanBody.reference as { uri?: unknown } | undefined;
+        if (ref?.uri) cleanBody.reference = { ...ref, uri: await host(ref.uri) };
 
         const res = await fetch(`${RUNWAY_BASE_URL}${endpoint}`, {
             method: 'POST',
@@ -324,7 +361,9 @@ export const runwayManifest: ProviderManifest = {
         },
         {
             id: 'aleph2',
-            capabilities: ['video-to-video', 'color-grade'], // TOOLS-C3 (2026-11-07): also the 'grade' job — prompt-driven re-look re-creates the picture, reuses this cell (maker docs: docs.dev.runwayml.com/guides/models, checked 2026-11-07)
+            // CHANGE-CARDS-SETTINGS (2026-12-09): + the Change it cards it does, per Runway's Aleph 2.0 docs (restyle, relight,
+            // backgrounds, add/remove things, VFX — research/change-cards-mockup/maker-docs/runway-aleph-2.md).
+            capabilities: ['video-to-video', 'color-grade', 'restyle-video', 'relight-video', 'background-video', 'region-edit-video', 'vfx-video'], // TOOLS-C3 (2026-11-07): also the 'grade' job — prompt-driven re-look re-creates the picture, reuses this cell (maker docs: docs.dev.runwayml.com/guides/models, checked 2026-11-07)
             name: 'Aleph 2.0 (video edit)',
             sourceUrl: 'https://docs.dev.runwayml.com/guides/models/',
             checkedAt: '2026-11-24',
@@ -332,6 +371,7 @@ export const runwayManifest: ProviderManifest = {
             costPerUnit: 0.28,    // 28 credits/sec, 56-credit ($0.56) minimum per generation
             unit: 'per-second',
             supportedFeatures: ['video-to-video', 'reimagine', 'keyframe-guided-edit', 'up-to-30s'],
+            cardSettings: ALEPH2_SETTINGS,
         },
         // Act-Two — Runway's character-performance endpoint (driving video + character picture → the character
         // performs it), distinct from Aleph 2.0 (plain restyle). VIDEO-GRID (2026-11-11): sent by THIS manifest
@@ -339,7 +379,7 @@ export const runwayManifest: ProviderManifest = {
         // (POST /v1/act-two) is gone.
         {
             id: 'act-two',
-            capabilities: ['performance-transfer'],
+            capabilities: ['performance-transfer', 'reimagine-performance'], // face + body (maker-docs/runway-act-two.md)
             name: 'Act-Two',
             sourceUrl: 'https://docs.dev.runwayml.com/guides/models/',
             checkedAt: '2026-11-24',
@@ -348,6 +388,7 @@ export const runwayManifest: ProviderManifest = {
             costPerUnit: 0.05,
             unit: 'per-second',
             supportedFeatures: ['performance-transfer', 'driving-video', 'character-image'],
+            cardSettings: ACT_TWO_SETTINGS,
             ownProofOnly: true, // wire new 2026-11-11, never run — the door's wireVerified never covers it
         },
     ],
@@ -373,6 +414,10 @@ export const runwayManifest: ProviderManifest = {
                 ratio: mapRatio(req.aspectRatio),
                 _endpoint: '/character_performance',
             };
+            // A card run: the card owns bodyControl / expressionIntensity / ratio (unset = Runway's own default).
+            const card = req.providerOptions?.cardSettings;
+            if (card) { delete ab.bodyControl; delete ab.expressionIntensity; delete ab.ratio; }
+            applyCardSettings(ab, 'Runway Act-Two', ACT_TWO_SETTINGS, card);
             return { url: `${RUNWAY_BASE_URL}/character_performance`, method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Runway-Version': RUNWAY_API_VERSION }, body: ab };
         }
 
@@ -407,6 +452,7 @@ export const runwayManifest: ProviderManifest = {
             if (modelId === 'aleph2' && keyframes?.length) {
                 body.keyframes = keyframes.slice(0, 5);
             }
+            if (modelId === 'aleph2') applyCardSettings(body, 'Runway Aleph 2.0', ALEPH2_SETTINGS, req.providerOptions?.cardSettings);
         }
 
         // Internal marker: tells asyncLifecycle.submit which endpoint to hit

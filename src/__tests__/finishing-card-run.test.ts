@@ -102,7 +102,7 @@ describe('runFinishingCard', () => {
         ];
         const { deps } = harness(nodes, [{ source: 'clip', target: 'refine-1', targetHandle: FINISH_HANDLES.clipIn }]);
         const r = await runFinishingCard(spec, 'refine-1', deps, { width: 3840, height: 2160 });
-        expect(r).toEqual({ ok: true, mediaKey: 'vault:out1' });
+        expect(r).toMatchObject({ ok: true, mediaKey: 'vault:out1', promise: { w: 3840, h: 2160 } });
         expect(runFinishingTool).toHaveBeenCalledWith(expect.objectContaining({ job: 'refine', door: 'fal', modelId: 'topaz', inputMediaKey: 'vault:in', settings: { width: 3840, height: 2160, prompt: 'grain' } }));
         // TOOLS-H12b: runFinishingCard always wires an onPending hook so a submitted job's
         // pending state is saved the instant it is sent, not only when the call returns.

@@ -19,6 +19,10 @@ export interface AppEventReadRow {
     error: string | null; more: string | null;
     /** detail.check (a shot warning's A1–A6): A2 = a camera move that SAID its ends — a note, never a warning (owner 2026-12-03). */
     check?: string | null;
+    /** detail.import: set on a timeline-import line (noteTimelineImport) — counted as other, never a shot warning. */
+    imported?: string | null;
+    /** detail.repair: the take file repair line (noteTakeFileRepair) — counted as other, never a shot warning. */
+    repaired?: string | null;
 }
 /** One failed AI call, error or shot warning, as the page lists it. */
 export interface AppTroubleLine {
@@ -71,7 +75,9 @@ export function appUse(rows: readonly AppEventReadRow[], ctx: AppUseContext): Om
             u.aiCalls += 1;
             if (r.level !== 'error') continue;
             nth = u.aiFailed += 1;
-        } else if (r.kind === 'action') { // ponytail: every action row is a shot warning today; another action needs its own bucket
+        } else if (r.kind === 'action') {
+            // A timeline import line (detail.import) is not a shot warning: counted as other.
+            if (r.imported || r.repaired) { u.other += 1; continue; }
             if (r.check === 'A2') { u.movesSaid += 1; continue; } // a said move is allowed: counted, never listed as trouble
             if (r.level === 'ok') u.shotFixed += 1; else if (r.level === 'question') u.shotWentAhead += 1; else u.shotWarnings += 1;
             nth = u.shotWarnings + u.shotFixed + u.shotWentAhead;
@@ -97,7 +103,7 @@ export async function listAppUse(days: number, ownerId: string): Promise<AppUse>
     const since = new Date(Date.now() - days * 86_400_000).toISOString();
     // ponytail: filters on client_at like the AD read; 034 has no index on it alone — add one when the table is big.
     const rows = await readAll<AppEventReadRow>(() => svc.sb.from('app_events')
-        .select('id,user_id,session_id,ad_session_id,ad_turn,project_id,page,kind,name,part,level,client_at,error:detail->>error,more:detail->>more,check:detail->>check')
+        .select('id,user_id,session_id,ad_session_id,ad_turn,project_id,page,kind,name,part,level,client_at,error:detail->>error,more:detail->>more,check:detail->>check,imported:detail->>import,repaired:detail->>repair')
         .gte('client_at', since).order('client_at', { ascending: false }).order('id', { ascending: true }))
         .catch((e: Error) => {
             throw new Error(/app_events/.test(e.message) && /(does not exist|schema cache|Could not find)/i.test(e.message)

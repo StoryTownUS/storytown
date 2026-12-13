@@ -116,6 +116,7 @@ export const FAL_SEEDANCE_MANIFEST: ProviderManifest = {
     id: 'fal-seedance',
     name: 'Seedance 2.0 · fal.ai',
     organization: 'fal.ai',
+    falEndpoints: ['bytedance/seedance-2.0/image-to-video', 'bytedance/seedance-2.0/reference-to-video'],
     description: 'ByteDance Seedance 2.0 — cinematic I2V with motion conditioning & native audio.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

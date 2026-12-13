@@ -35,6 +35,8 @@ export async function POST(request: NextRequest) {
             keyframes: body.keyframes,
             hdr: body.hdr,
             exr: body.exr,
+            // CHANGE-CARDS-SETTINGS: the picked engine's own card settings (ModelSpec.cardSettings) → the manifest.
+            ...(body.cardSettings && typeof body.cardSettings === 'object' && !Array.isArray(body.cardSettings) ? { cardSettings: body.cardSettings } : {}),
         };
 
         const result = await runPerfTransferCell(req, keyBag);

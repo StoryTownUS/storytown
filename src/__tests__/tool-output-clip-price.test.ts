@@ -10,7 +10,7 @@ import { getProviderById } from '@/lib/studio-bridge/registry';
 import { estimateCost } from '@/lib/studio-bridge/cost';
 import type { ClipSourceFacts } from '@/components/vpb/ltx/finishing-card-run';
 
-const FLASHVSR = { manifestId: 'fal-flashvsr', modelId: 'flashvsr' };
+const FLASHVSR = { manifestId: 'fal-flashvsr-plus', modelId: 'flashvsr-plus' };
 
 describe('outputPrice with the clip\'s real facts (t_052a585f)', () => {
     const facts: ClipSourceFacts = { sourceWidth: 3840, sourceHeight: 2160, sourceFps: 24, durationSec: 8 };

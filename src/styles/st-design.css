@@ -404,6 +404,17 @@ html:not([data-theme="light"]) .spe-menu-check { color: rgb(var(--gold-rgb, 210,
 }
 .st-menu button { min-height: 26px; border-radius: 4px; padding-left: 8px !important; padding-right: 8px !important; transition: none; } /* menus: NO fade (house rule) — same instant highlight as the top bar */
 .st-menu button:not(.text-red-400) { color: var(--tc-tx-e6e6e8) !important; }
+/* Clip menu LABEL dots (owner 2026-12-09): small 12px dots, not 26px menu-row buttons. Lock: menu-closed-lock. */
+.st-menu [data-testid="clip-label-dots"] button { min-height: 0; padding: 0 !important; border-radius: 9999px; }
+/* CLIP MENU SHORT (owner GO 2026-12-11): icon + word buttons in a row, speed chips, side folders, 28 px take arrows. */
+.st-menu .st-menu__tool { min-height: 0; padding: 4px 2px !important; font-size: 10px; line-height: 1.1; }
+.st-menu .st-menu__chip { min-height: 22px; padding: 0 5px !important; font-size: 10px; }
+.st-menu .st-menu__take-arrow { width: 28px; height: 28px; min-height: 28px; padding: 0 !important; flex-shrink: 0; }
+.st-menu .st-menu__take-arrow:disabled { opacity: .3; cursor: default; }
+.st-menu .st-menu__folder { padding: 5px 8px !important; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--tc-tx-e6e6e8); }
+.st-menu .st-menu__folder[aria-expanded="true"] { background: var(--st-sel-bg); }
+.st-menu .st-menu__folder[aria-expanded="true"]::after { transform: none; }
+.st-menu__tag { display: inline-block; margin-right: 5px; padding: 0 4px; border-radius: 3px; font-size: 9px; background: rgba(var(--tint-rgb), .10); color: var(--tc-tx-e6e6e8); }
 .st-menu button:hover:not(:disabled) {
   background: rgba(var(--gold-rgb, 210, 162, 60), .18) !important; color: #fff !important;
   box-shadow: inset 2px 0 0 rgba(var(--gold-rgb, 210, 162, 60), .9);
@@ -839,3 +850,11 @@ body:has(.train-menu-window) [data-state="open"].backdrop-blur-sm { background: 
 /* Caption boxes grow to fit their whole caption BY DEFAULT (owner 2026-11-20). The browser's own CSS `field-sizing: content`
    (no resize script); still drag-resizable, never smaller than 3 lines. */
 .trs-text--fit { field-sizing: content; min-height: calc(3lh + 12px); resize: vertical; }
+
+/* FINISH vs UPSCALE (owner GO 2026-12-08 mockups): a take's DRAFT / Finished tag (finish-choices `takeTag`) — timeline
+   clip, shot card header, takes list — and the light amber stripe on a draft clip. Theme tokens only. */
+.st-take-tag { display: inline-block; padding: 0 4px; border: 1px solid var(--st-warn); border-radius: 3px; color: var(--st-warn);
+    font-size: 9px; font-weight: 600; line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.st-take-tag[data-kind="finished"] { border-color: transparent; color: var(--text-secondary, var(--tc-tx-a1a1aa)); }
+.st-take-stripe { position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--st-warn) 14%, transparent) 0 6px, transparent 6px 12px); }

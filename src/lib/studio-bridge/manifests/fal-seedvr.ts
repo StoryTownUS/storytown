@@ -201,6 +201,7 @@ export const falSeedvrManifest: ProviderManifest = {
     id: 'fal-seedvr',
     name: 'SeedVR2 Video Upscale',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/seedvr/upscale/video'],
     description: 'SeedVR2 — open, detail-preserving clip upscaler to 720p/1080p/1440p/4K (ByteDance SeedVR2 via fal.ai).',
 
     billingUrl: 'https://fal.ai/dashboard/billing',
@@ -250,6 +251,10 @@ export const falSeedvrManifest: ProviderManifest = {
             // capabilities: ['video-to-video']), per the TOOLS-G2a ability-tag rule.
             capabilities: ['upscale-video', 'refine', 'decompress'],
             supportedFeatures: ['video-upscale', '720p', '1080p', '1440p', '4k', 'detail-reconstruction'],
+            // UPRES LADDER (2026-12-08): fal's target_resolution enum tops out at "2160p" (fal-ai/seedvr/upscale/video/llms.txt).
+            upscaleMaxShortEdge: 2160,
+            // factor mode: "Will multiply the dimensions with this factor" (the card always sends factor mode — seedvrFactorPlan)
+            upscaleRule: { kind: 'range', field: 'upscale_factor', min: 1, max: 10 },
             // GRID-OUT (2026-11-07): read verbatim from the endpoint's own input schema
             // (SeedvrUpscaleVideoInput) documented in the file header above.
             outputOptions: {

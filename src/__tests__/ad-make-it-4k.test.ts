@@ -51,7 +51,7 @@ describe('makeIt4k — the SAME upscale door the button/row use, every finished 
     });
 
     it('LTX (local GPU) shot → unchanged: a new take, through the SAME door', async () => {
-        useSegments.setState({ segments: [seg()] });
+        useSegments.setState({ segments: [seg({ modelPick: 'comfyui|ltx-2.5-i2v' })] });
         registerUpscaleMaker(async (segmentId) => {
             expect(segmentId).toBe('seg-1');
             return { ok: true, segmentId, clipId: 'clip-2', take: 3 };
@@ -62,23 +62,21 @@ describe('makeIt4k — the SAME upscale door the button/row use, every finished 
         expect(res.data).toMatchObject({ clipId: 'clip-2', take: 3 });
     });
 
-    it('non-LTX shot → the SAME door reports a wired card, never a run — AD waits for the director', async () => {
-        useSegments.setState({ segments: [seg()] });
-        registerUpscaleMaker(async (segmentId) => ({
-            ok: true, segmentId, cardAdded: true, cardId: 'card-9', engine: 'fal (best proven)',
-            message: 'Added an Upscale card wired to this shot — fal (best proven), 3840 × 2160 — $0.40. Nothing runs until Make it is pressed on the card.',
-        }));
+    // FINISH vs UPSCALE (owner GO 2026-12-08): a take whose model has no finish has NO Finish — the AD says so and
+    // offers Upscale (addToolCard kind 'upscale' + engine + size); the door is never called.
+    it('a model with no finish → refused in plain words, pointing at Upscale; the door is never called', async () => {
+        useSegments.setState({ segments: [seg({ modelPick: 'fal-minimax-h3|minimax-h3' })] });
+        let called = false;
+        registerUpscaleMaker(async (segmentId) => { called = true; return { ok: false, segmentId, error: 'no' }; });
         const res = await getADTool('makeIt4k')!.run({ segmentId: 'seg-1' });
-        expect(res.ok).toBe(true);
-        expect(res.data).toMatchObject({ segmentId: 'seg-1', cardId: 'card-9', engine: 'fal (best proven)' });
-        expect(res.message).toMatch(/3840 × 2160/);
-        expect(res.message).toMatch(/Ask the director/);
-        expect(res.message).toMatch(/makeToolCard \(kind 'upscale', cardId card-9\)/);
-        expect(res.message).not.toMatch(/\bran\b|\bsent\b/i); // never implies the job itself ran
+        expect(res.ok).toBe(false);
+        expect(res.message).toMatch(/has no Finish/);
+        expect(res.message).toMatch(/addToolCard kind 'upscale'/);
+        expect(called).toBe(false);
     });
 
     it('the door failing (no engine door / card could not be added) is surfaced loudly', async () => {
-        useSegments.setState({ segments: [seg()] });
+        useSegments.setState({ segments: [seg({ modelPick: 'comfyui|ltx-2.5-i2v' })] });
         registerUpscaleMaker(async (segmentId) => ({ ok: false, segmentId, error: 'Could not add an Upscale card.' }));
         const res = await getADTool('makeIt4k')!.run({ segmentId: 'seg-1' });
         expect(res.ok).toBe(false);

@@ -79,6 +79,7 @@ export const falLtxColorizationManifest: ProviderManifest = {
     id: 'fal-ltx-colorization',
     name: 'LTX 2.3 Quality Colorization',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/ltx-2.3-quality/colorization'],
     description: 'Colorizes black-and-white footage — LTX-2.3, via fal.ai. $0.0024075/MP. NOT TESTED.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

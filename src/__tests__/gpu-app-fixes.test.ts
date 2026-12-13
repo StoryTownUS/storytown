@@ -183,7 +183,7 @@ describe('"available" only when the GPU answers — never because an address is 
 });
 
 describe('every route that can run a GPU recipe installs the server hooks (no "needs server hooks" throw)', () => {
-    it.each(['generate-video', 'route-video', 'route-perf-transfer', 'route-upscale-video', 'generate-image', 'bible-auto-roll', 'studio-bridge'])('%s', (r) => {
+    it.each(['generate-video', 'route-video', 'route-perf-transfer', 'generate-image', 'bible-auto-roll', 'studio-bridge'])('%s', (r) => {
         expect(read(`src/app/api/${r}/route.ts`)).toContain("import '@/lib/studio-bridge/manifests/comfyui-server-wiring'");
     });
 });

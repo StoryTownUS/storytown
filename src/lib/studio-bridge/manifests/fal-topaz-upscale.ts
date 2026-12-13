@@ -57,6 +57,7 @@ export const falTopazUpscaleManifest: ProviderManifest = {
     id: 'fal-topaz-upscale',
     name: 'Topaz Generative Upscale',
     organization: 'fal.ai',
+    falEndpoints: ['topaz/upscale/image/generative'],
     description: 'Pro delivery-grade generative upscaler that reconstructs and invents detail (Topaz Generative / Wonder) via fal.ai.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

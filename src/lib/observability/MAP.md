@@ -1,4 +1,7 @@
 # src/lib/observability — the owner's Observability page, server side (AD-O1b)
+- `fal-drift-check.ts` (grid-locks 2026-12-08, SERVER) — the weekly fal check: `cronOrOwner` (CRON_SECRET bearer or the
+  owner), `runFalDriftCheck` (never throws; fal down → ok:false + reason), `saveFalDriftReport` / `latestFalDriftReport`
+  (`fal_drift_checks`, migration 037, service role only). Only reports — never changes a manifest.
 
 - `owner.ts` — SERVER ONLY. `OBSERVABILITY_OWNERS` (= `ADMIN_EMAILS` in `src/lib/admin-accounts.ts`, the app's one admin list), `isOwnerRequest(req)` (verifies
   the Bearer token with the anon key + `auth.getUser`, then checks the email; any doubt → false),
@@ -73,6 +76,20 @@
   the door's LISTED `cell.price` marked `listed`. Status: proof on file (`proofsFor`) or grid `proven` on a non-
   routedOnly cell → proven; `!wired` → not connected. `familyOf` + `olderRowIds` fold older MAJOR versions.
   `matrixAccepts(m, tool, key)` = the route's POST check.
+- `model-page-jobs.ts` (models-page-filters, owner GO 2026-12-11) — SERVER. `buildPageJobs(ctx, onTab)` → per kind the
+  Job chips (`JobGroup`/`JobChip`, types in model-matrix-shape), each from the app's OWN list call with no keys (`NO_KEYS`):
+  Make = `rankModels`, Extend = `toolEnginePicks`, Change it = one chip per CARD (`changeItCards`: the distinct `modifier` of the
+  `CLIP_MENU_TOOLS` "Change it" rows, label = the card's tool label) → `changeEngineRows` unioned over its landing rows;
+  each card chip also carries `rows` = one sub-chip per landing row (row id + menu words, `changeEngineRows` with that
+  row's preset engine — change-chips-both 2026-12-11),
+  Pictures = `PICTURE_TOOLS` (the editor's buttons) → `pictureEngineIds` (= `getEditorProviderOptions` with every key; that
+  file is 'use client', so its filters are copied verbatim and the lock compares id for id), Sound = `soundOptions`,
+  Finishing = clip-menu rows with a `card` → `finishingCardEngines` (Merge: no model). `offGrid` = engines with no row on
+  that tab (your-GPU Change it recipes today). `buildModelMatrix()` (real GRID only) attaches it as `matrix.jobs`; cells
+  carry `engineIds` (`manifestId|modelId`). Lock `models-page-filters-lock.test.tsx`.
+- `model-page-filter.ts` — CLIENT-SAFE, PURE: `filterView`, `STATUS_PICKS`, `closingSoon`, `pickedChips` (`row` = one
+  sub-chip), `validFilter` (an old saved row-chip id → its card + row; a one-row card never keeps a `row`),
+  `loadFilters`/`saveFilters` (localStorage `FILTER_STORE_KEY`).
 - `model-matrix-shape.ts` — CLIENT-SAFE types + `KINDS`, `KIND_JOBS`, `TOOL_LABEL`, `gradeTool(job)`, `cellGradeKey`.
 - `study-shelf.ts` (GRID 5b/5c/5d) — SERVER only. `loadStudyShelf(fetch?, now?, falKey?)` loads fal,
   OpenRouter AND Higgsfield INDEPENDENTLY (three module-memory caches, three `lastGood` fallbacks;
@@ -157,6 +174,10 @@ Conversations tab (AD-O1c): `ConversationsTab.tsx` (fetch + state) → `GET /api
 018. Test: `src/__tests__/ad-observability-conversations.test.ts`.
 
 ## Traps
+- Change it chips are per CARD, never per clip-menu row: Edit Video and VFX are landed only by preset rows (Clean Plate,
+  Water…), so per-row chips had no "Edit Video" (2026-12-11). The lock compares chip ids with the `ChangeCardKey` union.
+- models-page-filters: KIND_JOBS moved `upscale-image` + `remove-background` to Pictures and `lipsync` to Sound (each tool
+  chip finds its rows on its own tab). Grades are keyed by job, not kind — nothing moved in model_grades.
 - Always pass `req` to `notFoundResponse(req)`: without it a can't-reach-sign-in shows the owner a bare 404 (H4). The
   token claim only picks the WORDS — never read data on it.
 - run-map-graph: `RULE_WORDS` is `Record<HonestyRuleId, string>` — a new honesty rule id fails the type-check until it
@@ -219,3 +240,7 @@ Conversations tab (AD-O1c): `ConversationsTab.tsx` (fetch + state) → `GET /api
 ## GRID-HONEST (t_3d319bb2, 2026-11-07)
 - `model-matrix.ts` sends FACTS (`MatrixCell.facts: CellFacts[]`, `priceSizeLabels`, row `gpu`); the browser words them with `matrixCellTruth(cell, ctx)` → `bestTruth` → `cellTruth` (studio-bridge/cell-truth). Prices = `cell-price` `cellPrice` only.
 - Trap: `matrixCellTruth` throws on a cell with no facts (loud, never a blank "ok").
+
+- UPRES LADDER (2026-12-08): `model-matrix.ts` `buildCell` adds `ladder` (per video-making door model:
+  `ladderWords(videoLadder(..))`) and `upscaleMax` (an upscale-video door's biggest size, `upscaleMaxShortEdgeOf`) — the SAME
+  functions Muybridge reads. Lock: `upres-ladder-lock.test.ts`.

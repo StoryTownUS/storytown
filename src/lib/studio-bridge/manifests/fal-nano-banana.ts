@@ -34,7 +34,7 @@ import { DEFAULT_PICTURE_MODEL } from '../default-picture-model';
 // (fal's image_urls are URLs only). Refs without a filename — or already-public
 // URLs — pass through untouched. The key comes from the request's key bag (BYOK);
 // an upload failure is LOUD and names the file — never silently drop the picture.
-async function hostNamedReferences(req: GenerationRequest, apiKey: string, keyBag: KeyBag): Promise<GenerationRequest> {
+export async function hostNamedReferences(req: GenerationRequest, apiKey: string, keyBag: KeyBag): Promise<GenerationRequest> {
     const imgReq = req as ImageGenerationRequest;
     const refs = imgReq.allReferenceImages;
     if (!refs || refs.length === 0) return req;
@@ -82,7 +82,7 @@ function falShape(model: 'nano-banana-2' | 'nano-banana-pro', asked: string | un
 // fal.ai keys are account-level (not model-restricted),
 // so any valid fal key passes this check regardless of which models are enabled.
 // ─── Error Mapping ───
-function mapFalError(status: number, body?: string): MappedError {
+export function mapFalError(status: number, body?: string): MappedError {
     const bodyLower = (body || '').toLowerCase();
 
     if (status === 401 || status === 403) {
@@ -153,6 +153,7 @@ export const falNanoBananaManifest: ProviderManifest = {
     id: 'fal-nano-banana',
     name: 'Nano Banana (fal)',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/nano-banana-2', 'fal-ai/nano-banana-2/edit', 'fal-ai/nano-banana-pro', 'fal-ai/nano-banana-pro/edit'],
     description: 'Google Nano Banana Pro (Gemini 3 Pro Image) and Nano Banana 2 (Gemini 3.1 Flash Image) via fal.ai.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

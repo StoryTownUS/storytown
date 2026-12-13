@@ -38,8 +38,10 @@ describe('TOOLS-M2 — every one of the 4 cards declares the right gridJob on it
         });
     }
 
-    it("Restyle carries NO ability filter — it wants the WHOLE video-to-video list, unlike Recast", () => {
-        expect(TOOL_BY_KEY['restyle']!.gridAbility).toBeUndefined();
+    // CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): "each card lists ONLY engines whose maker docs say they do that job" —
+    // Restyle is no longer the WHOLE video-to-video list (was TOOLS-M2), it reads its own ability.
+    it("Restyle reads its own ability (restyle-video) — no longer the WHOLE video-to-video list", () => {
+        expect(TOOL_BY_KEY['restyle']!.gridAbility).toBe('restyle-video');
     });
 });
 
@@ -56,10 +58,14 @@ describe("TOOLS-M2 — each card's Engine row == toolEngines(job, ctx) for its j
 
                 // Every GRID cell toolEngines resolves shows up as its own pick, same price,
                 // same usability — straight off the cell, never re-typed.
+                // CHANGE-CARDS-HONEST: the same endpoint wired twice (same name, same door, same maker words) is ONE pick,
+                // the other cell folded into its `alsoIds` — every cell still reachable, none listed twice.
                 const pickIds = new Set(picks.map((p) => p.id));
-                expect(picks.length).toBe(engines.length + 1); // +1 for Auto, no extra/missing pills
+                const folded = picks.flatMap((p) => p.alsoIds ?? []);
+                expect(picks.length + folded.length).toBe(engines.length + 1); // +1 for Auto, no extra/missing pills
                 for (const engine of engines) {
                     const id = canonicalEngineId(engine);
+                    if (folded.includes(id)) continue;
                     expect(pickIds.has(id), `${key}: ${id} (${engine.name}) missing from picks`).toBe(true);
                     const pick = picks.find((p) => p.id === id)!;
                     expect(pick.usable).toBe(engine.truth.usable);
@@ -153,6 +159,9 @@ describe('TOOLS-M2 fix 1 — Restyle and picture Upscale send BOTH halves of the
     });
 
     it('Restyle: /api/route-video body carries BOTH preferredProvider (door) AND modelId', async () => {
+        // the decider reads THIS browser's keys (browserTruthContextNow) — a fal key here
+        vi.doMock('@/lib/studio-bridge/browser-truth', async (orig) => ({ ...(await orig<object>()),
+            browserTruthContextNow: async () => ({ keyBag: new Set(['falKey']), gpuReachable: false, today: '2026-12-08' }) }));
         let sentBody: Record<string, unknown> | null = null;
         vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
             if (url === '/api/route-video') {
@@ -167,12 +176,23 @@ describe('TOOLS-M2 fix 1 — Restyle and picture Upscale send BOTH halves of the
         await runModifier(
             tool,
             { imageUrl: 'https://cdn.example/clip.mp4' },
-            { prompt: 'moody neon noir', preferredProvider: 'fal-x|model-b' },
+            { prompt: 'moody neon noir', preferredProvider: 'fal-kling-o3-edit|kling-o3-edit-pro', duration: 5 },
         );
 
         expect(sentBody).not.toBeNull();
-        expect(sentBody!.preferredProvider).toBe('fal-x');
-        expect(sentBody!.modelId).toBe('model-b');
+        expect(sentBody!.preferredProvider).toBe('fal-kling-o3-edit');
+        expect(sentBody!.modelId).toBe('kling-o3-edit-pro');
+        vi.doUnmock('@/lib/studio-bridge/browser-truth');
+    });
+
+    // CHANGE-CARDS-HONEST: the run asks THE video decider like the card — an engine it doesn't know is refused, nothing sent.
+    it('Restyle: an engine the decider does not know is refused before anything is sent', async () => {
+        const sent = vi.fn(async () => ({ ok: true, json: async () => ({}) }));
+        vi.stubGlobal('fetch', sent);
+        const { runModifier } = await import('@/components/vpb/run-modifier');
+        await expect(runModifier(TOOL_BY_KEY['restyle']!, { imageUrl: 'https://cdn.example/clip.mp4' },
+            { prompt: 'moody neon noir', preferredProvider: 'fal-x|model-b', duration: 5 })).rejects.toThrow(/Nothing was spent/);
+        expect(sent.mock.calls.filter((c) => String((c as unknown[])[0]).startsWith('/api/route-video'))).toEqual([]);
     });
 
     it('picture Upscale: /api/studio-bridge body carries preferredProvider (door) AND providerOptions.model', async () => {

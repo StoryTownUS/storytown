@@ -14,6 +14,7 @@ export default function StoryTownClipDialogs() {
     const box = useRef<HTMLTextAreaElement>(null);
     // The picture editor can make several versions; the one on screen when it closes is applied.
     const lastPicked = useRef<string | null>(null);
+    const lastRecipe = useRef<unknown>(undefined); // take-recipe: the editor's ImageRecipe — who made the take
     const editingSrc = m?.editing?.src;
     useEffect(() => { lastPicked.current = null; }, [editingSrc]);
     const pending = m?.pending ?? null;
@@ -62,8 +63,8 @@ export default function StoryTownClipDialogs() {
             )}
             {m.editing && (
                 <ImageEditor sourceUrl={m.editing.src} label={m.editing.label} context="muybridge"
-                    onResult={(url) => { lastPicked.current = url; }}
-                    onClose={() => { const u = lastPicked.current; lastPicked.current = null; void m.finishEdit(u && u !== m.editing?.src ? u : null); }} />
+                    onResult={(url, meta) => { lastPicked.current = url; lastRecipe.current = meta?.recipe; }}
+                    onClose={() => { const u = lastPicked.current; lastPicked.current = null; void m.finishEdit(u && u !== m.editing?.src ? u : null, lastRecipe.current); }} />
             )}
         </>
     );

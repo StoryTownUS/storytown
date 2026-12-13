@@ -87,6 +87,8 @@ export interface TimelineEditDoor {
   setPlayhead(time: number): void;
   /** rehearsal 4: the clip menu's Enable / Disable for several clips at once — ONE Ctrl+Z step. Never deletes. */
   setClipsEnabled(clipIds: string[], on: boolean): void;
+  /** bin-labels: the Bin's Get Info "From" — select this clip (like clicking it) and put the playhead at its start. */
+  selectClip(clipId: string): boolean;
 }
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
@@ -218,6 +220,13 @@ export function makeTimelineEditDoor(getState: () => EditorState, actions: DoorA
     },
     switchTimeline: (id) => { actions.openTimelineTab(id); actions.switchActiveTimeline(id); },
     setPlayhead: (t) => actions.setCurrentTime(t),
+    selectClip: (clipId) => {
+      const c = clipsNow().find((x) => x.id === clipId);
+      if (!c) return false;
+      select([clipId]);
+      actions.setCurrentTime(c.startTime);
+      return true;
+    },
   };
   if (!gesture) return door;
   // Every method but read() changes the editor (or its history) → close an open gesture first.

@@ -13,6 +13,8 @@ export interface BellLive {
     entry: (name: string) => { voice: boolean; picture: boolean } | undefined;
     unlinkedSince: (at: number) => number | null;
     offlineSince: (at: number) => number | null;
+    /** When this browser last saved every waiting cost row (0 = never) — usage-outbox. */
+    usageClearedAt?: () => number;
 }
 
 const namesIn = (s: string) => s.split(/\s*,\s*|\s+and\s+/).map((n) => n.trim()).filter(Boolean);
@@ -26,13 +28,15 @@ export function fixedNow(e: Pick<ErrorLogEntry, 'message' | 'timestamp'>, live: 
     if (pic) { const ns = namesIn(pic[1]); return ns.length > 0 && ns.every((n) => !!live.entry(n)?.picture); }
     if (/can't find (?:its|their) words/i.test(m.replace(/[‘’]/g, "'"))) return live.unlinkedSince(e.timestamp) === 0;
     if (/\bfiles? (?:is|are) offline\b/i.test(m)) return live.offlineSince(e.timestamp) === 0;
+    // LTX-RUN-FIX-2: the cost records are saved again (every waiting row, after the line was posted).
+    if (/^Not being saved: the cost records\b/i.test(m)) return (live.usageClearedAt?.() ?? 0) > e.timestamp;
     return false;
 }
 
 /** The live state, read from the stores (the open project). */
 export async function readBellLive(): Promise<BellLive> {
-    const [{ useProjectStore }, { useShotLinkStore }, ltx] = await Promise.all([
-        import('@/stores/project-store'), import('@/stores/shot-link-store'), import('@/components/vpb/ltx/ltx-persist'),
+    const [{ useProjectStore }, { useShotLinkStore }, ltx, outbox] = await Promise.all([
+        import('@/stores/project-store'), import('@/stores/shot-link-store'), import('@/components/vpb/ltx/ltx-persist'), import('@/lib/usage-outbox'),
     ]);
     const entities = useProjectStore.getState().project?.bibleEntities ?? [];
     const links = useShotLinkStore.getState();
@@ -46,6 +50,7 @@ export async function readBellLive(): Promise<BellLive> {
             const c = ltx.offlineCheck();
             return c.at > at ? c.gone : null;
         },
+        usageClearedAt: outbox.usageOutboxClearedAt,
     };
 }
 

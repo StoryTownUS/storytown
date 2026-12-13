@@ -24,6 +24,7 @@ import { JOB_MEDIUM } from './capability-map';
 import type { Capability, ModelSpec, ProviderManifest } from './studio-bridge/types';
 import { CAPABILITY_CATEGORY } from './studio-bridge/types';
 import { MODEL_PROOFS } from './studio-bridge/proofs';
+import { getProviderById } from './studio-bridge/registry';
 
 /** Bridge capability → the menu's Job. Explicit; `null` = no shot job for it. Locked by
  *  src/__tests__/one-menu-list.test.ts (every Capability must be listed). */
@@ -57,6 +58,14 @@ export const CAPABILITY_TO_JOB: Record<Capability, Job | null> = {
     'color-grade': 'grade',
     'color-correction': 'grade',
     'colorize': 'colorize',
+    'finish-draft': 'finish-draft',
+    // CHANGE-CARDS-SETTINGS: Change it card ability tags — the model's job stays video-to-video.
+    'restyle-video': 'video-to-video',
+    'relight-video': 'video-to-video',
+    'background-video': 'video-to-video',
+    'region-edit-video': 'video-to-video',
+    'vfx-video': 'video-to-video',
+    'reimagine-performance': 'video-to-video',
     'text-to-speech': 'text-to-speech',
     'sound-effects': 'text-to-sfx',
     'music-generation': 'text-to-music',
@@ -163,6 +172,14 @@ function modelJobs(p: ProviderManifest, m: ModelSpec): Job[] {
     return fallbackJob ? [fallbackJob] : jobs;
 }
 
+/** models-page-fixes (owner GO 2026-12-11: Wan2.1 + Wan 2.2 Animate Replace sat in the picture editor's Generate list):
+ *  does this model MAKE PICTURES? Read off `modelJobs` (the same per-model job list every menu uses) — false only when
+ *  every job it has is a video / sound job. No job at all (a manifest that names none) is not judged here. */
+export function makesPictures(p: ProviderManifest, m: ModelSpec): boolean {
+    const jobs = modelJobs(p, m);
+    return jobs.length === 0 || jobs.some(j => JOB_MEDIUM[j] === 'image');
+}
+
 const isLive = (p: ProviderManifest | undefined): p is ProviderManifest => !!p && !p.comingSoon;
 const norm = (s: string) => s.toLowerCase().replace(/^fal-ai\//, '').replace(/[^a-z0-9]/g, '');
 const normName = (s: string) => s.toLowerCase().replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]/g, '');
@@ -217,7 +234,13 @@ export const MANIFEST_SOURCE_NOTE = 'not researched — derived from the Studio 
  *  judged per model; a door with no logged runs yet keeps its older door-wide proof. */
 export type ProofCheck = (manifestId: string, modelId: string) => boolean;
 export const loggedProof: ProofCheck = (manifestId, modelId) =>
-    !MODEL_PROOFS.some(p => p.manifestId === manifestId) || MODEL_PROOFS.some(p => p.manifestId === manifestId && p.modelId === modelId);
+    !MODEL_PROOFS.some(p => p.manifestId === manifestId && !ownWire(manifestId, p.modelId)) || MODEL_PROOFS.some(p => p.manifestId === manifestId && p.modelId === modelId);
+/** proofs-change-it (2026-12-10): a proof of an `ownProofOnly` / `wireOwner` model is its OWN wire's — it never ends the
+ *  door-wide proof of the door's other models (LTX-2.3 22B's run must not un-prove LTX-2.5 Fast / Pro). */
+const ownWire = (manifestId: string, modelId: string) => {
+    const m = getProviderById(manifestId)?.models?.find((x) => x.id === modelId);
+    return !!(m?.ownProofOnly || m?.wireOwner);
+};
 
 /** TOOLS-G2a review fix (t_fc8b10e3, 2026-11-07): a model carrying `ModelSpec.wireOwner` is sent
  *  by another module, not this door's own requestTransformer — the door-wide `wireVerified`

@@ -20,6 +20,7 @@ import { validateFalKey } from '../fal-key-check';
 import { falQueue, takeEndpointMarker } from '../fal-queue';
 import { falContentBlockMapping } from '../fal-content-block';
 import { ProviderJobFailedError } from '../provider-job-failed';
+import { upscaledPx, factorFor, type UpscaleRound } from '../pixel-table';
 
 /** The fal key from the user's key bag (BYOK) — the auth block every fal Topaz door had verbatim. */
 export const TOPAZ_FAL_AUTH: ProviderManifest['auth'] = {
@@ -135,20 +136,21 @@ export interface TopazUpscalePlan {
  *  factor is the one that FITS inside the asked size; when that isn't exactly the asked size (another shape,
  *  above ×4, or smaller than the clip) the plan says so in plain words. No size asked = the card's
  *  `upscaleFactor`, else the maker default 2. */
-export function topazUpscalePlan(opts: Record<string, unknown>, name: string): TopazUpscalePlan {
+/** `round` = the engine's measured rounding (pixel-table UPSCALE ROUNDING); absent = the plain rounded product. */
+export function topazUpscalePlan(opts: Record<string, unknown>, name: string, round?: UpscaleRound): TopazUpscalePlan {
     const tw = num(opts.width), th = num(opts.height);
     const sw = num(opts.sourceWidth), sh = num(opts.sourceHeight);
     if (!tw || !th) {
         const factor = Math.min(4, Math.max(1, num(opts.upscaleFactor) ?? 2));
-        return { factor, ...(sw && sh ? { makes: { w: Math.round(sw * factor), h: Math.round(sh * factor) } } : {}) };
+        return { factor, ...(sw && sh ? { makes: upscaledPx({ w: sw, h: sh }, factor, round) } : {}) };
     }
     const want = { w: tw, h: th };
     if (!sw || !sh) {
         return { factor: 2, want, unknownSource: true, note: `${name} scales the clip by a factor and this clip's size couldn't be read, so it can't be told to make ${tw} × ${th}.` };
     }
     const fit = Math.min(tw / sw, th / sh);
-    const factor = +Math.min(4, Math.max(1, fit)).toFixed(4);
-    const makes = { w: Math.round(sw * factor), h: Math.round(sh * factor) };
+    const factor = factorFor({ w: sw, h: sh }, want, 1, 4, round);
+    const makes = upscaledPx({ w: sw, h: sh }, factor, round);
     if (makes.w === tw && makes.h === th) return { factor, want, makes };
     const why = fit > 4 ? `${name} goes up to ×4` : fit < 1 ? `${name} doesn't make a clip smaller` : `${name} keeps the clip's own shape (${sw} × ${sh})`;
     return { factor, want, makes, note: `${name} makes ${makes.w} × ${makes.h}, not ${tw} × ${th} — ${why}.` };

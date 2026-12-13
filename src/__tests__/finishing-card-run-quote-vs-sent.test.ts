@@ -49,7 +49,8 @@ function makeDeps(opts: { cardSettings?: Record<string, unknown>; factsDurationS
         getNodes: () => nodes,
         getEdges: () => edges,
         updateCardData: () => {},
-        clipFactsOfKey: () => ({ width: 3840, height: 2160, fps: 30, duration: opts.factsDurationSec }),
+        // SOURCE-SIZE TRUTH: a clip SeedVR2 can still make bigger (a 4K clip has nothing bigger left at its 4K top)
+        clipFactsOfKey: () => ({ width: 1920, height: 1080, fps: 30, duration: opts.factsDurationSec }),
     };
 }
 

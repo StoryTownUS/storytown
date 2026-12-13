@@ -1,6 +1,7 @@
 {
   "framework": "nextjs",
   "crons": [
-    { "path": "/api/authorship/upgrade-stamps", "schedule": "0 6 * * *" }
+    { "path": "/api/authorship/upgrade-stamps", "schedule": "0 6 * * *" },
+    { "path": "/api/observability/models/fal-check", "schedule": "0 7 * * 1" }
   ]
 }

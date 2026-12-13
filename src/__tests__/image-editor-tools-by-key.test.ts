@@ -28,13 +28,13 @@ describe('image editor — each tool offers only what the user\u2019s keys can r
         keys = { falKey: 'f' };
         expect(ids('remove-background')).toEqual(['fal-birefnet', 'fal-bria-rmbg']);
         expect(ids('relight')).toEqual([]);
-        expect(ids('instruct-edit')).toEqual(['fal-nano-banana', 'fal-flux-kontext', 'fal-seedream-edit']);
+        expect(ids('instruct-edit')).toEqual(['fal-nano-banana', 'fal-flux-kontext', 'fal-seedream-edit', 'fal-gpt-image']); // GPT Image on fal: untested → last
     });
 
     it('both keys: Google first for Change/Relight; Face shows only the face tool (no relight/edit models leak in)', () => {
         keys = { googleKey: 'g', falKey: 'f' };
         expect(ids('relight')).toEqual(['nano-banana', 'google-nano-banana-21']);
-        expect(ids('instruct-edit')).toEqual(['nano-banana', 'google-nano-banana-21', 'fal-nano-banana', 'fal-flux-kontext', 'fal-seedream-edit']);
+        expect(ids('instruct-edit')).toEqual(['nano-banana', 'google-nano-banana-21', 'fal-nano-banana', 'fal-flux-kontext', 'fal-seedream-edit', 'fal-gpt-image']);
         expect(ids('image-edit')).toEqual(['fal-face-enhance', 'fal-codeformer']);
     });
 

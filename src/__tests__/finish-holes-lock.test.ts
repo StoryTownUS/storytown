@@ -28,7 +28,7 @@ describe('F-1 a result is reused only for the SAME engine + settings + source', 
     const steps = (size: { w: number; h: number }): FinishStepPick[] => FINISH_CHAIN.map((kind) => ({ kind, on: kind === 'upscale', engine: PRECISION, ...(kind === 'upscale' ? { size } : {}) }));
     const nodes = [
         { id: 'segment-s1', type: 'segmentNode', data: {} },
-        { id: 'up-1', type: 'upscaleNode', data: { resultMediaKey: 'mk-small', engine: PRECISION, ranWith: { engine: `${PRECISION.manifestId}|${PRECISION.modelId}`, settings: { width: 1280, height: 720 }, sourceKey: 'clip-s1' } } },
+        { id: 'up-1', type: 'upscaleNode', data: { resultMediaKey: 'mk-small', engine: PRECISION, ranWith: { engine: `${PRECISION.manifestId}|${PRECISION.modelId}`, settings: { width: 1698, height: 720 }, sourceKey: 'clip-s1' } } },
     ];
     const edges = [{ source: 'segment-s1', target: 'up-1', targetHandle: FINISH_HANDLES.clipIn }];
     const base = {
@@ -37,6 +37,7 @@ describe('F-1 a result is reused only for the SAME engine + settings + source', 
     };
 
     it('"redo the finish bigger" → NOT the old small result: a new paid run (the pay card comes)', () => {
+        // SOURCE-SIZE TRUTH: the film-wide "720" = Precision's real row for this 1472 × 624 clip (1698 × 720, its shape)
         const same = planFinishFilm({ ...base, steps: steps({ w: 1280, h: 720 }) });
         expect(same.shots[0].steps[0].reuse).toEqual({ cardId: 'up-1', why: 'already finished' });
         expect(same.runs).toBe(0);
@@ -67,7 +68,7 @@ describe('F-1 a result is reused only for the SAME engine + settings + source', 
 
     it('the card run records what it was made with + the MADE file\'s real size (read from the file)', async () => {
         h.run.mockResolvedValueOnce({ mediaKey: 'mk-made' });
-        const data: Record<string, unknown> = { engine: PRECISION, settings: { width: 1280, height: 720 } };
+        const data: Record<string, unknown> = { engine: PRECISION, settings: { width: 1698, height: 720 } };
         const deps: FinishingCardRunDeps = {
             getNodes: () => [{ id: 'segment-s1', type: 'segmentNode', data: {} }, { id: 'up', type: 'upscaleNode', data }],
             getEdges: () => [{ source: 'segment-s1', target: 'up', targetHandle: FINISH_HANDLES.clipIn }],
@@ -76,8 +77,9 @@ describe('F-1 a result is reused only for the SAME engine + settings + source', 
             clipFactsOfKey: (k) => (k === 'mk-made' ? { width: 1472, height: 624 } : { width: 1472, height: 624, duration: 5 }),
         };
         const r = await runFinishingCard(FINISHING_CARDS.upscale, 'up', deps);
-        expect(r).toEqual({ ok: true, mediaKey: 'mk-made', made: { w: 1472, h: 624 } });
-        expect(data.ranWith).toEqual({ engine: 'fal-topaz-video-precision|topaz-upscale-video-precision', settings: { width: 1280, height: 720 }, sourceKey: 'clip-s1' });
+        expect(r).toMatchObject({ ok: true, mediaKey: 'mk-made', made: { w: 1472, h: 624 }, promise: { w: 1698, h: 720 } });
+        expect((r as { off?: string }).off).toMatch(/made 1472 × 624, not the 1698 × 720 asked/); // the result check stays loud
+        expect(data.ranWith).toEqual({ engine: 'fal-topaz-video-precision|topaz-upscale-video-precision', settings: { width: 1698, height: 720 }, sourceKey: 'clip-s1' });
         expect(data.resultSize).toEqual({ w: 1472, h: 624 });
         expect((data.versions as Array<{ made: Record<string, string> }>)[0].made['Made size']).toBe('1472 × 624');
     });
@@ -91,15 +93,17 @@ describe('F-2 / F-3 the size said = the MADE file, and a size the engine can\'t 
         expect(sizeMismatch({ width: 2944, height: 1248 }, undefined)).toMatch(/could not be read/);
     });
 
-    it('the plan carries the engine\'s own note ("Topaz Precision makes 1472 × 624 …") into the pay-card words', () => {
+    it('SOURCE-SIZE TRUTH: a film-wide size becomes the engine\'s REAL row in the clip\'s own shape — no "makes X, not Y" note', () => {
         const plan = planFinishFilm({
             timeline: { id: 'tl', name: 'Leo test' }, shots: [{ clipId: 'c1', segmentId: 's1', name: 'Shot 1', seconds: 5, width: 1472, height: 624 }],
             steps: FINISH_CHAIN.map((kind) => ({ kind, on: kind === 'upscale', engine: PRECISION, ...(kind === 'upscale' ? { size: { w: 1280, h: 720 } } : {}) })),
             nodes: [], edges: [], price: () => 0.3,
             sizeNote: (e, opts) => cardSizeNote(e.manifestId, e.modelId, opts),
         });
-        expect(plan.shots[0].steps[0].note).toBe("Topaz Precision makes 1472 × 624, not 1280 × 720 — Topaz Precision doesn't make a clip smaller.");
-        expect(planSizeNotes(plan)).toContain('Topaz Precision makes 1472 × 624, not 1280 × 720');
+        // was: "Topaz Precision makes 1472 × 624, not 1280 × 720" — the 16:9 film size was asked of a 1472 × 624 clip
+        expect(plan.shots[0].steps[0].settings).toEqual({ width: 1698, height: 720 });
+        expect(plan.shots[0].steps[0].note).toBeUndefined();
+        expect(planSizeNotes(plan)).toBe('');
     });
 
     it('the Finish summary says each shot that did not come out at the asked size', () => {

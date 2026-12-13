@@ -112,6 +112,7 @@ export const falVeo31Manifest: ProviderManifest = {
     id: 'fal-veo31',
     name: 'Veo 3.1',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/veo3.1', 'fal-ai/veo3.1/first-last-frame-to-video', 'fal-ai/veo3.1/image-to-video', 'fal-ai/veo3.1/reference-to-video'],
     description: 'Google Veo 3.1 via fal.ai — cinematic video with native synchronized audio (dialogue, SFX, music), up to 4K. RETIRING 2026-11-17 (fal announcement) — no replacement endpoint on fal yet.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

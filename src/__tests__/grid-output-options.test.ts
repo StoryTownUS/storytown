@@ -127,8 +127,11 @@ describe('GRID-OUT — outputOptions(cell) never shows an option outside the cel
         const fixtureDir = path.join(process.cwd(), 'src/__tests__/fixtures/output-options');
         const slugFor: Record<string, string> = {
             'fal-seedvr': 'fal-ai-seedvr-upscale-video',
-            'fal-flashvsr': 'fal-ai-flashvsr-upscale-video',
+            'fal-flashvsr-plus': 'openimaginglab-flashvsr-plus', // UPRES LADDER 2026-12-08 (FlashVSR retired)
+            'fal-seedance-2.5': 'bytedance-seedance-2.5-image-to-video', // UPRES LADDER 2026-12-08 (mp4/mov + 480p…4k)
+            'fal-seedance-2.5-draft-complete': 'bytedance-seedance-2.5-draft-complete',
             'fal-topaz-video-refine': 'topaz-upscale-video-generative',
+            'fal-topaz-video-generative-upscale': 'topaz-upscale-video-generative', // MORE UPSCALERS 2026-12-08 (same endpoint, Upscale-card door)
             'fal-ltx-decompression': 'fal-ai-ltx-2-3-quality-decompression',
             'fal-bria-clean-plate': 'bria-video-erase-mask',
             'fal-bria-video-matte': 'bria-video-background-removal',

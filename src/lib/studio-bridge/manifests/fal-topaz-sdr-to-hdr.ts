@@ -51,6 +51,7 @@ export const falTopazSdrToHdrManifest: ProviderManifest = {
     id: 'fal-topaz-sdr-to-hdr',
     name: 'Topaz SDR to HDR Video',
     organization: 'fal.ai',
+    falEndpoints: ['topaz/sdr-to-hdr/video'],
     description: 'True HDR from an SDR clip at its own size, 10-bit HDR10 mp4 or ProRes 422 HQ (Hyperion 2.5) — Topaz Labs, via fal.ai. $2.40/10s up to 1080p, $5.10 at 4K.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

@@ -13,6 +13,7 @@ import {
   selectRegeneratingClipId,
 } from './editor-selectors'
 import { useEditorActions, useEditorStore } from './editor-store'
+import { measuredSize, ltxEditorMaker } from '@/lib/image-recipe'
 
 const LEGACY_VIDEO_RESOLUTION_MAP: Record<string, string> = {
   '768x512': '540p',
@@ -298,9 +299,9 @@ export function useRegeneration(params: UseRegenerationParams) {
       width: copied.width,
       height: copied.height,
       createdAt: Date.now(),
-    }, clipId ?? undefined)
+    }, { modelName: ltxEditorMaker(assets.find(a => a.id === assetId)?.generationParams?.model), size: measuredSize(copied) }, clipId ?? undefined) // StoryTown take-recipe: what was sent (no model comes back) + its read size
     regenReset()
-  }, [applyGeneratedTake, cancelClipRegeneration, projectId, regenReset])
+  }, [applyGeneratedTake, assets, cancelClipRegeneration, projectId, regenReset])
 
   useEffect(() => {
     if (!regenVideoPath || !regeneratingAssetId || !projectId || isRegenerating) return

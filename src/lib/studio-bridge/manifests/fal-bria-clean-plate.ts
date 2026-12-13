@@ -104,6 +104,7 @@ export const falBriaCleanPlateManifest: ProviderManifest = {
     id: 'fal-bria-clean-plate',
     name: 'Bria Video Eraser',
     organization: 'fal.ai',
+    falEndpoints: ['bria/video/erase/mask'],
     description: 'Mask-based object/person removal from a clip, temporally consistent — Bria, via fal.ai. $0.14/s.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

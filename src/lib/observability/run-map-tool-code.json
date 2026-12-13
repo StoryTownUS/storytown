@@ -146,7 +146,7 @@
   "addShot": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "addShot",
-    "line": 1130,
+    "line": 1131,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -173,7 +173,7 @@
   "addToolCard": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "addToolCard",
-    "line": 3995,
+    "line": 4130,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/matte-card-run.ts",
@@ -218,7 +218,7 @@
   "anglePicture": {
     "file": "src/lib/assistant-director/ad-picture-tools.ts",
     "symbol": "anglePictureTool",
-    "line": 436,
+    "line": 437,
     "part": "image-tools",
     "partName": "Image workbench",
     "partFile": "src/lib/image-tools/picture-actions.ts",
@@ -245,7 +245,7 @@
   "arrangeCanvas": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "arrangeCanvasTool",
-    "line": 1383,
+    "line": 1384,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -326,7 +326,7 @@
   "bringSoundToTimeline": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "bringSoundToTimeline",
-    "line": 3926,
+    "line": 3990,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -380,7 +380,7 @@
   "changeClip": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "changeClip",
-    "line": 2816,
+    "line": 2875,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -398,7 +398,7 @@
   "checkClipTakes": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "checkClipTakes",
-    "line": 1686,
+    "line": 1745,
     "part": "gpu-render",
     "partName": "GPU render server (ComfyUI / local AI)",
     "partFile": "src/lib/ltx-gpu-tools.ts",
@@ -461,7 +461,7 @@
   "connectNodes": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "connectNodes",
-    "line": 3637,
+    "line": 3701,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -542,7 +542,7 @@
   "cutMusicIntoShots": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "cutMusicIntoShots",
-    "line": 3124,
+    "line": 3188,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/lib/segments.ts",
@@ -668,7 +668,7 @@
   "disconnectNodes": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "disconnectNodes",
-    "line": 3684,
+    "line": 3748,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -767,7 +767,7 @@
   "enhanceFace": {
     "file": "src/lib/assistant-director/ad-picture-tools.ts",
     "symbol": "enhanceFaceTool",
-    "line": 498,
+    "line": 499,
     "part": "image-tools",
     "partName": "Image workbench",
     "partFile": "src/lib/image-tools/picture-actions.ts",
@@ -830,7 +830,7 @@
   "exportShotFrame": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "exportShotFrameTool",
-    "line": 2683,
+    "line": 2742,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -1028,7 +1028,7 @@
   "importTimeline": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "importTimeline",
-    "line": 221,
+    "line": 222,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -1118,7 +1118,7 @@
   "listBin": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "listBin",
-    "line": 135,
+    "line": 136,
     "part": "media-vault",
     "partName": "Media vault (Bin)",
     "partFile": "src/lib/bin-store.ts",
@@ -1127,7 +1127,7 @@
   "listClipVersions": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "listClipVersions",
-    "line": 4566,
+    "line": 4827,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/lib/segments.ts",
@@ -1154,7 +1154,7 @@
   "listGpuTools": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "listGpuTools",
-    "line": 1658,
+    "line": 1717,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -1217,7 +1217,7 @@
   "listVideoEngines": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "listVideoEngines",
-    "line": 2144,
+    "line": 2203,
     "part": "ai-hub",
     "partName": "AI hub (Studio Bridge)",
     "partFile": "src/lib/menu-models.ts",
@@ -1271,7 +1271,7 @@
   "makeIt4k": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "makeIt4k",
-    "line": 1476,
+    "line": 1523,
     "part": "gpu-render",
     "partName": "GPU render server (ComfyUI / local AI)",
     "partFile": "src/lib/job-status/segment-jobs.ts",
@@ -1298,7 +1298,7 @@
   "makeSegment": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "makeSegment",
-    "line": 478,
+    "line": 479,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/video-cell.ts",
@@ -1325,7 +1325,7 @@
   "makeToolCard": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "makeToolCard",
-    "line": 4104,
+    "line": 4279,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/matte-card-run.ts",
@@ -1505,7 +1505,7 @@
   "openSkill": {
     "file": "src/lib/assistant-director/ad-skill-tools.ts",
     "symbol": "openSkill",
-    "line": 13,
+    "line": 14,
     "part": "ai-hub",
     "partName": "AI hub (Studio Bridge)",
     "partFile": "src/lib/house-voices.ts",
@@ -1676,7 +1676,7 @@
   "putClipVersionAbove": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "putClipVersionAbove",
-    "line": 4636,
+    "line": 4901,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -1793,7 +1793,7 @@
   "readPlayOrder": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "readPlayOrder",
-    "line": 3528,
+    "line": 3592,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -1892,7 +1892,7 @@
   "readTimeline": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "readTimeline",
-    "line": 72,
+    "line": 73,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -1964,7 +1964,7 @@
   "relinkShotClip": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "relinkShotClipTool",
-    "line": 1295,
+    "line": 1296,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -2132,6 +2132,15 @@
     "partFile": "src/components/coverage/coverage-actions.ts",
     "partSymbol": "coverage-actions"
   },
+  "reuseTakeRecipe": {
+    "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
+    "symbol": "reuseTakeRecipe",
+    "line": 4096,
+    "part": "media-vault",
+    "partName": "Media vault (Bin)",
+    "partFile": "src/lib/bin-store.ts",
+    "partSymbol": "readBinAssets"
+  },
   "rippleDelete": {
     "file": "src/lib/assistant-director/ad-timeline-edit-tools.ts",
     "symbol": "rippleDelete",
@@ -2153,7 +2162,7 @@
   "runGpuTool": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "runGpuTool",
-    "line": 1542,
+    "line": 1601,
     "part": "gpu-render",
     "partName": "GPU render server (ComfyUI / local AI)",
     "partFile": "src/lib/ltx-gpu-tools.ts",
@@ -2207,7 +2216,7 @@
   "sendShotsToTimeline": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "sendShotsToTimeline",
-    "line": 3740,
+    "line": 3804,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/send-to-timeline-door.ts",
@@ -2216,7 +2225,7 @@
   "sendSoundToCanvas": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "sendSoundToCanvas",
-    "line": 3899,
+    "line": 3963,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -2225,7 +2234,7 @@
   "sendToolCardToTimeline": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "sendToolCardToTimeline",
-    "line": 4433,
+    "line": 4694,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/send-result-to-shot.ts",
@@ -2324,7 +2333,7 @@
   "setClipVersion": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setClipVersion",
-    "line": 4602,
+    "line": 4863,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -2558,7 +2567,7 @@
   "setSegmentPicture": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setSegmentPicture",
-    "line": 2469,
+    "line": 2528,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -2585,7 +2594,7 @@
   "setShotFormat": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setShotFormat",
-    "line": 2953,
+    "line": 3017,
     "part": "storyboard",
     "partName": "Storyboard & Visualize",
     "partFile": "src/lib/shot-choices.ts",
@@ -2603,7 +2612,7 @@
   "setShotInput": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setShotInputTool",
-    "line": 2625,
+    "line": 2684,
     "part": "media-vault",
     "partName": "Media vault (Bin)",
     "partFile": "src/lib/media-store.ts",
@@ -2621,7 +2630,7 @@
   "setShotSettings": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setShotSettings",
-    "line": 3341,
+    "line": 3405,
     "part": "storyboard",
     "partName": "Storyboard & Visualize",
     "partFile": "src/lib/shot-choices.ts",
@@ -2657,7 +2666,7 @@
   "setStartFrom": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setStartFrom",
-    "line": 711,
+    "line": 712,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/shot-video-plan-now.ts",
@@ -2684,7 +2693,7 @@
   "setTimelineOrder": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setTimelineOrder",
-    "line": 3548,
+    "line": 3612,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -2693,7 +2702,7 @@
   "setToolCard": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setToolCard",
-    "line": 4323,
+    "line": 4562,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/finishing-card-run.ts",
@@ -2729,7 +2738,7 @@
   "setVideoEngine": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "setVideoEngine",
-    "line": 2440,
+    "line": 2499,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/video-cell.ts",
@@ -2783,7 +2792,7 @@
   "showShot": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "showShot",
-    "line": 1343,
+    "line": 1344,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",
@@ -2990,7 +2999,7 @@
   "unlinkShot": {
     "file": "src/lib/assistant-director/ad-muybridge-tools.ts",
     "symbol": "unlinkShot",
-    "line": 1198,
+    "line": 1199,
     "part": "muybridge",
     "partName": "Muybridge canvas",
     "partFile": "src/components/vpb/ltx/muybridge-handle.ts",

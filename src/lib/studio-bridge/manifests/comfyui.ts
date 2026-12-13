@@ -362,6 +362,11 @@ function buildRecipeInputs(req: GenerationRequest): Record<string, string | numb
             inputs.prompt = ingredientsPrompt(refs.slice(0, 3).map(r => r.label), req.prompt);
             inputs.text = inputs.prompt;
         }
+        // ONE-DOOR (owner 2026-12-08): a clip-in GPU engine on a tool card (the Upscale card) — the clip goes to the
+        // recipe's source_video role, and the card's recipe inputs (finishing-tool gpuUpscaleOptions = gpuToolInputs)
+        // win over the generic ones above (short_side, prompt, output size).
+        if (vidReq.sourceVideo) inputs.source_video = vidReq.sourceVideo;
+        if (opts.recipeInputs && typeof opts.recipeInputs === 'object') Object.assign(inputs, opts.recipeInputs as Record<string, string | number>);
     }
 
     return inputs;

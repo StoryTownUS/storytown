@@ -2,6 +2,7 @@
  * Credits for the free models and libraries that run inside Story Town (shown at /credits).
  * Each in-browser AI tool adds its model here (Job 43 Object selection first; Jobs 44+ follow the same shape).
  */
+import { MAKER_GUIDE_PAGES } from '@/lib/maker-guides/pages';
 export interface Credit {
     what: string;
     usedFor: string;
@@ -93,7 +94,7 @@ export const OPEN_SOURCE: Thanks[] = [
     { who: 'Supabase', note: 'Sign-in, the cloud database and storage for your projects', licence: 'MIT', link: 'https://github.com/supabase/supabase-js' },
     { who: 'undici, by Matteo Collina and the Undici contributors (Node.js’s built-in fetch)', note: 'When the server’s connection to the cloud dies, it is replaced with a fresh one the way undici’s own setGlobalDispatcher does it (lib/global.js) — so no cost record waits for a restart', licence: 'MIT', link: 'https://github.com/nodejs/undici/blob/main/lib/global.js' },
     { who: 'Supabase OAuth 2.1 Server + UI Library “OAuth consent” block', note: '“Sign in with Story Town” for the personal copy: their sign-in server and their consent page, copied as they wrote it', licence: 'Apache-2.0', link: 'https://supabase.com/ui/docs/nextjs/oauth-consent' },
-    { who: 'FFmpeg (ffmpeg.wasm)', note: 'Video and sound processing right in your browser — including the see-through copy of a cut-out (its alphamerge filter), a cut-out\'s grayscale matte (alphaextract), the Merge card\'s ProRes 422 HQ export master (prores_ks) and its Remove green spill + screen edge shrink (FFmpeg\'s own despill and erosion filters, at FFmpeg\'s default settings — ffmpeg.org/ffmpeg-filters.html#despill), and the 3D room\'s Print: each previs take (and its Motion guide) recorded to an H.264 MP4 (libx264)', licence: 'MIT (wrapper) · GPL-2.0-or-later (FFmpeg core)', link: 'https://github.com/ffmpegwasm/ffmpeg.wasm' },
+    { who: 'FFmpeg (ffmpeg.wasm)', note: 'Video and sound processing right in your browser — including the see-through copy of a cut-out (its alphamerge filter), a cut-out\'s grayscale matte (alphaextract), the Merge card\'s ProRes 422 HQ export master (prores_ks) and its Remove green spill + screen edge shrink (FFmpeg\'s own despill and erosion filters, at FFmpeg\'s default settings — ffmpeg.org/ffmpeg-filters.html#despill), and the 3D room\'s Print: each previs take (and its Motion guide) recorded to an H.264 MP4 (libx264), and a Change it take centre-cropped + scaled back to its shot\'s pixels (crop / scale filters)', licence: 'MIT (wrapper) · GPL-2.0-or-later (FFmpeg core)', link: 'https://github.com/ffmpegwasm/ffmpeg.wasm' },
     { who: 'Mediabunny', note: 'Reading and writing video files in the browser — and the timeline picture the AD looks at, see-through layers included', licence: 'MPL-2.0', link: 'https://github.com/Vanilagy/mediabunny' },
     { who: 'Slate', note: 'The engine under the screenplay editor', licence: 'MIT', link: 'https://github.com/ianstormtaylor/slate' },
     { who: 'Fountain.js', note: 'Reading screenplays written in Fountain', licence: 'MIT', link: 'https://github.com/jonnygreenwald/fountain-js' },
@@ -135,15 +136,15 @@ export const OPEN_SOURCE: Thanks[] = [
 /** The AI makers whose models our users run with their own keys. */
 export const AI_MAKERS: Thanks[] = [
     { who: 'fal.ai', note: 'Hosts most of the picture, video and sound models in Storyi, and published the skills our AD learned from', link: 'https://fal.ai' },
-    { who: 'Google (Gemini, Nano Banana, Veo)', note: 'Language, picture and video models, the Nano Banana prompting guide, and the Gemini thinking guide (how much room a thinking answer needs)', link: 'https://ai.google.dev/gemini-api/docs/thinking' },
-    { who: 'OpenAI', note: 'Language, picture and voice models, the Agents SDK we learned from, and the reasoning guide (the 25,000-token reasoning reserve)', link: 'https://developers.openai.com/api/docs/guides/reasoning' },
+    { who: 'Google (Gemini, Nano Banana, Veo)', note: 'Language, picture and video models (Gemini Omni Flash 1.2 Upscale on the Upscale card, via fal.ai), the Nano Banana prompting guide, and the Gemini thinking guide (how much room a thinking answer needs)', link: 'https://ai.google.dev/gemini-api/docs/thinking' },
+    { who: 'OpenAI', note: 'Language, picture and voice models (GPT Image 2.6 Sunburst / Flare also via fal.ai; fields, sizes and price copied from fal.ai/gpt-image-2.6 and its openapi schemas), the Agents SDK we learned from, and the reasoning guide (the 25,000-token reasoning reserve)', link: 'https://developers.openai.com/api/docs/guides/reasoning' },
     { who: 'Anthropic (Claude)', note: 'Language models for the AD, and the Agent Skills format', link: 'https://www.anthropic.com' },
     { who: 'OpenRouter', note: 'One key for many models', link: 'https://openrouter.ai' },
     { who: 'ElevenLabs', note: 'Voices, sound effects and music, and their published skills', link: 'https://elevenlabs.io' },
-    { who: 'Lightricks (LTX)', note: 'Open video models, LTX Alpha Gen (the Matte card\'s cut-out with see-through, on fal.ai or your LTX key), and LTX Desktop, the app our Muybridge timeline grew from', link: 'https://ltx.io' },
-    { who: 'Black Forest Labs (FLUX)', note: 'Picture models, including fill and expand', link: 'https://bfl.ai' },
+    { who: 'Lightricks (LTX)', note: 'Open video models, LTX Alpha Gen (the Matte card\'s cut-out with see-through, on fal.ai or your LTX key), LTX 2.5 Upscale (the Upscale card, up to 8K, via fal.ai), LTX 2.5 Shot Edit / SDR to HDR, LTX-2.3 22B Video to Video and the LTX 2.3 Quality Day to Night / Clean Plate / Water Simulation / Render to Real effects (the Change it and HDR cards, via fal.ai; fields, defaults and prices copied from each fal schema + llms.txt, 2026-12-10), and LTX Desktop, the app our Muybridge timeline grew from', link: 'https://ltx.io' },
+    { who: 'Black Forest Labs (FLUX)', note: 'Picture models, including fill and expand, Flux Video Upscale (the Upscale card, via fal.ai), and FLUX 3 draft mode + Draft Enhance (the Finish row, via fal.ai; endpoints and prices copied from fal.ai/models/blackforestlabs/flux-3)', link: 'https://bfl.ai' },
     { who: 'Kuaishou (Kling)', note: 'Video models', link: 'https://klingai.com' },
-    { who: 'ByteDance (Seedance, Seedream)', note: 'Video and picture models', link: 'https://seed.bytedance.com' },
+    { who: 'ByteDance (Seedance, Seedream)', note: 'Video and picture models — Seedance 2.5 draft mode and its Draft Complete finish (same take, up to 4K), via fal.ai; the ByteDance Upscaler (the Upscale card, up to 8K, via fal.ai); sizes, prices and the 14-day draft rule copied from fal.ai/models/bytedance/seedance-2.5 and BytePlus docs', link: 'https://seed.bytedance.com' },
     { who: 'MiniMax (Hailuo)', note: 'Video models', link: 'https://www.minimax.io' },
     { who: 'Alibaba (Wan, Qwen)', note: 'Open video and picture models — Wan 2.2 Animate Replace (Replace Character) runs on fal.ai or Replicate, the same model on either key', link: 'https://github.com/Wan-Video' },
     { who: 'Runway', note: 'Video models', link: 'https://runwayml.com' },
@@ -151,6 +152,10 @@ export const AI_MAKERS: Thanks[] = [
     { who: 'Bria AI', note: 'Background removal and picture expand', link: 'https://bria.ai' },
     { who: 'Recraft', note: 'Picture models', link: 'https://www.recraft.ai' },
     { who: 'Topaz Labs', note: 'Upscaling (Precision, Creative / Astra 2, Starlight), clean-up, colour and SDR to HDR (Hyperion), via fal.ai', link: 'https://www.topazlabs.com' },
+    { who: 'OpenImagingLab (FlashVSR+)', note: 'FlashVSR+ clip upscaling (the Upscale card, via fal.ai)', link: 'https://github.com/OpenImagingLab/FlashVSR' },
+    { who: 'Clarity AI (Crystal Upscaler)', note: 'Crystal Upscaler [Video] (the Upscale card, via fal.ai)', link: 'https://fal.ai/models/clarityai/crystal-video-upscaler' },
+    { who: 'Kandinsky', note: 'Kandinsky Video SR 2.0 clip upscaling (the Upscale card, via fal.ai)', link: 'https://fal.ai/models/kandinsky/video-sr/v2' },
+    { who: 'Real-ESRGAN (Xintao Wang et al.)', note: "fal's Video Upscaler runs Real-ESRGAN on each frame (the Upscale card, via fal.ai)", licence: 'BSD-3-Clause', link: 'https://github.com/xinntao/Real-ESRGAN' },
     { who: 'World Labs', note: '3D worlds from a picture', link: 'https://www.worldlabs.ai' },
     { who: 'ComfyUI', note: 'Running open models on your own computer', licence: 'GPL-3.0', link: 'https://github.com/comfyanonymous/ComfyUI' },
 ];
@@ -185,3 +190,12 @@ export const BUILT_WITH: Thanks[] = [
     { who: 'Vercel', note: 'Hosts storytown.us and puts every release live', link: 'https://vercel.com' },
     { who: 'Cloudflare', note: 'Keeps storytown.us fast and protected', link: 'https://www.cloudflare.com' },
 ];
+
+/** maker-guides (owner GO 2026-12-10): one row per maker prompt guide the AD reads, word for word — built from the
+ *  guide list itself (maker-guides/pages.ts), never a hand copy. Link = the page's first source. */
+export const MAKER_GUIDES: Thanks[] = MAKER_GUIDE_PAGES.map((p) => ({
+    who: `${p.maker} — ${p.name.replace(/^maker-/, '')}`,
+    note: `The maker's own prompt guide our AD reads before writing a prompt for ${p.engines.join(', ') || p.maker}`,
+    licence: p.licenceLine.replace(/\s*—\s*licence: (open|maker-reserved)\s*$/, '') || p.licence,
+    link: p.sources[0] ?? '',
+}));

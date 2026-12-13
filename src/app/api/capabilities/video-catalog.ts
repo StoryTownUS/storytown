@@ -75,11 +75,9 @@ export const VIDEO_PROVIDER_CATALOG: Array<{
     // 4K-video-upscale recipe. The manifest (manifests/fal-seedvr.ts) declares
     // video-to-video only (the fal endpoint's own category); this row must match.
     { id: 'fal-seedvr', name: 'SeedVR2 Video Upscale', desc: 'fal.ai — SeedVR2: open clip upscaler to 720p/1080p/1440p/4K ($0.001/MP, min $0.25)', capabilities: ['video-to-video'], envVar: 'FAL_KEY', resolutions: ['720p', '1080p', '1440p', '4k'], durations: [] },
-    // FlashVSR (t_55a5aac4): fal's fastest-speed clip upscaler, 1-4x factor (no fixed
-    // target-resolution tier — output follows source x factor). fal's OWN page marks this
-    // endpoint deprecated (checked 2026-11-08) — manifest ships wireVerified:false, never
-    // dispatched via route() until Axon proves or retires it.
-    { id: 'fal-flashvsr', name: 'FlashVSR Video Upscale', desc: 'fal.ai — FlashVSR: fastest-speed clip upscaler, 1-4x factor ($0.0005/MP output, estimate) — fal marks this endpoint deprecated', capabilities: ['video-to-video'], envVar: 'FAL_KEY', resolutions: [], durations: [] },
+    // FlashVSR+ (UPRES LADDER 2026-12-08): replaces FlashVSR (fal-ai/flashvsr/upscale/video — fal: "This endpoint is
+    // deprecated"; code in studio-bridge/off-models/fal-flashvsr.ts). 1-4x factor, output up to about 4K.
+    { id: 'fal-flashvsr-plus', name: 'FlashVSR+', desc: 'fal.ai — FlashVSR+: fast one-step clip upscaler, 1-4x to about 4K ($0.0005/MP of output)', capabilities: ['video-to-video'], envVar: 'FAL_KEY', resolutions: [], durations: [] },
     { id: 'wan-replicate',  name: 'Wan 2.1',           desc: 'Replicate — budget option',         capabilities: ['text-to-video', 'image-to-video'], envVar: 'REPLICATE_API_TOKEN', resolutions: ['720p'], durations: [3, 5, 8] },
     { id: 'openrouter-video', name: 'OpenRouter',       desc: 'Aggregator — Seedance, Veo, Kling via one key', capabilities: ['text-to-video', 'image-to-video', 'keyframed-start-end'], envVar: 'OPENROUTER_API_KEY', resolutions: ['720p', '1080p'], durations: [4, 5, 8, 10] },
     // Higgsfield (t_ac988d43): its manifest (manifests/higgsfield.ts) declares

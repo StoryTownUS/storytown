@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check:bridge": "node scripts/check-bridge-door.mjs && npm run check:grid-honest && npm run check:one-truth",
+    "check:bridge": "node scripts/check-bridge-door.mjs && node scripts/check-model-ids.mjs && npm run check:grid-honest && npm run check:one-truth",
     "check:one-truth": "node scripts/check-one-truth.mjs",
     "check:grid-honest": "node scripts/check-grid-honest.mjs",
     "check:locks": "node scripts/check-locks.mjs",

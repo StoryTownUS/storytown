@@ -82,7 +82,8 @@ export async function snapshotWorld(): Promise<World> {
         // `onlyRenderVisibleElements`, so an off-screen card has none until the view pans onto it — a voice run's
         // showShotOnCanvas did, and storyboard card shot-0 "changed" (undefined → 480×…). Nobody sets a card's size
         // (no resizer; a group frame keeps its size in data), so it is never a change. Position + data stay in the look.
-        if (c) parts.canvas = { ...c, nodes: c.nodes.map(({ width: _w, height: _h, ...n }) => ({ ...n, data: withoutViewCache(n.data) })) };
+        const { retiredPick } = await import('@/components/vpb/change-card-facts');
+        if (c) parts.canvas = { ...c, nodes: c.nodes.map(({ width: _w, height: _h, ...n }) => ({ ...n, data: withoutViewCache(n.data, retiredPick) })) };
     } catch (e) { console.warn('[ad-world] Muybridge could not be read', e); }
     return worldOf(parts);
 }
@@ -91,12 +92,25 @@ export async function snapshotWorld(): Promise<World> {
  *  director's work. A shot "Picture" card with a made video lifts 3 frames (`extractedFrames`, data URIs) on mount
  *  (MuybridgeCardNode / MuybridgeShotNode → onFramesExtracted); the canvas runs `onlyRenderVisibleElements`, so an
  *  off-screen card mounts whenever the view reaches it — during a minutes-long GPU run, shot-0 and shot-6 "changed".
- *  Same root as H-RUN-92's measured size. The video they come from is in the look already (by id). */
-const CARD_VIEW_CACHE = ['extractedFrames'] as const;
-export function withoutViewCache(data: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
-    if (!data || !CARD_VIEW_CACHE.some((k) => k in data)) return data;
+ *  Same root as H-RUN-92's measured size. The video they come from is in the look already (by id).
+ *  ad-card-target-3 (live 2026-12-10, "⚠ Not asked for: 2 canvas cards changed" on the asked addToolCard): a NEW cable into a
+ *  Change it card re-runs MuybridgeNodeGraph's reframe wiring effect, which re-resolves `sourceVideoUrl` / `sourceImageUrl`
+ *  (a fresh URL from the vault key) on EVERY Change it card wired to a shot — the shot's other cards "changed". Who feeds a
+ *  card is its cable (canvas.edges, in the look). */
+const CARD_VIEW_CACHE = ['extractedFrames', 'sourceVideoUrl', 'sourceImageUrl', 'sourceTake'] as const; // sourceTake: take-no-switch, recorded on wiring
+/** LTX-FIX (live 2026-12-10, "⚠ Not asked for: 1 canvas card changed" right after the asked Day to Night add): a Change it
+ *  card saved on a model its maker retired (LTX-2 19B) has its successor PRE-PICKED by the card itself the moment it mounts
+ *  (MuybridgeModifierNode `retiredPick` effect) — and landCardAndShow's pan mounts the off-screen cards. The look reads such
+ *  a card as that pre-pick already, so the card's own upkeep is never "changed" (a real engine change still is). */
+type RetiredPick = (pick: string) => { words: string; next?: string } | null;
+export function withoutViewCache(data: Record<string, unknown> | undefined, retired?: RetiredPick): Record<string, unknown> | undefined {
+    if (!data) return data;
+    const tp = data.toolParams as Record<string, unknown> | undefined;
+    const r = retired && typeof tp?.preferredProvider === 'string' && tp.preferredProvider ? retired(tp.preferredProvider) : null;
+    if (!r && !CARD_VIEW_CACHE.some((k) => k in data)) return data;
     const out = { ...data };
     for (const k of CARD_VIEW_CACHE) delete out[k];
+    if (r) out.toolParams = { ...tp, preferredProvider: r.next ?? '', retiredNote: r.words };
     return out;
 }
 
@@ -168,6 +182,30 @@ export function withSubjectsSplit(changes: readonly WorldChange[]): WorldChange[
 }
 /** `namedOnly` (H-RT-27): keys that count as asked ONLY when their own id is named — a camera link that merely POINTS at
  *  a named shot (1A now continuing from the named 1B) is another shot's change, never "the asked link". */
+/** take-shape-fit-2 (live 2026-12-10, "⚠ Not asked for: 3 canvas cards changed" on placing the Day to Night card): the
+ *  pan that shows a card mounts the off-screen ones (`onlyRenderVisibleElements`), and a card with NO engine fills its own
+ *  default on mount (a Change it card's `toolParams.preferredProvider` — MuybridgeModifierNode seed; a Matte card's
+ *  `engine`). A canvas card whose ONLY change is an empty engine filled is that upkeep, never the director's work (a pick
+ *  changed from one engine to another still counts). Pure. */
+export function isCardEngineSeed(c: WorldChange): boolean {
+    if (!/^canvas\.nodes\[/.test(c.key) || c.before === undefined || c.after === undefined) return false;
+    let b: { data?: Record<string, unknown> }, a: { data?: Record<string, unknown> };
+    try { b = JSON.parse(c.before); a = JSON.parse(c.after); } catch { return false; }
+    const empty = (v: unknown) => v === undefined || v === '' || v === 'auto';
+    const bt = (b.data?.toolParams ?? {}) as Record<string, unknown>, at = (a.data?.toolParams ?? {}) as Record<string, unknown>;
+    const seededPick = empty(bt.preferredProvider) && !empty(at.preferredProvider);
+    const seededEngine = b.data?.engine === undefined && a.data?.engine !== undefined;
+    if (!seededPick && !seededEngine) return false;
+    const strip = (x: { data?: Record<string, unknown> }) => {
+        const { engine: _e, toolParams, ...data } = x.data ?? {};
+        void _e;
+        const { preferredProvider: _p, ...tp } = (toolParams ?? {}) as Record<string, unknown>;
+        void _p;
+        return JSON.stringify({ ...x, data: { ...data, toolParams: tp } });
+    };
+    return strip(b) === strip(a);
+}
+
 export function unasked(changes: readonly WorldChange[], named: ReadonlySet<string>, allow?: (key: string, change?: WorldChange) => boolean, namedOnly?: RegExp): WorldChange[] {
     // H-RT-19 (2026-11-13): being IN the named scene is not pointing at it — every shot row carries its `sceneId`,
     // so a scene-named call (chainCameraMoves) hid 1D's size + composition change. The container link is dropped.
@@ -180,6 +218,7 @@ export function unasked(changes: readonly WorldChange[], named: ReadonlySet<stri
         const ids = idsOfKey(c.key);
         if (!ids.length) return false;
         if (named.has(ids[ids.length - 1])) return false;
+        if (isCardEngineSeed(c)) return false;
         if (!namedOnly?.test(c.key) && (points(c.before) || points(c.after))) return false;
         return !(allow?.(c.key, c));
     });
@@ -246,6 +285,24 @@ export function changeWords(c: WorldChange): string {
     if (c.after === undefined || c.before === undefined) return `${what} was ${c.after === undefined ? 'removed' : 'added'}`;
     const fields = changedFields(c.before, c.after);
     return `${what} was changed${fields ? ` (${fields})` : ''}`;
+}
+
+/** take-shape-fit-2 (owner 2026-12-10): the dev line for an unasked change — the thing's key (ids in it) + the DEEP field
+ *  paths that changed ("canvas.nodes[mod-x] data.toolParams.preferredProvider"), so the next live false "Not asked for"
+ *  names exactly which card and which field. Pure. */
+export function changeDetailLine(c: WorldChange): string {
+    if (c.before === undefined || c.after === undefined) return `${c.key} ${c.before === undefined ? 'added' : 'removed'}`;
+    let b: unknown, a: unknown;
+    try { b = JSON.parse(c.before); a = JSON.parse(c.after); } catch { return `${c.key} changed`; }
+    const out: string[] = [];
+    const walk = (x: unknown, y: unknown, at: string, depth: number) => {
+        if (JSON.stringify(x) === JSON.stringify(y)) return;
+        if (depth < 4 && x && y && typeof x === 'object' && typeof y === 'object' && !Array.isArray(x) && !Array.isArray(y)) {
+            for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) walk((x as Record<string, unknown>)[k], (y as Record<string, unknown>)[k], at ? `${at}.${k}` : k, depth + 1);
+        } else out.push(at || '(value)');
+    };
+    walk(b, a, '', 0);
+    return `${c.key} ${out.join(', ')}`;
 }
 
 /** H-RT-19 (2026-11-13): EVERY field that changed, never just the first — "shotFraming FS → WS, shotComposition

@@ -10,7 +10,10 @@
 // + 'bibleNode' (2026-11-09): the Story Bible card's name step saves the new entry's id with updateNodeData; without
 // it here that write was dropped, the card stayed on "Name the new character" and the entry was made anyway.
 // + 'coverageNode' (Job 3): the Coverage & Blocking card saves its picked location + loose scene id the same way.
-export const TOOL_CARD_TYPES: ReadonlySet<string> = new Set(['mergeNode', 'matteNode', 'refineNode', 'upscaleNode', 'decompressNode', 'gradeNode', 'bibleNode', 'coverageNode']);
+// + the five MuybridgeModifierNode types (2026-12-09): a Change it card (fxNode) saves ⤢ Expand open/closed and its picked
+// version (v1 ▾) with updateNodeData — without them here Expand was a dead button on the real canvas.
+export const TOOL_CARD_TYPES: ReadonlySet<string> = new Set(['mergeNode', 'matteNode', 'refineNode', 'upscaleNode', 'decompressNode', 'gradeNode', 'bibleNode', 'coverageNode',
+    'fxNode', 'reframeNode', 'promptNode', 'emotionNode', 'transitionNode']);
 
 interface NodeLike { id: string; type?: string; data?: unknown }
 

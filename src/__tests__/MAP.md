@@ -195,7 +195,11 @@ npm test -- error-log    # Run specific test file
 - `loading-everywhere.test.tsx` (busy door, PageWaiting, LoadingLine), `page-door-lock.test.ts` (every page door → goToPage / beginPageSwitch; no plain `<a href="/page">`), `plan-known-lock.test.tsx` (plan not known = waiting). Timings use `PAGE_LOADER_DELAY_MS`.
 - `menus-one-action-lock.test.tsx` (Muybridge top menu item = its key: source pairs + spies on undoTimelineEdit / deleteTimelineItems / rippleDeleteTimelineItems / clipsToCut / clipAtSpeed; one Add to timeline; no native boxes), `loading-leftovers-lock.test.tsx` (shadcn tokens at :root both themes + @theme; Usage read error line; Training plan error line).
 
+- `finish-upscale-rows-lock.test.ts` — FINISH vs UPSCALE (2026-12-08): Finishing tools = 8 rows, one row per job (shrink-only
+  `KNOWN_DUPLICATES`), old GPU ids → real engines, finishMenu per model, upscaleMenu = toolEngines, take tag.
+
 ## Traps
+- `old-upscaler-migration.test.ts` (ONE-DOOR 2026-12-08): the old Upscale Video modifier (tool-manifest 'upscale-video') is gone — saved nodes migrate to the Upscale card on load; your-GPU upscalers run from the card (x4 grayed with its reason). Its GPU half calls `syncComfyUICapabilities()` after importing `comfyui-server-wiring` (real /workflows read).
 - `finish-holes-lock.test.ts` = the paid live run's F-1..F-8, F-10 with the live strings; it mocks only `runFinishingTool` (finishing-tool) so the REAL `runFinishingCard` records ranWith / resultSize.
 - `finish-film-lock.test.ts` runs the REAL editor actions (duplicateTimeline / switchActiveTimeline / updateClip) on a real editor state with fake canvas cards — the cut-unchanged check is a JSON compare of the cut's timeline before/after.
 - A jsdom test that mounts `<ReactFlow>` / MuybridgeNodeGraph leaves a camera animation running (onInit → 120 ms →
@@ -281,3 +285,10 @@ npm test -- error-log    # Run specific test file
 - `previs-card-lock.test.ts` (previs-4-card) — Previs card auto-placed + cabled once, cable = ids, the PICKED take rides (mock vault; Seedance 2.5 request builder, no call), greyed by manifest flag (cable kept), length fit, "Print for 9:16", birth name kept, no blob:, AD cablePrevisToShot.
   blockingKey, putMediaToBin, one at a time, AD = the same function, and a REAL 8-frame 64×36 encode through `encodeFramesToMp4` on the
   @ffmpeg/core wasm in node (self/location shim + wasmBinary; exec → ret → reset like @ffmpeg/ffmpeg's worker), read back with mediabunny.
+
+- `upres-ladder-lock.test.ts` (UPRES 2026-12-08) — every video GRID model has ladder facts; page + Muybridge read
+  `videoLadder`; one finish door (`upscale4k`); maker-draft rows round-trip and expire. Fixtures:
+  `fixtures/output-options/bytedance-seedance-2.5-*.txt` (fal llms.txt, fetched 2026-12-08).
+
+- `card-rows-no-size-lock.test.ts` (menu-rows-kling 2026-12-08) — a clip-menu row that only adds a Canvas card shows
+  no W×H (Relight / Day to Night / Clean Plate / Water used to); a row that runs (Restore) still does.

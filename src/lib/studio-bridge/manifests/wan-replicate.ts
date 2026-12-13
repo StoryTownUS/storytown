@@ -25,7 +25,18 @@ import type {
     MappedError,
     ValidationResult,
     AsyncLifecycle,
+    CardSetting,
 } from '../types';
+import { applyCardSettings } from '../card-settings';
+
+/** CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): Replicate's own wan-2.2-animate-replace inputs (maker-docs/replicate-wan-2.2-animate.md,
+ *  read 2026-12-09), names / defaults verbatim. Door-owned: video, character_image (Character slot), resolution (Size row);
+ *  refert_num / frames_per_second are "Deprecated, will always be set" by Replicate — no row. */
+const WAN_ANIMATE_SETTINGS: CardSetting[] = [
+    { kind: 'switch', key: 'merge_audio', label: "Keep the clip's sound", sendAs: 'input.merge_audio', def: true },
+    { kind: 'switch', key: 'go_fast', label: 'Faster', sendAs: 'input.go_fast', def: false },
+    { kind: 'number', key: 'seed', label: 'Seed', sendAs: 'input.seed', integer: true, advanced: true },
+];
 import { videoCostUsd } from '../video-pricing';
 import { ProviderJobFailedError } from '../provider-job-failed';
 
@@ -198,7 +209,9 @@ export const wanReplicateManifest: ProviderManifest = {
     // NOTE: Replicate hosts 1000+ models across image/video/audio/LLM.
     // Currently only Wan Video is integrated. Expanding to Flux, SDXL, etc.
     // is a high-value follow-up — one key unlocks everything.
-    capabilities: ['text-to-image', 'text-to-video', 'image-to-video', 'video-to-video'],
+    // models-page-fixes (2026-12-11): 'text-to-image' removed — no model here makes a picture (Wan2.1 = T2V/I2V, its
+    // requestTransformer has no picture path), and the claim put both Wan models in the picture editor's Generate list.
+    capabilities: ['text-to-video', 'image-to-video', 'video-to-video'],
     priority: 4, // Lowest priority cloud video provider
 
     // M3.3: Resolution + Wire Verification
@@ -238,7 +251,8 @@ export const wanReplicateManifest: ProviderManifest = {
             name: 'Wan2.2-Animate (replace)',
             sourceUrl: 'https://huggingface.co/Wan-AI/Wan2.2-Animate-14B',
             checkedAt: '2026-11-24',
-            capabilities: ['video-to-video', 'performance-transfer'],
+            capabilities: ['video-to-video', 'performance-transfer', 'reimagine-performance'],
+            cardSettings: WAN_ANIMATE_SETTINGS,
             // Replicate's own billing tiers for this model (read 2026-11-11): $0.02/s of output at 480, $0.05/s at 720.
             costPerUnit: 0.05,
             unit: 'per-second',
@@ -257,7 +271,8 @@ export const wanReplicateManifest: ProviderManifest = {
                 url: `${REPLICATE_BASE_URL}/predictions`,
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: { version: WAN_MODELS.animateReplace, input: { video: vidReq.sourceVideo, character_image: vidReq.firstFrame, resolution: vidReq.resolution === '480p' ? '480' : '720', merge_audio: true } },
+                body: applyCardSettings({ version: WAN_MODELS.animateReplace, input: { video: vidReq.sourceVideo, character_image: vidReq.firstFrame, resolution: vidReq.resolution === '480p' ? '480' : '720', merge_audio: true } } as Record<string, unknown>,
+                    'Wan 2.2 Animate (Replicate)', WAN_ANIMATE_SETTINGS, req.providerOptions?.cardSettings),
             };
         }
         const isV2V = req.capability === 'video-to-video';

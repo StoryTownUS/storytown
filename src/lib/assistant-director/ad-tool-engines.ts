@@ -298,7 +298,7 @@ function rowLine(r: EngineRow, i: number, outputs: boolean, cardless = false): s
         : r.status === 'needs-key' ? `greyed out (no ${r.door} key in this browser)`
             : r.status === 'needs-gpu' ? 'greyed out' // the state word already says "GPU not connected" (said once, gpu-test-holes)
                 : `greyed out — ${r.reason}`;
-    return `  ${i + 1}. ${r.name} · ${r.door} · ${r.shotPrice ?? shortPrice(r.price)} · ${state} · ${run}${outputs ? ` · outputs: ${r.outputs || 'maker default only'}` : ''}${r.notRestyle ? ' · NOT a restyle engine — changeClip (restyle / reimagine) refuses it' : ''}`;
+    return `  ${i + 1}. ${r.name} · ${r.door} · ${r.shotPrice ?? shortPrice(r.price)} · ${state} · ${run}${outputs || r.outputs ? ` · outputs: ${r.outputs || 'maker default only'}` : ''}${r.notRestyle ? ' · NOT a restyle engine — changeClip (restyle / reimagine) refuses it' : ''}`;
 }
 
 /** One list as text, in the picker's order. */
@@ -319,9 +319,13 @@ export function engineListText(q: EngineQuery, rows: readonly EngineRow[], shot?
     if (!rows.length) lines.push('  no engine yet — nothing in the app can do this today');
     // TOOLS-H5: output formats per row when ANY engine in the list offers a choice; a list where none
     // does says it ONCE (44 × "maker default only" would fold the AD's note on the big video lists).
-    const anyOutputs = rows.some((r) => r.outputs);
-    rows.forEach((r, i) => lines.push(rowLine(r, i, anyOutputs, cardless)));
-    if (rows.length && !anyOutputs) lines.push('  (outputs: maker default only — no engine here offers a choice of file format)');
+    // UPRES (2026-12-08): a big list where only a FEW engines offer a format (Seedance 2.5 mp4/mov in 47 video engines)
+    // words those few and says the rest ONCE — per-row "maker default only" × 40 folded the AD's note.
+    const offering = rows.filter((r) => r.outputs).length;
+    const perRow = offering > 0 && offering * 2 >= rows.length;
+    rows.forEach((r, i) => lines.push(rowLine(r, i, perRow, cardless)));
+    if (rows.length && !offering) lines.push('  (outputs: maker default only — no engine here offers a choice of file format)');
+    else if (rows.length && !perRow) lines.push('  (an engine with no "outputs" word: maker default only)');
     if (rows.some((r) => r.gpu)) lines.push(`  (your GPU engines cost ${GPU_PRICE}, not free; they run only while your GPU is connected)`);
     if (rows.some((r) => r.status === 'needs-key')) lines.push(`  (${KEY_TOOLTIP})`);
     lines.push(cardless

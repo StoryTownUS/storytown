@@ -11,7 +11,7 @@ const h = vi.hoisted(() => {
     globalThis.localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v),
         removeItem: (k: string) => void mem.delete(k), clear: () => mem.clear(), key: () => null, length: 0 } as Storage;
     return {
-    shown: { engine: { manifestId: 'fal-flashvsr', modelId: 'flashvsr' } } as Record<string, unknown>,
+    shown: { engine: { manifestId: 'fal-flashvsr-plus', modelId: 'flashvsr-plus' } } as Record<string, unknown>,
     written: { engine: { manifestId: 'fal-seedvr', modelId: 'seedvr2' } } as Record<string, unknown>,
     };
 });
@@ -55,13 +55,13 @@ describe('H-RUN-103: a job posts to ITS project\'s chat', () => {
 
 describe('H-RUN-103: setToolCard read-back settles on the card the director sees', () => {
     it('passes once the card shows the asked engine on the next render (no change in the early look)', async () => {
-        h.shown = { engine: { manifestId: 'fal-flashvsr', modelId: 'flashvsr' } };
+        h.shown = { engine: { manifestId: 'fal-flashvsr-plus', modelId: 'flashvsr-plus' } };
         setTimeout(() => { h.shown = h.written; }, 150); // React's next render
         const v = await MUYBRIDGE_READ_BACKS.setToolCard({ cardId: 'up-1', engine: 'fal-seedvr|seedvr2' }, { ok: true, message: '', data: { changed: true } }, { changes: [] });
         expect(v.ok).toBe(true);
     });
     it('still fails loudly when the card never shows the asked engine', async () => {
-        h.shown = { engine: { manifestId: 'fal-flashvsr', modelId: 'flashvsr' } };
+        h.shown = { engine: { manifestId: 'fal-flashvsr-plus', modelId: 'flashvsr-plus' } };
         const v = await MUYBRIDGE_READ_BACKS.setToolCard({ cardId: 'up-1', engine: 'fal-seedvr|seedvr2' }, { ok: true, message: '', data: { changed: true } }, { changes: [] });
         expect(v.ok).toBe(false);
     });

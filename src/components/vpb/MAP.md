@@ -99,7 +99,7 @@ This folder is part of the X-Ray system "Muybridge canvas" (the map in `xray/sys
   Doors: `NewPictureTool.tsx` (the Image tool EMPTY on Generate — canvas right-click "New picture" at the click spot,
   Bin empty-grid right-click "New picture" → view centre; key `MediaKey.newPicture`) and the AD's `generateImage`
   (ad-media `adGenerateImage`). Proof: `src/__tests__/new-picture.test.tsx`.
-- `BinContextMenu.tsx` — `asset: null` = the Bin's empty-grid menu (only "New picture").
+- `BinContextMenu.tsx` — `asset: null` = the Bin's empty-grid menu (only "New picture"). A video item has "Reuse this recipe" (ltx/take-reuse `reuseTake` by its key — the take row + the AD's reuseTakeRecipe are the same). `card-source-take.ts` `cardSendTake` returns the sent `key` (buildOnModifierRun keeps it as the Bin recipe's `sourceTake`).
 - `bible-canvas.ts` (Job 1, 2026-11-09, "Bible on the canvas") — ONE record, two views. `newBibleEntry` refuses a name already in the Bible by the ONE NAME RULE (`findEntryByName`, 2026-11-16). A Bible card (`bibleNode`, `BibleCardNode.tsx`)
   saves ONLY `{ kind, entityId }` and shows the live entry by id. `newBibleEntry(kind, name)` = the Bible page's own builder
   (`lib/bible-new-entry.ts`) + `bible-actions` add* (empty / duplicate name → plain refusal, nothing made);
@@ -474,6 +474,7 @@ This folder is part of the X-Ray system "Muybridge canvas" (the map in `xray/sys
   behind a green success. Success carries `width`/`height` so the AD states the real size.
   Proof: `src/__tests__/chain-removed-frame-export.test.ts` (verdict + wired guard),
   `src/__tests__/frame-export-loud-guard.test.ts` (the REAL decode path).
+- `old-upscaler-migration.ts` — ONE-DOOR (2026-12-08) `migrateOldUpscalers(extras, edges, aspect)`: a saved old Upscale Video modifier → the Upscale card (`upscaleNode`), same id + wires; called by MuybridgeNodeGraph's restore.
 - `muybridge-wiring.ts` — GROUPS BY ID (2026-11-09): `persistGroupMembers` (save: `shot-N` → `shotrow-{id}`),
   `restoreGroupMembers` (load: lasting id → today's card; an OLD `shot-N` member kept only if today's shot-N has no lasting
   id or its saved spot is inside the frame, else dropped + counted → toast), `collapseGroupsOnLoad` (saved-collapsed group:
@@ -822,6 +823,10 @@ This folder is part of the X-Ray system "Muybridge canvas" (the map in `xray/sys
   "Make it" → `runMatteCard`; while `pending` the go button is "Check again" (`resumeMatteCard`).
 - `MuybridgeFinishingNode.tsx` (TOOLS-B4) — ONE component for "refineNode" / "upscaleNode" / "decompressNode"
   (Refine Details / Upscale / Decompression) via `ToolCardShell`, laid out like the mockup's REFINE DETAILS.
+  UPRES LADDER (2026-12-08): `UPSCALE_SHORT_EDGES` = 4320/2160/1440/1080/720; `upscaleShortEdgesFor(max)` = the edges up to
+  the PICKED engine's `upscaleMaxShortEdgeOf(cell)` (manifest, upres-ladder.ts) — the card, `cardDefaultSize(…, maxShort)` and
+  `defaultSizeFor(spec, facts, engine)` all read it; a saved size above the max = card warning + Make it disabled (never shrunk).
+  A saved maker-retired engine (FlashVSR) opens on its replacement via `currentEngine` and says the note (`engineSub`).
   `finishing-cards.ts` `FINISHING_CARDS` = the ONE table (node type, grid job, name, which rows: Strength /
   Size / Prompt); `finishingSizes(aspect)` = real pixels (3840 × 2160 …). Engines ONLY from
   `toolEngines(job)`: a needs-gpu engine is a disabled option "needs your GPU (not connected)"; no engines →
@@ -933,6 +938,7 @@ This folder is part of the X-Ray system "Muybridge canvas" (the map in `xray/sys
 - bin-3d-sets (2026-11-29): a 3D set (`type 'set3d'`, lib/bin-set3d) = ONE Bin card (the pano; `BinDrawer` hides its splat/collider with `isHiddenSetPart` next to `isComposePart`), Rotate3d "3D set" badge + `Set3dLine` ("360 + walk-in · <engine from set3d.model via registry PROVIDERS> · MB") in `BinAssetCard`; set pictures get "from the 3D set"; "3D sets" filter chip. Actions in `use-bin-item-actions.ts`: `openBinSet` (= `openLocationSetViewer`, double-click + menu "Open the set"), `downloadBinSetFiles` (each file, plain names), `showBinSetInBible` (openCard + the `st-open-bible-card` hand-off), `removeBinSet` (asks first, removes every set file AND unlinks the location's set — read back). `BinInfoPanel` lists the parts with sizes. Lock: `bin-3d-sets-lock.test.ts`.
 - bin-3d-sets-followups (2026-11-29): the set card's picture = `thumbKeyOf` slice thumb (lib/bin-set3d-thumb, the set viewer's flat view, 90° North) — `BinDrawer`'s sync URL pass never falls back to the full 360 for a set file; `set3dBytes` now lives in lib/bin-set3d (shared with the AD's listBin). Lock: `bin-3d-sets-followups-lock.test.ts`.
 - `BinDrawer.tsx` (+ `BinAssetCard`/`BinFolderTree`/`BinQuickLook`/`BinContextMenu`/`BinInfoPanel`) — the Bin
+  bin-labels (2026-12-08): tiles = `binItemName` + one line `binItemLine` (+ DRAFT/Finished `set3d-badge`), kind from `binAssetKind` (file kind); ProRes/undecodable video = a plain "No preview…" line. BinDrawer: `fillBinFacts` for every unread file while open, `mediaWhereMap` → tiles/viewer, "Biggest" sort, "4K and up" chip. BinInfoPanel = `binItemInfo` rows, From = timeline door `selectClip`, Media Key under "Technical". BinQuickLook: footer = the one line, Fit | 100% (`realPixelZoom`, drag to pan). Download = `binDownloadName`.
   panel. Reads the Bin through `useBinAssets()` (`@/lib/bin-store`); the Stills/Videos chips classify via the
   SHARED `binAssetKind(a, getCachedMimeType)` — the SAME rule the AD's `listBin` uses (AD-7). Don't re-derive
   still-vs-video locally. Import button → `importFilesToBin` (`@/lib/bin-import`, AD-T5) — the SAME per-file
@@ -1142,7 +1148,7 @@ the legacy ids (`isPictureHandle` / `resolvePictureWires`) for a hydration race.
 - VIDEO-GRID perf (2026-11-11): `run-modifier.ts` `replace-char` + `performance-reimagine` decide with `videoCell`
   (old saved engine ids → `recastPills`) and call `transferPerformance({ cell, … })` (performance-actions → the ONE door
   /api/route-perf-transfer). `PerfReimagineBody` shows the decider's line (was a hand "~$0.30–0.50") and disables Run on
-  a refusal. Replace Character's card has `gridJob`/`gridAbility` (Engine row) + `PerfCellLine` in `MuybridgeModifierNode`.
+  a refusal. Replace Character's card has `gridJob`/`gridAbility` (Engine row) + `ChangeSizeRows` (Size + decider line, run-modifier `changeCardSizes`) in `MuybridgeModifierNode`.
 
 ## Maker transparency (2026-11-14)
 - `MakerSettingsRows.tsx` = one row per manifest setting (choices / on-off / slider CENTRED on the maker default / words) + "maker: X" + ↺; `useRecipeManifest`. `shownRows` hides an `onlyWhen` row while its condition is off; `lengthActual` says the 8n+1 length beside Length / seconds rows (`seconds` prop = the shot's length); ONE plain line above the rows from `manifest.source` (an object) via `sourceLine()` — official file name or the note ("built from node docs…"). Under the rows: ONE collapsed `<details>` "N differences from LTX's recipe ›" = `manifest.makerDifferences` (written by `scripts/ltx-recipes/maker-diff.ts`). GPU sound shots show them too (SegmentSettings + card back); GPU lip-sync on MuybridgeCard's lip-sync row (`lipsyncRunId(shotRowId)`) + `TakeWords` of `talkingHeadWords`. Drawn in SegmentSettings Advanced → "Maker settings" (GPU engine, `ShotMakerSettings`) and the GPU tool window. CSS `maker-settings.css`.
@@ -1162,7 +1168,35 @@ the legacy ids (`isPictureHandle` / `resolvePictureWires`) for a hydration race.
 
 - Small "Loading…" spots here use the shared `LoadingLine` (`components/ui/loading-line.tsx`, owner 2026-11-29) — never a grey text or spinner of their own.
 
+## Finish… / Upscale… in the shot card menu + Properties (2026-12-08)
+- `GraphContextMenu.tsx` `ClipToolGroups` + `cardLook`; `SegmentSettings.tsx` Tools tab + `toolLook`, footer "Finish…" (only
+  when the take's model has a finish) opens the Tools tab's Finish… (`finishOpen`). Resolution box = real pixels
+  (`resolutionBoxWords` 6th arg aspect → `pixelSize`). `SegmentCard.tsx` header shows `takeTag`. Data: ltx/finish-choices.
+
+## Change it cards (2026-12-08)
+- `tool-manifest.ts`: `edit-video` / `replace-bg-video` / `relight` / `vfx` are live clip cards (`byok`, gridJob
+  `video-to-video`, words + resolution); `run-modifier.ts` runs them through Restyle's ONE video-to-video handler.
+- `MuybridgeModifierNode.tsx` `GridEngineRow` = GRID picks + `cardGpuEngines(card)` (your-GPU recipes not already a GRID cell).
+- Menus (owner 2026-12-09): no tools header, EVERY group starts closed (clip menu + card menu), label dots 12px in one row (vendor ClipContextMenu). Lock `menu-closed-lock`.
+- CHANGE-CARDS-HONEST (lock `change-cards-honest-lock`): `tool-engine-picks.ts` = ONE row per engine (same name + door →
+  the model's registry name, e.g. "Kling 3.0 Omni Edit (Pro)"; same words = one endpoint wired twice → folded into
+  `alsoIds`). Size row (`ToolParam.type 'size'`) = `ChangeSizeRows` ← `run-modifier.ts` `changeCardSizes` (one
+  `changeCardCell` = `videoCell(changeCardAsk(...))` per size the engine offers, pixelOffers); the clip's size =
+  `useClipSize` → ltx/source-size `measuredSourceSize`. Make it (Restyle family + Replace Character) runs the SAME
+  `changeCardCell`. Character (`type 'picture'`) = `PictureSlot` (requestBinPick / Bin drop → `characterImageKey`).
+
+- `MuybridgeNodeGraph` canvas connector (AD connectNodes, AD-CHANGE-IT 2026-12-09): a picture card onto a Change it card =
+  its picture slot through `connectToolInput` (the hand's own writer, `resolveToolInputConnection`, `CHANGE_HANDLES.pictureIn`).
+
 ## Traps
+- CHANGE-CARDS-SEND-CLIP (live 2026-12-08, Runway "Provide an HTTPS URL"): a Change it card's take is a blob:/MediaKey — `run-modifier.ts` `sendableClip` reads it into a data: URI with the perf door's reader (`performance-actions` `toReadableMedia`) before `/api/route-video`; a read failure = Bell + "Couldn't send the clip to <engine>… Nothing was spent." `/api/route-video` refuses a blob: loudly. Lock `change-cards-send-clip.test.ts`.
+- A Change it card's size/engine words come from `changeCardCell` (the run's own ask) — never a hand size list, never
+  route()'s own pick ("Auto" = the decider's named best), never `videoCellLine`'s "720p at 16:9" (the card replaces the
+  size words with `changeSizeLabel`).
+- A card added beside another card (tool card, Change-it modifier card, a copy, a Bin picture) takes its spot from `new-picture.ts` `freeSpot` — never its own overlap check (card-lands-clear 2026-12-08, lock `card-lands-clear-lock`).
+- Bin names (bin-facts-fix 2026-12-08): only `labelTyped` (set by bin-store `renameBinAsset` — the Bin's Rename + the AD's renameBinItem) makes a label THE name; an app-made "Reimagine — <prompt>" with no record = "Reimagined clip", never the prompt. A read that timed out → tile line "couldn't read the file".
+- the old Upscale Video modifier (tool-manifest 'upscale-video') is gone — saved nodes migrate to the Upscale card on load (`old-upscaler-migration.ts`, lock `old-upscaler-migration.test.ts`). Its id and wires are kept: into it → `finish-clip-in`, out of it → `finish-clip-out`; a picked Target (1080p / 4K) → the card's Size at the film shape. The clip `+` menu's Upscale is the card only.
+- UPRES LADDER: never hand-list upscale sizes per engine in a card — `upscaleShortEdgesFor(upscaleMaxShortEdgeOf(cell))`; a test-mocked engine may have no `cell.door`, so the card guards it.
 - `ShotPictureCheck.tsx` (Step 9) — the Check button on a shot's picture: asks, then `lib/shot-picture-check checkShotPicture`.
 - (previs-4-card) PrevisCardNode must NOT import components/coverage/* statically: SegmentCard imports it, and the static chain
   closed an import cycle that left `nodeTypes.previsNode` undefined (light-size-lock caught it). Coverage actions load lazily there.
@@ -2220,3 +2254,75 @@ the legacy ids (`isPictureHandle` / `resolvePictureWires`) for a hydration race.
 - `made-pending.ts` (2026-12-02): pictures / clips that were made but did not land, by shot id, this session only (a maker's link is never
   saved). `keepPending` returns the sentence to show; a dead link (404 / 410 / 403) is let go. VpbShotCard shows the reason with
   "Try again" (same picture) and "Make a new one instead".
+
+## Change it cards: ONE FACE + ⤢ Expand (owner GO 2026-12-09)
+- `MuybridgeModifierNode.tsx` — `isChangeCard(tool)` (byok video-to-video tools) → `ChangeCardBody`: source row (take by id via
+  `useSourceTake`), Model StSelect (no Auto, grouped by door), words, `ChangeSizeRows`, Draft/Final, `PictureSlot`, error line, foot.
+  Rows in `CHANGE_CARD_ROWS` order. `failLine(label, why)` = the one failure sentence (never an empty reason).
+- `change-card-facts.ts` (pure) — `engineHasDraft`, `extraPictureSlot`, `changeEngineRows`.
+- CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): `engineSettings(pick)` = the picked model's `ModelSpec.cardSettings` — ONE list drawn
+  by `EngineSettingRows` (MuybridgeModifierNode: main rows + `<details>` "More settings", `data-row="settings"` after the words),
+  sent by `run-modifier` `changeCardSettings` (media → readable URLs, required missing → throws "Nothing was spent"), read by the AD.
+  Values live in `toolParams.settings` (the maker's own keys). `cardSettingsMissing` blocks Make it with the plain reason.
+- `ToolExpandOverlay.tsx/.css` — the near-full-screen window (frame copied from PerfReimagineBody): Before/After monitor,
+  KeyframeTimeline only when `guideFramesOf(engine) > 0`, Esc/✕ closes. Used by change cards AND `ToolCardShell` (⤢ in StCardHead).
+- Node data: `expanded` (window open — card and window are ONE state), `results[]` + `resultMediaKey` (versions menu),
+  `toolParams` (the face's fields; the AD writes the same ones).
+- `run-modifier.ts` — `routePost` / failures read through `lib/http-fail-words.ts readAnswer` (engine's own words).
+- REIMAGINE-CARD-FIX (Axon live 2026-12-09): Reimagine is a plain Change it card. `changeCardAsk` asks the decider with the
+  card's manifest `gridAbility` (Reimagine + Replace Character = performance-transfer) — the SAME filter as its Model list.
+  `ToolParam.onlyFor` = the door (manifest id) whose wire reads a setting: drawn as a `data-row="settings"` row (after the
+  words, before Size) and sent only when that engine is picked (Reimagine's Luma Ray settings). Lock `reimagine-card-lock`.
+- GUIDE FRAMES (owner GO 2026-12-09): `GuideFramesTimeline.tsx` = the strip the PICKED model takes (grid `guideFramesOf`):
+  pinned track (+ Add grabs the exact source frame as PNG → Bin via putMediaToBin + MediaKey.newPicture; drag / ✕ by id) or
+  Start + End spots (strength rows beside); each pin's menu = Paint over it / Make it with a picture model (ImageEditor, the
+  card's words) / Pick from the Bin (requestBinPick); without monitor = the small card's line + thumbs. `ToolExpandOverlay`
+  lends it `ExpandMonitor` (playhead, seek, `grab()`). Pins = `toolParams.guidePins`; `run-modifier` `changeCardSettings(pick,
+  settings, {pins, clip})` turns them into the model's fields (`sourceFrames` = real fps + frame count via mediabunny). A
+  CardSetting choice with `size: true` is drawn in the Size slot (`change-size-maker`). Lock `guide-frames-lock`; + Add / pin
+  actions CLICKED on the real canvas: `guide-frames-add-in-graph`. Every + Add refusal (max / no clip / already pinned) =
+  a note on the strip + the error log; the button is only `disabled` while busy (else `aria-disabled` + the click says why).
+- PICTURE CABLE (2026-12-09): the picture slot row carries a target port `CHANGE_HANDLES.pictureIn` ('change-picture-in',
+  muybridge-connect `resolveChangePictureConnection` inside the per-port `resolveToolInputConnection`: picture cards only).
+  `useWiredPicture(nodeId)` reads the wired card's Bin picture (import card `mediaKey`; storyboard card's shot-row `imageRef`)
+  and writes it into the SAME slot field (`characterImageKey` / `refImageKey`) the picker writes — run + AD unchanged.
+## Traps (change cards)
+- TAKE SHAPE FIT (2026-12-10): `buildOnModifierRun` fits a shot's Change it clip to the SOURCE take's pixels (lib/take-fit `fitLandedTake`, source = `measuredSourceSize`) before the Bin save + `addSegmentVersion`; the run returns `note` (card line `change-fit-note`, toast, AD `runChangeCard` message). `changeSizeLabel` = shape-fit `takeFitWords` (final pixels, never "changes the shape"). Lock `take-shape-fit-lock.test.ts`.
+- `land-change-output.ts` (take-shape-fit-2) — `landChangeOutput`: THE landing of a modifier card's result (fetch → lib/take-fit `landChangeTake` for a shot's clip → putMediaToBin → addSegmentVersion). `buildOnModifierRun` (card Make it + the AD's makeToolCard via the picture-tool door) calls it; `use-clip-ai` changeClip calls `landChangeTake`. Lock `take-shape-fit-2-lock.test.ts`.
+- TRAP (take-shape-fit-2 → SUPERSEDED by take-no-switch, 2026-12-10): a shot-wired Change it card sends the take it is WIRED to — `data.sourceTake` `{segmentId, key}` (card-source-take `cardSourceTake`, by id; no record → the shown take, recorded then; unwire clears it) — and fits against THAT take's pixels (`sentMeasured`). Never "the take the shot shows now": a landed take used to become the shown one, so the source drifted 1280×720 → 1152×704 and the fit saw "same shape".
+- `card-source-take.ts` (take-no-switch) — `cardSourceTake(rec, segmentId, recorded)`: the take a Change it card sends (pure; a lost recorded take = a loud error, "nothing was sent"). Used by buildOnModifierRun, the reframe wiring effect and the card's "Shot 1A · Take N" row.
+- card-source-take-2 (2026-12-10): `wireCardTake(rec, segId, n)` = THE "wire this card to Take N" (the card's Source pick `change-src-take` + the AD's setToolCard `take` both write `data.sourceTake` through it); `sourceTakeWords` = "Source: Take 1 · 1472 × 624" (card face, AD read-back, Go-ahead); `cardSendTake` = buildOnModifierRun's send step (take → URL → the fit's source = the SENT file PROBED, else its take row). The wiring sig carries the card's wired key so its `sourceVideoUrl` re-resolves. Lock `card-source-take-2-lock.test.ts`.
+- TRAP (card-source-take-2): switching the TIMELINE's take (setClipVersion / the badge) never changes what a wired card sends — only `sourceTake` does. Live: a card recorded on Take 15 kept sending 1152×704 after the AD "wired it to Take 1" (it had no door to).
+- change-it-polish-3 (2026-12-11): `change-card-facts` `changeCardName` = THE shown name of a Change it card (the clip-menu row whose engine it is on: Day to Night on the Relight card) — header, ⤢ window, landed take, AD (`changeToolOf` returns it as `label`). run-modifier: a take under the engine's height floor is SENT scaled up (`ltx/video-cell` `sourceSendUp` → `sendScaledUp` → lib/take-fit `scaleClipTo`), Size row = `changeSentUpWords`; `changeMadeSize` = a real run from this source (pixel-table `observedMade`) before the price door's W×H. Lock `change-it-polish-3-lock.test.ts`.
+- TRAP (change-it-polish-3, live 2026-12-10): Wan "made 832×480, landed 784×480" was NOT a second landing — 784×480 is 832×480 cropped to 1152:704: the card SENT the 1152×704 take. Read a wrong landed shape against the SENT take first (`take-fit:` dev line); the Go-ahead now names each card's sent take.
+- TRAP (take-no-switch, live 2026-12-10): `landChangeOutput` lands with `addSegmentVersion(…, { keepShown: true })` — the take is added, the clip + badge keep the shown take (use-clip-ai applier: `applyGeneratedTake` then `setClipTakeIndex(shownBefore)`). Switching is its own action (Take N / setSegmentVersion). Lock `take-no-switch-lock`.
+- LTX-FIX (live 2026-12-10): every Change it card rides the `restyle` handler (`BRIDGE_HANDLERS[k]` with `__toolKey`) — its decider ask MUST use `params.__toolKey`, never `'restyle'` (the restyle ability matched the LTX 2.3 Quality door to Render to Real for the Day to Night card). Nothing writes `clipDuration` onto a Change it card: its length = run-modifier `changeCardSeconds` (card, AD price, Make it; the run sends it as `sourceSeconds`).
+- LTX-RUN-FIX-2 (live 2026-12-10, Shot Edit 422 "Keyframe is too large: 15.1 MB"): `changeCardSettings` sends each guide-frame look at the source clip's pixels (`sourceFrames` reads `w`/`h` = the track's display size → `shape-fit` `fitPictureToSize`, JPEG). Never send a look at the size the picture model made it.
+- A saved engine its maker retired (`retiredPick`, change-card-facts): the card writes the model's `replacedBy` as its engine
+  + `toolParams.retiredNote` ("LTX-2 19B was retired by fal — pick another"), cleared when the director picks a model; never
+  runs by itself. `run-modifier changeCardSettings` sends pinned guide frames as `keyframes` + `keyframe_indexes` +
+  `keyframe_times` (s, the pinned frame's own time — LTX 2.5 Shot Edit reads times). A clip row's `engine` (clip-tools) opens
+  the card on that model unless the row's your-GPU recipe is ready (LTX-LATEST 2026-12-10).
+- Guide frame indexes come from the SOURCE file's real fps (`sourceFrames`), never 24 by default; a 30 fps take pinned at 1 s is frame 30.
+- Ray 3.2's First frame look (`start_image_url` / `start_frame`) and guide frames are exclusive — the card greys the row (`offRows`).
+- An engine whose model has a REQUIRED picture setting (Genjutsu `image_urls`) hides the Character slot (`extraPictureSlot`):
+  the card's own picture list IS the character. Never show both — the run would send two character sources.
+- A card's model list is ability truth: add an engine to a card by adding the card's `gridAbility` to its ModelSpec
+  `capabilities` (with the maker doc line), never by a hand list. Lock `change-cards-settings-lock`.
+- (live 2026-12-09) A fresh card's seed must ask with the card's ability: Reimagine seeded with the all-v2v best
+  (`runway|aleph2`, a Restyle engine) → "Model: not available any more — pick another". Test a seed on the REAL graph.
+- No price on a change card — `ChangeSizeRows` must not show the decider's `sizes.line` (it carries the price). Lock: `change-cards-one-face-lock`.
+- Change tools are `lifecycle: 'persistent'` in tool-manifest (an ephemeral card vanished after the run, losing its versions).
+- The edit-video/relight/vfx/replace-bg aliases pass `__toolKey` so the picture slot reads the right param.
+- (live 2026-12-09) Guide Frames "+ Add" was DEAD: the open Bin drawer (BinDrawer.css z 10001, "above all overlays", shifted
+  left beside a docked AD) sat OVER the Expand window (z 9999) right where + Add is — the real click hit the Bin; the DOM
+  looked fine. ToolExpandOverlay now stops at the Bin's left edge (`.tool-expand-backdrop.bin-open`, copied from
+  ImageEditLightbox `.iel-backdrop.bin-open`). Any new full-screen window over the Canvas must do the same.
+- (live 2026-12-09) ⤢ Expand was DEAD on the real page: the five MuybridgeModifierNode types (fxNode…) were not in
+  `TOOL_CARD_TYPES`, so `updateNodeData({ expanded })` was dropped. Test Expand by CLICKING it inside the real graph
+  (`tool-expand-in-graph.test.tsx`), never by mounting a card with `expanded: true` already in its data.
+- (live 2026-12-09) The Model row vanished: the fixed modifier box (--card-h, body max 220px, flex column) squeezed the
+  rows and `overflow: hidden` gave the Model row min-height 0. A change card wears `muybridge-modifier-shell--change`
+  (grows to fit, rows `flex: none`) and its light box is measured (null). Proof in a real browser:
+  `change-cards-real-layout.test.tsx` (headless Chrome; skipped loudly if none). Foot = mockup `.foot`: 30px, one dim
+  line, `tool-card__go` "Make it".

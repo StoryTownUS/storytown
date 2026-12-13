@@ -113,7 +113,7 @@ describe('2 · live from the Bible, by hand, back to the description — one Ctr
 
 describe('3 · two doors, one function', () => {
     it('the AD tool (appended last) and the Body row call bible-actions setPersonBody', async () => {
-        const t = AD_TOOLS[AD_TOOLS.length - 12]; // shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2-play +2 2026-11-30 (playShotInRoom, playSceneInRoom)
+        const t = AD_TOOLS[AD_TOOLS.length - 13]; // take-reuse +1 2026-12-11 (reuseTakeRecipe); shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2-play +2 2026-11-30 (playShotInRoom, playSceneInRoom)
         expect(t.key).toBe('setPersonBody');
         expect(readFileSync('src/lib/assistant-director/ad-bible-doors.ts', 'utf8')).toMatch(/bibleActions\.setPersonBody\(e\.id,/);
         expect(readFileSync('src/components/bible/BodyRow.tsx', 'utf8')).toMatch(/setPersonBody\(personId, want\)/);

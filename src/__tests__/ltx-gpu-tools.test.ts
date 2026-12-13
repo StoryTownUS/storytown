@@ -9,7 +9,7 @@ import path from 'node:path';
 import { LTX_GPU_TOOLS, gpuToolInputs, tiledOutputSize, reframeInputs, freeSoundTrack, MASTER_KEY, gpuVideoPixels, gpuWireSize } from '@/lib/ltx-gpu-tools';
 import { videoCell } from '@/components/vpb/ltx/video-cell';
 import { comfyUIManifest } from '@/lib/studio-bridge/manifests/comfyui';
-import { CLIP_TOOLS } from '@/lib/clip-tools';
+import { CLIP_TOOLS, cardGpuEngines } from '@/lib/clip-tools';
 import { MEDIA_CHECKED } from '@/lib/assistant-director/ad-change-check';
 import { getADTool } from '@/lib/assistant-director/ad-tools';
 import { throwIfJobFailed } from '@/lib/ai/comfyui-run';
@@ -58,7 +58,13 @@ describe('LTX GPU tools: official recipe, pod-checked, smoke-tested, then wired'
     it.each(tools)('%s — the clip row is live exactly when the tool is ready; a grayed tool says why', (id, t) => {
         const row = CLIP_TOOLS.find((c) => c.id === id);
         expect(row, `clip tool ${id}`).toBeDefined();
-        expect(row!.wired).toBe(t!.ready);
+        // CHANGE-IT CARDS (2026-12-08): a "Change it" row lands its Canvas card (always live); the recipe is an ENGINE on
+        // that card, usable exactly when ready (cardGpuEngines), greyed with the same reason.
+        if (row!.modifier) {
+            const e = cardGpuEngines(row!.modifier).find((g) => g.toolId === id);
+            expect(e?.ready, `${id} engine on the ${row!.modifier} card`).toBe(t!.ready);
+            if (!t!.ready) expect(e?.reason).toBe(t!.reason);
+        } else expect(row!.wired).toBe(t!.ready);
         if (!t!.ready) expect((t!.reason ?? '').length).toBeGreaterThan(10);
     });
 
@@ -330,7 +336,9 @@ describe('LTX GPU tools are full AD citizens: listed, skill page, read-back per 
         const { gpuRowWords } = await import('@/components/vpb/ltx/StoryTownMenuItems');
         const row = CLIP_TOOLS.find((c) => c.id === 'tiled-4k')!;
         expect(gpuRowWords(row, { width: 1920, height: 1080, seconds: 2 }).label).toBe('4K / 8K (your GPU) · → 3840×2160 · 2.0 s');
-        expect(gpuRowWords(CLIP_TOOLS.find((c) => c.id === 'remove-replace')!).hint).toContain(LTX_GPU_TOOLS['remove-replace']!.reason!);
+        // a grayed GPU row that RUNS says its reason (a card row — Remove or Replace — says only its name: card-rows-no-size-lock)
+        expect(LTX_GPU_TOOLS['slow-motion']!.ready).toBe(false);
+        expect(gpuRowWords(CLIP_TOOLS.find((c) => c.id === 'slow-motion')!).hint).toContain('not available yet');
         const { registerClipKeyReader } = await import('@/components/vpb/ltx/muybridge-handle');
         registerClipKeyReader((id) => (id === 'c1' ? { kind: 'video', mediaKey: 'k', width: 1920, height: 1080, seconds: 2 } : null));
         try {
@@ -473,7 +481,7 @@ describe('LTX GPU tools are full AD citizens: listed, skill page, read-back per 
         try {
             const r = await getADTool('checkClipTakes')!.run({ clipId: 'c1' });
             expect(r.ok).toBe(true);
-            expect(r.message).toContain('take 1: NOT saved — no vault key (a reload loses it) [LTX Clean Plate (your GPU), seed 7]');
+            expect(r.message).toContain('take 1: NOT saved — no vault key (a reload loses it) [made by LTX Clean Plate (your GPU), seed 7]');
             expect(r.message).toContain('take 2 (showing): NOT saved — no file under its key');
             expect((await getADTool('checkClipTakes')!.run({ clipId: 'nope' })).errorKind).toBe('wrong-target');
         } finally { registerClipKeyReader(null); }
@@ -493,7 +501,7 @@ describe('LTX GPU tools are full AD citizens: listed, skill page, read-back per 
         expect(withSeed({ Model: 'x' }, undefined)).toEqual({ Model: 'x' });
         const runner = read('src/components/vpb/ltx/use-segment-runner.ts');
         expect(runner).toMatch(/if \(cell\.local\) shot\.seed = takeSeed\(shot\.seed\);/); // shots on your GPU
-        expect(runner).toMatch(/settings: \{ \.\.\.withRefs\(withSeed\(takeSettings\(seg, ranWords, size\), shot\.seed\), referenceImages\), \.\.\.madeWithRows\(r\.madeWith, words\) \} \}, existing\.id\)/); // + LTX-14 refs
+        expect(runner).toMatch(/settings: \{ \.\.\.withRefs\(withSeed\(takeSettings\(seg, ranWords, size\), shot\.seed\), referenceImages\), \.\.\.madeWithRows\(r\.madeWith, words\)[^\n]* \}(, recipe: shotTakeRecipe\(seg, cell\.pick\))? \}, \{ modelName: ranWords, size: measuredSize\(size\) \}, existing\.id\)/); // + LTX-14 refs (+ UPRES maker-draft rows)
         expect(runner).toMatch(/withSeed\(takeSettings\(seg, `LTX \$\{name\} \(your GPU\)`, size\), Number\(inputs\.seed\)\)/);
     });
 

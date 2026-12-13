@@ -73,6 +73,7 @@ export const falLtxProA2vManifest: ProviderManifest = {
     id: 'fal-ltx-pro-a2v',
     name: 'LTX 2.5 Pro · Audio to Video',
     organization: 'fal.ai',
+    falEndpoints: ['lightricks/ltx-2.5/audio-to-video/pro'],
     description:
         'LTX 2.5 Pro audio-to-video via fal.ai queue. ' +
         'Generates a higher-quality video clip synced to an audio track (2–10 s). ' +

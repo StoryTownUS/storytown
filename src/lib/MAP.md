@@ -16,10 +16,11 @@
 - `aspect-options.ts` — THE shape list `ASPECTS` (Auto, 16:9, 9:16, 1:1, 4:3, 3:4, 4:5, 2.39:1; shapes-menu 2026-11-25), `SHOT_ASPECTS` (no Auto),
   `aspectLabel(v)` ("Custom (x:y)" for a saved shape not on it), `aspectsWith(v)` (the list + that Custom row). Read by the Film menu,
   RenderSettings, the shot card, the image editor, the AD's setFrameShape (FRAME_SHAPES) and Safe lines' SAFE_ALSO_FOR.
+- `take-fit.ts` (TAKE SHAPE FIT 2026-12-10) — `fitLandedTake` (the landing: fitted take + "<take> · maker original W × H" kept in the Bin, or the maker's file + a loud "couldn't fit" note), `fitTakeToSource` (ffmpeg.wasm crop→scale→H.264), `takeFitArgs` (pure), `landChangeTake` (reads the made size itself — an untyped CDN file is typed video/mp4 — then fitLandedTake; THE call every Change it door makes).
 - `shape-fit.ts` (shapes-menu, owner GO 2026-11-25) — THE EXACT SHAPE REACHES THE PICTURE. `fitShape(model, target)` /
   `fitShapeFrom(list, target)` → `{request, target, trim}` (the model's own shape untouched; else its nearest by ratio, then trimmed)
   or `{error}` when the trim would keep < `MIN_KEEP` (2/3) — refused before money. `pickRequestShape` = the request shape (throws the
-  refusal). `trimBox` (pure, ±1 px, centred, only cuts) / `trimToShape(blob)` / `trimUrlToShape(url, made, target)` (canvas → data: URL
+  refusal). `trimBox` (pure, ±1 px, centred, only cuts) / `fitPictureToSize(url, w, h)` (trim + draw at EXACTLY w×h, JPEG data: — guide-frame looks at the clip's pixels) / `trimToShape(blob)` / `trimUrlToShape(url, made, target)` (canvas → data: URL
   + the "made at 21:9 (…), trimmed to 2.39:1 (…)" note). Shapes = Studio Bridge `pixelOffers` (read only; a model declaring none is sent
   the shape as-is). Callers: picture-cell `engineShape`/`shapeOnEngine`, image-make `makePicture`, picture-actions `recreatePicture`,
   use-vpb-generation (shot + orbit takes; `imageVersionMeta.shapeNote`). Videos never. Lock `shapes-menu-lock.test.ts`.
@@ -80,7 +81,7 @@
   ("no sound input", "needs a picture", "can't end on a last picture", "up to 10 s").
   Pick lookup (one-menu-list): `barePick` strips the card's `gpu:<machine>|`; `findPickModel(list, pick)` = exact id or old alias, never a nearest name; `wired: false` rows (maker offers, no wire) rank last and are never `chosenModel`'s default.
 - `menu-models.ts` — THE menu list `MENU_MODELS` (= `CAPABILITY_MAP`). BRIDGE GRID 4b: `MENU_MODELS = menuModelsFromGrid(GRID)` — the grid (`studio-bridge/grid.ts`) is now the one list; this file is a window onto it, kept in the grid's `sourceIndex` order. `findMenuModel(pick)` = `findPickModel` over it (run stop, job picker, AD); `NOT_WIRED_NOTE` rows kept greyed. Re-exports `CAPABILITY_TO_JOB`/`keyNameForField`/`isPictureOrVideoJob`/`buildMenuModels`/`NOT_WIRED_NOTE`/`MANIFEST_SOURCE_NOTE` from `menu-models-builder.ts` (import path unchanged for callers). Tests: `__tests__/one-menu-list*.test.ts`, `__tests__/grid-*.test.ts`.
-- `menu-models-builder.ts` — the manifest+research merge logic (`buildMenuModels` and its helpers), split out of `menu-models.ts` in BRIDGE GRID 4b so `grid.ts` can import `buildMenuModels` with NO import cycle back through `menu-models.ts` (which imports `GRID` from `grid.ts`). Has zero dependency on `grid.ts` or `menu-models.ts`.
+- `menu-models-builder.ts` — the manifest+research merge logic (`buildMenuModels` and its helpers), split out of `menu-models.ts` in BRIDGE GRID 4b so `grid.ts` can import `buildMenuModels` with NO import cycle back through `menu-models.ts` (which imports `GRID` from `grid.ts`). Has zero dependency on `grid.ts` or `menu-models.ts`. `makesPictures(p, m)` (2026-12-11) = `modelJobs` has a picture job — the picture editor's video-model filter.
 - `engine-names.ts` (owner GO 2026-11-14) — THE engine name resolver every door calls: `resolveEngine(rows, want, view)` (id/alias via `pickNames` → door id → full name → any spelling ± door → door alone), `engineLabel` (the one name: card `plainModelName`, cloud "<name> · <door>"), `closestEngines` (refusal: ≤ 8 "- name — id" + "N more"), `OLD_ENGINE_NAMES`. Callers: video-cell `matchVideoRows`, AD `engineRowFor`. AD-FIX H1: an `a|b` that is no id → door `a`'s one engine (or the one `b` names; a door not in the list → none, SHIP R-1); last step = `looseWords` (every said word in the name/door, 3 = 3.0, v4 = 4: "kling 3 pro", "MiniMax Turbo") AND the last word said ends the name (the tier word: "Kling 4.0" never lands on Kling 4.0 Flash); several → the caller asks. Doc `docs/ad/engine-names.md`; locks `engine-names-lock.test.ts`, `ad-fix-h1.test.ts`.
   GUARD Q2 (KC12-5): `engineFromIdWords(rows, want, view)` — a made-up id ("fal-minimax-h3-max-reference|…") → the ONE engine its words name (each `|` half, "fal-" dropped); noToolWords + segments `pickModelName` (ad-plain-names) say that name, never "that engine".
 - `capability-map.data.ts` — GENERATED data (`CAPABILITY_MAP`) from
@@ -94,7 +95,7 @@
 - `cloud-retry.ts` (2026-12-01, silent-recording-loss contract) — `isCloudConnectionError(e)` ("couldn't reach Supabase" vs "Supabase said no") + `withCloudRetry(label, run)` (one more try, then rethrow) + record health (`noteCloudRecordFailure/Ok`, `cloudRecordHealth()` on globalThis) that /api/ad-record?status=1 hands the browser for the Bell. Every server record path (AD record, usage, owner check) classifies with it: can't-check is never answered as no.
   SELF-HEAL (cost-never-silent, H5): Node's fetch sends every call through ONE shared pool (undici global dispatcher, `Symbol.for('undici.globalDispatcher.2')`), so a new `createClient` rode the same destroyed HTTP/2 session. `cloudFetch(attempt)` (≥1 = a one-off fresh pool → createClient `global.fetch`), `resetCloudConnection` (replaces the shared pool, after `RESET_AFTER`=3 failures in a row, ≤ 1 per 10 s), `cloudReachable()` {ok, since, lastError}. Test `cloud-self-heal.test.ts`.
 - `usage-recorder.ts` — THE `usage_events` insert (server). Row has its own `id` + `created_at` (a re-send can't bill twice: PK `23505` = saved). `withCloudRetry` → fail = `noteCloudRecordFailure('usage')` + server outbox (globalThis, 500 newest, backoff 5 s→5 min, lives only with the process); `waitingUsageRows(userId)` / `waitingUsageCountFor(req)` (→ `x-usage-waiting` header in respondWithUsage). Full map: `docs/usage-recording.md`.
-- `usage-outbox.ts` (browser) — pulls the server's waiting rows (`GET /api/usage/record`) into localStorage `storytown-usage-outbox`, inserts them on the browser's own connection (pattern copied from ad-record-host). Pulled by useUsageData + fetchAI (`x-usage-waiting`).
+- `usage-outbox.ts` (browser) — pulls the server's waiting rows (`GET /api/usage/record`) into localStorage `storytown-usage-outbox`, inserts them on the browser's own connection (pattern copied from ad-record-host). Pulled by useUsageData + fetchAI (`x-usage-waiting`). LTX-RUN-FIX-2: a "JWT expired" insert → `supabase.auth.refreshSession()` once, then re-sent; saved ids → `DELETE /api/usage/record` (server `confirmSavedUsage` drops them, health fine); an emptied outbox sets `usageOutboxClearedAt` (bell-recheck clears "Not being saved: the cost records").
 - `app-events/` — what the app does, recorded for the AD record's people (own MAP.md). `api-auth-fetch.ts` adds its `x-app-event` header.
 - `cloud-gpu/` — rented cloud GPU (RunPod first, provider-neutral list `CLOUD_GPU_PROVIDERS`); stage 1 = the key + read-only key check (own MAP.md).
 - `admin-accounts.ts` — `ADMIN_EMAILS` + `isAdminEmail()`: the ONE list of admin accounts (owner + named admins) that see /observability and the Lab. The emails come from env `NEXT_PUBLIC_ADMIN_EMAILS` (+ `XRAY_VIEWER_EMAILS` for X-Ray-only viewers), comma-separated — never written in code. Unset = nobody is admin (everyone gets the 404).
@@ -113,6 +114,7 @@
   (keys 1:1). Card B (2026-10-22) swapped `ImageEditLightbox` to `picture-settings/` directly —
   only its legacy test still imports this. Test: `__tests__/picture-prompt-settings.test.ts`.
 - `image-recipe.ts` — the ImageRecipe ("how this image was made") carried by every image the
+  `ltxEditorMaker(sent)` / `LTX_EDITOR_UNREPORTED` = the LTX editor Regenerate's maker words (its backend reports no model — never an invented name).
   editor creates: PNG tEXt embed/read, thumbnails, `recipeLine`. Records the TRUE output size
   (`size`, e.g. "832×1248") via `readImageSize` + `recipeSizeText`; the asked target only
   appears as "(asked)" when the real pixels couldn't be read. Never contains keys. `recipeLine` special-cases
@@ -302,7 +304,7 @@
   re-read) → written via `store().updateScene` only when the merged array actually differs. Runs even for a LOCKED
   scene — cast is metadata, never a shot, so it is never gated by the A7 lock.
 - `entity-name-key.ts` (ONE NAME RULE, owner 2026-11-16) — `foldNameChars` (’‘`´ → ', unicode dashes → -, spaces),
-- `bell-recheck.ts` (F3 KR-3, 2026-11-17) — `fixedNow(entry, live)` (pure): "Pick a voice for X" / "X has no Bible picture" / "… can't find their words" / "N files are offline" fixed now? `recheckBell()` marks the open project's fixed lines `resolved` (run by ad-state-report `gatherHappeningNow`, ad-loop `nowFacts`, the Bell opening). Lost words / offline count only from a check NEWER than the line (shot-link-store `linkedAt`, ltx-persist `offlineCheck`).
+- `bell-recheck.ts` (F3 KR-3, 2026-11-17) — `fixedNow(entry, live)` (pure): "Pick a voice for X" / "X has no Bible picture" / "… can't find their words" / "N files are offline" / "Not being saved: the cost records" (usage-outbox emptied after the line) fixed now? `recheckBell()` marks the open project's fixed lines `resolved` (run by ad-state-report `gatherHappeningNow`, ad-loop `nowFacts`, the Bell opening). Lost words / offline count only from a check NEWER than the line (shot-link-store `linkedAt`, ltx-persist `offlineCheck`).
   `entityNameKey(kind, name)` (THE match key: + case, (V.O.)/(O.S.)/(CONT'D) for people, INT./EXT. + time of day + "the"
   for places, "the" for props), `entityAutoId` ('auto-<key>'), `findEntryByName` (old ids kept: matched by name key),
   `isPlaceholderEntryName`, `findBibleCard(entities, ref, {kinds})` (G1 2026-11-17: THE AD's card finder — id, any spelling,
@@ -347,6 +349,7 @@
 - `bin-naming.ts` — `binSlateName` (unique slate file name), `isCropRecipe` (any crop recipe shape → Recook opens the
   Image editor's Crop), `editResultName` ("Crop of X" / "Edit of X" for an editor result, card AND Bin).
 - `bin-store.ts` — the Bin's data module + migration helpers (`indexExistingMedia`, `reindexOrphanMedia`).
+- bin-labels (2026-12-08): `bin-file-facts.ts` — `fileKindOf(head, mime)` (putMediaToBin stores `BinAsset.fileKind`), `readFileFacts(blob)` (W×H, length, fps, sound, "MP4 · H.264" / "ProRes 422 HQ" / "WebM with alpha", bytes — moov via box headers + dfr-engine `mp4Facts`, WebM header, `<video>` metadata), `fillBinFacts(asset)` (once, serial, saved as `facts`). `binAssetKind` reads `fileKind` first. `real-pixels.ts` `realPixelZoom` = the 100% view's 1:1 zoom (ProgramMonitor + BinQuickLook). listBin rows carry `plainName` + `line`.
 - `bin-set3d.ts` (bin-3d-sets 2026-11-29) — pure: a location's 3D set = Bin kind `'set3d'`; `setPartOf` (pano / splat-500k / collider from `bible-world:` keys), `isHiddenSetPart` (splat + collider hidden — the pano IS the card), `set3dPartsOf` (same build), `set3dFilesOfLocation`, `set3dLabel` / `set3dDownloadName` / `set3dCardLine`, `migrateSet3dAssets` (project-store on open: once, idempotent, same object when nothing changes). No Studio Bridge import (project-store imports it); the engine word lives in vpb/BinAssetCard `set3dEngineWord`. `bin-grouping` ownerKey: `set3d:<entityId>` = ONE card per location set.
   bin-3d-sets-followups: `set3dBytes(keys)` (moved here from BinAssetCard) = THE set size (all files of the build) for the card line AND `listBinAssets` (one row per set, `set3dLine`; hidden parts skipped via `isHiddenSetPart`). `bin-set3d-thumb.ts` (browser) `panoSliceThumb(pano)` = the card picture: the set viewer's sphere (`set3d/set-scene makePanoramaSphere`) + `lookDir(0, 0)` + `verticalFov(18 mm)` = 90° wide, North, 320×180, blank-checked; `bin-set3d thumbKeyOf` (used by media-url-cache + BinDrawer) gives a set pano its own `thumb:<key>@slice` key (made once, local-only).
   The Bin panel's grid and the AD's `listBin` read the SAME array here — two doors, one inventory.
@@ -598,7 +601,26 @@
   - orange line, news, AD read-backs, Split ← `shotAgreement`
   - people ADDED by hand: only Split writes `castAddIds` (`splitCast`, button = AD); `duplicateShot` copies it. The card has no add control.
 
+## clip-tools — Change it = Canvas cards (2026-12-08)
+- Change it rows carry `modifier` (a tool-manifest card key, `ChangeCardKey`) + optional `preset` words; runs 'card'.
+  `(your GPU)` rows there are `engineOf` + `modifier` (engines inside the card, off the menu). `cardGpuEngines(card)` /
+  `gpuToolOfEngine(engine)` = the card's GPU engines ↔ the GPU tool id. Lock: `change-it-cards-lock.test.ts`.
+- A `runs: 'card'` row prints NO size in the menu (`gpuRowWords` → name only); the card + pay card show it. `gpuToolRows`
+  (the AD's listGpuTools / runGpuTool, which RUN the recipe) keep `makes`. Lock: `card-rows-no-size-lock.test.ts`.
+
+## clip-tools — Finishing tools (2026-12-08)
+- `clip-tools.ts`: group "Finishing tools" (was "Finish") = Finish…, Upscale…, Refine Details, SDR to HDR, Reframe, Matte,
+  Merge, Grade. `CLIP_MENU_TOOLS` = rows the menus show (no `engineOf`); `clipToolEngine(id)` = an old GPU row id → its tool +
+  `comfyui|<recipe>` engine. `maker-draft.ts` `draftAge` = the draft's age / days left. `capability-map.data.ts` + GPU
+  rows `comfyui|ltx-alpha-gen` (video-matte) and `comfyui|ltx-refine-details` (refine). Lock: finish-upscale-rows-lock.
+
 ## Traps
+- TAKE SHAPE FIT (owner GO 2026-12-10): a Change it clip that becomes a take goes through `take-fit.ts` `fitLandedTake` BEFORE putMediaToBin (plan = shape-fit `takeFit`; ffmpeg = compose-grade `loadBrowserFFmpeg`). The promise words are `takeFitWords` — the card's Size row (`changeSizeLabel`) and the Go-ahead read the SAME plan; never a second size rule. Never upscale beyond `MAX_STEP_UP` (a smaller tier keeps its size). Lock `take-shape-fit-lock.test.ts`.
+- bin-facts-fix (2026-12-08): `fillBinFacts` is a SERIAL queue — every item's read must end (`BIN_FACTS_TIMEOUT_MS`, then `facts.unread` + a loud warn). A cloud `getMedia` with no answer held the queue: every tile stayed "size unknown", nothing said. Lock `bin-facts-fill.test.tsx`.
+- bin-facts-fix: `updateBinAsset` REPLACES the asset object (never `Object.assign` in place) — memoised tiles / `find(id)` selectors compare by reference.
+- bin-labels (2026-12-08): never decide a Bin file's kind by its key prefix (`mediaRole`) — a `finishing:upscale-video:…` MP4 became a broken still. Use `binAssetKind` (the file's own `fileKind`).
+- A GPU recipe that does a card's job is an ENGINE (`engineOf`), never a "(your GPU)" menu row beside the card.
+- capability-map.data.ts ONE-DOOR (2026-12-08): the `post-processing-router:topaz-fal` / `:topaz-replicate` rows are gone (the old Upscale Video modifier's router); 3 GPU upscale-video rows appended by hand (`ltx-upscale-x2`, `ltx-upscale-x4`, `ltx-tiled-fusion-4k`, modelId = workflow manifest id) with `maxShortEdge`. The old modifier (tool-manifest 'upscale-video') is gone — saved nodes migrate to the Upscale card on load.
 - Step 7: `disagrees(a)` / `a.missing` stay the FACT when a warning is marked on purpose; only the words go quiet (`agreementWarning`, `sizeWarning`, the news). Never hide a fact behind a mark. Only who is in the first frame and the size can be marked; `walkedOff` and the film-rules cast lines cannot.
 - shot-read: `characterIds` is also the script read's copy; a hand add goes in `castAddIds`. ✕ (`castExcludeIds`) wins on technical lines and over `castAddIds`; an OLD shot with no technical lines keeps its saved hand links. A hand add counts in the picture even when the camera misses them (the row's "First frame" does not name them; the orange line does).
 - Step 9: the "made from" key lives on `media.imageVersionMeta[].madeFrom` (nothing in the app writes `imageHistory[].recipe`). An orbit take and a typed prompt have none = never a warning. Edits carry the base take's key.
@@ -617,6 +639,7 @@
 - (bible-durable-fix 2026-11-26) Scene picture notes: `storyboard-doors.setSceneNotes` saves `{ id, text, imageRef? }` only — a note's `imageUrl` is DISPLAY (an old project's data: note, kept in its old concept) and is never saved; a new picture goes through `addPictureNote` (putMediaToBin first). Lock `bible-durable-save-lock.test.ts`.
 - BIBLE CARD VERSIONS: a version's number comes from `media.pictureVersions` once written — never from `imageVersions` order (bible-media reorders it on every pick). A take's `entityVersions` is written at MAKE time and never recomputed; a take with no `entityVersions` is "made before versions were recorded", never guessed as current; a recorded take that does not name the entry did not use it.
 - storyboard-doors-3: the "+" called `addShotRow`, which ALWAYS appends — the asked place (and, after a scene's last card, the scene) was lost. Insert through `storyboard-doors insertStoryboardShot` (insertShotRowAt). `/api/bible/extract-individuals` still calls Gemini directly (not Studio Bridge `route()`, baseline-listed; usage = a flat guess) — a bridgedev card.
+- LTX-RUN-FIX-2: a server cost row refused with the request's token ("JWT expired" after a 5-min job) stays failing in the server's health until the browser saves it AND tells the server (DELETE /api/usage/record) — saving alone left the Bell line red forever.
 - shapes-menu: a NEW picture's shape goes through `lib/shape-fit` (never a raw `aspectRatio` straight to the Bridge from a new door) — the trim runs BEFORE putMediaToBin, so the saved picture is the exact shape. An area edit (inpaint) is never fitted (it keeps its source's pixels).
 - `project-data-store` PROJECT_DATA_PREFIXES has `st:finish-film:` (Finish the film's record per cut) — a new film-sized key family goes there, never localStorage.
 - `rate-limit.ts` fails OPEN when Upstash can't be reached, and LOUD: `speedLimiterAlarm` sends ONE `SPEED_LIMITER_ALARM` line to #app-errors (reports/discord-server `sendErrorReport`) per server instance per `ALARM_EVERY_MS` 6 h; the URL/token never in a log (addresses scrubbed). Lock `speed-limiter-alarm.test.ts`.
@@ -812,3 +835,7 @@
   and the AD's door, lib/training/lora-kinds.ts); `loraAskFromWords` (AD words → slot value); `loraLines`.
   Lock `project-loras-lock.test.ts`.
 - TRAP (shot-mode 2026-11-14): never re-derive a shot's job then `keepModelPick` — that dropped the engine (a silent swap). Derive ON the model (`jobFromInputs` with the pick; client doors via `modeFollowsInputs`, which pins Best available).
+
+- `maker-draft.ts` (UPRES 2026-12-08) — a maker draft's facts as take rows: `makerDraftRows(answer, pick, now)` ('Maker draft',
+  'Draft id' / 'Draft cache', 'Draft made', 'Draft engine', 'Draft deployment', 'Draft video input'), `makerDraftOf(settings)`,
+  `draftExpiredWords(fact, validDays, engine, now)`. Not `isDraft` (that is the old LTX draft-finish flag).

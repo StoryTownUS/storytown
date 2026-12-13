@@ -45,6 +45,7 @@
   "doi.org": "Academy lesson / history article citation (paper, book, museum, reference docs) — text link, never called",
   "elevenlabs.io": "AI maker site / docs / sign-up page — a link shown to users or a source citation, not an API host",
   "en.wikipedia.org": "Stock photo / public library (Pexels, Unsplash, Met Museum, Wikipedia) — not AI",
+  "example.com": "Placeholder picture/video/sound addresses the fal wire sweep (studio-bridge/fal-endpoints.ts) hands to requestTransformer — never fetched",
   "fal.ai": "AI maker site / docs / sign-up page — a link shown to users or a source citation, not an API host",
   "fonts.googleapis.com": "CDN for fonts / ffmpeg.wasm — not AI",
   "fountain.io": "Academy lesson / history article citation (paper, book, museum, reference docs) — text link, never called",

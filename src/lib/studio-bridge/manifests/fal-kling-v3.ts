@@ -130,6 +130,7 @@ export const falKlingV3Manifest: ProviderManifest = {
     // House law: display name = the maker's official name, exactly.
     name: 'Kling 3.0 Pro', // maker's official name; maker (Kuaishou) in the description, key under fal.ai
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/kling-video/v3/pro/image-to-video', 'fal-ai/kling-video/v3/pro/text-to-video'],
     description: 'Kling 3.0 Pro — top-tier cinematic T2V/I2V with native audio and multi-shot support, via fal.ai.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

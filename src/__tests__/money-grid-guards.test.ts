@@ -176,8 +176,8 @@ const KNOWN_UNPRICED = new Set([
     // Hedra: no per-second rate published on hedra.com (pricing, /develop/models, v3 quickstart — read 2026-11-11).
     // (LivePortrait's old lip-sync row is gone — H-RUN-93: it is not lip-sync; perf transfer only, below.)
     'lipsync-router:hedra|character-3',
-    // VIDEO-GRID + SOUND-GRID 2026-11-11: H3 Max Recast, Topaz fal, Stable Audio, Sync, H3 Max lip-sync priced from the maker pages.
-    'post-processing-router:topaz-replicate|topazlabs/video-upscale',
+    // VIDEO-GRID + SOUND-GRID 2026-11-11: H3 Max Recast, Stable Audio, Sync, H3 Max lip-sync priced from the maker pages.
+    // (The router-only Topaz Replicate row left 2026-12-08 — one door; the old upscaler is gone.)
     // VIDEO-GRID perf cells (2026-11-11): the makers publish no money price — LivePortrait (fal: "$0 per compute
     // seconds", billed by GPU time) and Akool Character Swap V5 (plan credits, "account/team pricing"). The card says
     // "price not published by <maker>" (ModelSpec.priceNote) and the AD gate always asks (mustClick).

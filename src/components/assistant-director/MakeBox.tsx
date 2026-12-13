@@ -29,7 +29,7 @@ import { useSegmentWired } from '@/stores/segment-wired-store';
 import { useProjectStore } from '@/stores/project-store';
 import { useOutputAspect } from '@/stores/output-aspect-store';
 import { useMuybridgeView } from '@/stores/muybridge-view-store';
-import { useSegmentPlan, sizeAtShape } from '@/components/vpb/SegmentSettings';
+import { useSegmentPlan, sizeAtShape, shotSizeValue, sizePatch, draftResolutionOf } from '@/components/vpb/SegmentSettings';
 import { canonicalLength, isSoundJob, type Segment } from '@/lib/segments';
 import { videoSizeSetting } from '@/components/vpb/ltx/video-cell';
 import { isDfrModel, DFR_FPS } from '@/lib/dfr-engine';
@@ -38,7 +38,8 @@ import type { BibleEntity, BinAsset } from '@/lib/schema';
 import { openBinQuickLook } from '@/components/vpb/bin-quicklook-handle';
 import { addBinAssetToTimeline } from '@/components/vpb/use-bin-item-actions';
 import { useTimelineSink } from '@/components/vpb/ltx/timeline-sink';
-import { mediaRole } from '@/lib/bin-grouping';
+import { binAssetKind } from '@/lib/bin-store';
+import { getCachedMimeType } from '@/lib/media-url-cache';
 import { MakeItsPicture, NoPictureHold } from '@/components/bible/MakeItsPicture';
 import { BIBLE_DRAG_MIME } from '@/components/vpb/bible-canvas';
 import { getMuybridgeReader, getClipKeyReader, getSegmentVersionSwitcher, getShotTakeDoors, showShotOnCanvas, getCanvasCardDoors, getToolCardRunDeps } from '@/components/vpb/ltx/muybridge-handle';
@@ -218,9 +219,9 @@ function VideoMake({ placeholder }: { placeholder: string }) {
                     <Chip setting="engine" value={chosenId} rows={engineChipRows(engineRows)} onPick={(v) => write({ modelPick: v })} />
                     {quality.length > 0 && <Chip setting="quality" value={quality.find((q) => q.pick === chosenId)?.pick ?? ''}
                         rows={quality.map((q) => ({ value: q.pick, label: q.label, disabled: q.disabled, ...(q.unlock ? { unlock: q.unlock } : {}) }))} onPick={(v) => write({ modelPick: v })} />}
-                    {plan.resolutionRows.length > 0 && <Chip setting="resolution" value={sizeAtShape(plan.resolutionRows, seg.size ?? seg.resolution ?? '', plan.filmRes)}
+                    {plan.resolutionRows.length > 0 && <Chip setting="resolution" value={sizeAtShape(plan.resolutionRows, shotSizeValue(seg), plan.filmRes)}
                         rows={plan.resolutionRows.map((r) => ({ value: String(r.value), label: r.label, disabled: r.off, ...(r.why ? { unlock: r.why } : {}) }))}
-                        onPick={(v) => { const px = /^\d+×\d+$/.test(v); write({ resolution: ((px ? videoSizeSetting(v) : v) || undefined) as Segment['resolution'], size: px ? v : undefined }); }} />}
+                        onPick={(v) => write(sizePatch(v, draftResolutionOf(plan.chosen)))} />}
                     {plan.shapeRows.length > 0 && <Chip setting="ratio" value={seg.aspect ?? ''}
                         rows={plan.shapeRows.map((r) => ({ value: String(r.value), label: r.label, disabled: r.off, ...(r.why ? { unlock: r.why } : {}) }))}
                         onPick={(v) => write({ aspect: v || undefined })} />}
@@ -510,7 +511,8 @@ export function AssetActions({ a }: { a: BinAsset }) {
     const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
     const [busy, setBusy] = useState(false);
     const [off, setOff] = useState(false);   // ponytail: this view's own "just removed" (a remount forgets it; the shot is the truth)
-    const kind = mediaRole(a.mediaKey);
+    const fk = binAssetKind(a, getCachedMimeType);   // bin-labels: the FILE's kind, never the key prefix
+    const kind = fk === 'still' ? 'image' : fk;
     const at = shotOfKey(a.mediaKey);
     const toolMade = at?.seg.versions?.some((v) => v.mediaKey === a.mediaKey && v.madeBy !== 'original');
     const say = (ok: boolean) => (text: string) => setNote({ ok, text });

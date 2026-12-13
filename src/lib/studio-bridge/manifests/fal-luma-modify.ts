@@ -50,12 +50,75 @@ import type {
     CostEstimate,
     MappedError,
     Resolution,
+    CardSetting,
 } from '../types';
+import { applyCardSettings } from '../card-settings';
 import { validateFalKey } from '../fal-key-check';
 import { ProviderJobFailedError } from '../provider-job-failed';
 
 const ENDPOINT = 'luma/agent/ray/v3.2/video-to-video';
 const MODES = ['adhere_1', 'adhere_2', 'adhere_3', 'flex_1', 'flex_2', 'flex_3', 'reimagine_1', 'reimagine_2', 'reimagine_3'] as const;
+
+/** CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): Luma Ray 3.2's own edit settings, maker's words + enums — ONE list for
+ *  both doors: fal (fal-schemas/luma__agent__ray__v3.2__video-to-video.json: `edit_strength`, `controls.*`, flat) and Luma
+ *  direct (maker-docs/luma-ray-3.2-direct.md: the same under `video.edit.*`). A control's "enabled" is the maker's
+ *  default only INSIDE a sent control — untouched here = the control is not sent at all. */
+export function lumaEditSettings(at: '' | 'video.edit.'): CardSetting[] {
+    const onOff = [{ value: true, label: 'On' }, { value: false, label: 'Off' }] as const;
+    const level = (v: string) => v.replace(/_(\d)$/, ' $1').replace(/^./, (c) => c.toUpperCase());
+    return [
+        { kind: 'choice', key: 'edit_strength', label: 'Keep original', sendAs: at ? `${at}strength` : 'edit_strength', choices: MODES.map((m) => ({ value: m, label: level(m) })) },
+        { kind: 'choice', key: 'auto_controls', label: 'Model picks the controls', sendAs: `${at}auto_controls`, choices: onOff, advanced: true },
+        { kind: 'choice', key: 'pose', label: 'Follow pose', sendAs: `${at}controls.pose.enabled`, choices: onOff, advanced: true },
+        { kind: 'choice', key: 'pose_strength', label: 'Pose', sendAs: `${at}controls.pose.strength`, choices: [{ value: 'precise', label: 'Precise' }, { value: 'coarse', label: 'Coarse' }], advanced: true },
+        { kind: 'choice', key: 'depth', label: 'Follow depth', sendAs: `${at}controls.depth.enabled`, choices: onOff, advanced: true },
+        { kind: 'slider', key: 'depth_blur', label: 'Depth blur', sendAs: `${at}controls.depth.blur`, min: 0, max: 1, step: 0.05, advanced: true },
+        { kind: 'choice', key: 'normals', label: 'Follow surfaces', sendAs: `${at}controls.normals.enabled`, choices: onOff, advanced: true },
+        { kind: 'slider', key: 'normals_augmentation', label: 'Surface freedom', sendAs: `${at}controls.normals.augmentation`, min: 0, max: 1, step: 0.05, advanced: true },
+        { kind: 'choice', key: 'trajectory', label: 'Follow motion paths', sendAs: `${at}controls.trajectory.enabled`, choices: onOff, advanced: true },
+        { kind: 'slider', key: 'trajectory_sparsity', label: 'Motion-path sparsity', sendAs: `${at}controls.trajectory.sparsity`, min: 0, max: 1, step: 0.05, advanced: true },
+        { kind: 'choice', key: 'face', label: 'Keep face identity', sendAs: `${at}controls.face.enabled`, choices: onOff, advanced: true },
+    ];
+}
+
+/** fal's own extras on top (same schema): Length, the first-frame look picture, HDR / EXR, safety. */
+const FAL_LUMA_SETTINGS: CardSetting[] = [
+    lumaEditSettings('')[0],
+    // GUIDE FRAMES leftover (owner GO 2026-12-09): fal's `resolution` enum IS the card's Size row. Neither fal's schema
+    // (fal-schemas/luma__agent__ray__v3.2__video-to-video.json, llms.txt read 2026-12-09) nor Luma's docs
+    // (docs.agents.lumalabs.ai/guides/videos/editing) publish a pixel size for 540p / 720p / 1080p ("The output preserves
+    // the source video's aspect ratio") — so the maker's own words are shown, never invented pixels.
+    { kind: 'choice', key: 'resolution', label: 'Size', sendAs: 'resolution', def: '540p', size: true,
+        choices: [{ value: '540p', label: '540p' }, { value: '720p', label: '720p' }, { value: '1080p', label: '1080p' }] },
+    { kind: 'choice', key: 'duration', label: 'Length', sendAs: 'duration', choices: [{ value: '5s', label: '5 s' }, { value: '10s', label: '10 s' }], def: '5s' },
+    { kind: 'media', key: 'start_image_url', label: 'First frame look', sendAs: 'start_image_url', media: 'image', max: 1, wire: 'one' },
+    ...lumaEditSettings('').slice(1),
+    { kind: 'switch', key: 'hdr', label: 'HDR', sendAs: 'hdr', def: false, advanced: true },
+    { kind: 'switch', key: 'exr_export', label: 'EXR file too (needs HDR)', sendAs: 'exr_export', def: false, advanced: true },
+    { kind: 'switch', key: 'enable_safety_checker', label: 'Safety check', sendAs: 'enable_safety_checker', def: true, advanced: true },
+];
+
+/** The card's settings on this request (empty when none were sent). */
+const cardOf = (req: GenerationRequest) => (req.providerOptions?.cardSettings ?? {}) as Record<string, unknown>;
+
+/** Luma's rule, said loudly before anything is sent: Keep original, "model picks" and the per-signal controls are exclusive
+ *  (fal: edit_strength "Cannot be combined with auto_controls"; controls "Cannot be combined with auto_controls"). */
+export function lumaControlsRefusal(c: Record<string, unknown>): string | null {
+    const controls = ['pose', 'pose_strength', 'depth', 'depth_blur', 'normals', 'normals_augmentation', 'trajectory', 'trajectory_sparsity', 'face'].some((k) => c[k] !== undefined);
+    if (c.auto_controls === true && (c.edit_strength !== undefined || controls)) return 'Ray3.2: "Model picks the controls" can\'t be combined with Keep original or the per-signal controls (Luma\'s rule) — turn one off. Nothing was sent.';
+    return null;
+}
+/** GUIDE FRAMES: the card's keyframes + keyframe_indexes (cardSettings), checked against Luma's rules before anything is
+ *  sent — same length, ≤64, non-negative, unique. null = none pinned. Shared with the Luma direct door. */
+export function guideKeyframes(c: Record<string, unknown>): { urls: string[]; indexes: number[] } | null {
+    const urls = c.keyframes, indexes = c.keyframe_indexes;
+    if (urls === undefined && indexes === undefined) return null;
+    if (!Array.isArray(urls) || !Array.isArray(indexes) || !urls.length || urls.length !== indexes.length) throw new Error('Ray3.2: guide frames need a picture AND a frame position each (same count). Nothing was sent.');
+    if (urls.length > 64) throw new Error(`Ray3.2 takes at most 64 guide frames (the maker's limit) — got ${urls.length}. Nothing was sent.`);
+    if (urls.some(u => typeof u !== 'string' || !u)) throw new Error('Ray3.2: a guide frame has no picture. Nothing was sent.');
+    if (indexes.some(i => !Number.isInteger(i) || i < 0) || new Set(indexes).size !== indexes.length) throw new Error('Ray3.2: guide frame positions must be whole, non-negative and unique (the maker\'s rule). Nothing was sent.');
+    return { urls: urls as string[], indexes: indexes as number[] };
+}
 type LumaModifyRes = '540p' | '720p' | '1080p';
 type LumaModifyDur = '5s' | '10s';
 
@@ -83,12 +146,16 @@ function mapError(status: number, body?: string): MappedError {
 }
 
 function resolutionOf(req: GenerationRequest): LumaModifyRes {
+    const picked = cardOf(req).resolution;
+    if (picked === '540p' || picked === '720p' || picked === '1080p') return picked; // the card's Size row — priced as sent
     const r = (req as VideoGenerationRequest).resolution as string | undefined;
     if (r === '540p' || r === '720p' || r === '1080p') return r;
     return '540p'; // fal's own default
 }
 
 function durationOf(req: GenerationRequest): LumaModifyDur {
+    const picked = cardOf(req).duration;
+    if (picked === '5s' || picked === '10s') return picked; // the card's Length — priced as sent
     const secs = (req as VideoGenerationRequest).duration ?? 5;
     return secs > 7 ? '10s' : '5s';
 }
@@ -97,6 +164,7 @@ export const falLumaModifyManifest: ProviderManifest = {
     id: 'fal-luma-modify',
     name: 'Ray 3.2 (Video to Video) · fal.ai',
     organization: 'fal.ai',
+    falEndpoints: ['luma/agent/ray/v3.2/video-to-video'],
     description: 'Video to Video — restyle or reimagine a clip, keeping its motion (Luma Ray 3.2 via fal.ai; replaces the retired Ray 2 Modify endpoints).',
     billingUrl: 'https://fal.ai/dashboard/billing',
     brandColor: 'hsl(265, 60%, 60%)',
@@ -124,7 +192,14 @@ export const falLumaModifyManifest: ProviderManifest = {
             technicalName: 'luma/agent/ray/v3.2/video-to-video',
             costPerUnit: 1.08, // 720p/5s base rate — the real cost is resolution+duration+HDR dependent (see costEstimator/responseTransformer)
             unit: 'per-generation',
-            capabilities: ['video-to-video', 'color-grade'], // TOOLS-C3 (2026-11-07): also the 'grade' job — prompt-driven re-look re-creates the picture, reuses this cell
+            // CHANGE-CARDS-SETTINGS: + Restyle / Relight / Replace Background (fal: "re-renders an existing video into new
+            // cinematic motion guided by a text prompt"; luma docs: "Restyle or reinterpret an existing video").
+            cardSettings: FAL_LUMA_SETTINGS,
+            // GUIDE FRAMES (owner GO 2026-12-09): fal's schema — `keyframes` "up to 64 image URLs pinned at the source-frame
+            // positions given by keyframe_indexes. Mutually exclusive with start_image_url" (+ `keyframe_indexes`
+            // "Non-negative, unique, and the same length as keyframes"). Sent by requestTransformer below.
+            guideFrames: { kind: 'pinned', max: 64, excludes: 'start_image_url' },
+            capabilities: ['video-to-video', 'color-grade', 'restyle-video', 'relight-video', 'background-video'], // TOOLS-C3 (2026-11-07): also the 'grade' job — prompt-driven re-look re-creates the picture, reuses this cell
             supportedFeatures: ['video-to-video', 'restyle', 'reimagine', 'hdr'],
         },
     ],
@@ -134,8 +209,8 @@ export const falLumaModifyManifest: ProviderManifest = {
         if (!vid.sourceVideo) throw new Error('Video to Video needs the clip to change (no source video was sent).');
         const resolution = resolutionOf(req);
         const duration = durationOf(req);
-        const hdr = (req.providerOptions?.hdr as boolean | undefined) === true;
-        const exrExport = (req.providerOptions?.exrExport as boolean | undefined) === true;
+        const hdr = (req.providerOptions?.hdr as boolean | undefined) === true || cardOf(req).hdr === true;
+        const exrExport = (req.providerOptions?.exrExport as boolean | undefined) === true || cardOf(req).exr_export === true;
         if (resolution === '540p' && (hdr || exrExport)) {
             throw new Error('Ray3.2 has no HDR tier at 540p (no silent drop) — pick 720p or 1080p for HDR/EXR, or turn HDR off.');
         }
@@ -145,7 +220,12 @@ export const falLumaModifyManifest: ProviderManifest = {
 
         const asked = req.providerOptions?.mode as string | undefined;
         const autoControls = (req.providerOptions?.autoControls as boolean | undefined) === true;
-        const editStrength = asked && (MODES as readonly string[]).includes(asked) ? asked : (autoControls ? undefined : 'adhere_2');
+        // CHANGE-CARDS-SETTINGS: a Change it card run (cardSettings sent) owns the edit conditioning — "Maker default" on
+        // its Keep original row means NOTHING is sent (Luma's default), never a hidden adhere_2.
+        const fromCard = req.providerOptions?.cardSettings !== undefined;
+        const editStrength = asked && (MODES as readonly string[]).includes(asked) ? asked : (autoControls || fromCard ? undefined : 'adhere_2');
+        const refused = lumaControlsRefusal(cardOf(req));
+        if (refused) throw new Error(refused);
 
         const body: Record<string, unknown> = {
             video_url: vid.sourceVideo,
@@ -160,6 +240,14 @@ export const falLumaModifyManifest: ProviderManifest = {
         else if (editStrength) body.edit_strength = editStrength;
         if (hdr) body.hdr = true;
         if (exrExport) body.exr_export = true;
+        applyCardSettings(body, 'Ray3.2', FAL_LUMA_SETTINGS, req.providerOptions?.cardSettings);
+        // GUIDE FRAMES: the card's pinned looks (hosted URLs) + their source-frame indexes (run-modifier: time × real fps).
+        const kf = guideKeyframes(cardOf(req));
+        if (kf) {
+            if (body.start_image_url) throw new Error('Ray3.2: the First frame look picture and Guide Frames can\'t go together (fal: keyframes are "Mutually exclusive with start_image_url") — remove one. Nothing was sent.');
+            body.keyframes = kf.urls;
+            body.keyframe_indexes = kf.indexes;
+        }
 
         return { url: `https://queue.fal.run/${ENDPOINT}`, method: 'POST', headers: { 'Content-Type': 'application/json' }, body };
     },
@@ -170,8 +258,8 @@ export const falLumaModifyManifest: ProviderManifest = {
         if (!url) throw new Error('Ray3.2 returned no video.');
         const resolution = resolutionOf(req);
         const duration = durationOf(req);
-        const hdr = (req.providerOptions?.hdr as boolean | undefined) === true;
-        const exrExport = (req.providerOptions?.exrExport as boolean | undefined) === true;
+        const hdr = (req.providerOptions?.hdr as boolean | undefined) === true || cardOf(req).hdr === true;
+        const exrExport = (req.providerOptions?.exrExport as boolean | undefined) === true || cardOf(req).exr_export === true;
         return {
             provider: 'fal-luma-modify',
             capability: req.capability,
@@ -247,8 +335,8 @@ export const falLumaModifyManifest: ProviderManifest = {
     costEstimator: (req: GenerationRequest): CostEstimate => {
         const resolution = resolutionOf(req);
         const duration = durationOf(req);
-        const hdr = (req.providerOptions?.hdr as boolean | undefined) === true;
-        const exrExport = (req.providerOptions?.exrExport as boolean | undefined) === true;
+        const hdr = (req.providerOptions?.hdr as boolean | undefined) === true || cardOf(req).hdr === true;
+        const exrExport = (req.providerOptions?.exrExport as boolean | undefined) === true || cardOf(req).exr_export === true;
         const cost = priceFor(resolution, duration, hdr, exrExport);
         return { min: cost, max: cost, unit: `${duration} ${resolution}${hdr ? (exrExport ? ' HDR+EXR' : ' HDR') : ''} (fal page price, luma/agent/ray/v3.2/video-to-video)` };
     },

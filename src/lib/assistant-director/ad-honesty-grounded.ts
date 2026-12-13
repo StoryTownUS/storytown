@@ -505,7 +505,10 @@ const SHOT_IN = /\bshot\s+(\d+[A-Z]{1,2})\b/gi;
 const MADE_NOW = /\b(?:is|are|was|has been|got)\s+(?:made|done|ready|finished|rendered|generated|complete)\b|\blanded\b/i;
 export function staleShotClaim(words: string, receipts: readonly ADReceipt[], app?: AppFacts): string | undefined {
     // AD-FIX L1 (KC7-3): a read's WHOLE result counts (readTimeline's shot lines), never only its one-line summary.
-    const named = (c: string) => receipts.some((r) => r.ok && new RegExp(`\\bshot\\s+${c}\\b`, 'i').test(receiptText(r)));
+    // LTX-RUN-FIX-2 (live 2026-12-10): a batch with one card failed is ok:false, yet its ✓ lines are real results (Day to
+    // Night landed on Shot 1A while Shot Edit failed) — those lines count; the ✗ lines never do.
+    const backing = (r: ADReceipt) => r.ok ? receiptText(r) : receiptText(r).split('\n').filter((l) => l.startsWith('✓')).join('\n');
+    const named = (c: string) => receipts.some((r) => new RegExp(`\\bshot\\s+${c}\\b`, 'i').test(backing(r)));
     return sentencesOf(words).find((s) => MADE_NOW.test(s) && !NEG.test(s) && !/\?\s*$/.test(s) && !/\b(?:when|once|after|until|will)\b|'ll\b/i.test(s)
         && !isTakeRecordClaim(s, app) && [...s.matchAll(SHOT_IN)].some((m) => !named(m[1])));
 }
@@ -659,7 +662,8 @@ function shotPictureCatch(reply: string, app: AppFacts): GroundCatch | undefined
 /** MT-2: "Shot 1B is already made on MiniMax H3 Max (take 1)" — both takes were Kling 4.0. A "made on X" / "take N on X"
  *  claim is checked against the takes' OWN records (`shotTakes`); the shot's current engine is not what a take was made
  *  on. ponytail: phrase rules — needs the shot named in the sentence. */
-const MADE_ON = /\b(?:made|landed|rendered|generated|take\s+\d+)\b[^.!?]*?\bon\s+/i;
+// take-label (2026-12-08): the take list says "made by X" / "Finished with X" — the AD echoing it is checked too.
+const MADE_ON = /\b(?:made|landed|rendered|generated|finished|upscaled|reimagined|restyled|take\s+\d+)\b[^.!?]*?\b(?:on|by|with)\s+/i;
 /** AD-FIX L1 (KC7-3): "first take" / "second take" / "latest take" → its number (1-based; latest = the last). */
 const ORDINAL: Record<string, number> = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5 };
 const takeNums = (s: string, count: number): number[] => [
@@ -678,7 +682,7 @@ function takeClaims(reply: string, app: AppFacts): TakeClaim[] {
         if (/\?\s*$/.test(s) || FUTURE.test(s) || !MADE_ON.test(s) || /\b(?:making|will|new take)\b/i.test(s)) continue;
         const code = [...s.matchAll(SHOT_IN)].map((m) => m[1].toUpperCase()).find((c) => takes[c]);
         if (!code) continue;
-        const engine = byLen.find((e) => new RegExp(`\\bon\\s+(?:the\\s+)?${e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(s));
+        const engine = byLen.find((e) => new RegExp(`\\b(?:on|by|with)\\s+(?:the\\s+)?${e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(s));
         if (!engine) continue;
         const rec = takes[code];
         const nums = takeNums(s, rec.length);

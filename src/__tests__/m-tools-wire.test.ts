@@ -7,10 +7,14 @@ import { CLIP_TOOLS, RUNS_HINT } from '@/lib/clip-tools';
 
 const toast = vi.fn();
 vi.mock('@/stores/toast-store', () => ({ useToastStore: { getState: () => ({ showToast: toast }) } }));
+const red = vi.fn();
+vi.mock('@/hooks/use-app-toast', () => ({ appToast: { error: (...a: unknown[]) => red(...a), warning: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 const adder = vi.fn();
+const landed = vi.fn();
 vi.mock('@/components/vpb/ltx/muybridge-handle', async (orig) => ({
     ...(await orig<object>()),
     getToolCardAdder: () => adder,
+    landCardAndShow: (id: string) => landed(id),
 }));
 
 const byId = (id: string) => CLIP_TOOLS.find((t) => t.id === id)!;
@@ -28,7 +32,7 @@ describe('clip tools that are tool cards', () => {
 });
 
 describe('addToolCardToClip', () => {
-    beforeEach(() => { toast.mockReset(); adder.mockReset(); });
+    beforeEach(() => { toast.mockReset(); adder.mockReset(); red.mockReset(); landed.mockReset(); });
 
     it('adds the card wired to the clip through the one adder', async () => {
         const { addToolCardToClip } = await import('@/components/vpb/ltx/StoryTownMenuItems');
@@ -37,25 +41,28 @@ describe('addToolCardToClip', () => {
         expect(adder).toHaveBeenCalledWith('upscale', 'clip-9');
         expect(toast.mock.calls[0][0]).toMatch(/Added a Upscale card|Added an? Upscale card/);
         expect(toast.mock.calls[0][1]).toBe('success');
+        expect(landed).toHaveBeenCalledWith('upscale-1');   // owner 2026-12-08: the Canvas comes forward with the card
     });
 
-    it('a shot not made yet is a plain warning, nothing added', async () => {
+    it('a shot not made yet is a loud red line (the Bell logs it), nothing added', async () => {
         const { addToolCardToClip } = await import('@/components/vpb/ltx/StoryTownMenuItems');
         expect(addToolCardToClip(byId('matte'), undefined)).toBe(true);
         expect(adder).not.toHaveBeenCalled();
-        expect(toast.mock.calls[0]).toEqual(['Make the shot first — a tool changes a finished clip.', 'warning']);
+        expect(red.mock.calls[0][0]).toBe('Matte: Make the shot first — a tool changes a finished clip.');
+        expect(landed).not.toHaveBeenCalled();
     });
 
     it('the adder refusing is shown loud, never a success', async () => {
         const { addToolCardToClip } = await import('@/components/vpb/ltx/StoryTownMenuItems');
         adder.mockReturnValue({ ok: false, error: 'This shot isn’t open on the canvas — open Muybridge to add a tool to it.' });
         addToolCardToClip(byId('grade'), 'clip-1');
-        expect(toast.mock.calls[0][1]).toBe('warning');
+        expect(red).toHaveBeenCalledTimes(1);
+        expect(toast).not.toHaveBeenCalled();
     });
 
     it('a tool that is not a card is left to the caller', async () => {
         const { addToolCardToClip } = await import('@/components/vpb/ltx/StoryTownMenuItems');
-        expect(addToolCardToClip(byId('restyle'), 'clip-1')).toBe(false);
+        expect(addToolCardToClip(byId('new-take'), 'clip-1')).toBe(false);
         expect(adder).not.toHaveBeenCalled();
     });
 

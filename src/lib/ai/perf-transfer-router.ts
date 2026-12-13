@@ -73,6 +73,8 @@ export interface PerfTransferRequest {
     keyframes?: VideoKeyframe[];
     hdr?: boolean;
     exr?: boolean;
+    /** CHANGE-CARDS-SETTINGS: the picked engine's own card settings → providerOptions.cardSettings (manifest applies last). */
+    cardSettings?: Record<string, unknown>;
 }
 
 export interface PerfTransferResult {
@@ -152,7 +154,10 @@ export async function runPerfTransferCell(req: PerfTransferRequest, keyBag: KeyB
     if ([req.drivingVideoUrl, ...refs].some((u) => u?.startsWith('blob:'))) {
         throw new Error(`${cell.words} cannot read a blob: address (it lives only in your browser). Send the clip / picture as a hosted URL or a data: URI. Nothing was spent.`);
     }
-    if (want === GENJUTSU && (refs.length === 0 || refs.length > 8)) {
+    // CHANGE-CARDS-SETTINGS: the card's settings media hosted once here (loud on failure); its own picture list (e.g.
+    // Genjutsu image_urls, Recast reference_image_urls) is checked by the manifest against the maker's limits.
+    const cardSettings = req.cardSettings ? await (await import('./prepare-frames')).hostCardSettingMedia(req.cardSettings) : undefined;
+    if (want === GENJUTSU && !cardSettings?.image_urls && (refs.length === 0 || refs.length > 8)) {
         throw new Error(refs.length === 0
             ? 'Higgsfield Genjutsu needs 1–8 reference images (the character to render as). None were supplied.'
             : `Higgsfield Genjutsu accepts at most 8 reference images (got ${refs.length}).`);
@@ -183,6 +188,7 @@ export async function runPerfTransferCell(req: PerfTransferRequest, keyBag: KeyB
             ...(req.exr ? { exr: true } : {}),
             ...(req.gestureControl != null ? { gestureControl: req.gestureControl } : {}),
             ...(req.sourceMediaType ? { sourceMediaType: req.sourceMediaType } : {}),
+            ...(cardSettings ? { cardSettings } : {}),
         },
     }) as unknown as VideoGenerationRequest; // 'performance-transfer' is a Capability, not a VideoCapability
 

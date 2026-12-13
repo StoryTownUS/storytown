@@ -2121,7 +2121,10 @@ describe("THE AD'S VIDEO CARD LISTS THE SHOT'S OPEN WARNINGS (Step 9 fix)", () =
     });
     it('two Muybridge shots for 1A, or none: asked / said by plain name, never a loose new shot', async () => {
         open([seg('seg-one', { shotRowId: 'r' }), seg('seg-two', { shotRowId: 'r', start: 9 })]);
-        expect((await card('generateVideo', { prompt: 'Sal' })).text).toMatch(/NO CARD: Ask the director: "1A" fits 2 .*Which one/);
+        // ad-approval-loop-2: "fits 2" is the choice card — one button per shot (by id), nothing made.
+        const two = (await card('generateVideo', { prompt: 'Sal' })).o;
+        expect(two.status === 'needs-approval' && two.confirmsTarget && two.prompt).toBe('Which one is “1A”?');
+        expect(two.status === 'needs-approval' && two.choices?.map((c) => c.value)).toEqual(['seg-one', 'seg-two']);
         open([]);
         expect((await card('generateVideo', { prompt: 'Sal' })).text).toMatch(/NO CARD: Storyboard Shot 1A isn't on the Muybridge board yet/);
     });

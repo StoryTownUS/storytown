@@ -584,6 +584,27 @@ const OWN_CONFIRMS: Readonly<Record<string, Confirm>> = {
         }
         return no('the new tool card is not on the canvas');
     },
+    // take-reuse: the card the recipe went back on, read BY ID from the canvas — its toolParams are the recipe's
+    reuseTakeRecipe: async (_a, r) => {
+        const put = data(r).put as { toolParams?: Record<string, unknown>; segmentId?: string; shot?: Record<string, unknown> } | undefined;
+        if (put?.segmentId) {
+            const { useSegments } = await import('@/stores/segment-store');
+            const seg = useSegments.getState().segments.find((s) => s.id === put.segmentId) as unknown as Record<string, unknown> | undefined;
+            if (!seg) return no('the shot is not there any more');
+            const off = Object.keys(put.shot ?? {}).filter((k) => JSON.stringify(seg[k]) !== JSON.stringify(put.shot![k]));
+            return off.length ? no(`the shot does not hold the recipe's ${off.join(', ')}`) : yes('the shot holds the recipe');
+        }
+        const id = String(data(r).cardId ?? '');
+        const { getCanvasCardDoors } = await import('@/components/vpb/ltx/muybridge-handle');
+        for (let i = 0; i < 10; i++) {
+            const doors = getCanvasCardDoors();
+            if (!doors) return no('the canvas is closed, so the card cannot be read back');
+            const n = doors.read(id);
+            if (n && JSON.stringify(n.data.toolParams) === JSON.stringify(put?.toolParams)) return yes('the card is on the canvas holding the recipe');
+            await new Promise((res) => setTimeout(res, 100));
+        }
+        return no('the card does not hold the recipe');
+    },
     // AD-DOOR-1: the canvas card doors — each card read back BY ID through the canvas's own nodes
     // (getCanvasCardDoors().read), never from the tool's own args.
     addCanvasCard: (_a, r) => canvasCardThere(String(data(r).cardId ?? ''), 'the new card', data(r).write as CardWriteLike),

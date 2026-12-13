@@ -115,6 +115,7 @@ export const falLtxDetailerManifest: ProviderManifest = {
     id: 'fal-ltx-detailer',
     name: 'LTX 2.3 22B Detailer',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/ltx-2.3-22b/reference-video-to-video'],
     description: 'LTX-2.3 22B IC-LoRA "detailer" pass — rebuilds fine detail on a clip while keeping framing/motion — Lightricks, via fal.ai. $0.001605/MP.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

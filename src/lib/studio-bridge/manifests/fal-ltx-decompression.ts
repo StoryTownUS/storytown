@@ -92,6 +92,7 @@ export const falLtxDecompressionManifest: ProviderManifest = {
     id: 'fal-ltx-decompression',
     name: 'LTX 2.3 Quality Decompression',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/ltx-2.3-quality/decompression'],
     description: 'Removes compression artifacts (macroblocking, banding, ringing) / denoises a clip — LTX-2.3, via fal.ai. $0.0024075/MP.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

@@ -64,7 +64,7 @@ export async function measureSourcePixels(url: string | undefined, kind: 'video'
  * so read the bytes HERE and return a data: URI. Public URLs and data: URIs
  * pass straight through.
  */
-async function toReadableMedia(src: string | undefined, kind: 'video' | 'image' | 'audio'): Promise<string | undefined> {
+export async function toReadableMedia(src: string | undefined, kind: 'video' | 'image' | 'audio'): Promise<string | undefined> {
     const raw = (src || '').trim();
     if (!raw) return src;
     if (/^https?:\/\//i.test(raw) || raw.startsWith('data:')) return raw;
@@ -98,8 +98,9 @@ async function toReadableMedia(src: string | undefined, kind: 'video' | 'image' 
 
 async function post(route: string, body: Record<string, unknown>, what: string): Promise<PerfResult> {
     const res = await fetch(route, { method: 'POST', headers: await getAuthHeaders(), body: JSON.stringify({ ...body, providerKeys: keyBag() }) });
-    const data = await res.json().catch(() => ({})) as Record<string, unknown>;
-    if (!res.ok) throw new Error((data.friendly as string) || (data.error as string) || `${what} failed (HTTP ${res.status}).`);
+    const { readAnswer } = await import('@/lib/http-fail-words');
+    const { data, fail } = await readAnswer(res, what);
+    if (fail) throw new Error(fail);
     const videoUrl = data.videoUrl as string | undefined;
     if (!videoUrl) throw new Error(`${what} returned no video.`);
     try { (await import('@/lib/fetchAI')).recordUsageFromResponse(data); } catch { /* ledger is best-effort */ }

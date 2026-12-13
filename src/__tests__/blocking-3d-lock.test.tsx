@@ -212,7 +212,7 @@ describe('4 · "Put the camera here" = ONE undo step', () => {
 
 describe('5 · one action, two doors', () => {
     it('the AD tool runs the same seeShotInRoom, appended last, look-only', () => {
-        expect(AD_TOOLS[AD_TOOLS.length - 14].key).toBe('seeShotInRoom'); // shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2-play +2 2026-11-30 (playShotInRoom, playSceneInRoom); previs-1 +1 2026-11-30 (setPersonAction)
+        expect(AD_TOOLS[AD_TOOLS.length - 15].key).toBe('seeShotInRoom'); // take-reuse +1 2026-12-11 (reuseTakeRecipe); shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2-play +2 2026-11-30 (playShotInRoom, playSceneInRoom); previs-1 +1 2026-11-30 (setPersonAction)
         expect(LOOK_ONLY_TOOLS.has('seeShotInRoom')).toBe(true);
         const src = readFileSync('src/lib/assistant-director/ad-set-viewer-tools.ts', 'utf8');
         expect(src).toMatch(/seeShotInRoom: open \} = await import\('@\/components\/coverage\/blocking-3d-actions'\)/);

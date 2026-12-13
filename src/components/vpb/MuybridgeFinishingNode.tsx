@@ -7,17 +7,20 @@ import { FINISH_HANDLES } from './muybridge-connect';
 import { ToolCardShell, type ToolCardGroup, type ToolCardRow, type ToolCardEngineOption, toolCardLightBox } from './ToolCardShell';
 import { withLightBox } from './card/light-box';
 import {
-    FINISHING_CARDS, FINISHING_STRENGTH_DEFAULT, finishingSpecForNodeType, finishingSizes, sizeId, UPSCALE_SHORT_EDGES, cardDefaultSize,
-    type FinishingCardSpec,
+    FINISHING_CARDS, FINISHING_STRENGTH_DEFAULT, finishingSpecForNodeType, finishingSizes, sizeId,
+    type FinishingCardSpec, type PixelChoice,
 } from './finishing-cards';
 import {
     runFinishingCard, resumeFinishingCard, sendFinishingCardToTimeline, shouldPollFinishing,
-    findFinishingInputKey, clipSourceFacts, isCardRunning, subscribeCardRunning,
+    findFinishingInputKey, clipSourceFacts, defaultClipSourceFacts, isCardRunning, subscribeCardRunning,
     type FinishingRunNode, type FinishingRunEdge, type FinishingEngine, type FinishingVersion, type ClipSourceFacts,
 } from './ltx/finishing-card-run';
 import { addSegmentVersion, getClipKeyReader } from './ltx/muybridge-handle';
 import { clipKeyOfToolInput, wiredInputSignature } from './ltx/tool-card-clip-key';
 import { toolEngines, type ToolEngine } from '@/lib/studio-bridge/tool-engines';
+import { upscaleOutputs, upscaleRowOf } from '@/lib/studio-bridge/upscale-outputs';
+import { SIZE_UNREAD } from './ltx/source-size';
+import { currentEngine } from '@/lib/studio-bridge/retired-models';
 import { cellBaseFacts } from '@/lib/studio-bridge/cell-facts';
 import { cardSettingsFor, cardSizeNote } from '@/lib/studio-bridge/output-options';
 import { sliderCentre } from '@/lib/studio-bridge/card-settings';
@@ -102,7 +105,9 @@ function MuybridgeFinishingNodeInner({ id, type, data }: NodeProps) {
     const truthCtx = useMemo(() => browserTruthContext(), []);
     const engines: ToolEngine[] = useMemo(() => toolEngines(spec.job, truthCtx), [spec.job, truthCtx]);
     const noEngine = engines.length === 0;
-    const selectedId = d.engine ? engineId(d.engine) : '';
+    // UPRES LADDER: a saved maker-retired engine opens on its named replacement, and the card says the note first.
+    const current = d.engine ? currentEngine(d.engine) : undefined;
+    const selectedId = current ? engineId(current) : '';
     const selected = engines.find(e => engineId(e) === selectedId);
 
     const settings = d.settings ?? {};
@@ -154,25 +159,45 @@ function MuybridgeFinishingNodeInner({ id, type, data }: NodeProps) {
     // Size — real pixels for the project's shape, biggest first (owner: "3840 × 2160 ▾").
     // G9: the Upscale card reaches down to 720 and defaults to the smallest size bigger than the wired clip.
     const isUpscale = spec.kind === 'upscale';
-    const sizes = useMemo(() => finishingSizes(aspect, isUpscale ? UPSCALE_SHORT_EDGES : undefined), [aspect, isUpscale]);
+    // SOURCE-SIZE TRUTH (owner 2026-12-08): the Upscale card lists EVERY size the PICKED engine makes from the wired
+    // clip's MEASURED pixels, in the clip's own shape (upscale-outputs — the engine's maker rule), never the project's
+    // shape. Clip size unread → no sizes and the plain SIZE_UNREAD line (Make it refuses it too).
+    const src = clipFacts.sourceWidth && clipFacts.sourceHeight ? { w: clipFacts.sourceWidth, h: clipFacts.sourceHeight } : null;
+    const upRows = useMemo(() => (isUpscale && selectedId && src ? upscaleOutputs(selectedId, src) : []), [isUpscale, selectedId, src?.w, src?.h]); // eslint-disable-line react-hooks/exhaustive-deps
+    const sizes = useMemo<Array<PixelChoice & { target?: string; confirmed?: boolean }>>(() => (isUpscale
+        ? upRows.map(r => ({ w: r.w, h: r.h, label: `${src ? `${src.w} × ${src.h} → ` : ''}${r.label}`, confirmed: r.confirmed, ...(r.target ? { target: r.target } : {}) }))
+        : finishingSizes(aspect)), [aspect, isUpscale, upRows]); // eslint-disable-line react-hooks/exhaustive-deps
     const pickedSize = typeof settings.width === 'number' && typeof settings.height === 'number'
-        ? { w: settings.width as number, h: settings.height as number } : null;
-    const shownSize = pickedSize ?? cardDefaultSize(spec.kind, aspect, { w: clipFacts.sourceWidth, h: clipFacts.sourceHeight }) ?? sizes[0];
+        ? { w: settings.width as number, h: settings.height as number, ...(typeof settings.upscaleTarget === 'string' ? { target: settings.upscaleTarget } : {}) } : null;
+    const pickedRow = isUpscale && pickedSize ? upscaleRowOf(upRows, pickedSize) : null;
+    const shownSize: (PixelChoice & { target?: string; confirmed?: boolean }) | undefined = isUpscale
+        ? (pickedRow ? sizes.find(s => s.w === pickedRow.w && s.h === pickedRow.h && s.target === pickedRow.target) : pickedSize ? { ...pickedSize, label: `${pickedSize.w} × ${pickedSize.h}` } : sizes[0])
+        : pickedSize ? { ...pickedSize, label: `${pickedSize.w} × ${pickedSize.h}` } : sizes[0];
+    // A saved size this engine can't make from THIS clip is said plainly — never swapped silently (the run refuses it too).
+    const overMax = isUpscale && !src && wiredClipKey ? `${spec.name}: ${SIZE_UNREAD}.`
+        : isUpscale && src && pickedSize && !pickedRow
+        ? `${spec.name}: ${selected?.name ?? 'this engine'} can't make ${pickedSize.w} × ${pickedSize.h} from this ${src.w} × ${src.h} clip. Pick a size from the list or another engine.`
+        : undefined;
     // An untouched Size row still SENDS the size it shows — the card never says one thing and sends another.
     const runDefaults = useMemo<Record<string, unknown>>(
-        () => (spec.size ? { width: shownSize.w, height: shownSize.h } : {}),
-        [spec.size, shownSize.w, shownSize.h],
+        () => (spec.size && shownSize ? { width: shownSize.w, height: shownSize.h, ...(shownSize.target ? { upscaleTarget: shownSize.target } : {}) } : {}),
+        [spec.size, shownSize?.w, shownSize?.h, shownSize?.target], // eslint-disable-line react-hooks/exhaustive-deps
     );
 
     const onMakeIt = useCallback(async () => {
         setBusy(true);
         try {
-            const res = await runFinishingCard(spec, id, deps(), runDefaults);
+            // SOURCE-SIZE TRUTH: measured once — the run reads the SAME probe of the wired clip the card shows (other keys,
+            // e.g. the made file, are probed fresh).
+            const measured = clipFacts.sourceWidth && clipFacts.sourceHeight && wiredClipKey
+                ? (k: string) => (k === wiredClipKey ? { width: clipFacts.sourceWidth, height: clipFacts.sourceHeight, duration: clipFacts.durationSec, fps: clipFacts.sourceFps } : defaultClipSourceFacts(k))
+                : undefined;
+            const res = await runFinishingCard(spec, id, { ...deps(), ...(measured ? { clipFactsOfKey: measured } : {}) }, runDefaults);
             if (res.ok === false) appToast.error(res.error);
         } finally {
             setBusy(false);
         }
-    }, [spec, id, deps, runDefaults]);
+    }, [spec, id, deps, runDefaults, clipFacts, wiredClipKey]);
 
     const onResume = useCallback(async () => {
         setBusy(true);
@@ -235,12 +260,17 @@ function MuybridgeFinishingNodeInner({ id, type, data }: NodeProps) {
             value: (
                 <StSelect variant="text"
                     aria-label="Size"
-                    value={sizeId(shownSize)}
+                    value={shownSize ? sizeId(shownSize) : ''}
                     onChange={e => {
                         const p = options.find(s => sizeId(s) === e.target.value);
-                        if (p) updateNodeData(id, { settings: { ...(d.settings ?? {}), width: p.w, height: p.h } });
+                        if (!p) return;
+                        const next: Record<string, unknown> = { ...(d.settings ?? {}), width: p.w, height: p.h };
+                        delete next.upscaleTarget; delete next.sizeAfterRun;
+                        if ((p as { target?: string }).target) next.upscaleTarget = (p as { target?: string }).target;
+                        updateNodeData(id, { settings: next });
                     }}
                 >
+                    {!options.length && <option value="" disabled>{src ? 'nothing bigger' : 'size unknown'}</option>}
                     {options.map(s => <option key={sizeId(s)} value={sizeId(s)}>{s.label}</option>)}
                 </StSelect>
             ),
@@ -275,6 +305,7 @@ function MuybridgeFinishingNodeInner({ id, type, data }: NodeProps) {
             });
             continue;
         }
+        if (f.kind !== 'slider') continue; // CHANGE-CARDS-SETTINGS kinds live on the Change it cards (no finishing engine declares them)
         const centre = sliderCentre(f);
         const set = typeof settings[f.key] === 'number';
         const v = set ? settings[f.key] as number : centre;
@@ -315,10 +346,10 @@ function MuybridgeFinishingNodeInner({ id, type, data }: NodeProps) {
         settings,
         onSettings: (next) => updateNodeData(id, { settings: next }),
         sizeRow,
-        size: spec.size ? shownSize : null,
-        sizeText: 'same as the clip in',
+        size: spec.size ? shownSize ?? null : null,
+        sizeText: isUpscale && !src ? 'size unknown' : isUpscale ? 'nothing bigger' : 'same as the clip in',
         // TOPAZ-TRIO: an engine that can't make the exact picked pixels says so before the click.
-        sizeNote: selected ? cardSizeNote(selected.manifestId, selected.modelId, { ...runDefaults, ...clipFacts, ...settings }) : null,
+        sizeNote: selected ? cardSizeNote(selected.manifestId, selected.modelId, { ...runDefaults, ...settings, ...clipFacts }) /* measured clip wins */ : null,
     }));
 
     const versions = d.versions ?? [];
@@ -334,14 +365,15 @@ function MuybridgeFinishingNodeInner({ id, type, data }: NodeProps) {
         ? { label: busy ? 'Checking…' : 'Check again', onClick: onResume, disabled: busy }
         : noEngine
             ? { label: 'Make it', onClick: () => {}, disabled: true, title: `${spec.name}: ${NO_ENGINE_YET}` }
-            : stale.length
-                ? { label: 'Make it', onClick: () => {}, disabled: true, title: staleError }
+            : stale.length || overMax
+                ? { label: 'Make it', onClick: () => {}, disabled: true, title: overMax ?? staleError }
                 : { label: busy ? 'Making it…' : 'Make it', onClick: onMakeIt, disabled: busy };
 
     return (
         <ToolCardShell
             nodeId={id}
             name={spec.name}
+            sourceKey={wiredClipKey ?? undefined}
             className={`finishing-node finishing-node--${spec.kind}`}
             version={versions.length > 0 ? {
                 label: `v${currentVersion >= 0 ? currentVersion + 1 : versions.length}`,
@@ -356,6 +388,8 @@ function MuybridgeFinishingNodeInner({ id, type, data }: NodeProps) {
                 onPick: (eid) => { const e = engines.find(x => engineId(x) === eid); if (e) updateNodeData(id, engineSwitchPatch(e, d.settings)); },
                 emptyText: NO_ENGINE_YET,
             }}
+            engineSub={current?.retiredNote ? [current.retiredNote] : undefined}
+            warning={overMax}
             preview={{ mediaKey: d.resultMediaKey, kind: 'video', busy: busy || !!d.pending, emptyText: 'not made yet' }}
             groups={groups}
             inPort={{ id: FINISH_HANDLES.clipIn, kind: 'clip' }}

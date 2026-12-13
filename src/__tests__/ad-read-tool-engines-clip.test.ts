@@ -77,9 +77,14 @@ describe('TOOLS-H5 — every row names its output formats (the same outputPlan t
         expect(flash!.outputs.toUpperCase().replace(/\s+/g, '')).toContain('PRORES4444');
         const line = r.text.split('\n').find((l) => l.includes(flash!.name))!;
         expect(line).toMatch(/· outputs: .*ProRes 4444/i);
-        // An engine that offers nothing says so in plain words.
-        for (const row of rows.filter((x) => !x.outputs)) {
-            expect(r.text.split('\n').find((l) => l.includes(`. ${row.name} ·`))).toMatch(/· outputs: maker default only$/);
+        // An engine that offers nothing says so in plain words: per row when at least half the list offers a
+        // format, else ONCE under the list (UPRES 2026-12-08 — fold limit on the big lists).
+        const none = rows.filter((x) => !x.outputs);
+        if (none.length * 2 <= rows.length) {
+            for (const row of none) expect(r.text.split('\n').find((l) => l.includes(`. ${row.name} ·`))).toMatch(/· outputs: maker default only$/);
+        } else {
+            expect(r.text).toContain('(an engine with no "outputs" word: maker default only)');
+            for (const row of none) expect(r.text.split('\n').find((l) => l.includes(`. ${row.name} ·`))).not.toMatch(/· outputs:/);
         }
     });
     it('a list where no engine offers a format says "maker default only" ONCE (fold limit), not per row', () => {

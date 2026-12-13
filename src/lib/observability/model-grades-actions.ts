@@ -17,6 +17,7 @@ import { getProviderConfig } from '@/lib/providerStore';
 import type { ModelGrid } from '@/lib/observability/model-grid';
 import type { ModelMatrix } from '@/lib/observability/model-matrix-shape';
 import type { StudyShelfRow } from '@/lib/studio-bridge/catalog/fal-catalog'; // types only — never the door file
+import type { FalDriftReport } from '@/lib/studio-bridge/catalog/fal-drift'; // types only (pure file)
 
 export const MODELS_API = '/api/observability/models';
 export const NOT_OWNER = "The Models tab is only open to the StoryTown owner's account (the server answered 404).";
@@ -58,6 +59,24 @@ export async function loadModels(): Promise<ModelsData> {
 export async function loadStudyShelf(): Promise<StudyShelfData> {
     const b = await call<Partial<StudyShelfData>>({ body: { providerKeys: getProviderConfig() } }, STUDY_API);
     return { toStudy: b.toStudy ?? [], toStudyError: b.toStudyError };
+}
+
+/** grid-locks (2026-12-08): the weekly fal check — GET = the last stored check, POST = "Check fal now". */
+export const FAL_CHECK_API = `${MODELS_API}/fal-check`;
+export interface FalCheckData { report: FalDriftReport | null }
+
+export async function loadFalCheck(): Promise<FalCheckData> {
+    const b = await call<{ report?: FalDriftReport | null }>(undefined, FAL_CHECK_API);
+    return { report: b.report ?? null };
+}
+
+/** Runs the check now with the owner's whole key bag (BYOK fal key when held), then READS IT BACK: the stored
+ *  check must be the one just run, or it throws (never a green "checked" that wasn't saved). */
+export async function checkFalNow(): Promise<FalCheckData> {
+    const ran = await call<{ report?: FalDriftReport }>({ body: { providerKeys: getProviderConfig() } }, FAL_CHECK_API);
+    const back = await loadFalCheck();
+    if (!ran.report || back.report?.checkedAt !== ran.report.checkedAt) throw new Error('The server said the fal check ran, but the stored check is not the new one.');
+    return back;
 }
 
 export const gradeOf = (grades: ModelGrade[], tool: string, modelKey: string) =>

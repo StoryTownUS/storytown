@@ -25,6 +25,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { putMedia, getContentHash } from './media-store';
+import { fileKindOf } from './bin-file-facts';
 import type { BinAsset, BinAssetType } from './schema';
 import { xrayStep } from '@/lib/xray/track'; // X-Ray marker (dev-only, xray/reports/job5-tracker-spots.md)
 
@@ -57,6 +58,8 @@ export interface BinAssetMeta {
             engine: string;
             sourceLabel?: string;
             timestamp: number;
+            /** take-reuse: the take a shot-wired Change it card SENT (card-source-take `CardTake`, by id) — Reuse wires it again. */
+            sourceTake?: { segmentId: string; key: string };
         };
         /** Human-readable one-liner for the Info panel. */
         recipeLine?: string;
@@ -97,6 +100,10 @@ export async function putMediaToBin(
     // The store keeps ONE copy of each distinct file; this name just points at it.
     await putMedia(meta.mediaKey, blob);
     const contentHash = await getContentHash(meta.mediaKey).catch(() => null);
+    // bin-labels (owner 2026-12-08): the file's REAL kind, from its own first bytes (else its MIME) — never the key.
+    // A head that can't be read here leaves it unset — fillBinFacts reads it from the vault later (loud there).
+    const head = await Promise.resolve().then(() => blob.slice(0, 64).arrayBuffer()).then((b) => new Uint8Array(b), () => new Uint8Array());
+    const fileKind = fileKindOf(head, blob.type ?? '') ?? undefined;
 
     // 2. Mint BinAsset + write to project-store
     try {
@@ -108,7 +115,8 @@ export async function putMediaToBin(
             a => a.mediaKey === meta.mediaKey,
         );
         if (existing) {
-            if (contentHash && existing.contentHash !== contentHash) pStore.updateBinAsset(existing.id, { contentHash });
+            const fix = { ...(contentHash && existing.contentHash !== contentHash ? { contentHash } : {}), ...(fileKind && existing.fileKind !== fileKind ? { fileKind } : {}) };
+            if (Object.keys(fix).length) pStore.updateBinAsset(existing.id, fix);
             return existing.id;
         }
 
@@ -121,6 +129,7 @@ export async function putMediaToBin(
                 if (!same.lineage?.recipe && meta.lineage?.recipe) patch.lineage = { ...(same.lineage ?? {}), ...meta.lineage };
                 if (!same.entityId && meta.entityId) patch.entityId = meta.entityId;
                 if (meta.tags?.length) patch.tags = Array.from(new Set([...(same.tags ?? []), ...meta.tags]));
+                if (fileKind && !same.fileKind) patch.fileKind = fileKind;
                 if (Object.keys(patch).length) pStore.updateBinAsset(same.id, patch);
                 return same.id;
             }
@@ -138,6 +147,7 @@ export async function putMediaToBin(
             transitionClipId: meta.transitionClipId,
             lineage: meta.lineage,
             tags: meta.tags,
+            ...(fileKind ? { fileKind } : {}),
             ...(contentHash ? { contentHash } : {}),
             createdAt: Date.now(),
         };

@@ -101,6 +101,7 @@ export const FAL_WAN3_MANIFEST: ProviderManifest = {
     id: 'fal-wan3',
     name: 'Wan 3.0 · fal.ai',
     organization: 'fal.ai',
+    falEndpoints: ['alibaba/wan-3.0/image-to-video', 'alibaba/wan-3.0/reference-to-video', 'alibaba/wan-3.0/text-to-video'],
     description: 'Alibaba Wan 3.0 — up-to-30s T2V/I2V, up to 1080p, native audio, first+optional last frame.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

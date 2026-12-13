@@ -36,6 +36,9 @@ import { BRIDGE_PROVIDER_ALIASES, modeFollowsInputs } from './ltx/segment-provid
 import { shotOutputView, notOfferedBy, type OutputPick } from './tool-output';
 import { gpuVideoPixels, askedVideoPixels, LTX_RECIPE_SIZE } from '@/lib/ltx-gpu-tools';
 import { isDfrModel, dfrSize } from '@/lib/dfr-engine';
+import { videoLadder } from '@/lib/studio-bridge/upres-ladder';
+import { finishMenu, clipFactsOf } from './ltx/finish-choices';
+import { FinishRows, UpscaleRows, type RowLook } from './ltx/FinishUpscaleRows';
 import { resolutionLabel, promptRewriteChoices, CAMERA_MOVES, cantSayFor, greyedRowWhy } from '@/lib/shot-choices';
 import { canonicalLength, splitForModel, isDraft, isSoundJob, isSoundLinked, DERIVED_VIDEO_JOBS, inputFactsOf, jobFromInputs, setKeyframe, MAX_KEYFRAMES, type Segment } from '@/lib/segments';
 import { userKeySet } from '@/lib/capability-keys';
@@ -48,8 +51,8 @@ import { clipLengthsOf, setClipLength } from '@/components/coverage/shot-length-
 import { setShotStyleLora, styleLoraEngineOk, isStyleLoraFile, STYLE_LORA_DEFAULT_STRENGTH, type StyleLoraAsk } from '@/lib/style-lora';
 import { GPU_ONLY_HINT, NO_SLOT_LINE, STYLE_LORA_MAX_STRENGTH, installLoraVersion, loraRef, loraSlotOk, projectLoras, shotLora } from '@/lib/project-lora';
 import { useOutputAspect } from '@/stores/output-aspect-store';
-import { CLIP_TOOLS, RUNS_HINT } from '@/lib/clip-tools';
-import { notConnectedYet, addToolCardToClip } from './ltx/StoryTownMenuItems';
+import { CLIP_MENU_TOOLS, type ClipTool } from '@/lib/clip-tools';
+import { notConnectedYet, addToolCardToClip, clipRowHint, clipRowFailed } from './ltx/StoryTownMenuItems';
 import { IconlyHoverIcon } from '@/components/icons/IconlyHoverIcon';
 import type { IconlyKey } from '@/components/icons/iconly-component';
 import { ICONLY_PICKS } from '@/components/icons/iconly-picks-data';
@@ -825,8 +828,21 @@ export function resolutionChoices(spec: JobSpec | null | undefined, manifestId: 
         const label = off && d ? `${resolutionLabel(manifestId, r, modelId)} · made at ${short(d)}` : made ? short(r) : lbl(r);
         rows.push({ value: r === filmRes ? '' : r, label, off: !!off, why: off });
     }
+    // UPRES LADDER (owner 2026-12-08, "draft to 8K"): an engine with a MAKER draft (ModelSpec.draft — Seedance 2.5,
+    // FLUX 3) opens the list with its Draft row, in real pixels (upres-ladder `videoLadder`, the SAME reader as the
+    // Finish row and /observability). A draft is finished later on the maker's own door as a new take.
+    const ladder = regId && modelId && getProviderById(regId)?.models.find(m => m.id === modelId)?.draft ? videoLadder(regId, modelId, aspect) : null;
+    if (ladder?.draft?.kind === 'maker') {
+        const fin = ladder.finish?.sizes.map(z => z.text).join(' or ');
+        rows.unshift({ value: MAKER_DRAFT_ROW, label: `Draft · ${ladder.draft.text}`, why: `The maker's own draft — cheap and quick; finish the take you like${fin ? ` at ${fin}` : ''} later.`, tags: ['draft'] });
+    }
     return rows;
 }
+
+/** UPRES LADDER: the size row that means "the maker's own draft" (seg.makerDraft) — never a size word on the wire. */
+export const MAKER_DRAFT_ROW = 'maker-draft';
+/** The shot's size VALUE as the picker reads it (a maker draft = its own row). */
+export const shotSizeValue = (seg: Pick<Segment, 'makerDraft' | 'size' | 'resolution'>): string => (seg.makerDraft ? MAKER_DRAFT_ROW : seg.size ?? seg.resolution ?? '');
 
 /**
  * The SHAPE picker — the shot's format. Unset = the FILM's own shape (the project aspect),
@@ -1013,9 +1029,16 @@ export function sizeAtShape(rows: readonly PickChoice[], current: string, filmRe
 }
 
 /** A size row's value → the two fields it writes (a pixel row = the exact size + its tier; a tier/'' row clears pixels). */
-export function sizePatch(v: string): Pick<Segment, 'resolution' | 'size'> {
+export function sizePatch(v: string, draftResolution?: Segment['resolution']): Pick<Segment, 'resolution' | 'size' | 'makerDraft'> {
+    // UPRES LADDER: the Draft row = the maker's draft switch + its one size (the price and the run read the same).
+    if (v === MAKER_DRAFT_ROW) return { resolution: draftResolution, size: undefined, makerDraft: true };
     const px = /^\d+×\d+$/.test(v);
-    return { resolution: ((px ? videoSizeSetting(v) : v) || undefined) as Segment['resolution'], size: px ? v : undefined };
+    return { resolution: ((px ? videoSizeSetting(v) : v) || undefined) as Segment['resolution'], size: px ? v : undefined, makerDraft: undefined };
+}
+
+/** The maker-draft size of the shot's chosen engine (its ModelSpec.draft.resolution), for `sizePatch`. */
+export function draftResolutionOf(chosen: { model: ModelCapability } | null | undefined): Segment['resolution'] {
+    return chosen ? getProviderById(chosen.model.manifestId)?.models.find(m => m.id === chosen.model.modelId)?.draft?.resolution as Segment['resolution'] : undefined;
 }
 
 /** The shape door (card + panel). It sets the PROJECT shape (owner t_5ddc632c: every card reshapes) and the shot then
@@ -1030,9 +1053,9 @@ export function pickShotShape(seg: Segment, v: string, plan: Pick<ShotPlan, 'ran
     }
     const next: Segment = { ...seg, aspect: undefined };
     const { resolutionRows } = shotPlanRows(next, plan.ranked, v || (useOutputAspect.getState().aspect ?? '16:9'));
-    const cur = seg.size ?? seg.resolution ?? '';
+    const cur = shotSizeValue(seg);
     const size = sizeAtShape(resolutionRows, cur, plan.filmRes);
-    useSegments.getState().update(seg.id, { aspect: undefined, ...(size !== cur ? sizePatch(size) : {}) });
+    useSegments.getState().update(seg.id, { aspect: undefined, ...(size !== cur ? sizePatch(size, seg.resolution) : {}) });
     return msg;
 }
 
@@ -1099,15 +1122,22 @@ export function AspectPicker({ seg, plan, onSaid }: { seg: Segment; plan: Pick<S
  *  pixels, the line = the row's note ("LTX's own size"), if any. Pure (tested). */
 export function resolutionBoxWords(rows: readonly PickChoice[], value: string, filmRes: string, chosen?: { model: ModelCapability } | null,
     /** FIX O1 (KC10-1): the shown take's REAL pixels (its record's Resolution — the size the take line shows). */
-    made?: string): { box: string; under?: string } {
+    made?: string,
+    /** The shot's sent shape — the box says the real pixels of the chosen size (owner 2026-12-08: "720p" → "1280 × 720"). */
+    aspect?: string): { box: string; under?: string } {
     const row = rows.find(r => r.value === value) ?? rows.find(r => r.value === '');
     const [head, ...rest] = (row?.label ?? filmRes).split(' · ');
     const tail = rest.join(' · ') || undefined;
     const takePx = made && /^\d+×\d+$/.test(made.trim()) ? `${made.trim()} made` : undefined;
     if (chosen && isGpuModel(chosen.model)) return { box: head, ...(takePx ?? tail ? { under: takePx ?? tail } : {}) };
     const isPx = /^\d+×\d+$/.test(head);
+    // The BOX = real pixels (owner 2026-12-08): the take's made size, else the exact pixels sent, else the engine's own
+    // pixels for the size at this shape; only an unmeasured size keeps its word.
+    const pxOf = (t: string) => t.trim().replace(/^(\d+)×(\d+)$/, '$1 × $2');
+    const known = takePx ? pxOf(made!) : isPx ? pxOf(head) : chosen && aspect ? pixelSize(chosen.model.manifestId, chosen.model.modelId, value || filmRes, aspect) : null;
+    const box = typeof known === 'string' ? known : known ? `${known.w} × ${known.h}` : resolutionLabel(chosen?.model.manifestId, value || filmRes, chosen?.model.modelId);
     // a take → its real pixels; else the row the engine doesn't make says what it WILL be made at; else the pixels sent
-    return { box: resolutionLabel(chosen?.model.manifestId, value || filmRes, chosen?.model.modelId),
+    return { box,
         under: takePx ?? (row?.off && row.why ? row.why.replace(/^.*? — it will be (made at )/, '$1') : isPx ? `${head} sent` : tail ?? SIZE_NOT_MEASURED) };
 }
 
@@ -1118,17 +1148,29 @@ export function ResolutionPicker({ seg, plan }: { seg: Segment; plan: Pick<ShotP
     const { takes } = useShownTake(seg, plan.chosen);
     // FIX P1 (KC11-2): the shown take on THIS engine → the rows say its real pixels (the pay card's same function)
     const madePx = plan.chosen ? takeMadeSize(takes?.settings, plainModelName(plan.chosen.model)) : null;
-    const rows0 = sizeAtShape(plan.resolutionRows, seg.size ?? seg.resolution ?? '', plan.filmRes);
+    const rows0 = sizeAtShape(plan.resolutionRows, shotSizeValue(seg), plan.filmRes);
     const rows = madePx ? shotPlanRows(seg, plan.ranked, plan.filmAspect, { px: madePx, value: rows0 }).resolutionRows : plan.resolutionRows;
-    const value = sizeAtShape(rows, seg.size ?? seg.resolution ?? '', plan.filmRes);
-    const words = resolutionBoxWords(rows, value, plan.filmRes, plan.chosen, madePx ?? undefined); // GUARD Q2: THE made size (takeMadeSize)
+    const value = sizeAtShape(rows, shotSizeValue(seg), plan.filmRes);
+    const words = resolutionBoxWords(rows, value, plan.filmRes, plan.chosen, madePx ?? undefined, seg.aspect || plan.filmAspect); // GUARD Q2: THE made size (takeMadeSize)
     return <>
         <CardPicker value={value} rows={rows} label={rows.find(r => r.value === '')?.label ?? plan.filmRes} className="seg-pick"
             display={words.box} title={`Resolution — ${words.box}${words.under ? ` · ${words.under}` : ''}`}
-            onPick={v => update(seg.id, sizePatch(String(v)))} />
+            onPick={v => update(seg.id, sizePatch(String(v), draftResolutionOf(plan.chosen)))} />
         {words.under && <span className="seg-res-px" data-res-px="">{words.under}</span>}
     </>;
 }
+
+/** The Tools tab's own look for the Finish… / Upscale… rows (seg-settings__tool buttons + its head / note — no new styles). */
+const toolLook = (t: ClipTool): RowLook => ({
+    item: (p) => (
+        <button key={p.key} className="seg-settings__tool" disabled={p.disabled} title={p.hint} onClick={p.onClick}>
+            <IconlyHoverIcon gif={ICONLY_PICKS[t.icon].gif} png={ICONLY_PICKS[t.icon].png} size={16} />
+            <span className="seg-settings__tool-name">{p.label}{p.side ? ` · ${p.side}` : ''}</span>
+        </button>
+    ),
+    head: (text) => <div key={`h-${text}`} className="dv-sect__head">{text}</div>,
+    note: (text, key) => <div key={key ?? text} className="dv-note">{text}</div>,
+});
 
 export default function SegmentSettings({ segmentId }: { segmentId: string }) {
     const seg = useSegments(s => segmentById(s.segments, segmentId));
@@ -1150,12 +1192,17 @@ export default function SegmentSettings({ segmentId }: { segmentId: string }) {
     // (t_fee640cf: the Advanced / Delivery folds are gone — both are now the Advanced TAB, plain rows,
     // so the two fold-open flags that used to live here went with them.)
     const [tab, setTab] = useState<PropertyTab>('Inputs');
+    // FINISH vs UPSCALE: the footer's Finish… opens the Tools tab's Finish… in place.
+    const [finishOpen, setFinishOpen] = useState(false);
     // S25: a Storyboard shot's package on the model shown — Start from + Uses / Skips (the plan the run sends).
     const videoPlan = useShotVideoPlan(seg, seg?.modelPick || (plan?.chosen ? `${plan.chosen.model.manifestId}|${plan.chosen.model.modelId}` : undefined));
     // VIDEO-J3: a Storyboard shot shows its engine's settings only once its tab's tool is on the engine.
     const planReady = !videoPlan || startTabState(videoPlan) === 'ready';
     if (!seg || !plan) return null;
     const { wired, chosen, fit, sound, draft, missing, canMake, make, makeLabel, connected, extras } = plan;
+    // FINISH vs UPSCALE (owner GO 2026-12-08): this take's model's Finish… (null = that model has no finish → no row).
+    const clipFacts = clipFactsOf(takes, seg.duration); // SOURCE-SIZE TRUTH: the take in use's measured pixels
+    const finish = seg.clipId && seg.status === 'done' ? finishMenu({ pick: seg.modelPick, takeSettings: takes?.settings, aspect: seg.aspect || plan.filmAspect, clip: clipFacts }) : null;
     const pickFromBin = (role: 'image' | 'video' | 'audio', multiple?: boolean) =>
         usePipelineUIStore.getState().requestBinPick({ role, multiple });
 
@@ -1551,20 +1598,25 @@ export default function SegmentSettings({ segmentId }: { segmentId: string }) {
                                         data-tip={!seg.clipId ? 'Make the shot first — then these change it' : undefined}>Change this shot</span>
                                 </div>
                                 <div className="seg-settings__tools">
-                                    {CLIP_TOOLS.filter(t => t.on === 'video').map(t => (
-                                        <button key={t.id} className="seg-settings__tool" disabled={!seg.clipId}
-                                            title={`${t.name} — ${t.what}. ${RUNS_HINT[t.runs]}${t.wired ? '' : ' (being connected next)'}`}
+                                    {CLIP_MENU_TOOLS.filter(t => t.on === 'video' && (t.id !== 'make-it-4k' || !!finish)).flatMap(t => t.id === 'make-it-4k' && finish
+                                        // FINISH vs UPSCALE (owner GO 2026-12-08): Finish… / Upscale… open in place (ltx/finish-choices.ts).
+                                        ? [<FinishRows key={t.id} menu={finish} segmentId={seg.id} look={toolLook(t)} hint={t.what} open={finishOpen} onOpen={setFinishOpen} />]
+                                        : t.id === 'upscale' ? [<UpscaleRows key={t.id} clipId={seg.clipId} clip={clipFacts} aspect={seg.aspect || plan.filmAspect} disabled={!seg.clipId} look={toolLook(t)} hint={t.what} />]
+                                        : [t].map(t => (
+                                        <button key={t.id} className="seg-settings__tool" disabled={!seg.clipId || !t.wired}
+                                            title={`${t.name} — ${clipRowHint(t)}`}
                                             onClick={() => {
-                                                if (t.id === 'new-take') { make(); return; }
-                                                // M-TOOLS-WIRE: tool cards + Make it 4K, the same doors as the clip's right-click.
-                                                if (addToolCardToClip(t, seg.clipId)) return;
-                                                if (t.id === 'make-it-4k') { window.dispatchEvent(new CustomEvent('storytown:upscale-segment-4k', { detail: { id: seg.id } })); return; }
-                                                notConnectedYet(t);
+                                                try {
+                                                    if (t.id === 'new-take') { make(); return; }
+                                                    // M-TOOLS-WIRE: tool cards + Make it 4K, the same doors as the clip's right-click.
+                                                    if (addToolCardToClip(t, seg.clipId)) return;
+                                                    notConnectedYet(t);
+                                                } catch (e) { clipRowFailed(t.name, e instanceof Error ? e.message : String(e)); }
                                             }}>
                                             <IconlyHoverIcon gif={ICONLY_PICKS[t.icon].gif} png={ICONLY_PICKS[t.icon].png} size={16} />
                                             <span className="seg-settings__tool-name">{t.name}</span>
                                         </button>
-                                    ))}
+                                    )))}
                                 </div>
                             </div>
                         ) : (
@@ -1589,13 +1641,13 @@ export default function SegmentSettings({ segmentId }: { segmentId: string }) {
                     onClick={make}>
                     <span className="seg-settings__make-verb">{makeLabel}</span>
                 </button>
-                {!sound && seg.clipId && (seg.status === 'done' || seg.status === 'generating') && (
+                {!sound && seg.clipId && (seg.status === 'done' || seg.status === 'generating') && finish && (
+                    // FINISH vs UPSCALE (owner GO 2026-12-08): only when this take's model has a finish; opens the Tools
+                    // tab's Finish… with that model's sizes (never a size picked for the director).
                     <button className="segment-card__btn seg-settings__upscale4k" disabled={seg.status === 'generating'}
-                        title={chosen?.model.manifestId === 'comfyui'
-                            ? 'Happy with this take? LTX re-renders it in 4K: same shot, more detail. Takes several minutes.'
-                            : 'Adds an Upscale card wired to this shot at 3840 × 2160, best engine on your keys — nothing runs until you press its Make it.'}
-                        onClick={() => window.dispatchEvent(new CustomEvent('storytown:upscale-segment-4k', { detail: { id: seg.id } }))}>
-                        {seg.status === 'generating' ? 'Making 4K…' : 'Make it 4K'}
+                        title={`${finish.header} — ${finish.note} Opens the Tools tab with its sizes.`}
+                        onClick={() => { setFinishOpen(true); setTab('Tools'); }}>
+                        {seg.status === 'generating' ? 'Finishing…' : 'Finish…'}
                     </button>
                 )}
             </div>

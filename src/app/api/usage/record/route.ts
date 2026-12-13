@@ -13,18 +13,33 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyJWT } from '@/lib/jwt-verify';
 import { isCloudConnectionError } from '@/lib/cloud-retry';
-import { waitingUsageRows } from '@/lib/usage-recorder';
+import { waitingUsageRows, confirmSavedUsage } from '@/lib/usage-recorder';
+
+/** LTX-RUN-FIX-2: the browser saved these rows itself ({ ids }) — they leave the server's waiting list. */
+export async function DELETE(req: NextRequest) {
+    const who = await signedIn(req);
+    if ('res' in who) return who.res;
+    const body = (await req.json().catch(() => ({}))) as { ids?: unknown };
+    const ids = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === 'string') : [];
+    return NextResponse.json({ ok: true, dropped: confirmSavedUsage(who.sub, ids) });
+}
 
 export async function GET(req: NextRequest) {
+    const who = await signedIn(req);
+    if ('res' in who) return who.res;
+    return NextResponse.json({ ok: true, rows: waitingUsageRows(who.sub) });
+}
+
+async function signedIn(req: NextRequest): Promise<{ sub: string } | { res: NextResponse }> {
     const auth = req.headers.get('authorization');
-    if (!auth?.startsWith('Bearer ')) return NextResponse.json({ ok: false, error: 'Sign in to see your waiting cost rows.' }, { status: 401 });
+    if (!auth?.startsWith('Bearer ')) return { res: NextResponse.json({ ok: false, error: 'Sign in to see your waiting cost rows.' }, { status: 401 }) };
     const who = await verifyJWT(auth.slice(7));
     if (!who.valid) {
         const offline = isCloudConnectionError(who.reason);
-        return NextResponse.json(
+        return { res: NextResponse.json(
             { ok: false, error: offline ? `Your sign-in could not be checked — StoryTown can't reach the cloud (${who.reason}).` : `Your sign-in was refused (${who.reason}) — sign in again.` },
             { status: offline ? 503 : 401 },
-        );
+        ) };
     }
-    return NextResponse.json({ ok: true, rows: waitingUsageRows(who.sub) });
+    return { sub: who.sub };
 }

@@ -84,9 +84,9 @@ describe('addToolCard — the timeline menu Tools row door', () => {
         expect(addToolCard.classification).toBe('reversible');
         expect(addToolCard.destroys).toBeUndefined();
     });
-    it('kind enum is matte, merge, grade + the finishing kinds — never a hand list', () => {
+    it('kind enum is matte, merge, grade + the finishing kinds (+ change = a Change it card, AD-CHANGE-IT) — never a hand list', () => {
         expect(TOOL_CARD_KINDS).toEqual(['matte', 'merge', 'grade', ...FINISHING_KINDS]);
-        expect(addToolCard.params.find((p) => p.id === 'kind')?.options).toEqual(['matte', 'merge', 'grade', ...FINISHING_KINDS]);
+        expect(addToolCard.params.find((p) => p.id === 'kind')?.options).toEqual(['matte', 'merge', 'grade', ...FINISHING_KINDS, 'change']);
     });
     it.each(['refine', 'upscale', 'decompress'] as const)('kind %s calls the adder with that kind', async (kind) => {
         const adder = vi.fn(() => ({ ok: true as const, cardId: `${kind}-1` }));

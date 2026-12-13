@@ -59,7 +59,7 @@ describe('makeToolCard checkOnly — a check never starts a new paid job', () =>
         expect(r.message).toContain('Nothing is being made');
         expect(r.message).toMatch(/Upscale/);
         expect(r.message).toMatch(/paid run/);
-        expect(r.message).toMatch(/ask the director first/);
+        expect(r.message).toMatch(/call makeToolCard without checkOnly — the app shows the director its Go-ahead card/); // AD-CHANGE-IT failure a: never "ask in words"
         expect(h.runFinishingCard).toHaveBeenCalledTimes(0);
         expect(h.resumeFinishingCard).toHaveBeenCalledTimes(0);
     });

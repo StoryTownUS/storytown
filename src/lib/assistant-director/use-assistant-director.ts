@@ -48,7 +48,9 @@ import { jobResultLines, switchLineToSay } from '@/lib/assistant-director/ad-bra
 import { getADTool } from '@/lib/assistant-director/ad-tools';
 import { olderOnlyInCloud, sendWindow } from '@/lib/assistant-director/ad-send-order';
 import { olderForSend } from '@/lib/assistant-director/ad-chat-summary';
-import { runADLoop, recordStep, foldForModel, INLINE_DOC_CHARS, showUnfinishedJob, studioNote, clearRedoOffers, nextRedoOffer, plainToolWords } from '@/lib/assistant-director/ad-loop';
+import { runADLoop, recordStep, foldForModel, INLINE_DOC_CHARS, showUnfinishedJob, studioNote, clearRedoOffers, nextRedoOffer, plainToolWords, isGoAheadReply } from '@/lib/assistant-director/ad-loop';
+import { namedChoice } from '@/lib/assistant-director/ad-lookup';
+import { withChoice } from '@/lib/assistant-director/ad-target-check';
 import { holdDroppedFile } from '@/lib/assistant-director/ad-script-tools';
 import { documentTurns } from '@/lib/assistant-director/ad-paste-door';
 import { addedToBinTurns, fileProblemTurns } from '@/lib/assistant-director/ad-file-door';
@@ -59,6 +61,7 @@ import { goToPage, getPageLoaderState, pageKeyOf, pageLabelOf } from '@/componen
 import { registerADNavigator, getADNavigator, type ADNavigator } from '@/lib/assistant-director/ad-page-wait';
 import { runMediaWrapUp, isLandedMedia } from '@/lib/assistant-director/ad-media-wrapup';
 import { attachSkills, skillsToAttach } from '@/lib/assistant-director/ad-skill-attach';
+import { makerGuideHint } from '@/lib/assistant-director/ad-maker-guides';
 import { xrayStep } from '@/lib/xray/track'; // X-Ray marker (dev-only, xray/reports/job5-tracker-spots.md)
 
 // Re-exported for existing importers; the canonical definitions now live in
@@ -128,6 +131,8 @@ export function useAssistantDirector() {
     const pageContext = useOpenThoughtStore((s) => s.pageContext);
     /** Id of the last recorded AD reply, so the reply's chat turn can carry it (verdicts link to it). */
     const lastReplyRec = useRef<string | null>(null);
+    /** ad-approval-loop: `send` runs the card's Go ahead on a typed yes (approvePending is declared after send). */
+    const approvePendingRef = useRef<((choice?: string) => Promise<void>) | null>(null);
     /** H-RUN-102: the brain that answered the last ask (route header X-AD-Brain) — read by the honesty check. */
     const lastBrain = useRef<string | undefined>(undefined);
     /** ai-fallback-honest C: per chat (project id), the switch line said last ('' = a turn ran without a switch). */
@@ -142,6 +147,8 @@ export function useAssistantDirector() {
                     prompt: outcome.prompt,
                     // Money line for the card, when a cap was evaluated (over-cap ask).
                     ...(outcome.budget ? { budget: outcome.budget } : {}),
+                    ...(outcome.confirmsTarget ? { confirmsTarget: true as const } : {}),
+                    ...(outcome.choices && outcome.choiceFor ? { choices: outcome.choices, choiceFor: outcome.choiceFor } : {}),
                 });
                 // The approval card already shows the question — don't print it twice.
                 // Only keep the AD's own words, if it said anything beyond the question.
@@ -294,6 +301,9 @@ export function useAssistantDirector() {
         const directorLine = [...conv.turns].reverse().find((t) => t.role === 'user' && !t.hidden && !t.step)?.content ?? '';
         const skills = attachSkills(skillsToAttach(pc.page, directorLine, loadedAreasOf(currentADMove())));
         if (skills.text) contextParts.push(skills.text);
+        // maker-guides (owner 2026-12-10): models the director names → their maker's guide pages, NAMED only (the AD opens them).
+        const makerGuides = makerGuideHint(directorLine);
+        if (makerGuides) contextParts.push(makerGuides);
         if (process.env.NODE_ENV !== 'production') console.info(`AD skills attached: ${skills.attached.join(', ') || 'none'}${skills.left.length ? ` (left out: ${skills.left.join(', ')})` : ''}`);
 
         xrayStep('assistant-director', 'Context assembled', { parts: contextParts.length, page: pc.page ?? null });
@@ -466,6 +476,16 @@ export function useAssistantDirector() {
         async (text: string) => {
             const trimmed = text.trim();
             if (!trimmed || useADConversationStore.getState().busy) return;
+            // ad-approval-loop (live 2026-12-09): a typed yes to the card on screen IS its Go ahead — the director's words
+            // under the card, the same run as the click (never dropped and asked again).
+            // ad-approval-loop-2: under a choice card, typed words naming ONE of its choices = that button (a bare yes names none).
+            const open = useADConversationStore.getState().pending;
+            const picked = open?.choices?.length ? namedChoice(trimmed, open.choices) : null;
+            if (open && (picked || (!open.choices?.length && isGoAheadReply(trimmed)))) {
+                addTurn({ role: 'user', content: trimmed });
+                await approvePendingRef.current?.(picked ?? undefined);
+                return;
+            }
             xrayStep('assistant-director', 'Message reached the AD', { chars: trimmed.length });
             setBusy(true);
             dropPendingCard();
@@ -574,14 +594,24 @@ export function useAssistantDirector() {
 
     /** Approve the pending costly action, run it, then let the AD wrap up (the loop continues). */
     const approvePending = useCallback(async (choice?: string) => {
-        const p = useADConversationStore.getState().pending;
-        if (!p) return;
+        const open = useADConversationStore.getState().pending;
+        if (!open) return;
+        // ad-approval-loop-2: a choice card's pick (a candidate id) replaces the word the brain sent; then every gate again.
+        const p = open.choiceFor && choice ? { ...open, call: { ...open.call, args: withChoice(open.call.args, open.choiceFor, choice) } } : open;
         recordAD('approval', { tool: p.call.tool, args: p.call.args, question: p.prompt, decision: 'yes', ...(choice ? { choice } : {}) });
+        // ad-card-target-3 (live 2026-12-10: the pick ran, then the brain sent the same step by name and met the same card):
+        // the director's pick is THE target for the rest of this job (directorTalk `madeHere`), and the brain hears its id.
+        if (choice && open.choiceFor) {
+            const label = open.choices?.find((c) => c.value === choice)?.label ?? choice;
+            addTurn({ role: 'user', hidden: true, picked: [choice], content: `[studio] The director picked ${label} (id ${choice}) on the card — use that id; never ask which again.` });
+        }
         if (p.decide) { p.decide(true, choice); setPending(null); return; } // MCP-HONESTY: the dev bridge's card — it runs the tool
         setBusy(true);
         setPending(null);
         try {
-            const outcome = await executeADTool(p.call, { approved: true, card: p.prompt });
+            // ad-approval-loop: a target-only card's yes never pre-approves money or an overwrite — the call goes through
+            // every gate again (a paid make → its price card next).
+            const outcome = p.confirmsTarget ? await executeADTool(p.call, { mustAsk: true }) : await executeADTool(p.call, { approved: true, card: p.prompt });
             if (outcome.status === 'needs-approval') { applyOutcome(outcome, ''); return; }
             const res = outcome.result;
             // Media results keep their inline card exactly as before.
@@ -600,6 +630,8 @@ export function useAssistantDirector() {
             setBusy(false);
         }
     }, [applyOutcome, applySideEffects, runLoop, wrapUpMedia, addTurn, setBusy, setPending, setStreaming, sayBrainDown]);
+
+    useEffect(() => { approvePendingRef.current = approvePending; }, [approvePending]);
 
     const rejectPending = useCallback(() => {
         const p = useADConversationStore.getState().pending;

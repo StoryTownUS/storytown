@@ -44,3 +44,5 @@ Plain global CSS files, one per feature area. Imported from layouts or component
 - Storyi art in Safari: anything animated behind it (glow, grain, grid, particles) puts it on its own graphics
   layer and the blends turn into a black box. Fix = `.storyi-art--safari > * { will-change: transform }`
   (Safari only). Check on the real page (the old safari-test.html bench was removed).
+
+- `st-design.css` `.st-take-tag` / `.st-take-stripe` (2026-12-08): a take's DRAFT / Finished tag + the draft clip's amber stripe — `--st-warn` only.

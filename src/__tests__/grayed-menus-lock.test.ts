@@ -43,7 +43,7 @@ describe('GRAYED-MENUS: a fal-only key bag still sees every model', () => {
         const runway = picks.filter((p) => p.doorName === 'Runway');
         expect(runway.length).toBeGreaterThan(0);
         for (const p of runway) { expect(p.usable).toBe(false); expect(p.label).toMatch(/— add a Runway key$/); }
-        expect(picks.length - 1).toBe(toolEngines('video-to-video', FAL_ONLY).length);
+        expect(picks.length - 1 + picks.flatMap((p) => p.alsoIds ?? []).length).toBe(toolEngines('video-to-video', FAL_ONLY).length); // same endpoint twice = one pill
     });
 
     it('the shot Model menu keeps the locked models, off, in "Needs a key"', () => {

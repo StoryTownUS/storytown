@@ -356,14 +356,30 @@ export function severalQuestion(said: string, choices: readonly LookupChoice[]):
     return `Ask the director: "${said}" fits ${choices.length} — ${choices.map((c) => c.plainName).join(', ')}. Which one? Nothing was changed.`;
 }
 
+/** ad-approval-loop-2: the director's typed answer under a choice card → the ONE choice it names (THE name rule `says`),
+ *  else null (none or two named = not an answer). */
+export function namedChoice(text: string, choices: ReadonlyArray<{ label: string; value: string }>): string | null {
+    const all = choices.map((c) => ({ id: c.value, plainName: c.label }));
+    // ad-card-target-3 (live 2026-12-10: "Performance-reimagine — the Reimagine card you just added." also "named"
+    // storyboard 1F "You're not my babysitter!" through its own word "you" → two hits → not an answer → the brain re-asked):
+    // ONE button's whole name said as a phrase IS the answer; the loose own-word rule only when no whole name is said.
+    const whole = all.filter((c) => has(text, core(c.plainName).join(' ')));
+    if (whole.length === 1) return whole[0].id;
+    const hit = all.filter((c) => says(text, c, all));
+    return hit.length === 1 ? hit[0].id : null;
+}
+
 /* ─── ad-lookup-3 (G-38): a target the BRAIN picked when the director didn't say which ───
    "Move the shot one second later" with six shots: the brain chose Shot 1A itself. Grounded = the director's latest message
    names it, it is on the director's screen, or it was named / shown in the last 2 turns; else, when the words are vague
    and the project has more than one of that kind, the app stops the guess and the AD asks "Which shot?". */
-export type Grounded = 'named' | 'on-screen' | 'recent' | 'only-one' | 'asked';
+export type Grounded = 'named' | 'on-screen' | 'recent' | 'made-here' | 'only-one' | 'asked';
 /** What the director said and sees: the latest message, the 2 turns before it (`recent` = the director's own words,
  *  `recentAD` = the AD's visible words + step lines — ad-lookup-4 G-39), and the ids on screen (the focused / selected shot, card, clip, scene, Bible card — ad-target-check `directorTalk`). */
-export interface DirectorTalk { latest: string; recent: string; recentAD: string; onScreen: readonly string[] }
+export interface DirectorTalk { latest: string; recent: string; recentAD: string; onScreen: readonly string[];
+    /** Ids the AD's own tools made in this conversation (step `madeCards`) + the ones the director picked on a choice card
+     *  (`picked`) — "the card I just made" (failure b, 2026-12-08; ad-card-target-3). */
+    madeHere?: readonly string[] }
 
 const GENERIC = new Set(['the', 'a', 'an', 'of', 'on', 'at', 'in', 'to', 'and', 'its', 'with', 'shot', 'shots', 'clip', 'clips', 'card', 'scene', 'track',
     'take', 'storyboard', 'timeline', 'sound', 'audio', 'video', 'picture', 'character', 'place', 'prop', 'person', 'tool', 'item', 'piece', 'linked']);
@@ -423,13 +439,18 @@ export function candidatesOf(kind: LookupKind, w: LookupWorld): LookupChoice[] |
 }
 
 /** THE grounding check for ONE resolved target. `stop` = the AD's question (plain names, ≤8 + "…and N more"). */
-export function groundTarget(kindIn: LookupKind, targetIn: LookupTarget, w: LookupWorld, talk: DirectorTalk, label?: string): { grounded: Grounded; stop?: string } | null {
+export function groundTarget(kindIn: LookupKind, targetIn: LookupTarget, w: LookupWorld, talk: DirectorTalk, label?: string): { grounded: Grounded; stop?: string; question?: string; choices?: LookupChoice[] } | null {
     // A shot named as a clip (G-37) is judged as the SHOT: "the shot" is one of the shots, not one of the clips.
     const asShot = kindIn === 'clip' && !!targetIn.segmentId;
     const kind: LookupKind = asShot ? 'muybridge-shot' : kindIn;
     const all = candidatesOf(kind, w);
     if (!all) return null;
     const target = all.find((c) => c.id === (asShot ? targetIn.segmentId : targetIn.id)) ?? targetIn;
+    // ad-card-target-3 (live 2026-12-10: the director's ask named "Edit Video" — a card ALREADY on Shot 1A — and the AD's own
+    // Reimagine card tied by name with Shot 1C's, so part 2's "only another named TOOL card beats it" asked "Which card?"
+    // after every add, click and typed answer): a card THIS conversation's tools made, or the director picked on a choice
+    // card, is the AD's own, known by id — grounded for EVERY tool, whatever else the words name. No exception.
+    if (talk.madeHere?.includes(target.id)) return { grounded: 'made-here' };
     if (says(talk.latest, target, all)) return { grounded: 'named' };
     // ad-lookup-4 (G-39): the latest names ANOTHER one (the brain moving Shot 1B "to make room" for 1A) → never 'recent'.
     const inLatest = all.filter((c) => says(talk.latest, c, all));
@@ -451,16 +472,23 @@ export function groundTarget(kindIn: LookupKind, targetIn: LookupTarget, w: Look
     // say which" as a puzzle and sent the same call 3×): when the director's words named ANOTHER one, or no <noun> at all,
     // the stop says the pick was the brain's and gives the ONE question. "Which shot? The shots are …" stays for the truly
     // vague ask ("move the shot one second later" — the noun said, no name).
-    const ask = (q: string) => `Ask: "${label ? `Do you want “${label}” for ${target.plainName}${q}` : `Shall I work on ${target.plainName}${q}`}?" and wait.`;
-    if (inLatest.length) return { grounded: 'asked', stop: `Ask the director first: the director asked for ${inLatest.map((c) => c.plainName).join(', ')} — not ${target.plainName}. ${ask(' too')} Nothing was changed.` };
+    // ad-approval-loop (live 2026-12-09): "named no <noun> — your own pick" rides as `question` too — the executor raises it
+    // as the Go-ahead card (buttons; a typed yes releases it), never prose the brain repeats after every "yes".
+    const q1 = (q: string) => `${label ? `Do you want “${label}” for ${target.plainName}${q}` : `Shall I work on ${target.plainName}${q}`}?`;
+    const ask = (q: string) => `Ask: "${q1(q)}" and wait.`;
+    // The director named ANOTHER one → stays a stop: the brain switches to the named one (no card for its wrong pick).
+    // ad-approval-loop-2: every question that needs the director is the choice card — one button per candidate (by id),
+    // a typed answer naming one releases it — never a text line the brain parrots.
+    const which = `Which ${noun}${label ? ` for “${label}”` : ''}?`;
+    if (inLatest.length) return { grounded: 'asked', question: which, choices: [...inLatest, target], stop: `Ask the director first: the director asked for ${inLatest.map((c) => c.plainName).join(', ')} — not ${target.plainName}. ${ask(' too')} Nothing was changed.` };
     const lastWord = noun.split(' ').pop()!.toLowerCase();
     if (!new RegExp(`\\b${lastWord}s?\\b`, 'i').test(talk.latest)) {
-        return { grounded: 'asked', stop: `Ask the director first: the director's message named no ${noun} — ${target.plainName} was your own pick. ${ask('')} Nothing was changed.` };
+        return { grounded: 'asked', question: q1(''), stop: `Ask the director first: the director's message named no ${noun} — ${target.plainName} was your own pick. ${ask('')} Nothing was changed.` };
     }
     const first = [...inLatest, ...byDirector, ...byAD]; // the ones just named lead the choices
     const order = [...new Set([...first.map((c) => all.find((o) => o.id === c.id)!), ...all])];
     const shown = order.slice(0, 8).map((c) => c.plainName).join(', ') + (all.length > 8 ? `, …and ${all.length - 8} more` : '');
-    return { grounded: 'asked', stop: `Ask the director: Which ${noun}? The director didn't say which ${noun} and none is open on screen, so the app won't guess. The ${noun}s are: ${shown}. Nothing was changed.` };
+    return { grounded: 'asked', question: which, choices: order.slice(0, 8), stop: `Ask the director: Which ${noun}? The director didn't say which ${noun} and none is open on screen, so the app won't guess. The ${noun}s are: ${shown}. Nothing was changed.` };
 }
 
 /** What the tool-step record keeps: status + plain name + how many choices (+ ad-lookup-3 how the target was grounded). No ids. */

@@ -105,6 +105,7 @@ export const falLtxA2vManifest: ProviderManifest = {
     id: 'fal-ltx-a2v',
     name: 'LTX 2.3 Quality · Audio to Video',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/ltx-2.3-quality/audio-to-video'],
     description:
         'LTX-2.3 Quality (22B) audio-to-video via fal.ai queue. ' +
         'Generates a video clip synced to an audio track — exactly as long as the audio (up to 20 s). ' +

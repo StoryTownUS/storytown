@@ -101,6 +101,7 @@ export const FAL_GROK_VIDEO_MANIFEST: ProviderManifest = {
     id: 'fal-grok-video',
     name: 'Grok Imagine 1.5 · fal.ai',
     organization: 'fal.ai',
+    falEndpoints: ['xai/grok-imagine-video/v1.5/image-to-video', 'xai/grok-imagine-video/v1.5/reference-to-video', 'xai/grok-imagine-video/v1.5/text-to-video'],
     description: 'xAI Grok Imagine 1.5 — 6–15s @24fps 720p, native single-pass audio; still→video T2V/I2V.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

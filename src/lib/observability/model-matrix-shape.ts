@@ -22,18 +22,20 @@ export const KINDS: { kind: MatrixKindId; label: string }[] = [
 /** Which jobs (tools) belong to which kind, in tool-row order. */
 export const KIND_JOBS: Record<MatrixKind, Job[]> = {
     video: ['text-to-video', 'image-to-video', 'first-last-frame', 'keyframes', 'extend', 'video-to-video', 'audio-to-video'],
-    pictures: ['text-to-image', 'image-edit'],
-    sound: ['text-to-speech', 'text-to-music', 'text-to-sfx', 'audio-to-audio', 'video-to-audio'],
-    finishing: ['lipsync', 'retake', 'reframe', 'upscale-video', 'refine', 'hdr', 'grade', 'colorize', 'decompress', 'upscale-image', 'remove-background', 'video-matte', 'clean-plate'],
+    // models-page-filters (owner GO 2026-12-11): the picture editor's Upscale / Remove background and the sound
+    // Lip-sync sit with their own tools' tab, so each tool chip finds its models there.
+    pictures: ['text-to-image', 'image-edit', 'upscale-image', 'remove-background'],
+    sound: ['text-to-speech', 'text-to-music', 'text-to-sfx', 'audio-to-audio', 'video-to-audio', 'lipsync'],
+    finishing: ['retake', 'reframe', 'upscale-video', 'refine', 'hdr', 'grade', 'colorize', 'decompress', 'video-matte', 'clean-plate', 'finish-draft'],
 };
 
 /** Plain short words for the tool row and "what it does" line. */
 export const TOOL_LABEL: Record<Job, string> = {
     'text-to-video': 'Text', 'image-to-video': 'Picture', 'first-last-frame': 'First + last frame', 'keyframes': 'Keyframes',
     'extend': 'Extend', 'video-to-video': 'Edit', 'audio-to-video': 'Sound-to-video', 'retake': 'Retake',
-    'reframe': 'Reframe', 'upscale-video': 'Sharpen video', 'video-to-audio': 'Sound for a video', 'lipsync': 'Lip-sync',
+    'reframe': 'Reframe', 'upscale-video': 'Upscale', 'video-to-audio': 'Sound for a video', 'lipsync': 'Lip-sync',
     'hdr': 'HDR', 'video-matte': 'Remove background', 'refine': 'Refine', 'decompress': 'De-artifact', 'clean-plate': 'Clean plate',
-    'grade': 'Grade', 'colorize': 'Colorize',
+    'grade': 'Grade', 'colorize': 'Colorize', 'finish-draft': 'Finish a draft',
     'text-to-image': 'From text', 'image-edit': 'Edit', 'upscale-image': 'Sharpen picture',
     'remove-background': 'Cut out', 'text-to-speech': 'Voice', 'text-to-music': 'Music', 'text-to-sfx': 'Sound effects',
     'audio-to-audio': 'Voice change',
@@ -78,7 +80,11 @@ export interface MatrixSize {
 export interface MatrixCell {
     colId: string;
     manifestId: string;
+    /** Every manifest behind this cell (the weekly fal check's lines attach by manifest id). Absent in old test data. */
+    manifestIds?: string[];
     modelIds: string[];
+    /** Every `manifestId|modelId` behind this cell — what a job chip's engine list matches (models-page-filters). */
+    engineIds?: string[];
     /** The kind's jobs this door does for this model. */
     jobs: Job[];
     /** The row's jobs this door can NOT do ("no First + last frame"). */
@@ -96,6 +102,10 @@ export interface MatrixCell {
     lastProof: { date: string; pixels: string | null; result: string } | null;
     /** Maker-announced closing date (YYYY-MM-DD). */
     closesOn: string | null;
+    /** The maker's own words for the closing (manifest `retiringNote`), shown beside the date. */
+    closesNote?: string | null;
+    /** TAKE SHAPE FIT: grid `fitsToShot` — the native size can differ and a Change it take is fitted to the shot. */
+    fitsToShot?: string | null;
     /** Reached only through the same-model door table (not its own menu pick yet). */
     routedOnly: boolean;
     local: boolean;
@@ -103,6 +113,10 @@ export interface MatrixCell {
      *  sender right now, 'native' when none do, 'mixed' when some do and some don't (today:
      *  never — one modelId is one sender fact; kept for when a column folds >1 doorModelId). */
     sender: 'aisdk' | 'native' | 'mixed';
+    /** UPRES LADDER words per door model that MAKES video (upres-ladder `ladderWords(videoLadder(..))`); [] otherwise. */
+    ladder: string[];
+    /** Largest upscale this door reaches ("7680 × 4320"), from the manifest (`upscaleMaxShortEdgeOf`); null = not an upscaler. */
+    upscaleMax: string | null;
 }
 
 export interface MatrixRow {
@@ -129,8 +143,27 @@ export interface MatrixKindView {
     rows: MatrixRow[];
 }
 
+/** models-page-filters (owner GO 2026-12-11): one app tool / card and ITS engine list, read on the server from the
+ *  SAME function the card's own menu calls (model-page-jobs.ts) — never a hand list. */
+export interface JobChip {
+    id: string;
+    /** The app's own word for the tool (the menu row / card / editor button). */
+    label: string;
+    /** `manifestId|modelId` in the card's menu order as a browser with no keys sees it (the page puts usable first). */
+    engines: string[];
+    /** The grade tool's job, when the chip is one job (★ / rating follow it). */
+    job?: Job;
+    /** Engines this card lists that are not on the grid (no page row) — said in words, never dropped. */
+    offGrid: string[];
+    /** change-chips-both: a Change it card's clip-menu rows, one sub-chip each (Day to Night, Layout to Render …); the page shows 2+. */
+    rows?: JobChip[];
+}
+export interface JobGroup { id: string; label: string; chips: JobChip[] }
+
 export interface ModelMatrix {
     kinds: MatrixKindView[];
+    /** models-page-filters: the job chips per kind tab. Absent in old test data = no Job row. */
+    jobs?: Partial<Record<MatrixKind, JobGroup[]>>;
     /** "To study" count — null until the provider lists arrive. */
     toStudy: number | null;
 }

@@ -37,6 +37,7 @@ import { getProviderById } from './registry';
 import { CAPABILITY_TO_JOB } from '../menu-models-builder';
 import { runGate } from './key-access';
 import { runBridgeJob, pollBridgeJobOnce } from './run-bridge-job';
+import { LTX_GPU_TOOLS, gpuToolInputs, type LtxGpuTool, type GpuOutputSize } from '../ltx-gpu-tools';
 
 /** Which Capability a finishing Job dispatches as, for the jobs that HAVE a single real
  *  capability. Grows one entry per job as it gets rows (see header). A job with NO entry here
@@ -92,18 +93,50 @@ const ABILITY_TAG_WIRE_CAPABILITY: Partial<Record<Capability, VideoCapability>> 
  *  all (cell has no video-grade ability) → throws loudly, naming the door/model — never a silent
  *  fallback to "whatever the door's wide capability list says". */
 /** rehearsal 3 G5 (2026-11-28): the ONE "can a tool card run this cell" check. The card's engine list (tool-engines
- *  `toolEngines`) greys exactly what `runFinishingTool` would refuse — live bug: "Topaz Video Upscale · fal.ai" (a
- *  router-only row, `post-processing-router:topaz-fal`, no Bridge manifest) was listed "Ready" and the run refused it.
+ *  `toolEngines`) greys exactly what `runFinishingTool` would refuse — live bug: a router-only row with no Bridge
+ *  manifest was listed "Ready" and the run refused it (the old Topaz router rows, removed 2026-12-08 — one door).
  *  Fal's Topaz video upscale runs on the card as Topaz Precision / Topaz Creative (their own manifests). null = runs. */
 export function cardCannotRun(job: GridJob, cell: GridCell): string | null {
     if (!FINISHING_JOB_CAPABILITY[job] && !PER_CELL_CAPABILITY_JOBS.includes(job)) return null; // not a card job
     try { resolveWireCapability(job, cell); return null; } catch (e) { return e instanceof Error ? e.message : String(e); }
 }
 
+/** The card jobs a your-GPU recipe runs as an ENGINE (owner 2026-12-08, FINISH vs UPSCALE "one row per job"): Upscale
+ *  (x2 / x4 / Tiled Fusion), Matte (Alpha-Gen) and Refine Details — same recipe check + inputs as the clip menu's GPU run. */
+const GPU_CARD_JOBS: ReadonlySet<GridJob> = new Set<GridJob>(['upscale-video', 'video-matte', 'refine']);
+
+/** ONE-DOOR (owner 2026-12-08): a your-GPU Upscale engine. Its LTX_GPU_TOOLS row says whether it may run (smoke passed)
+ *  and what it needs (gpuToolInputs); the GPU door is asked for the recipe's OWN capability (its manifest.json, read
+ *  into the comfyui door's models as `capability:<x>`) and runs the recipe by id. Plain reasons, never a fake door. */
+function gpuUpscaleRecipe(cell: GridCell): { tool: LtxGpuTool; capability: VideoCapability } {
+    const name = cell.menuModel?.name ?? cell.doorModelId;
+    const tool = Object.values(LTX_GPU_TOOLS).find((t) => t?.recipe === cell.doorModelId);
+    if (!tool) throw new Error(`${name} has no live recipe on your GPU in StoryTown — pick another engine.`);
+    if (!tool.ready) throw new Error(`${name} is not cleared to run yet: ${tool.reason ?? 'its GPU test has not passed'}.`);
+    const feature = getProviderById('comfyui')?.models.find((m) => m.id === cell.doorModelId)?.supportedFeatures
+        ?.find((f) => f.startsWith('capability:'));
+    if (!feature) throw new Error(`Your GPU's recipe list has not been read yet, so ${name} can't be sent — connect your GPU (Settings → Keys), then try again.`);
+    return { tool, capability: feature.slice('capability:'.length) as VideoCapability };
+}
+
+/** The recipe inputs the Upscale card sends to a your-GPU engine — the SAME numbers the clip menu's GPU run sends
+ *  (gpuToolInputs): x2 = 2× the clip; Tiled Fusion = FullHD / 4K / 8K by the card's picked short edge. */
+export function gpuUpscaleOptions(cell: GridCell, settings: Record<string, unknown>, prompt: string): Record<string, unknown> {
+    const { tool } = gpuUpscaleRecipe(cell);
+    const w = Number(settings.sourceWidth), h = Number(settings.sourceHeight);
+    if (!(w > 0 && h > 0)) throw new Error('the clip\'s size could not be read, so your GPU can\'t be told what to make — nothing was sent.');
+    if (tool.fromDraft && !prompt) throw new Error('this engine re-runs an LTX take with its own words — type the words the take was made with in the card\'s Prompt. Nothing was sent.');
+    const short = Math.min(Number(settings.width), Number(settings.height));
+    const outputSize: GpuOutputSize | undefined = short > 0 ? (short > 2160 ? '8K' : short > 1080 ? '4K' : 'FullHD') : undefined;
+    const seed = typeof settings.seed === 'number' ? settings.seed : undefined;
+    return { comfyRecipeId: cell.doorModelId, recipeInputs: gpuToolInputs(tool, { width: w, height: h }, { words: prompt, outputSize, seed }) };
+}
+
 function resolveWireCapability(job: GridJob, cell: GridCell): VideoCapability {
     if (!getProviderById(cell.door.manifestId)) {
         throw new Error(`${cell.menuModel?.name ?? cell.doorModelId} on ${cell.door.doorName} is not connected to the tool cards in StoryTown yet — pick another engine.`);
     }
+    if (cell.door.manifestId === 'comfyui' && GPU_CARD_JOBS.has(job)) return gpuUpscaleRecipe(cell).capability;
     const direct = FINISHING_JOB_CAPABILITY[job];
     if (direct) return direct;
 
@@ -462,14 +495,17 @@ export async function runFinishingTool(args: RunFinishingToolArgs): Promise<RunF
     if (!sourceBlob) throw new Error(`Finishing tool: no media stored under "${args.inputMediaKey}".`);
     const sourceVideo = await blobToDataUrl(sourceBlob);
 
+    // S3-13 (owner ship bar 2026-11-13): the card's Prompt IS the request prompt — the prompt-guided engines
+    // (LTX Detailer, LTX HDR, Bria prompt eraser…) read `req.prompt`, never providerOptions.
+    const prompt = typeof args.settings?.prompt === 'string' ? args.settings.prompt.trim() : '';
     const request: VideoGenerationRequest = {
         type: 'video',
         capability,
-        // S3-13 (owner ship bar 2026-11-13): the card's Prompt IS the request prompt — the prompt-guided engines
-        // (LTX Detailer, LTX HDR, Bria prompt eraser…) read `req.prompt`, never providerOptions.
-        prompt: typeof args.settings?.prompt === 'string' ? args.settings.prompt.trim() : '',
+        prompt,
         sourceVideo,
-        providerOptions: args.settings,
+        providerOptions: cell.door.manifestId === 'comfyui' && GPU_CARD_JOBS.has(args.job)
+            ? { ...args.settings, ...gpuUpscaleOptions(cell, args.settings ?? {}, prompt) }
+            : args.settings,
     };
 
     const result = await runBridgeJob({ request, providerKeys, preferredProvider: cell.door.manifestId }, {

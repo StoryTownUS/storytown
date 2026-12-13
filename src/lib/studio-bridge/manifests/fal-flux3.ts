@@ -25,6 +25,19 @@
      - image_url required (first frame); keyframes: up to 10, unique frame_index (24 fps)
      - Pricing: $0.17/s @720p, $0.29/s @1080p.
 
+   UPRES LADDER (owner 2026-12-08, "draft to 8K"): BFL's own DRAFT mode — providerOptions.draft sends the same job to
+   `<endpoint>/draft` (fal llms.txt, saved verbatim in boards/cc-jobs/prompts/upres-maker-docs/):
+     - blackforestlabs/flux-3/image-to-video/draft, …/keyframes-to-video/draft — "$0.06 per second of generated draft
+       video (720p)"; input = the same fields minus resolution/seed (prompt, aspect_ratio, duration, generate_audio,
+       safety_tolerance, image_url | keyframes). (text-to-video/draft, first-last-frame-to-video/draft and
+       extend-video/draft exist too, but this door has no t2v / first-last / extend mode to draft.)
+     - Output: video + `draft_cache` ("Durable encrypted cache bundle; pass it to `draft-enhance` for a full-quality
+       render. Absent when the partner did not return a cache bundle for this draft.") → the take keeps its URL
+       (lib/maker-draft.ts); fal-flux3-draft-enhance.ts finishes it at 1080p. fal documents NO expiry for it — an
+       expired/unreachable cache is a loud plain error at finish time, never a silent fallback.
+     FLUX 3 Max has NO draft endpoints (fal openapi for blackforestlabs/flux-3-max/image-to-video/draft and flux-3-max/draft-enhance → null,
+     checked 2026-12-08) — its ladder draft is its smallest real size.
+
    wireVerified: FALSE — live-test-with-user-key gate flips it later.
    ═══════════════════════════════════════════════════════════════ */
 
@@ -51,10 +64,21 @@ import { ProviderJobFailedError } from '../provider-job-failed';
 // endpoint wired here; i2v is the only other one.)
 function resolveEndpoint(req: GenerationRequest): string {
     const keyframes = (req as unknown as Record<string, unknown>).keyframes;
+    const draft = flux3DraftAsked(req) ? '/draft' : '';
     if (req.capability === 'keyframed-multi' || (Array.isArray(keyframes) && keyframes.length > 0)) {
-        return 'blackforestlabs/flux-3/keyframes-to-video';
+        return `blackforestlabs/flux-3/keyframes-to-video${draft}`;
     }
-    return 'blackforestlabs/flux-3/image-to-video';
+    return `blackforestlabs/flux-3/image-to-video${draft}`;
+}
+
+/** UPRES LADDER: the shot asked for BFL's draft (providerOptions.draft — the shot's Draft row). */
+function flux3DraftAsked(req: GenerationRequest): boolean {
+    return (req as unknown as { providerOptions?: { draft?: unknown } }).providerOptions?.draft === true;
+}
+
+/** THE FLUX 3 price — quote and Usage: a draft is $0.06/s at its one size (720p); else the per-size rate. */
+function flux3Usd(req: GenerationRequest, durationSec: number): number {
+    return flux3DraftAsked(req) ? videoCostUsd('flux-3-draft', durationSec) : videoCostUsd('flux-3', durationSec, (req as VideoGenerationRequest).resolution as Resolution | undefined);
 }
 
 // ─── Error Mapping ───
@@ -108,6 +132,7 @@ export const FAL_FLUX3_MANIFEST: ProviderManifest = {
     id: 'fal-flux3',
     name: 'Flux 3 · fal.ai',
     organization: 'fal.ai',
+    falEndpoints: ['blackforestlabs/flux-3/image-to-video'],
     description: 'Black Forest Labs Flux 3 — frontier native-audio image-to-video, 5–20s, 720p–4K.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',
@@ -150,6 +175,9 @@ export const FAL_FLUX3_MANIFEST: ProviderManifest = {
             unit: 'per-second',
             supportedFeatures: ['image-to-video', 'keyframed-multi', 'native-audio'],
             supportedAspectRatios: ['auto', '21:9', '2:1', '16:9', '4:3', '1:1', '3:4', '9:16'],
+            // UPRES LADDER (2026-12-08): BFL's draft (720p) → draft-enhance (full-quality 1080p), fal llms.txt.
+            draft: { resolution: '720p', keeps: 'draft_cache_url', sourceUrl: 'https://fal.ai/models/blackforestlabs/flux-3/image-to-video/draft/llms.txt', checkedAt: '2026-12-08' },
+            finish: { door: 'fal-flux3-draft-enhance|flux-3-draft-enhance', resolutions: ['1080p'], sourceUrl: 'https://fal.ai/models/blackforestlabs/flux-3/draft-enhance/llms.txt', checkedAt: '2026-12-08' },
         },
     ],
 
@@ -199,6 +227,9 @@ export const FAL_FLUX3_MANIFEST: ProviderManifest = {
             body.image_url = vidReq.firstFrame;
         }
 
+        // A draft endpoint takes no resolution / seed (fal draft schema) — its size is the draft's own (720p).
+        if (flux3DraftAsked(req)) { delete body.resolution; delete body.seed; }
+
         body._endpoint = endpoint;
 
         return {
@@ -212,20 +243,24 @@ export const FAL_FLUX3_MANIFEST: ProviderManifest = {
     // ── Response Transformer ──
     responseTransformer: (raw: unknown, req: GenerationRequest): GenerationResult => {
         const vidReq = req as VideoGenerationRequest;
-        const result = raw as { video?: { url: string } };
+        const result = raw as { video?: { url: string }; draft_cache?: { url?: string } | null };
         if (!result?.video?.url) {
             throw new Error('Flux 3 returned no video URL.');
         }
         const providerOptions = (req as unknown as Record<string, unknown>).providerOptions as Record<string, unknown> | undefined;
         const durationSec = vidReq.duration ?? (providerOptions?.durationSec as number | undefined) ?? 5;
-        const resolution = vidReq.resolution as Resolution | undefined;
+        // UPRES LADDER: a draft's cache bundle URL goes back with the result → the take keeps it (lib/maker-draft.ts).
+        // fal: "Absent when the partner did not return a cache bundle" — said on the take, never a silent "finishable".
+        const makerDraft = flux3DraftAsked(req)
+            ? (result.draft_cache?.url ? { keeps: 'draft_cache_url' as const, value: result.draft_cache.url } : { missing: true as const })
+            : undefined;
         return {
             provider: 'fal-flux3',
             capability: req.capability,
             outputUrl: result.video.url,
             cdnUrl: result.video.url,
-            cost: videoCostUsd('flux-3', durationSec, resolution),
-            metadata: { model: 'flux-3', durationSec, responseMode: 'async-queue' },
+            cost: flux3Usd(req, durationSec),
+            metadata: { model: 'flux-3', durationSec, responseMode: 'async-queue', ...(makerDraft ? { makerDraft } : {}) },
         };
     },
 
@@ -354,12 +389,11 @@ export const FAL_FLUX3_MANIFEST: ProviderManifest = {
         const vidReq = req as VideoGenerationRequest;
         const providerOptions = (req as unknown as Record<string, unknown>).providerOptions as Record<string, unknown> | undefined;
         const durationSec = vidReq.duration ?? (providerOptions?.durationSec as number | undefined) ?? 5;
-        const resolution = vidReq.resolution as Resolution | undefined;
-        const cost = videoCostUsd('flux-3', durationSec, resolution);
+        const cost = flux3Usd(req, durationSec);
         return {
             min: cost,
             max: cost,
-            unit: `${durationSec}s × $0.17/sec (flux-3, 720p base)`,
+            unit: flux3DraftAsked(req) ? `${durationSec}s × $0.06/sec (FLUX 3 draft, 720p)` : `${durationSec}s × $0.17/sec (flux-3, 720p base)`,
         };
     },
 

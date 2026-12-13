@@ -1,0 +1,513 @@
+{
+ "_source": "GET https://api.fal.ai/v1/models?expand=openapi-3.0&endpoint_id=\u2026 (keyless, 2026-12-08), trimmed to the POST path + input schema",
+ "models": [
+  {
+   "endpoint_id": "fal-ai/veo3.1",
+   "metadata": {
+    "display_name": "Veo 3.1",
+    "category": "text-to-video",
+    "description": "Veo 3.1 by Google, the most advanced AI video generation model in the world. With sound on!",
+    "status": "active",
+    "tags": [],
+    "updated_at": "2026-11-17T21:54:03.063Z",
+    "is_favorited": null,
+    "thumbnail_url": "https://v3b.fal.media/files/b/tiger/TGTZBJyLk9HdwjB6SB90e.png",
+    "model_url": "https://fal.run/fal-ai/veo3.1",
+    "license_type": "commercial",
+    "date": "2025-10-08T17:01:21.561Z",
+    "group": {
+     "key": "veo3.1",
+     "label": "Text to Video"
+    },
+    "highlighted": false,
+    "kind": "inference",
+    "pinned": false
+   },
+   "retires_at": null,
+   "replacement": null,
+   "openapi": {
+    "openapi": "3.1.0",
+    "paths": {
+     "/fal-ai/veo3.1": {
+      "post": {
+       "requestBody": {
+        "required": true,
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/Veo31Input"
+          }
+         }
+        }
+       },
+       "responses": {
+        "200": {
+         "description": "The request status.",
+         "content": {
+          "application/json": {
+           "schema": {
+            "$ref": "#/components/schemas/QueueStatus"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "components": {
+     "schemas": {
+      "Veo31Input": {
+       "properties": {
+        "resolution": {
+         "default": "720p",
+         "type": "string",
+         "enum": [
+          "720p",
+          "1080p",
+          "4k"
+         ],
+         "description": "The resolution of the generated video.",
+         "title": "Resolution"
+        },
+        "generate_audio": {
+         "default": true,
+         "type": "boolean",
+         "description": "Whether to generate audio for the video.",
+         "title": "Generate Audio"
+        },
+        "duration": {
+         "default": "8s",
+         "type": "string",
+         "enum": [
+          "4s",
+          "6s",
+          "8s"
+         ],
+         "description": "The duration of the generated video.",
+         "title": "Duration"
+        },
+        "prompt": {
+         "maxLength": 20000,
+         "type": "string",
+         "examples": [
+          "Two person street interview in New York City.\nSample Dialogue:\nHost: \"Did you hear the news?\"\nPerson: \"Yes! Veo 3.1 is now available on fal. If you want to see it, go check their website.\""
+         ],
+         "description": "The text prompt describing the video you want to generate",
+         "title": "Prompt"
+        },
+        "negative_prompt": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "A negative prompt to guide the video generation.",
+         "title": "Negative Prompt"
+        },
+        "safety_tolerance": {
+         "default": "4",
+         "type": "string",
+         "enum": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6"
+         ],
+         "description": "The safety tolerance level for content moderation. 1 is the most strict (blocks most content), 6 is the least strict.",
+         "title": "Safety Tolerance"
+        },
+        "auto_fix": {
+         "default": true,
+         "type": "boolean",
+         "description": "Whether to automatically attempt to fix prompts that fail content policy or other validation checks by rewriting them.",
+         "title": "Auto Fix"
+        },
+        "aspect_ratio": {
+         "default": "16:9",
+         "type": "string",
+         "enum": [
+          "16:9",
+          "9:16"
+         ],
+         "description": "Aspect ratio of the generated video",
+         "title": "Aspect Ratio"
+        },
+        "seed": {
+         "anyOf": [
+          {
+           "type": "integer"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "The seed for the random number generator.",
+         "title": "Seed"
+        }
+       },
+       "type": "object",
+       "title": "Veo31TextToVideoInput",
+       "x-fal-order-properties": [
+        "prompt",
+        "aspect_ratio",
+        "duration",
+        "negative_prompt",
+        "resolution",
+        "generate_audio",
+        "seed",
+        "auto_fix",
+        "safety_tolerance"
+       ],
+       "required": [
+        "prompt"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "endpoint_id": "lightricks/ltx-2.5/audio-to-video/fast",
+   "metadata": {
+    "display_name": "Ltx 2.5 Audio to Video Fast",
+    "category": "audio-to-video",
+    "description": "LTX-2.5 is Lightricks' open-source audio-video model. This endpoint generates video timed to a supplied audio clip in a speed-optimized mode \u2014 useful for music-driven content, dialogue-led shorts, and ads keyed to a track.",
+    "status": "active",
+    "tags": [
+     "stylized",
+     "transform",
+     "lip-sync"
+    ],
+    "updated_at": "2026-10-20T22:57:29.476Z",
+    "is_favorited": null,
+    "thumbnail_url": "https://v3b.fal.media/files/b/0aa5ebdc/MKczu_IE0mraWaSReg-gx.jpg",
+    "model_url": "https://fal.run/lightricks/ltx-2.5/audio-to-video/fast",
+    "license_type": "commercial",
+    "date": "2026-08-11T14:39:15.854Z",
+    "group": {
+     "key": "ltx-2.5-api",
+     "label": "Audio to Video (Fast)"
+    },
+    "highlighted": false,
+    "kind": "inference",
+    "pinned": false
+   },
+   "retires_at": null,
+   "replacement": null,
+   "openapi": {
+    "openapi": "3.1.0",
+    "paths": {},
+    "components": {
+     "schemas": {
+      "Ltx25AudioToVideoFastInput": {
+       "properties": {
+        "enable_safety_checker": {
+         "description": "Authorized callers may set false to request relaxed screening.",
+         "default": true,
+         "type": "boolean",
+         "title": "Enable Safety Checker"
+        },
+        "aspect_ratio": {
+         "description": "The aspect ratio of the generated video. If 'auto', the aspect ratio will be determined automatically based on the input image, or defaults to 16:9 if no image is provided.",
+         "default": "auto",
+         "enum": [
+          "auto",
+          "16:9",
+          "9:16"
+         ],
+         "title": "Aspect Ratio",
+         "type": "string"
+        },
+        "image_url": {
+         "description": "URL of an image to use as the first frame of the video. If not provided, prompt is required.",
+         "examples": [
+          "https://v3b.fal.media/files/b/0a90dfd2/G1zBOgd-17yqZ-2S5TN4j_M3nzt3Sp.png"
+         ],
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Image URL"
+        },
+        "audio_url": {
+         "description": "URL of the audio file to generate a video from. Duration must be between 2 and 20 seconds; pro models support a maximum of 10 seconds. Must be publicly accessible or base64 data URI.",
+         "examples": [
+          "https://v3b.fal.media/files/b/0a90dfe7/3a-DUXzO79XWIYwUDfHZX_output.mp3"
+         ],
+         "type": "string",
+         "title": "Audio URL"
+        },
+        "prompt": {
+         "description": "Text description of how the video should be generated. Required if image_url is not provided. When image_url is provided, this describes how the image should be animated.",
+         "examples": [
+          "A woman whispering to the microphone"
+         ],
+         "anyOf": [
+          {
+           "minLength": 1,
+           "type": "string",
+           "maxLength": 5000
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Prompt"
+        }
+       },
+       "x-fal-order-properties": [
+        "audio_url",
+        "image_url",
+        "prompt",
+        "aspect_ratio",
+        "enable_safety_checker"
+       ],
+       "type": "object",
+       "title": "LTXV25AudioToVideoRequest",
+       "required": [
+        "audio_url"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "endpoint_id": "fal-ai/wan/v2.2-14b/animate/replace",
+   "metadata": {
+    "display_name": "Wan-2.2 Animate Replace",
+    "category": "video-to-video",
+    "description": "Wan-Animate Replace is a model that can integrate animated characters into reference videos, replacing the original character while preserving the scene\u2019s lighting and color tone for seamless environmental integration.",
+    "status": "active",
+    "tags": [
+     "video to video",
+     "motion"
+    ],
+    "updated_at": "2026-11-04T20:21:58.409Z",
+    "is_favorited": null,
+    "thumbnail_url": "https://v3.fal.media/files/penguin/YKoL7e0b41wIerWU6PA6x_7fcafa06db85466e9864c8f006cb13a7.jpg",
+    "model_url": "https://fal.run/fal-ai/wan/v2.2-14b/animate/replace",
+    "license_type": "commercial",
+    "date": "2025-09-21T22:34:12.372Z",
+    "group": {
+     "key": "wan-v22-animate",
+     "label": "Replace"
+    },
+    "highlighted": false,
+    "kind": "inference",
+    "pinned": false
+   },
+   "retires_at": "2027-01-04T08:00:00.000Z",
+   "replacement": "minimax/h3-max/recast",
+   "openapi": {
+    "openapi": "3.1.0",
+    "paths": {
+     "/fal-ai/wan/v2.2-14b/animate/replace": {
+      "post": {
+       "requestBody": {
+        "required": true,
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/WanV2214bAnimateReplaceInput"
+          }
+         }
+        }
+       },
+       "responses": {
+        "200": {
+         "description": "The request status.",
+         "content": {
+          "application/json": {
+           "schema": {
+            "$ref": "#/components/schemas/QueueStatus"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "components": {
+     "schemas": {
+      "WanV2214bAnimateReplaceInput": {
+       "title": "WanAnimateMoveRequest",
+       "x-fal-order-properties": [
+        "video_url",
+        "image_url",
+        "guidance_scale",
+        "resolution",
+        "seed",
+        "num_inference_steps",
+        "enable_safety_checker",
+        "enable_output_safety_checker",
+        "shift",
+        "video_quality",
+        "video_write_mode",
+        "return_frames_zip",
+        "use_turbo"
+       ],
+       "required": [
+        "video_url",
+        "image_url"
+       ],
+       "type": "object",
+       "properties": {
+        "image_url": {
+         "title": "Image URL",
+         "description": "URL of the input image. If the input image does not match the chosen aspect ratio, it is resized and center cropped.",
+         "type": "string",
+         "examples": [
+          "https://v3b.fal.media/files/b/panda/-oMlZo9Yyj_Nzoza_tgds_GmLF86r5bOt50eMMKCszy_eacc949b3933443c9915a83c98fbe85e.png"
+         ]
+        },
+        "resolution": {
+         "enum": [
+          "480p",
+          "580p",
+          "720p"
+         ],
+         "title": "Resolution",
+         "description": "Resolution of the generated video (480p, 580p, or 720p).",
+         "default": "480p",
+         "type": "string",
+         "examples": [
+          "480p"
+         ]
+        },
+        "video_url": {
+         "title": "Video URL",
+         "description": "URL of the input video.",
+         "type": "string",
+         "examples": [
+          "https://v3b.fal.media/files/b/panda/a6SvJg96V8eoglMlYFShU_5385885-hd_1080_1920_25fps.mp4"
+         ]
+        },
+        "num_inference_steps": {
+         "title": "Number of Inference Steps",
+         "description": "Number of inference steps for sampling. Higher values give better quality but take longer.",
+         "default": 20,
+         "minimum": 2,
+         "type": "integer",
+         "examples": [
+          6
+         ],
+         "maximum": 40
+        },
+        "enable_safety_checker": {
+         "title": "Enable Safety Checker",
+         "description": "If set to true, input data will be checked for safety before processing. Disabling it requires account authorization; unauthorized requests are always checked.",
+         "default": false,
+         "type": "boolean",
+         "examples": [
+          true
+         ]
+        },
+        "video_write_mode": {
+         "enum": [
+          "fast",
+          "balanced",
+          "small"
+         ],
+         "title": "Video Write Mode",
+         "description": "The write mode of the output video. Faster write mode means faster results but larger file size, balanced write mode is a good compromise between speed and quality, and small write mode is the slowest but produces the smallest file size.",
+         "default": "balanced",
+         "type": "string",
+         "examples": [
+          "balanced"
+         ]
+        },
+        "seed": {
+         "title": "Seed",
+         "description": "Random seed for reproducibility. If None, a random seed is chosen.",
+         "anyOf": [
+          {
+           "type": "integer"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "guidance_scale": {
+         "title": "Guidance Scale",
+         "description": "Classifier-free guidance scale. Higher values give better adherence to the prompt but may decrease quality.",
+         "default": 1,
+         "minimum": 1,
+         "type": "number",
+         "examples": [
+          1
+         ],
+         "maximum": 10
+        },
+        "return_frames_zip": {
+         "title": "Return Frames ZIP",
+         "description": "If true, also return a ZIP archive containing per-frame images generated on GPU (lossless).",
+         "default": false,
+         "type": "boolean"
+        },
+        "shift": {
+         "title": "Shift",
+         "description": "Shift value for the video. Must be between 1.0 and 10.0.",
+         "default": 5,
+         "minimum": 1,
+         "type": "number",
+         "examples": [
+          8
+         ],
+         "maximum": 10
+        },
+        "enable_output_safety_checker": {
+         "title": "Enable Output Safety Checker",
+         "description": "If set to true, output video will be checked for safety after generation.",
+         "default": false,
+         "type": "boolean",
+         "examples": [
+          false
+         ]
+        },
+        "video_quality": {
+         "enum": [
+          "low",
+          "medium",
+          "high",
+          "maximum"
+         ],
+         "title": "Video Quality",
+         "description": "The quality of the output video. Higher quality means better visual quality but larger file size.",
+         "default": "high",
+         "type": "string",
+         "examples": [
+          "high"
+         ]
+        },
+        "use_turbo": {
+         "title": "Use Turbo",
+         "description": "If true, applies quality enhancement for faster generation with improved quality. When enabled, parameters are automatically optimized for best results.",
+         "default": false,
+         "type": "boolean",
+         "examples": [
+          true
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ ],
+ "next_cursor": null,
+ "has_more": false
+}

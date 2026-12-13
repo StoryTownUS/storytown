@@ -114,6 +114,7 @@ export const falSeedreamEditManifest: ProviderManifest = {
     id: 'fal-seedream-edit',
     name: 'Seedream 4.0 Edit',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/bytedance/seedream/v4/edit'],
     description: 'Unified image edit + multi-image composite (Seedream 4.0 Edit, ByteDance) via fal.ai — place/dress a subject or combine references from one instruction.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

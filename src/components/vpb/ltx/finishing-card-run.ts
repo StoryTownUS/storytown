@@ -21,12 +21,15 @@
    ═══════════════════════════════════════════════════════════════ */
 import { runFinishingTool, resumeFinishingTool, FinishingJobLinkLostError, FinishingToolBugError, type RunFinishingToolPending } from '@/lib/studio-bridge/finishing-tool';
 import { BridgeJobFailedError } from '@/lib/studio-bridge/run-bridge-job';
+import { saysRetiredByFal, retiredByFalWords } from '@/lib/studio-bridge/provider-job-failed';
 import { gridCellByMenuId } from '@/lib/studio-bridge/grid';
+import { currentEngine } from '@/lib/studio-bridge/retired-models';
 import { EXR_KEY, MASTER_NAME } from '@/lib/ltx-gpu-tools';
-import { madeWithRows, WORDS_SENT, type MadeWith } from '@/lib/maker-readback';
+import { madeWithRows, WORDS_SENT, MADE_WITH, type MadeWith } from '@/lib/maker-readback';
 import { FINISH_HANDLES, MATTE_HANDLES, MERGE_HANDLES } from '../muybridge-connect';
 import type { FinishingCardSpec } from '../finishing-cards';
 import { sizeMismatch, sizeWords } from './made-size';
+import { getProviderById } from '@/lib/studio-bridge/registry';
 export { sizeMismatch } from './made-size';
 /** What the run functions read off a card spec — also fits the Grade card (TOOLS-B7, grade-card.ts). */
 export type FinishingRunSpec = Pick<FinishingCardSpec, 'name' | 'job'>;
@@ -141,17 +144,39 @@ export async function clipSourceFacts(mediaKey: string, deps: Pick<FinishingCard
 
 /** G9: the Size a card sends when none is picked — `cardDefaultSize` on the film's shape (the SAME rule the card shows
  *  and the pay card prices). Lazy store import keeps this module light for its tests. */
-export async function defaultSizeFor(spec: { kind?: unknown; size?: unknown }, facts: ClipSourceFacts): Promise<{ w: number; h: number } | undefined> {
+export async function defaultSizeFor(spec: { kind?: unknown; size?: unknown }, facts: ClipSourceFacts, engine?: { manifestId: string; modelId: string }): Promise<{ w: number; h: number; target?: string } | undefined> {
     // ponytail: Upscale only — Refine's AD runs keep sending no Size (their engine's own default) until the owner says otherwise.
     if (spec.size !== true || spec.kind !== 'upscale') return undefined;
     const [{ cardDefaultSize, FINISHING_KINDS }, { useOutputAspect }] = await Promise.all([import('../finishing-cards'), import('@/stores/output-aspect-store')]);
     const kind = FINISHING_KINDS.find(k => k === spec.kind);
-    return kind ? cardDefaultSize(kind, useOutputAspect.getState().aspect, { w: facts.sourceWidth, h: facts.sourceHeight }) : undefined;
+    // SOURCE-SIZE TRUTH: the picked engine's smallest real output from the clip's MEASURED pixels (its own shape).
+    return kind ? cardDefaultSize(kind, useOutputAspect.getState().aspect, { w: facts.sourceWidth, h: facts.sourceHeight }, engine ? `${engine.manifestId}|${engine.modelId}` : undefined) : undefined;
+}
+
+/** SOURCE-SIZE TRUTH: checks the card's size against what the engine makes from the MEASURED clip (upscale-outputs) and
+ *  writes the row's maker size (`upscaleTarget`) + whether its pixels are pinned (`sizeAfterRun`) into the send. */
+async function upscalePick(name: string, engine: FinishingEngine, facts: ClipSourceFacts, settings: Record<string, unknown>): Promise<{ ok: true } | { error: string }> {
+    const [{ upscaleOutputs, upscaleRowOf }, { SIZE_UNREAD }] = await Promise.all([import('@/lib/studio-bridge/upscale-outputs'), import('./source-size')]);
+    if (!facts.sourceWidth || !facts.sourceHeight) return { error: `${name}: ${SIZE_UNREAD}. Nothing was sent.` };
+    const src = { w: facts.sourceWidth, h: facts.sourceHeight };
+    const rows = upscaleOutputs(`${engine.manifestId}|${engine.modelId}`, src);
+    const w = Number(settings.width), h = Number(settings.height);
+    const row = w > 0 && h > 0 ? upscaleRowOf(rows, { w, h, target: settings.upscaleTarget }) : rows[0] ?? null;
+    if (!row) {
+        const list = rows.map(r => r.label).join(' / ');
+        return { error: `${name}: this engine can't make ${w > 0 && h > 0 ? `${w} × ${h}` : 'anything bigger'} from this ${src.w} × ${src.h} clip${list ? ` — it makes: ${list}. Pick one of those on the card` : ''}. Nothing was sent.` };
+    }
+    settings.width = row.w; settings.height = row.h;
+    if (row.target) settings.upscaleTarget = row.target; else delete settings.upscaleTarget;
+    if (!row.confirmed) settings.sizeAfterRun = true; else delete settings.sizeAfterRun;
+    return { ok: true };
 }
 
 export type RunFinishingCardResult =
-    /** `made` = the result file's REAL pixels (read from the saved file); absent = it could not be read. */
-    | { ok: true; mediaKey: string; made?: { w: number; h: number } }
+    /** `made` = the result file's REAL pixels (read from the saved file); absent = it could not be read.
+     *  SOURCE-SIZE TRUTH: `promise` = what the engine was asked to make from the MEASURED clip (`sizeAfterRun` = the
+     *  maker doesn't pin the pixels); `off` = the result check's plain words when the made file misses it (null = done). */
+    | { ok: true; mediaKey: string; made?: { w: number; h: number }; promise?: { w: number; h: number; sizeAfterRun?: boolean }; off?: string | null }
     | { ok: 'pending' }
     | { ok: false; error: string };
 
@@ -213,6 +238,10 @@ export function findFinishingInputKey(
 ): string | undefined {
     const edge = edges.find(e => e.target === cardId && e.targetHandle === FINISH_HANDLES.clipIn);
     if (!edge) return undefined;
+    // SOURCE-SIZE TRUTH (owner 2026-12-08): a card pinned to ONE take by id (the AD's "upscale take 2", addUpscaleCard
+    // takeKey) runs THAT take's file — the shot's shown take is never switched to get it.
+    const pinned = nodes.find(n => n.id === cardId)?.data?.sourceTakeKey;
+    if (isDurableKey(pinned)) return pinned;
     const injected = clipKeyOfNode?.(edge.source);
     if (isDurableKey(injected)) return injected;
     return mediaKeyOfNode(nodes.find(n => n.id === edge.source));
@@ -311,13 +340,17 @@ export async function runFinishingCard(
     const inputMediaKey = findFinishingInputKey(nodes, edges, cardId, deps.clipKeyOfNode);
     if (!inputMediaKey) return fail(`${spec.name}: connect a clip first.`);
 
-    const engine = card.data?.engine as FinishingEngine | undefined;
-    if (!engine?.manifestId || !engine?.modelId) return fail(`${spec.name}: pick an engine first.`);
+    const saved = card.data?.engine as FinishingEngine | undefined;
+    if (!saved?.manifestId || !saved?.modelId) return fail(`${spec.name}: pick an engine first.`);
+    // UPRES LADDER: a saved pick of a maker-retired engine runs its named replacement (the card says the note).
+    const engine = currentEngine(saved);
 
     markCardRunning(cardId);
     try {
         const facts = await clipSourceFacts(inputMediaKey, deps);
-        const settings: Record<string, unknown> = { ...defaults, ...facts, ...((card.data?.settings as Record<string, unknown> | undefined) ?? {}) };
+        // SOURCE-SIZE TRUTH (owner 2026-12-08): the clip's MEASURED pixels always win — a saved/asked sourceWidth on the
+        // card never beats the file (live: Gemini refused, Crystal off-size, because the app mis-judged the source).
+        const settings: Record<string, unknown> = { ...defaults, ...((card.data?.settings as Record<string, unknown> | undefined) ?? {}), ...facts };
         // TOOLS-H9 Job 3 fix ("quote = what is sent"): `durationSec`/`sourceFps` describe the REAL
         // temporal length of the file about to be sent on the wire — nothing here ever trims the
         // clip to a shorter timeline segment before sending it (finishing-tool.ts always sends the
@@ -331,8 +364,13 @@ export async function runFinishingCard(
         // (never clobber with `undefined` when the probe failed).
         // G9: no Size picked (the AD's run passes no card defaults) → the card's OWN default, the size its price showed.
         if (!(Number(settings.width) > 0 && Number(settings.height) > 0)) {
-            const size = await defaultSizeFor(spec as { kind?: unknown; size?: unknown }, facts);
-            if (size) { settings.width = size.w; settings.height = size.h; }
+            const size = await defaultSizeFor(spec as { kind?: unknown; size?: unknown }, facts, engine);
+            if (size) { settings.width = size.w; settings.height = size.h; if (size.target) settings.upscaleTarget = size.target; }
+        }
+        // SOURCE-SIZE TRUTH: an Upscale runs only a size its engine REALLY makes from this measured clip — never a guess.
+        if (spec.job === 'upscale-video') {
+            const sized = await upscalePick(spec.name, engine, facts, settings);
+            if ('error' in sized) return fail(sized.error);
         }
         if (facts.durationSec !== undefined) settings.durationSec = facts.durationSec;
         if (facts.sourceFps !== undefined) settings.sourceFps = facts.sourceFps;
@@ -358,12 +396,17 @@ export async function runFinishingCard(
         const mediaKey = result.mediaKey as string;
         const { made, patch } = await resultPatch(card, mediaKey, result.exrKey, finishingRecord(engine, settings, result.madeWith), deps);
         deps.updateCardData(cardId, { ...patch, ranWith });
-        return { ok: true, mediaKey, ...(made ? { made } : {}) };
+        const w = Number(settings.width), h = Number(settings.height);
+        const promise = w > 0 && h > 0 ? { w, h, ...(settings.sizeAfterRun === true ? { sizeAfterRun: true } : {}) } : undefined;
+        return { ok: true, mediaKey, ...(made ? { made } : {}), ...(promise ? { promise, off: sizeMismatch(settings, made, gridCellByMenuId(`${engine.manifestId}|${engine.modelId}`)?.menuModel?.name) } : {}) };
     } catch (e) {
         // SHIP R-8: the maker failed the job for good → red with its reason, and the kept job is cleared so
         // nothing checks it again (onPending had already saved it on the card).
         if (e instanceof BridgeJobFailedError) return fail(failedWords(spec, engine, e), { pending: undefined });
-        return fail(`${spec.name}: ${e instanceof Error ? e.message : String(e)}`);
+        const msg = e instanceof Error ? e.message : String(e);
+        const retired = retiredWords(spec, engine, msg); // a 410 on submit: nothing was made, the card is back on Make it
+        if (retired) return fail(retired, { pending: undefined });
+        return fail(`${spec.name}: ${msg}`);
     } finally {
         clearCardRunning(cardId);
     }
@@ -399,9 +442,24 @@ async function tellADChat(projectId: string | undefined, message: string, ok: bo
 /** One wording for a job the maker failed for good (run's own poll AND a resume). A finished-but-unusable paid
  *  job (SHIP R-11) already says it was charged — never "Nothing was made" on top of that. */
 function failedWords(spec: FinishingRunSpec, engine: FinishingEngine, e: BridgeJobFailedError): string {
+    const retired = retiredWords(spec, engine, e.reason);
+    if (retired) return retired;
     const maker = gridCellByMenuId(`${engine.manifestId}|${engine.modelId}`)?.door.doorName ?? engine.manifestId;
     if (/was charged/.test(e.reason)) return `${spec.name}: ${e.reason}`;
     return `${spec.name}: ${maker} says the job failed: ${e.reason}. Nothing was made; you can press Make it again.`;
+}
+
+/** RETIRED (upscale-retired-honest, live 2026-12-08): fal answered 410 "This endpoint is deprecated and no longer
+ *  available" — the job is over for good. Said with the engine's own name, never "Check again", and rung on the Bell
+ *  (the error log) so it is loud. null = not a retirement. */
+function retiredWords(spec: FinishingRunSpec, engine: FinishingEngine, text: string): string | null {
+    if (!saysRetiredByFal(text)) return null;
+    const name = gridCellByMenuId(`${engine.manifestId}|${engine.modelId}`)?.menuModel?.name ?? getProviderById(engine.manifestId)?.name ?? engine.modelId;
+    const line = `${spec.name}: ${retiredByFalWords(name)}`;
+    void import('@/stores/error-log-store')
+        .then(({ bell }) => bell(line, 'error', text, 'Finishing tool'))
+        .catch((err) => console.error('[finishing-card-run] could not ring the Bell for a retired engine', line, err));
+    return line;
 }
 
 /** Resume a pending job — NEVER resubmits (that would bill twice). */
@@ -412,7 +470,8 @@ export async function resumeFinishingCard(spec: FinishingRunSpec, cardId: string
     const card = deps.getNodes().find(n => n.id === cardId);
     if (!card) return { ok: false, error: `${spec.name}: the card "${cardId}" isn't on the canvas any more.` };
     const pending = card.data?.pending as KeptJob | undefined;
-    const engine = card.data?.engine as FinishingEngine | undefined;
+    const savedEngine = card.data?.engine as FinishingEngine | undefined;
+    const engine = savedEngine && currentEngine(savedEngine); // UPRES LADDER: a retired pick resumes on its replacement
     if (!pending || !engine?.manifestId || !engine?.modelId) return { ok: false, error: `${spec.name}: nothing to resume.` };
     const chatProjectId = pending.chatProjectId ?? await adJobProject();
     const settings = (card.data?.settings as Record<string, unknown> | undefined) ?? {};
@@ -451,8 +510,16 @@ export async function resumeFinishingCard(spec: FinishingRunSpec, cardId: string
             void import('@/stores/error-log-store').then(({ bell }) => bell(error, 'error', e.message, 'Finishing tool')).catch(() => {});
             return { ok: false, error };
         }
+        const msg = e instanceof Error ? e.message : String(e);
+        // RETIRED: a 410 is final — the kept job is cleared (the card is back on Make it), never "press Check again".
+        const retired = retiredWords(spec, engine, msg);
+        if (retired) {
+            deps.updateCardData(cardId, { error: retired, pending: undefined });
+            await tellADChat(chatProjectId, retired, false);
+            return { ok: false, error: retired };
+        }
         // Any other error keeps the billed job — never throw a paid job away.
-        const error = `${spec.name}: couldn't check the job just now (${e instanceof Error ? e.message : String(e)}) — it is still saved, press Check again.`;
+        const error = `${spec.name}: couldn't check the job just now (${msg}) — it is still saved, press Check again.`;
         deps.updateCardData(cardId, { error, pending });
         return { ok: false, error };
     } finally {
@@ -482,8 +549,12 @@ export async function sendFinishingCardToTimeline(spec: FinishingRunSpec, cardId
     const n = versions.findIndex(v => v.mediaKey === mediaKey);
     // SHIP R-11: an HDR version's EXR zip rides onto the take under the GPU's own key (EXR_KEY) — one way for both.
     const exrKey = n >= 0 ? versions[n].exrKey : undefined;
+    // take-label: the take says which tool + model made it ("Upscaled with SeedVR2") — the model's own manifest name.
+    const [em, eid] = (n >= 0 ? versions[n].made?.Engine ?? '' : '').split('|');
+    const model = getProviderById(em)?.models.find(m => m.id === eid)?.name;
+    const settings = { ...(model ? { Model: model, [MADE_WITH]: spec.name } : {}), ...(exrKey ? { [EXR_KEY]: exrKey, [MASTER_NAME]: '16-bit EXR frames (zip, from fal)' } : {}) };
     const res = await deps.addSegmentVersion(segmentId, { mediaKey, name: `${spec.name} v${n >= 0 ? n + 1 : versions.length || 1}`, madeBy: spec.name,
-        ...(exrKey ? { settings: { [EXR_KEY]: exrKey, [MASTER_NAME]: '16-bit EXR frames (zip, from fal)' } } : {}),
+        ...(Object.keys(settings).length ? { settings } : {}),
         ...(target ? { targetClipId: target.clipId } : {}) });
     if (res.ok === false) return fail(`${spec.name}: ${res.error}`);
     deps.updateCardData(cardId, { error: undefined });

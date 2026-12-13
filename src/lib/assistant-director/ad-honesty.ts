@@ -585,7 +585,7 @@ export const CANT_TOPICS: readonly { re: RegExp; tool: CantTool }[] = [
         tool: { key: 'expandPicture', department: 'Muybridge', label: 'Expand a picture', paid: true } },
     { re: /\b(?:upscal\w*|enlarg\w*|sharpen\w*|sharper|higher resolution|4k)\b[^.!?]*\b(?:picture|image|photo|still|logo)s?\b|\b(?:picture|image|photo|still|logo)s?\b[^.!?]*\b(?:upscal\w*|enlarg\w*|sharpen\w*|sharper|higher resolution|4k)\b/i,
         tool: { key: 'upscalePicture', department: 'Muybridge', label: 'Upscale a picture', paid: true } },
-    // AD-UPSCALE-NUDGE: a CLIP's 4K / upscale names the Upscale card (makeToolCard: SeedVR2 / FlashVSR / Bria / Topaz on
+    // AD-UPSCALE-NUDGE: a CLIP's 4K / upscale names the Upscale card (makeToolCard: SeedVR2 / FlashVSR+ / Flux / LTX 2.5 / Bria / Topaz on
     // the fal key), NOT makeIt4k: 'Make it 4K (LTX)' only runs on a rented GPU. makeIt4k stays registered (the LTX-take button).
     { re: /\b(?:4k|upscal\w*|higher resolution)\b/i, tool: { key: 'makeToolCard', department: 'Muybridge', label: 'Upscale a clip (Upscale card)', paid: true } },
     { re: /\b(?:picture|image|photo|frame|still|face)s?\b[^.!?]*\b(?:edit\w*|fix\w*|retouch\w*|repaint\w*|inpaint\w*|enhanc\w*|touch[- ]?up)|\b(?:edit\w*|fix\w*|retouch\w*|repaint\w*|inpaint\w*|enhanc\w*|touch[- ]?up)\b[^.!?]*\b(?:picture|image|photo|frame|still|face)s?\b/i,

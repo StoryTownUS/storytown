@@ -134,7 +134,7 @@ describe('Aleph restyle: the real W×H, looked up on the source\'s shape', () =>
         const est = await estimateADJobAsync(tool('changeClip'), { clipId: 'clip-c', instruction: 'charcoal', engine: 'runway|aleph2' });
         expect(est.refusal, est.refusal).toBeUndefined();
         expect(est.engine).toMatch(/Aleph 2\.0.* · Runway/);
-        expect(est.quote?.sizeText).toBe('1920×1080');
+        expect(est.quote?.sizeText).toBe('1280 × 720 → 1920×1080'); // SOURCE-SIZE TRUTH: the measured clip → what it makes
     });
 });
 

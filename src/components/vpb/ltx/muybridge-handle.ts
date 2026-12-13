@@ -28,6 +28,7 @@ import { userKeySet } from '@/lib/capability-keys';
 // The "Send to timeline" plan's shapes — the door's result mirrors the plan's report 1:1.
 import type { CoveredClip, PlacedClip, SendMode } from './send-to-timeline';
 import type { TimelineEditDoor } from './timeline-edit-door';
+import { takeLabel } from './take-label';
 
 /** The slice of the LTX editor state this reader needs (kept structural so tests need no editor). */
 export interface EditorStateLike {
@@ -43,7 +44,7 @@ export interface EditorStateLike {
       }>;
     }>;
     /** The LIVE assets (a new take updates these; a clip's own `asset` copy goes stale until the next save — S3-4). */
-    assets?: Array<{ id: string; prompt?: string; path?: string; takes?: Array<{ path: string; settings?: Record<string, string> }>; activeTakeIndex?: number }>;
+    assets?: Array<{ id: string; prompt?: string; path?: string; takes?: Array<{ path: string; width?: number; height?: number; settings?: Record<string, string> }>; activeTakeIndex?: number }>;
   };
   session: {
     transport: { currentTime: number; timelineInOutMap: Record<string, { inPoint: number | null; outPoint: number | null }> };
@@ -140,10 +141,13 @@ export const shotModelName = (seg: Pick<Segment, 'job' | 'duration' | 'modelPick
 
 /** AD-FIX K2 (MT-2): a shot's takes as their OWN records say — the engine each take was MADE on (`settings.Model`),
  *  apart from the engine the shot is set to now. */
-export interface ShotTakeFacts { models: Array<string | undefined>; active: number }
+export interface ShotTakeFacts { models: Array<string | undefined>; active: number;
+  /** each take's label (take-label `takeLabel`: "Take 4 · 4420 × 1872 · Finished with …") — the words the AD names it by */
+  labels?: string[] }
 /** "takes: 1 made on Kling 4.0, 2 made on Kling 4.0 (showing)" — '' when the shot has no takes. Pure (tested). */
 export function takeFactsWords(t?: ShotTakeFacts): string {
   if (!t?.models.length) return '';
+  if (t.labels?.length) return `takes: ${t.labels.map((l, i) => `${l}${i === t.active ? ' (showing)' : ''}`).join(', ')}`;
   return `takes: ${t.models.map((m, i) => `${i + 1} made on ${m || 'an engine not recorded'}${i === t.active ? ' (showing)' : ''}`).join(', ')}`;
 }
 
@@ -209,7 +213,7 @@ export function buildTimelineSnapshot(
     const live = c?.assetId ? state.editorModel.assets?.find((a) => a.id === c.assetId) : undefined;
     if (!c || !live?.takes?.length) continue;
     const n = live.takes.length;
-    takes.set(s.id, { models: live.takes.map((k) => k.settings?.Model), active: Math.max(0, Math.min(c.takeIndex ?? live.activeTakeIndex ?? n - 1, n - 1)) });
+    takes.set(s.id, { models: live.takes.map((k) => k.settings?.Model), labels: live.takes.map((k, i) => takeLabel(i + 1, k)), active: Math.max(0, Math.min(c.takeIndex ?? live.activeTakeIndex ?? n - 1, n - 1)) });
   }
   return {
     shots: shotLines(segs, takes),
@@ -268,11 +272,16 @@ export function registerMuybridgeReader(fn: Reader | null): void {
  *  Read-only. Registered by MuybridgeCanvasBridge while mounted. */
 /** `savedMediaKey` = the key the saver would write (ltx-persist `durableClipKey`); null = lost on reload (H-RUN-109). */
 export type ClipKeyReader = (clipId: string) => { kind: string; mediaKey: string | null; savedMediaKey?: string | null;
-  /** The clip's source size (what a GPU tool reads) — said on the ask card BEFORE a GPU run. Absent = not recorded. */
+  /** The SHOWN take's measured size (source-size `sourceSizeOf` — what its take label says; never the asset's first
+   *  take or the asked size) — said on the ask card BEFORE a run. Absent = not measured yet. */
   width?: number; height?: number; seconds?: number;
   /** LTX-8: every take with the vault key the SAVER writes (null = lost on reload) + its recorded settings. */
   takes?: SavedTake[] } | null;
-export interface SavedTake { take: number; key: string | null; active: boolean; settings?: Record<string, string> }
+export interface SavedTake { take: number; key: string | null; active: boolean; settings?: Record<string, string>;
+  /** take-reuse: the shot request that made this take (take-reuse `ShotTakeRecipe`) — only shot-generation takes. */
+  recipe?: Record<string, unknown>;
+  /** SOURCE-SIZE TRUTH: the take's measured pixels (source-size `sourceSizeOf`); absent = not measured yet. */
+  width?: number; height?: number }
 export function registerClipKeyReader(fn: ClipKeyReader | null): void { (g.__stMuybridgeHandle as Record<string, unknown>).clipKey = fn; }
 export function getClipKeyReader(): ClipKeyReader | null { return ((g.__stMuybridgeHandle as Record<string, unknown>).clipKey as ClipKeyReader) ?? null; }
 
@@ -281,10 +290,32 @@ export function getMuybridgeReader(): Reader | null {
   return g.__stMuybridgeHandle!.readTimeline;
 }
 
+/** bin-labels (owner 2026-12-08): where a Bin file plays on the OPEN timeline — its shot's card name, the take number
+ *  (1-based, the take list's own) and that take's record — by the file's vault key (the saver's key, else the live one).
+ *  Empty when Muybridge is closed: the Bin then shows no "From", never a guess. Read-only. */
+export interface MediaWhere { clipId: string; shot: string | null; take: number; settings?: Record<string, string> }
+export function mediaWhereMap(): Map<string, MediaWhere> {
+  const out = new Map<string, MediaWhere>();
+  const snap = getMuybridgeReader()?.();
+  const keyOf = getClipKeyReader();
+  if (!snap || !keyOf) return out;
+  const segs = useSegments.getState().segments;
+  for (const c of snap.clips) {
+    const r = keyOf(c.id);
+    if (!r) continue;
+    const seg = snap.segments.find((x) => x.clipId === c.id);
+    const shot = seg ? shotName(seg.id, segs) : null;
+    const takes = r.takes?.length ? r.takes : [{ take: 1, key: r.savedMediaKey ?? r.mediaKey, active: true } as SavedTake];
+    for (const t of takes) if (t.key && !out.has(t.key)) out.set(t.key, { clipId: c.id, shot, take: t.take, ...(t.settings ? { settings: t.settings } : {}) });
+  }
+  return out;
+}
+
 /** Restyle / Reimagine a clip (the clip menu's own function, registered by use-clip-ai while the editor is open). */
 /** rehearsal 4: `made` = the new take's REAL pixels (probed from the file), `source` = the clip's — an engine may pick its own
  *  size (Kling O3 Edit: fal documents none; 1648×720 in → 1452×632 out), so the reply says `made`, never the source size. */
-export type ClipChangeResult = { ok: true; clipId: string; take: number; engine: string; seconds: number; cell?: string; made?: { w: number; h: number }; source?: { w: number; h: number } } | { ok: false; error: string };
+export type ClipChangeResult = { ok: true; clipId: string; take: number; engine: string; seconds: number; cell?: string; made?: { w: number; h: number }; source?: { w: number; h: number };
+  /** take-shape-fit-2: the landing's fit line (lib/take-fit landChangeTake) — said as is. */ note?: string } | { ok: false; error: string };
 /** rehearsal 4: the one size line for a changed clip — the real output size, and plainly when it is not the source's. */
 export function madeSizeWords(r: { made?: { w: number; h: number }; source?: { w: number; h: number } }): string {
   if (!r.made) return 'its size could not be read';
@@ -292,15 +323,23 @@ export function madeSizeWords(r: { made?: { w: number; h: number }; source?: { w
   return r.source && (r.source.w !== r.made.w || r.source.h !== r.made.h) ? `made at ${m} — the engine picked that size, not your clip's ${r.source.w}×${r.source.h}` : `made at ${m}`;
 }
 /** `engine` = the engine the director named; `cell` = the grid cell the pay card priced (the run must be it). */
-type ClipChanger = (job: { kind: 'restyle' | 'reimagine'; clipId: string; prompt: string; engine?: string; cell?: string }) => Promise<ClipChangeResult>;
+type ClipChanger = (job: { kind: 'restyle' | 'reimagine'; clipId: string; prompt: string; engine?: string; cell?: string; /** SOURCE-SIZE TRUTH: run ON this take, by id (its vault key) — never a switch */ takeKey?: string }) => Promise<ClipChangeResult>;
 export function registerClipChanger(fn: ClipChanger | null): void { (g.__stMuybridgeHandle as Record<string, unknown>).changeClip = fn; }
 export function getClipChanger(): ClipChanger | null { return ((g.__stMuybridgeHandle as Record<string, unknown>).changeClip as ClipChanger) ?? null; }
 
 /** Switch a clip's take — the SAME editor action the card's Take button and the timeline arrows call
  *  (setClipTakeIndex; its linked sound follows). Registered by use-clip-ai while the editor is open. */
-type TakeSwitcher = (clipId: string, takeIndex: number) => { ok: true; take: number; of: number } | { ok: false; error: string };
+/** `label` = the take's take-label words ("Take 4 · 4420 × 1872 · Finished with …") — what the AD says. */
+type TakeSwitcher = (clipId: string, takeIndex: number) => { ok: true; take: number; of: number; label?: string } | { ok: false; error: string };
 export function registerTakeSwitcher(fn: TakeSwitcher | null): void { (g.__stMuybridgeHandle as Record<string, unknown>).switchTake = fn; }
 export function getTakeSwitcher(): TakeSwitcher | null { return ((g.__stMuybridgeHandle as Record<string, unknown>).switchTake as TakeSwitcher) ?? null; }
+
+/** take-recipe (owner 2026-12-11): fills an OLD take's missing size (measured from its file) and maker (recovered from
+ *  the records the app holds) ONCE, saved onto that take (by its file path) — registered by use-clip-ai; called by the
+ *  clip menu's take row when it shows a take missing either. */
+type TakeRecipeFiller = (assetId: string, path: string) => Promise<void>;
+export function registerTakeRecipeFiller(fn: TakeRecipeFiller | null): void { (g.__stMuybridgeHandle as Record<string, unknown>).fillTakeRecipe = fn; }
+export function getTakeRecipeFiller(): TakeRecipeFiller | null { return ((g.__stMuybridgeHandle as Record<string, unknown>).fillTakeRecipe as TakeRecipeFiller) ?? null; }
 
 /* ─── TOOLS-A (2026-11-07): a timeline segment's clip keeps every tool result as a VERSION ───
    "Results = versions… like takes on a shot" (owner). A version rides on the clip's asset's OWN
@@ -314,12 +353,17 @@ export function getTakeSwitcher(): TakeSwitcher | null { return ((g.__stMuybridg
 /** Resolves a MediaKey into a new take on a clip (and shows it) — registered by use-clip-ai while
  *  Muybridge is open. Returns the NEW take's index (0-based, same units as `TakeSwitcher`). A
  *  MediaKey that can't be resolved to bytes in this browser is a loud `ok:false`, never a black clip. */
-export type SegmentVersionApplier = (clipId: string, mediaKey: string, settings?: Record<string, string>,
+export type SegmentVersionApplier = (clipId: string, mediaKey: string,
+  /** take-recipe (owner 2026-12-11): who made it (+ the card) — the applier MEASURES the saved file for the size. */
+  made: Omit<import('@/lib/image-recipe').TakeRecipe, 'size'>,
+  settings?: Record<string, string>,
   /** Finish the film (2026-11-23): `ownAsset` = the result becomes the clip's OWN new asset (same in/out, same length),
    *  so another timeline that shares the old asset (the original cut the Finished timeline was copied from) is untouched. */
   opts?: { ownAsset?: boolean;
     /** cutout-as-take: the new take is see-through (a Matte cut-out) — the take carries `hasAlpha`. */
-    alpha?: boolean }) => Promise<{ ok: true; takeIndex: number } | { ok: false; error: string }>;
+    alpha?: boolean;
+    /** take-no-switch: add the take, the clip keeps showing the take it showed. */
+    keepShown?: boolean }) => Promise<{ ok: true; takeIndex: number } | { ok: false; error: string }>;
 export function registerSegmentVersionApplier(fn: SegmentVersionApplier | null): void { (g.__stMuybridgeHandle as Record<string, unknown>).applySegmentVersion = fn; }
 export function getSegmentVersionApplier(): SegmentVersionApplier | null { return ((g.__stMuybridgeHandle as Record<string, unknown>).applySegmentVersion as SegmentVersionApplier) ?? null; }
 
@@ -433,15 +477,27 @@ export interface ToolCardRunDeps {
 export function registerToolCardRunDeps(d: ToolCardRunDeps | null): void { (g.__stMuybridgeHandle as Record<string, unknown>).toolCardRunDeps = d; }
 export function getToolCardRunDeps(): ToolCardRunDeps | null { return ((g.__stMuybridgeHandle as Record<string, unknown>).toolCardRunDeps as ToolCardRunDeps) ?? null; }
 
+/** The take's recipe from addSegmentVersion's opts: the model the settings name, else `madeBy`; the card as its tool. */
+const madeOf = (o: { madeBy: string; card?: string; settings?: Record<string, string> }) => ({ modelName: o.settings?.Model?.trim() || o.madeBy, ...(o.card ? { tool: o.card } : {}) });
+
 export type AddSegmentVersionResult = { ok: true; version: SegmentVersion } | { ok: true; version?: undefined; targetClipId: string } | { ok: false; error: string };
 /** THE door every tool, the clip's right-click menu, and (TOOLS-D) the AD call to land a result as
- *  a new version — adds it AND makes it current. Never push onto `seg.versions` directly. */
-export async function addSegmentVersion(segmentId: string, opts: { mediaKey: string; name: string; madeBy: string; /** take settings (e.g. an HDR take's EXR_KEY) */ settings?: Record<string, string>;
+ *  a new version — adds it AND makes it current (unless `keepShown`). Never push onto `seg.versions` directly. */
+export async function addSegmentVersion(segmentId: string, opts: { mediaKey: string; name: string;
+  /** take-recipe (owner 2026-12-11): WHO made it — the model's official name (manifest `name`), never an id. Written
+   *  onto the take (its `Model` row, unless `settings.Model` already says it). */
+  madeBy: string;
+  /** The Change it card's shown name ("Day to Night") — the take's `Made with` row. */
+  card?: string;
+  /** take settings (e.g. an HDR take's EXR_KEY) */ settings?: Record<string, string>;
   /** Finish the film (2026-11-23): land the result on THIS clip of the open timeline (the shot's copy in a Finished
    *  timeline) as its own media — the shot's own clip and its versions list are not touched (the card keeps the version). */
   targetClipId?: string;
   /** cutout-as-take (owner 2026-11-27): the result is see-through — its take shows the tracks below. */
-  alpha?: boolean }): Promise<AddSegmentVersionResult> {
+  alpha?: boolean;
+  /** take-no-switch (owner 2026-12-10, TAKES RULE): add the take WITHOUT switching the shown one (clip AND badge) — a
+   *  Change it result. Switching stays its own action (setSegmentVersion / the clip menu's Take N / the AD's switch). */
+  keepShown?: boolean }): Promise<AddSegmentVersionResult> {
   const st = useSegments.getState();
   const seg = st.segments.find((s) => s.id === segmentId);
   if (!seg) return { ok: false, error: `There is no shot "${segmentId}".` };
@@ -449,7 +505,7 @@ export async function addSegmentVersion(segmentId: string, opts: { mediaKey: str
     if (!opts.mediaKey) return { ok: false, error: 'No media to put on the clip.' };
     const apply = getSegmentVersionApplier();
     if (!apply) return { ok: false, error: 'Muybridge is not open — open it to put the result on the timeline.' };
-    const r = await apply(opts.targetClipId, opts.mediaKey, opts.settings, { ownAsset: true });
+    const r = await apply(opts.targetClipId, opts.mediaKey, madeOf(opts), opts.settings, { ownAsset: true });
     return r.ok ? { ok: true, targetClipId: opts.targetClipId } : { ok: false, error: r.error };
   }
   if (!seg.clipId) return { ok: false, error: 'This shot has no clip on the timeline yet — nothing to add a version to.' };
@@ -468,9 +524,9 @@ export async function addSegmentVersion(segmentId: string, opts: { mediaKey: str
     if (!read?.mediaKey) return { ok: false, error: "This clip isn't saved yet — save the project, then try again." };
     original = { mediaKey: read.mediaKey, takeIndex: -1 };
   }
-  const res = await applier(seg.clipId, opts.mediaKey, opts.settings, opts.alpha ? { alpha: true } : undefined);
+  const res = await applier(seg.clipId, opts.mediaKey, madeOf(opts), opts.settings, opts.alpha || opts.keepShown ? { ...(opts.alpha ? { alpha: true } : {}), ...(opts.keepShown ? { keepShown: true } : {}) } : undefined);
   if (!res.ok) return { ok: false, error: res.error };
-  const { segment, version } = addSegmentVersionEntry(seg, { mediaKey: opts.mediaKey, name: opts.name, madeBy: opts.madeBy, takeIndex: res.takeIndex }, original);
+  const { segment, version } = addSegmentVersionEntry(seg, { mediaKey: opts.mediaKey, name: opts.name, madeBy: opts.madeBy, takeIndex: res.takeIndex, ...(opts.keepShown ? { keepShown: true } : {}) }, original);
   st.update(segmentId, segment);
   // rehearsal 5 G7: a version sent onto a switched-OFF clip plays nothing — said plainly, with its one action (every door:
   // card buttons, Bin "Send to shot…", the AD — which also says it in its reply). Never a silent send.
@@ -593,7 +649,9 @@ export function getCreateShots(): ShotsMaker | null { return ((g.__stMuybridgeHa
  *  registered here while Muybridge is mounted (use-segment-runner), called from the take's
  *  Properties button, its right-click menu, AND the AD's tool — one action, two (three) doors.
  *  Hidden entirely on non-LTX takes; NOT the generic image/video Upscale tool (stays separate). */
-type Upscaler = (segmentId: string) => Promise<import('./use-segment-runner').SegmentRunResult>;
+/** UPRES LADDER (2026-12-08): this IS the ONE "Finish" (maker draft finish → LTX re-render → Upscale card), `target` = the
+ *  picked real size (use-segment-runner FinishTarget). */
+type Upscaler = (segmentId: string, target?: import('./use-segment-runner').FinishTarget) => Promise<import('./use-segment-runner').SegmentRunResult>;
 export function registerUpscaleMaker(fn: Upscaler | null): void { (g.__stMuybridgeHandle as Record<string, unknown>).upscaleSegment = fn; }
 export function getUpscaleMaker(): Upscaler | null { return ((g.__stMuybridgeHandle as Record<string, unknown>).upscaleSegment as Upscaler) ?? null; }
 
@@ -776,7 +834,7 @@ export function getExportStatus(): import('./media-export-door').ExportStatusVie
  *  Registered by MuybridgeNodeGraph; null = canvas closed. */
 export interface PictureToolDoor {
   addToolCard(cardId: string, toolKey: string): { ok: true; cardId: string; reused: boolean } | { ok: false; error: string };
-  run(cardId: string, params: Record<string, unknown>): Promise<{ ok: boolean; error?: string; needsKey?: { provider: string; url: string } }>;
+  run(cardId: string, params: Record<string, unknown>): Promise<{ ok: boolean; error?: string; needsKey?: { provider: string; url: string }; /** TAKE SHAPE FIT: the fit line (fitted / couldn't fit) */ note?: string }>;
   /** Write the card's settings (the card body's own onToolParamsChange). */
   setParams(cardId: string, params: Record<string, unknown>): void;
   read(cardId: string): { id: string; type?: string; data: Record<string, unknown> } | null;
@@ -1359,6 +1417,36 @@ export function showShotOnCanvas(segmentId: string): void {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('storytown:open-segment', { detail: segmentId }));
 }
 
+/* ─── LAND A CARD AND SHOW IT (owner 2026-12-08: "the card lands behind the preview and the user thinks nothing
+   happened") — the ONE door every card row (Change it, Upscale…, Refine, Matte, Merge, Grade, Fix Compression) and the AD
+   call after a card is added: the centre view switches to the Canvas (the SAME view store the bottom-left Canvas|Preview
+   icons use — the preview monitor is hidden by it), then the canvas selects the card, frames it and flashes it
+   (MuybridgeNodeGraph `storytown:focus-card`). A canvas not mounted yet takes it when it mounts (pendingCardFocus). ── */
+export function landCardAndShow(cardId: string): void {
+  (g.__stMuybridgeHandle as Record<string, unknown>).pendingCardFocus = cardId;
+  if (typeof window === 'undefined') return;   // the headless AD server has no view to switch
+  // lazy: the view store is browser-only ('use client' + next/navigation); this module also loads in plain node
+  void import('@/stores/muybridge-view-store').then((m) => {
+    m.useMuybridgeView.getState().setView('canvas');
+    window.dispatchEvent(new CustomEvent('storytown:focus-card', { detail: cardId }));
+  }).catch((e) => console.error('[muybridge] could not switch to the Canvas to show the new card', e));
+}
+export function takePendingCardFocus(): string | null {
+  const h = g.__stMuybridgeHandle as Record<string, unknown>;
+  const id = (h.pendingCardFocus as string | undefined) ?? null;
+  h.pendingCardFocus = null;
+  return id;
+}
+
+/* ─── CHANGE-IT CARDS (owner GO 2026-12-08): a timeline clip's "Change it" row → the EXISTING Canvas modifier card
+   (tool-manifest key: performance-reimagine / restyle / replace-char / relight / replace-bg-video / edit-video / vfx),
+   wired to the clip's shot card BY ID. The canvas registers its card + dial handler (the SAME one the card's own + menu and
+   the AD's addToolCard use). `init` = the words / engine the card opens with. reused = that card was already wired. ── */
+export type ModifierCardForClip = (toolKey: import('@/lib/clip-tools').ChangeCardKey, clipId: string,
+    init?: { prompt?: string; preferredProvider?: string; /** take-reuse: written onto the card found or made (toolParams, sourceTake) */ data?: Record<string, unknown> }) => { ok: true; cardId: string; reused: boolean } | { ok: false; error: string };
+export function registerModifierCardForClip(fn: ModifierCardForClip | null): void { (g.__stMuybridgeHandle as Record<string, unknown>).modifierCardForClip = fn; }
+export function getModifierCardForClip(): ModifierCardForClip | null { return ((g.__stMuybridgeHandle as Record<string, unknown>).modifierCardForClip as ModifierCardForClip) ?? null; }
+
 /** The canvas takes a jump that was asked for while it wasn't mounted (once). */
 export function takePendingFocus(): string | null {
   const h = g.__stMuybridgeHandle as Record<string, unknown>;
@@ -1493,3 +1581,10 @@ export function setShotInput(segmentId: string, input: ShotInputName, value: str
   getShotEditUndo()?.([seg]);
   return shotModeNow(segmentId)!;
 }
+
+/** AD-CHANGE-IT: the Guide Frames strip's "+ Add" (GuideFramesTimeline `grabAt` — seek the ⤢ window's monitor to `at`, grab
+ *  THAT source frame to the Bin, pin it). Registered by the strip while its ⤢ window is open; the AD's setToolCard
+ *  `grabFrameAt` calls it — never a second grabber. null = not registered (the AD says so plainly). */
+export type GuideFrameGrab = (cardId: string, at: number | 'start' | 'end') => Promise<{ ok: true } | { ok: false; error: string }>;
+export function registerGuideFrameGrab(fn: GuideFrameGrab | null): void { (g.__stMuybridgeHandle as Record<string, unknown>).guideFrameGrab = fn; }
+export function getGuideFrameGrab(): GuideFrameGrab | null { return ((g.__stMuybridgeHandle as Record<string, unknown>).guideFrameGrab as GuideFrameGrab) ?? null; }

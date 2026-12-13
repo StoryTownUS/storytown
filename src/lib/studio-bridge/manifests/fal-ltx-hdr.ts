@@ -103,6 +103,7 @@ export const falLtxHdrManifest: ProviderManifest = {
     id: 'fal-ltx-hdr',
     name: 'LTX 2.3 Quality HDR',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/ltx-2.3-quality/hdr'],
     description: 'Lifts an SDR clip into an HDR look — LTX-2.3, via fal.ai. $0.0027075/MP. NOT TESTED.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

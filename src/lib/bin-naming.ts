@@ -41,7 +41,7 @@ export function binSlateName(asset: BinAsset, project: Project | null): string {
 
 function slateBase(asset: BinAsset, project: Project | null): string {
     const proj = tok(project?.name || 'Project') || 'Project';
-    const role = mediaRole(asset.mediaKey);
+    const role = asset.fileKind === 'still' ? 'image' : asset.fileKind ?? mediaRole(asset.mediaKey);   // bin-labels: the file's own kind first
     const kind = role === 'video' ? 'CLIP' : role === 'audio' ? 'AUD' : null;
 
     // ── Shot-derived assets: Project_S{scene}_{shot}_{Beat}[_KIND]_T{take} ──

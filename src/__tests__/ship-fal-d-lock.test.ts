@@ -72,7 +72,7 @@ describe('R-8 — a job fal refused for good is a terminal failure with fal\'s r
         expect(e2.message).toMatch(/HTTP 500/);
     });
     it('the fal result retry loops pass that failure straight through (never 3 retries then a plain Error)', () => {
-        for (const f of ['fal-flux-3-max', 'fal-flashvsr', 'fal-kling-v3', 'fal-kling-v4', 'fal-minimax-h3-max-recast', 'fal-minimax-h3-max', 'fal-minimax-h3-max-extras', 'fal-seedvr']) {
+        for (const f of ['fal-flux-3-max', 'fal-kling-v3', 'fal-kling-v4', 'fal-minimax-h3-max-recast', 'fal-minimax-h3-max', 'fal-minimax-h3-max-extras', 'fal-seedvr']) {
             expect(src(`src/lib/studio-bridge/manifests/${f}.ts`), f).toMatch(/\.result\(requestId[\s\S]{0,400}catch \(e\) \{\s*if \(e instanceof ProviderJobFailedError\) throw e;/);
         }
         expect(src('src/lib/studio-bridge/manifests/fal-ltx-a2v.ts')).toMatch(/resultRes\.status === 400 \|\| resultRes\.status === 422\) throw new ProviderJobFailedError/);
@@ -88,7 +88,7 @@ describe('R-2 — the card always names the shape it will make; the after-check 
             // FIX P1 (KC11-3): the size word leads ("768p at 16:9") — the shape is still said, never alone where a size goes
             expect(videoCellLine(c)).toMatch(new RegExp(`5 s · (\\S+ at )?${aspect} · exact size shown after the first take`));
         }
-        expect(src('src/lib/assistant-director/ad-budget.ts')).toMatch(/sizeText: cellSizeWords\(cell\)/); // the AD's pay card: same words
+        expect(src('src/lib/assistant-director/ad-budget.ts')).toMatch(/sizeText: `\$\{ask\.source \? .*\$\{cellSizeWords\(cell\)\}`, seconds: cell\.send\.seconds/); // the AD's pay card: same words (after the measured source)
     });
     it('no shape named by the director → the after-check compares the file to the shape SENT', async () => {
         const readers = {

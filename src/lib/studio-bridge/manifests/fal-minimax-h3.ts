@@ -133,6 +133,7 @@ export const FAL_MINIMAX_H3_MANIFEST: ProviderManifest = {
     id: 'fal-minimax-h3',
     name: 'MiniMax H3 · fal.ai',
     organization: 'fal.ai',
+    falEndpoints: ['minimax/h3/image-to-video', 'minimax/h3/reference-to-video', 'minimax/h3/text-to-video'],
     description: 'MiniMax H3 — up to 4K/15s @24fps, native stereo audio, first+optional last frame; T2V/I2V.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

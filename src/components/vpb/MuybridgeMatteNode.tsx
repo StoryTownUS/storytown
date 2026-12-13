@@ -297,6 +297,7 @@ function MuybridgeMatteNodeInner({ id, data }: NodeProps) {
         <ToolCardShell
             nodeId={id}
             name="Alpha Gen"
+            sourceKey={wiredClipKey ?? undefined}
             className="matte-node"
             version={versions.length > 0 ? {
                 label: `v${currentVersion >= 0 ? currentVersion + 1 : versions.length}`,

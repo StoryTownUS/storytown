@@ -80,7 +80,7 @@ describe('runFinishingCard sends the REAL source facts to route() via runFinishi
         expect(call.settings.durationSec).toBeUndefined();
     });
 
-    it('the card\'s OWN settings win over the resolved facts on a key collision', async () => {
+    it('SOURCE-SIZE TRUTH (owner 2026-12-08): the clip\'s MEASURED facts win over a saved card sourceWidth on a collision', async () => {
         mockRun.mockResolvedValue({ mediaKey: 'finishing:refine:3', priceQuoted: 0.2 });
         const nodes: FinishingRunNode[] = [
             { id: 'refine-1', data: { engine: ENGINE, settings: { sourceWidth: 3840 } } },
@@ -91,7 +91,7 @@ describe('runFinishingCard sends the REAL source facts to route() via runFinishi
 
         await runFinishingCard(SPEC, 'refine-1', d);
 
-        expect(mockRun.mock.calls[0][0].settings.sourceWidth).toBe(3840);
+        expect(mockRun.mock.calls[0][0].settings.sourceWidth).toBe(1920); // was 3840 (a stale saved size beat the file)
         expect(mockRun.mock.calls[0][0].settings.sourceHeight).toBe(1080);
     });
 

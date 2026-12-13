@@ -1,6 +1,7 @@
 import React from 'react'
 import { releaseHeldFrame } from './monitor-held-frame'
 import SafeLines from '@/components/vpb/SafeLines'
+import { realPixelZoom, realPixelWords } from '@/lib/real-pixels'
 import {
   Layers, Video, ChevronDown,
   ChevronLeft, ChevronRight, Pause, Play, Repeat,
@@ -27,6 +28,7 @@ import {
   selectTotalDuration,
   selectTracks,
   clipShowsAlpha,
+  selectClipDimensionsFromAssets,
 } from './editor-selectors'
 import { useEditorActions, useEditorStore } from './editor-store'
 import { clipsToPreload } from './preroll'
@@ -498,6 +500,8 @@ export const ProgramMonitor = React.forwardRef<ProgramMonitorHandle, ProgramMoni
   const tracksRef = React.useRef(tracks)
   const getClipPathRef = React.useRef(getClipPath)
   const [previewZoom, setPreviewZoom] = React.useState<number | 'fit'>('fit')
+  // StoryTown 100% VIEW (owner GO 2026-12-08): the shown clip at its REAL pixels (lib/real-pixels); any other zoom clears it.
+  const [realPx, setRealPx] = React.useState(false)
   const [previewZoomOpen, setPreviewZoomOpen] = React.useState(false)
   const [previewPan, setPreviewPan] = React.useState({ x: 0, y: 0 })
   const previewPanRef = React.useRef({ dragging: false, startX: 0, startY: 0, startPanX: 0, startPanY: 0 })
@@ -1098,6 +1102,7 @@ export const ProgramMonitor = React.forwardRef<ProgramMonitorHandle, ProgramMoni
   React.useEffect(() => {
     if (previewZoom === 'fit') {
       setPreviewPan({ x: 0, y: 0 })
+      setRealPx(false)
     }
   }, [previewZoom])
 
@@ -1107,6 +1112,7 @@ export const ProgramMonitor = React.forwardRef<ProgramMonitorHandle, ProgramMoni
     const handler = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return
       e.preventDefault()
+      setRealPx(false)
       setPreviewZoom(prev => {
         const current = prev === 'fit' ? 100 : prev
         const delta = e.deltaY < 0 ? 1.15 : 1 / 1.15
@@ -1145,6 +1151,12 @@ export const ProgramMonitor = React.forwardRef<ProgramMonitorHandle, ProgramMoni
 
   const activeClip = frameScene.activeClip
   const monitorClip = activeClip
+  // 100% VIEW: the shown clip's real size (its asset's probed pixels — the timeline badge's own reader).
+  const realDims = activeClip ? selectClipDimensionsFromAssets(assets, activeClip) : null
+  const realZoom = realDims ? realPixelZoom({ w: realDims.width, h: realDims.height }, { w: videoFrameSize.width, h: videoFrameSize.height }, typeof window !== 'undefined' ? window.devicePixelRatio : 1) : null
+  React.useEffect(() => {
+    if (realPx && realZoom) setPreviewZoom(realZoom)
+  }, [realPx, realZoom])
   const compositingStack = frameScene.compositingStack
   const activeTextClips = frameScene.activeTextClips
   const activeSubtitles = frameScene.activeSubtitles
@@ -1673,7 +1685,7 @@ export const ProgramMonitor = React.forwardRef<ProgramMonitorHandle, ProgramMoni
                   : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border-zinc-700 hover:border-zinc-600'
               }`}
             >
-              {previewZoom === 'fit' ? 'Fit' : `${previewZoom}%`}
+              {previewZoom === 'fit' ? 'Fit' : realPx ? 'Zoom' : `${Math.round(previewZoom)}%`}
               <ChevronDown className="h-3 w-3" />
             </button>
             {previewZoomOpen && (
@@ -1684,7 +1696,7 @@ export const ProgramMonitor = React.forwardRef<ProgramMonitorHandle, ProgramMoni
                   { label: '25%', value: 25 },
                   { label: '50%', value: 50 },
                   { label: '75%', value: 75 },
-                  { label: '100%', value: 100 },
+                  // StoryTown (2026-12-08): no "100%" here — it was 1× the FITTED frame beside the real-pixels 100% button. ONE 100% = real pixels.
                   { label: '150%', value: 150 },
                   { label: '200%', value: 200 },
                   { label: '400%', value: 400 },
@@ -1692,7 +1704,7 @@ export const ProgramMonitor = React.forwardRef<ProgramMonitorHandle, ProgramMoni
                 ].map(opt => (
                   <button
                     key={opt.label}
-                    onClick={() => { setPreviewZoom(opt.value); setPreviewZoomOpen(false) }}
+                    onClick={() => { setRealPx(false); setPreviewZoom(opt.value); setPreviewZoomOpen(false) }}
                     className={`w-full text-left px-3 py-1.5 text-[11px] flex items-center gap-2 transition-colors ${
                       previewZoom === opt.value
                         ? 'text-blue-300 bg-blue-600/20'
@@ -1706,6 +1718,19 @@ export const ProgramMonitor = React.forwardRef<ProgramMonitorHandle, ProgramMoni
               </div>
             )}
           </div>
+          {/* StoryTown 100% VIEW: real pixels (1 file pixel = 1 screen pixel), drag to pan, Fit returns. Same look as Fit. */}
+          <button
+            onClick={(e) => { e.stopPropagation(); if (realPx) { setPreviewZoom('fit') } else { setPreviewPan({ x: 0, y: 0 }); setRealPx(true) } }}
+            disabled={!realZoom}
+            title={realZoom ? (realPx ? 'Back to Fit' : 'Real pixels — 1 file pixel = 1 screen pixel (drag to look around)') : 'The shown clip\'s real size is not known yet'}
+            className={`h-6 px-2 rounded text-[11px] font-medium tabular-nums flex items-center gap-1 transition-colors border flex-shrink-0 ${
+              realPx
+                ? 'bg-zinc-700 text-white border-zinc-600'
+                : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border-zinc-700 hover:border-zinc-600'
+            }`}
+          >
+            {realPx && realDims ? realPixelWords({ w: realDims.width, h: realDims.height }) : '100%'}
+          </button>
 
           {/* Center: transport controls — Premiere-style 5-button strip */}
           <div className="flex-1 flex items-center justify-center gap-0.5">

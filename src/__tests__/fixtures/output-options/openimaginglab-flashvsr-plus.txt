@@ -1,0 +1,240 @@
+# FlashVSR+
+
+> FlashVSR+ upscales video by up to 4x with a one-step diffusion model, offering a fast Turbo mode and a higher-quality Base mode. Output reaches about 4K, and the input audio track is preserved by default.
+
+
+## Overview
+
+- **Endpoint**: `https://fal.run/openimaginglab/flashvsr-plus`
+- **Model ID**: `openimaginglab/flashvsr-plus`
+- **Category**: video-to-video
+- **Kind**: inference
+**Description**: FlashVSR+ is OpenImagingLab's one-step diffusion model for video super-resolution, upscaling video by 1x to 4x with output up to about 4K. It combines local attention with periodic global blocks and is distilled from a 14B full-attention teacher with reward-guided training. Turbo is the fastest default, Base delivers the highest restoration quality, and v1 runs the FlashVSR v1.1 weights. Lower temporal compression handles large motion, optional wavelet color correction keeps colors close to the source, and the input audio track is preserved by default.
+
+**Tags**: upscale, video-to-video, super-resolution
+
+
+
+## Pricing
+
+Your request will cost **$0.0005** per megapixel of upscaled video (output width × height × frames). For example, upscaling a 10-second 480p clip by 4x to 3416×1920 (241 frames) costs **$0.80**, and a 1920×1080 output with 121 frames costs **$0.13**. Setting `temporal_compression` to **2** doubles the cost and **1** quadruples it. The model choice (turbo, base, v1) does not change the price.
+
+For more details, see [fal.ai pricing](https://fal.ai/pricing).
+
+## API Information
+
+This model can be used via our HTTP API or more conveniently via our client libraries.
+See the input and output schema below, as well as the usage examples.
+
+
+### Input Schema
+
+The API accepts the following input parameters:
+
+
+- **`video_url`** (`string`, _required_):
+  The input video to upscale.
+  - Examples: "https://storage.googleapis.com/falserverless/example_inputs/birefnet-video-input.mp4"
+
+- **`upscale_factor`** (`float`, _optional_):
+  Spatial upscaling factor. Output is capped at about 4K. Default value: `2`
+  - Default: `2`
+  - Range: `1` to `4`
+
+- **`model`** (`ModelEnum`, _optional_):
+  turbo: fastest (hybrid sliding attention). base: highest quality. v1: FlashVSR v1.1 weights with the base configuration. Default value: `"turbo"`
+  - Default: `"turbo"`
+  - Options: `"turbo"`, `"base"`, `"v1"`
+
+- **`temporal_compression`** (`TemporalCompressionEnum`, _optional_):
+  Input frames per latent frame. Use 2 or 1 for large motion; inference cost rises about 2x or 4x. Default value: `"4"`
+  - Default: `4`
+  - Options: `1`, `2`, `4`
+
+- **`color_fix`** (`boolean`, _optional_):
+  Apply low-frequency wavelet color correction.
+  - Default: `false`
+
+- **`preserve_audio`** (`boolean`, _optional_):
+  Copy the input audio track into the output. Default value: `true`
+  - Default: `true`
+
+- **`seed`** (`integer`, _optional_):
+  The random seed used for the generation process.
+
+- **`video_output_type`** (`VideoOutputTypeEnum`, _optional_):
+  Output container/codec. Default value: `"X264 (.mp4)"`
+  - Default: `"X264 (.mp4)"`
+  - Options: `"X264 (.mp4)"`, `"VP9 (.webm)"`, `"PRORES4444 (.mov)"`, `"GIF (.gif)"`
+
+- **`video_quality`** (`VideoQualityEnum`, _optional_):
+  Output encoding quality. Default value: `"high"`
+  - Default: `"high"`
+  - Options: `"low"`, `"medium"`, `"high"`, `"maximum"`
+
+- **`video_write_mode`** (`VideoWriteModeEnum`, _optional_):
+  Output write mode. Default value: `"balanced"`
+  - Default: `"balanced"`
+  - Options: `"fast"`, `"balanced"`, `"small"`
+
+- **`sync_mode`** (`boolean`, _optional_):
+  If `True`, the media will be returned inline and not stored in history.
+  - Default: `false`
+
+- **`enable_safety_checker`** (`boolean`, _optional_):
+  Authorized callers may set false to request relaxed screening. Default value: `true`
+  - Default: `true`
+
+
+
+**Required Parameters Example**:
+
+```json
+{
+  "video_url": "https://storage.googleapis.com/falserverless/example_inputs/birefnet-video-input.mp4"
+}
+```
+
+**Full Example**:
+
+```json
+{
+  "video_url": "https://storage.googleapis.com/falserverless/example_inputs/birefnet-video-input.mp4",
+  "upscale_factor": 2,
+  "model": "turbo",
+  "temporal_compression": 4,
+  "preserve_audio": true,
+  "video_output_type": "X264 (.mp4)",
+  "video_quality": "high",
+  "video_write_mode": "balanced",
+  "enable_safety_checker": true
+}
+```
+
+
+### Output Schema
+
+The API returns the following output format:
+
+- **`video`** (`File`, _required_):
+  The upscaled video.
+
+- **`seed`** (`integer`, _required_):
+  The random seed used for the generation process.
+
+
+
+**Example Response**:
+
+```json
+{
+  "video": {
+    "url": "",
+    "content_type": "image/png",
+    "file_name": "z9RV14K95DvU.png",
+    "file_size": 4404019
+  }
+}
+```
+
+
+## Usage Examples
+
+### cURL
+
+```bash
+curl --request POST \
+  --url https://fal.run/openimaginglab/flashvsr-plus \
+  --header "Authorization: Key $FAL_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+     "video_url": "https://storage.googleapis.com/falserverless/example_inputs/birefnet-video-input.mp4"
+   }'
+```
+
+### Python
+
+Ensure you have the Python client installed:
+
+```bash
+pip install fal-client
+```
+
+Then use the API client to make requests:
+
+```python
+import fal_client
+
+def on_queue_update(update):
+    if isinstance(update, fal_client.InProgress):
+        for log in update.logs:
+           print(log["message"])
+
+result = fal_client.subscribe(
+    "openimaginglab/flashvsr-plus",
+    arguments={
+        "video_url": "https://storage.googleapis.com/falserverless/example_inputs/birefnet-video-input.mp4"
+    },
+    with_logs=True,
+    on_queue_update=on_queue_update,
+)
+print(result)
+```
+
+### JavaScript
+
+Ensure you have the JavaScript client installed:
+
+```bash
+npm install --save @fal-ai/client
+```
+
+Then use the API client to make requests:
+
+```javascript
+import { fal } from "@fal-ai/client";
+
+const result = await fal.subscribe("openimaginglab/flashvsr-plus", {
+  input: {
+    video_url: "https://storage.googleapis.com/falserverless/example_inputs/birefnet-video-input.mp4"
+  },
+  logs: true,
+  onQueueUpdate: (update) => {
+    if (update.status === "IN_PROGRESS") {
+      update.logs.map((log) => log.message).forEach(console.log);
+    }
+  },
+});
+console.log(result.data);
+console.log(result.requestId);
+```
+
+
+## Deploy your own model
+
+To run your own weights, a fine-tune or a custom pipeline on the GPUs that serve this API, deploy it on fal Serverless. GPUs from H100 (80GB) to B300 (288GB), billed per second; an H100 is $4.50/h list, as low as $2.49/h. Prices, GPU specs and deploy steps: [fal Serverless](https://fal.ai/serverless.md).
+
+## Additional Resources
+
+### Documentation
+
+- [Model Playground](https://fal.ai/models/openimaginglab/flashvsr-plus)
+- [API Documentation](https://fal.ai/models/openimaginglab/flashvsr-plus/api)
+- [OpenAPI Schema](https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=openimaginglab/flashvsr-plus)
+
+### fal.ai Platform
+
+- [Platform Documentation](https://fal.ai/docs/documentation)
+- [Python Client](https://fal.ai/docs/api-reference/client-libraries/python)
+- [JavaScript Client](https://fal.ai/docs/api-reference/client-libraries/javascript)
+
+### Other agent-readable surfaces
+
+This file covers one model. To find anything else:
+
+- [Platform overview](https://fal.ai/llms.txt): Entry points and representative endpoint IDs
+- [Documentation index](https://fal.ai/docs/llms.txt): Every documentation page
+- [Full documentation text](https://fal.ai/docs/llms-full.txt): The whole documentation inlined
+- [Pricing](https://fal.ai/pricing.md): Model API and Serverless GPU prices
+- [fal Serverless](https://fal.ai/serverless.md): Deploy your own models: GPU prices, specs and steps
+- Any other model: `https://fal.ai/models/<endpoint-id>/llms.txt`

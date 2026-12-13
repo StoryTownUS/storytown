@@ -19,7 +19,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { BinAsset, BinFolder } from '@/lib/schema';
-import { mediaRole } from '@/lib/bin-grouping';
+import { binAssetKind } from '@/lib/bin-store';
+import { getCachedMimeType } from '@/lib/media-url-cache';
 import { useTimelineSinkStore } from './ltx/timeline-sink';
 import { announceMenuOpen, onOtherMenuOpen } from '@/lib/menu-bus';
 import { useSegments } from '@/stores/segment-store';
@@ -28,6 +29,9 @@ import { appToast } from '@/hooks/use-app-toast';
 import { Rotate3d } from 'lucide-react';
 import { useNavigation } from '@/hooks/use-navigation';
 import { showBinSetInBible } from './use-bin-item-actions';
+import { iconly } from '@/components/icons/iconly-component';
+import { REUSE_LABEL, REUSE_HINT } from './ltx/take-reuse';
+const ReuseIcon = iconly('refresh');
 
 /** rehearsal 4: the Bin's "Send to shot…" — the SAME function as the AD's sendToolCardToTimeline({binAssetId, shotId}). */
 async function sendToShot(asset: BinAsset, shotId: string): Promise<void> {
@@ -154,9 +158,11 @@ export default function BinContextMenu({
     // bin-3d-sets: a 3D set is not a loose picture — no Quick Look / Edit / Send to Canvas; its own Open + Download files.
     const isSet = asset.type === 'set3d';
     const hasMedia = !isSet && !!(resolvedUrl || asset.mediaKey);
-    const isImage = !isSet && asset.type !== 'audio' && asset.type !== 'transition';
+    // bin-labels: the FILE's kind (binAssetKind) — never the type or the key prefix (an Upscale MP4 is a clip).
+    const fileKind = binAssetKind(asset, getCachedMimeType);
+    const isImage = !isSet && fileKind === 'still';
     // Only playable media, and only while an LTX timeline is actually mounted.
-    const canTimeline = !!onAddToTimeline && mediaRole(asset.mediaKey) !== 'image'
+    const canTimeline = !!onAddToTimeline && fileKind !== 'still'
         && useTimelineSinkStore.getState().addToTimeline != null;
 
     // Portal to <body> so the menu escapes the Bin drawer's CSS transform — a
@@ -218,6 +224,15 @@ export default function BinContextMenu({
                 </button>
             )}
 
+            {/* take-reuse (owner GO 2026-12-11): a video's recipe back on its card / shot — THE take-reuse `reuseTake`
+                (the clip menu's take row + the AD's reuseTakeRecipe call the same). Nothing runs. */}
+            {fileKind === 'video' && (
+                <button className="bin-ctx-menu__item" title={REUSE_HINT} data-bin-reuse=""
+                    onClick={() => { onClose(); void import('./ltx/StoryTownMenuItems').then(m => m.reuseTakeClicked({ key: asset.mediaKey })); }}>
+                    <ReuseIcon className="h-3 w-3" /> {REUSE_LABEL.replace(/^↺ /, '')}
+                </button>
+            )}
+
             {/* Get Info */}
             <button className="bin-ctx-menu__item" onClick={() => { onGetInfo(asset); onClose(); }}>
                 <InfoIcon /> Get Info
@@ -225,7 +240,7 @@ export default function BinContextMenu({
 
             {/* rehearsal 4: Send to shot… — a clip as a NEW version of the shot the director picks (the AD's
                 sendToolCardToTimeline({binAssetId, shotId}) = the SAME sendBinResultToShot). Video only. */}
-            {mediaRole(asset.mediaKey) === 'video' && sendShots.length > 0 && (<>
+            {fileKind === 'video' && sendShots.length > 0 && (<>
                 <div className="bin-ctx-menu__sep" />
                 <div className="bin-ctx-menu__section-label">Send to shot…</div>
                 {sendShots.map((sh) => (

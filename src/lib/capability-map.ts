@@ -34,6 +34,8 @@ export type Job =
     // Modify, Kling O3 Edit — reused cells, see their manifests). 'colorize' is video-only
     // (black-and-white footage → color: LTX-2.3 Colorization, Topaz Colorize Video).
     | 'grade' | 'colorize'
+    // UPRES LADDER (2026-12-08): the maker's own draft finish (same take, bigger) — Seedance 2.5 / FLUX 3.
+    | 'finish-draft'
     | 'text-to-image' | 'image-edit' | 'upscale-image' | 'remove-background'
     | 'text-to-speech' | 'text-to-music' | 'text-to-sfx' | 'audio-to-audio';
 
@@ -65,6 +67,9 @@ export interface JobSpec {
     pricePerSec?: number | null;
     priceNote?: string | null;
     limitsNote?: string | null;
+    /** UPRES LADDER (2026-12-08): upscale-video GPU rows only — the biggest output SHORT edge this recipe makes
+     *  (4320 = 7680 × 4320). API engines declare it on their ModelSpec (`upscaleMaxShortEdge`). Absent = 2160. */
+    maxShortEdge?: number;
 }
 
 export interface ModelCapability {
@@ -133,6 +138,7 @@ export const JOB_LABEL: Record<Job, string> = {
     'clean-plate': 'Clean plate',
     'grade': 'Grade (colour / look)',
     'colorize': 'Colorize (black & white footage)',
+    'finish-draft': 'Finish a draft (same take, bigger)',
     'text-to-image': 'Text to Image',
     'image-edit': 'Edit a picture',
     'upscale-image': 'Upscale a picture',
@@ -148,7 +154,7 @@ export const JOB_MEDIUM: Record<Job, Medium> = {
     'video-to-video': 'video', 'extend': 'video', 'retake': 'video', 'reframe': 'video', 'upscale-video': 'video',
     'video-to-audio': 'audio', 'lipsync': 'video', 'hdr': 'video',
     'video-matte': 'video', 'refine': 'video', 'decompress': 'video', 'clean-plate': 'video',
-    'grade': 'video', 'colorize': 'video',
+    'grade': 'video', 'colorize': 'video', 'finish-draft': 'video',
     'text-to-image': 'image', 'image-edit': 'image', 'upscale-image': 'image', 'remove-background': 'image',
     'text-to-speech': 'audio', 'text-to-music': 'audio', 'text-to-sfx': 'audio', 'audio-to-audio': 'audio',
 };

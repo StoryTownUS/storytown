@@ -11,6 +11,7 @@
    Moved here unchanged from ad-muybridge-tools.ts: the engine lists, settings/Output
    validation and the words helpers (makeToolCard + setToolCard share them).
    ═══════════════════════════════════════════════════════════════ */
+import { currentEngine } from '@/lib/studio-bridge/retired-models';
 import { toolEngines, type ToolEnginesOptions } from '@/lib/studio-bridge/tool-engines';
 import { browserTruthContext } from '@/lib/studio-bridge/browser-truth';
 import { doorTruth, doorPriceWords } from './ad-model-catalog';
@@ -18,7 +19,7 @@ import { FINISHING_CARDS, FINISHING_KINDS, finishingSpecForNodeType, type Finish
 import { GRADE_CARD, GRADE_EXACT_ENGINE, GRADE_EXACT_ID, GRADE_EXACT_LABEL, gradeExactWrite, isExactGradeEngine, isLutAsset } from '@/components/vpb/grade-card';
 import type { GridJob } from '@/lib/studio-bridge/grid';
 import { cardSettingsFor } from '@/lib/studio-bridge/output-options';
-import { cardSettingRefusal } from '@/lib/studio-bridge/card-settings';
+import { cardSettingRefusal, cardSettingValueWords, cardSettingRangeWords } from '@/lib/studio-bridge/card-settings';
 import { outputPlan, applyOutputPick, currentPick, engineSwitchPatch, MAKER_DEFAULT, type OutputPlan, type OutputField, type OutputPick } from '@/components/vpb/tool-output';
 import {
     MERGE_MODES, MERGE_MODE_LABELS, DEFAULT_MERGE_SETTINGS, validateMergeSettings,
@@ -101,11 +102,12 @@ export function engineToRun(node: { type?: string; data?: Record<string, unknown
         const rows = kind === 'matte' ? matteEngines() : kind === 'grade' ? gradeEngines() : jobEngines(FINISHING_CARDS[kind].job);
         const e = findEngineRow(rows, w);
         if (e) return { manifestId: e.manifestId, modelId: e.modelId };
-        if (w.includes('|')) { const [manifestId, modelId] = w.split('|'); return { manifestId, modelId }; }
+        if (w.includes('|')) { const [manifestId, modelId] = w.split('|'); return currentEngine({ manifestId, modelId }); }
         return undefined; // a name that matches no engine: run() refuses it — never price the old one
     }
     const e = node?.data?.engine as { manifestId?: string; modelId?: string } | undefined;
-    return e?.manifestId && e.modelId ? { manifestId: e.manifestId, modelId: e.modelId } : undefined;
+    // UPRES LADDER: a saved maker-retired engine prices as its replacement — the one the run sends (retired-models.ts).
+    return e?.manifestId && e.modelId ? currentEngine({ manifestId: e.manifestId, modelId: e.modelId }) : undefined;
 }
 /** The miss words: the card's real engines by display name (+ id), no price (F-4). */
 export function engineNames(rows: ReadonlyArray<{ id: string; name: string; door: string; usable: boolean; reason: string }>): string {
@@ -301,7 +303,7 @@ export function pickedWords(kind: Exclude<ToolCardKind, 'merge'>, engineInfo: { 
     if (known.includes('prompt') && typeof settings.prompt === 'string' && settings.prompt) bits.push(settings.prompt as string);
     for (const f of cardSettingsFor(engineInfo?.manifestId, engineInfo?.modelId)) {
         const v = settings[f.key];
-        if (f.kind === 'text' ? typeof v === 'string' && v && !known.includes(f.key) : typeof v === 'number') bits.push(f.kind === 'text' ? String(v) : `${f.label.toLowerCase()} ${v}`);
+        if (f.kind === 'text' ? typeof v === 'string' && v && !known.includes(f.key) : v !== undefined) bits.push(f.kind === 'text' ? String(v) : `${f.label.toLowerCase()} ${cardSettingValueWords(f, v)}`);
     }
     if (engineInfo) {
         const plan = outputPlan(engineInfo);
@@ -568,7 +570,7 @@ export async function toolCardShownWords(kind: ToolCardKind, node: CardNode): Pr
     for (const f of cardSettingsFor(engine.manifestId, engine.modelId)) {
         if (known.includes(f.key)) continue;
         const v = settings[f.key];
-        bits.push(f.kind === 'text' ? `${f.label} (setting ${f.key}) ${typeof v === 'string' && v ? `"${v}"` : '(empty)'}` : `${f.label} (setting ${f.key}, ${f.min}–${f.max}) ${typeof v === 'number' ? v : 'maker default'}`);
+        bits.push(f.kind === 'text' ? `${f.label} (setting ${f.key}) ${typeof v === 'string' && v ? `"${v}"` : '(empty)'}` : `${f.label} (setting ${f.key}, ${cardSettingRangeWords(f)}) ${cardSettingValueWords(f, v)}`);
     }
     return bits.join(' · ');
 }

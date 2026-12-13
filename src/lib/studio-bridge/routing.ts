@@ -295,6 +295,7 @@ export async function route(
     // Unverified manifests (wireVerified: false) stay on legacy execute() until live-tested.
     await gpuRecipesRead(options?.preferredProvider);
     const manifest = resolveManifestForCapability(req.capability, keyBag, options?.preferredProvider);
+    refuseRetiredModel(manifest, req);
     xrayStep('ai-hub', 'Provider chosen', { capability: req.capability, provider: manifest.id });
 
     // ── Execute the chosen provider (NO silent cross-provider fallback) ──
@@ -475,6 +476,15 @@ async function gpuRecipesRead(preferredProvider?: string): Promise<void> {
     if (preferredProvider && (PROVIDER_ALIASES[preferredProvider] ?? preferredProvider) === 'comfyui') await syncComfyUICapabilities();
 }
 
+/** LTX-LATEST (owner 2026-12-10): ONE retired model of a live door (ModelSpec.retiringAt passed — fal's LTX-2 19B) is
+ *  refused BEFORE anything is sent, in the maker-retired words — never submitted into a dead endpoint. */
+export function refuseRetiredModel(manifest: ProviderManifest, req: GenerationRequest): void {
+    const spec = manifest.models.find(m => m.id === req.providerOptions?.model);
+    if (spec?.retiringAt && spec.retiringAt.slice(0, 10) <= new Date().toISOString().slice(0, 10)) {
+        throw new Error(`${spec.name} was retired by its maker on ${spec.retiringAt.slice(0, 10)}${spec.retiringNote ? ` — ${spec.retiringNote}` : ''}. Nothing was sent. Pick another engine.`);
+    }
+}
+
 export function resolveManifestForCapability(
     capability: Capability,
     keyBag: KeyBag,
@@ -498,6 +508,12 @@ export function resolveManifestForCapability(
     if (preferredProvider) {
         const retired = retiredPickMessage(preferredProvider);
         if (retired) throw new Error(retired);
+        // A maker-closed door (retiringAt passed — fal's Video Upscaler answered 410 on 2026-12-08) is refused BEFORE
+        // anything is sent or billed; a saved pick says so instead of submitting into a dead endpoint.
+        const door = pickedId ? getProviderById(pickedId) : undefined;
+        if (door?.retiringAt && door.retiringAt.slice(0, 10) <= new Date().toISOString().slice(0, 10)) {
+            throw new Error(`${door.name} was retired by its maker on ${door.retiringAt.slice(0, 10)}${door.retiringNote ? ` — ${door.retiringNote}` : ''}. Nothing was sent. Pick another engine.`);
+        }
     }
 
     if (available.length === 0) {
@@ -1106,6 +1122,7 @@ export async function submitAsyncJob(
 ): Promise<AsyncJobSubmission> {
     await gpuRecipesRead(preferredProvider);
     const manifest = resolveManifestForCapability(req.capability, keyBag, preferredProvider);
+    refuseRetiredModel(manifest, req);
     if (!manifest.asyncLifecycle) {
         throw new Error(
             `Provider ${manifest.id} has no async job lifecycle — job mode only applies to providers that declare asyncLifecycle (e.g. fal-iclight).`,

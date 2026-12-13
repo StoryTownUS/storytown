@@ -255,7 +255,7 @@ export const klingManifest: ProviderManifest = {
             id: 'kling-v3',
             // previs-4-card (2026-11-30): + 'motion-control' — the flag its own supportedFeatures already state (a driving video
             // drives the motion); read by the Muybridge Movement row (previs-card movementReader). Adds no shot job.
-            capabilities: ['performance-transfer', 'motion-control'],
+            capabilities: ['performance-transfer', 'motion-control', 'reimagine-performance'],
             // Maker's own name: Kling's docs title the feature "Motion Control" (kling.ai/document-api).
             name: 'Kling 3.0 Motion Control',
             sourceUrl: 'https://kling.ai/document-api/llms.txt',

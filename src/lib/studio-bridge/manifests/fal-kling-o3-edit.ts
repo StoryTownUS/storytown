@@ -52,7 +52,8 @@ import { validateFalKey } from '../fal-key-check';
 import { videoCostUsd } from '../video-pricing';
 import { ProviderJobFailedError } from '../provider-job-failed';
 import { refsOf } from '../reference-wire';
-import type { ReferenceImageSpec } from '../types';
+import type { ReferenceImageSpec, Capability, CardSetting } from '../types';
+import { applyCardSettings } from '../card-settings';
 
 /** VIDEO REFS: image_urls, at most 4 total (elements + images) when a source video is present. */
 const O3_REFS: ReferenceImageSpec = {
@@ -61,6 +62,21 @@ const O3_REFS: ReferenceImageSpec = {
     jobs: ['video-to-video'],
     sourceUrl: 'https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=fal-ai/kling-video/o3/pro/video-to-video/edit',
 };
+
+/** CHANGE-CARDS-SETTINGS (2026-12-09): the edit tiers' OWN jobs = the door's ('video-to-video', 'color-grade') + the
+ *  Change it cards fal's page shows it doing ("Change environment to be fully snow as @Image1. Replace animal with
+ *  @Element1", https://fal.ai/models/fal-ai/kling-video/o3/pro/video-to-video/edit/llms.txt). */
+const O3_EDIT_ABILITIES: Capability[] = ['video-to-video', 'color-grade', 'restyle-video', 'relight-video', 'background-video', 'region-edit-video', 'vfx-video'];
+
+/** CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): every request field fal's schema gives the edit endpoints
+ *  (fal-schemas/fal-ai__kling-video__o3__*__video-to-video__edit.json, read 2026-12-09), maker's names verbatim. The
+ *  door owns `prompt`, `video_url` and `shot_type` (const "customize"). "Maximum 4 total (elements + reference images)". */
+const O3_EDIT_SETTINGS: CardSetting[] = [
+    { kind: 'media', key: 'image_urls', label: 'Reference pictures (@Image1…)', sendAs: 'image_urls', media: 'image', max: 4, wire: 'list' },
+    { kind: 'media', key: 'elements', label: 'Characters / objects (@Element1…)', sendAs: 'elements', media: 'image', max: 4, wire: 'kling-elements' },
+    { kind: 'switch', key: 'keep_audio', label: 'Keep sound', sendAs: 'keep_audio', def: true },
+    { kind: 'switch', key: 'enable_safety_checker', label: 'Safety check', sendAs: 'enable_safety_checker', def: true, advanced: true },
+];
 
 // ─── Key Validation (same format as other fal.ai manifests) ───
 // ─── Error Mapping ───
@@ -94,7 +110,27 @@ const TIER_ENDPOINT: Record<string, string> = {
     'kling-o3-edit-standard': 'fal-ai/kling-video/o3/standard/video-to-video/edit',
     'kling-o3-edit-pro': 'fal-ai/kling-video/o3/pro/video-to-video/edit',
     'kling-o3-edit-4k': 'fal-ai/kling-video/o3/4k/video-to-video/edit',
+    // FINISH (owner GO 2026-12-08): Kling O3 4K "Reference" — same wire as edit (prompt, video_url, keep_audio,
+    // shot_type, image_urls, elements), https://fal.ai/models/fal-ai/kling-video/o3/4k/video-to-video/reference/llms.txt
+    'kling-o3-reference-4k': 'fal-ai/kling-video/o3/4k/video-to-video/reference',
 };
+
+/** FINISH (owner GO 2026-12-08): a take made by any Kling model is finished at 3840 × 2160 by Kling O3 4K —
+ *  "Edit — keeps the shot" or "Reference — follows the shot". The ids the Finish row + the runner send. */
+export const KLING_FINISH_MANIFEST = 'fal-kling-o3-edit';
+export const KLING_FINISH_MODELS = { edit: 'kling-o3-edit-4k', reference: 'kling-o3-reference-4k' } as const;
+
+/** The maker's source limits in plain words, or null. The maker's line, verbatim (field video_url,
+ *  https://fal.ai/models/fal-ai/kling-video/o3/4k/video-to-video/edit/api):
+ *    "Only .mp4/.mov formats, 3-15s duration, 720-3840px resolution, max 200MB."
+ *  "720-3840px" is the LONG side: live proof 2026-12-08 — fal took Leo shot 1A Take 1 = 1472 × 624 (short side 624)
+ *  and made the 4420 × 1872 take. So: long side under 720 or over 3840 = refused; the short side is not checked. */
+export function klingFinishRefusal(c: { seconds?: number; width?: number; height?: number }): string | null {
+    if (c.seconds !== undefined && (c.seconds < 3 || c.seconds > 15)) return `Kling needs a clip 3–15 s long — this one is ${+c.seconds.toFixed(1)} s.`;
+    const long = c.width && c.height ? Math.max(c.width, c.height) : undefined;
+    if (long !== undefined && (long < 720 || long > 3840)) return `Kling needs the long side between 720 and 3840 px — this one is ${long} px.`;
+    return null;
+}
 
 function resolveTier(req: GenerationRequest): string {
     const tier = req.providerOptions?.model as string | undefined;
@@ -138,12 +174,14 @@ const klingO3EditVideoControls: VideoControlsDescriptor = {
 /* ─── Manifest ─── */
 
 export const falKlingO3EditManifest: ProviderManifest = {
-    // Source 720–3840 px (header, fal docs) — a 544-px clip got fal 422 "Minimum height is 720 pixels" (S3-17).
+    // Source 720–3840 px (header, fal docs) — a 544-px clip got fal 422 "Minimum height is 720 pixels" (S3-17); live 2026-12-10
+    // (Change it, Take 1 1472×624): "Video dimensions are too small. Minimum height is 720 pixels. Found 624 pixels height."
     sourceMinPx: 720,
     // ── Identity ──
     id: 'fal-kling-o3-edit',
     name: 'Kling O3 Edit · fal.ai',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/kling-video/o3/4k/video-to-video/reference', 'fal-ai/kling-video/o3/4k/video-to-video/edit', 'fal-ai/kling-video/o3/pro/video-to-video/edit', 'fal-ai/kling-video/o3/standard/video-to-video/edit'],
     description: 'Kuaishou Kling O3 video-to-video edit — Reimagine: keep the source performance/motion, swap actor/set/environment via prompt + reference images. Keeps original audio by default.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',
@@ -159,7 +197,7 @@ export const falKlingO3EditManifest: ProviderManifest = {
 
     // ── Resolution + Wire Verification ──
     resolutions: ['720p', '1080p', '4k'],
-    wireVerified: false,  // schema-confirmed via live OpenAPI fetch, NOT yet bridge-executed with a real key
+    wireVerified: true, // live paid runs 2026-12-10: Standard — Restyle / Relight / Edit Video, 1280×720 each (proofs.ts); Pro / 4K not run
     aggregator: true,
 
     videoControls: klingO3EditVideoControls,
@@ -185,6 +223,8 @@ export const falKlingO3EditManifest: ProviderManifest = {
             sourceUrl: 'https://kling.ai/llms.txt',
             checkedAt: '2026-11-24',
             technicalName: 'fal-ai/kling-video/o3/standard/video-to-video/edit',
+            capabilities: O3_EDIT_ABILITIES,
+            cardSettings: O3_EDIT_SETTINGS,
             costPerUnit: 0.126,
             unit: 'per-second',
             supportedFeatures: ['video-to-video', 'reimagine', 'keep-audio', 'reference-elements'],
@@ -196,6 +236,8 @@ export const falKlingO3EditManifest: ProviderManifest = {
             sourceUrl: 'https://kling.ai/llms.txt',
             checkedAt: '2026-11-24',
             technicalName: 'fal-ai/kling-video/o3/pro/video-to-video/edit',
+            capabilities: O3_EDIT_ABILITIES,
+            cardSettings: O3_EDIT_SETTINGS,
             costPerUnit: 0.168,
             unit: 'per-second',
             supportedFeatures: ['video-to-video', 'reimagine', 'keep-audio', 'reference-elements'],
@@ -207,9 +249,25 @@ export const falKlingO3EditManifest: ProviderManifest = {
             sourceUrl: 'https://kling.ai/document-api/updates/api.md',
             checkedAt: '2026-11-24',
             technicalName: 'fal-ai/kling-video/o3/4k/video-to-video/edit',
+            capabilities: O3_EDIT_ABILITIES,
+            cardSettings: O3_EDIT_SETTINGS,
             costPerUnit: 0.42,
             unit: 'per-second',
             supportedFeatures: ['video-to-video', 'reimagine', 'keep-audio', 'reference-elements', '4k'],
+            referenceImages: O3_REFS,
+        },
+        {
+            // FINISH (owner GO 2026-12-08): job 'finish-draft' only (model capabilities) — never a Reimagine /
+            // Restyle / Grade engine; the Finish row of a Kling take sends it. Copied from the edit-4k entry.
+            id: 'kling-o3-reference-4k',
+            name: 'Kling 3.0 Omni Reference (4K)',
+            sourceUrl: 'https://fal.ai/models/fal-ai/kling-video/o3/4k/video-to-video/reference/llms.txt',
+            checkedAt: '2026-12-08',
+            technicalName: 'fal-ai/kling-video/o3/4k/video-to-video/reference',
+            costPerUnit: 0.42, // page: "For every second of video you generated, you will be charged $0.42"
+            unit: 'per-second',
+            capabilities: ['finish-draft'],
+            supportedFeatures: ['finish-draft', 'keep-audio', 'reference-elements', '4k'],
             referenceImages: O3_REFS,
         },
     ],
@@ -251,6 +309,13 @@ export const falKlingO3EditManifest: ProviderManifest = {
         if (refs.length) {
             body.image_urls = [...(imageUrls ?? []), ...refs.map(r => r.url)];
             body.prompt = `${body.prompt} ${refs.map((r, i) => `${r.label} is @Image${(imageUrls?.length ?? 0) + i + 1}.`).join(' ')}`.trim();
+        }
+
+        // CHANGE-CARDS-SETTINGS: the card's settings, LAST — the maker's field carries exactly what the card set.
+        if (tier !== 'kling-o3-reference-4k') {
+            applyCardSettings(body, 'Kling O3 Edit', O3_EDIT_SETTINGS, req.providerOptions?.cardSettings);
+            const total = ((body.image_urls as unknown[] | undefined)?.length ?? 0) + ((body.elements as unknown[] | undefined)?.length ?? 0);
+            if (total > 4) throw new Error(`Kling O3 Edit takes at most 4 pictures in all (reference pictures + characters, fal: "Maximum 4 total") — got ${total}. Nothing was sent.`);
         }
 
         body._endpoint = endpoint;
@@ -397,7 +462,7 @@ export const falKlingO3EditManifest: ProviderManifest = {
         const tier = resolveTier(req);
         const durationSec = vidReq.duration ?? 5;
         const cost = videoCostUsd(tier, durationSec);
-        const perSec = { 'kling-o3-edit-standard': 0.126, 'kling-o3-edit-pro': 0.168, 'kling-o3-edit-4k': 0.42 }[tier] ?? 0.168;
+        const perSec = { 'kling-o3-edit-standard': 0.126, 'kling-o3-edit-pro': 0.168, 'kling-o3-edit-4k': 0.42, 'kling-o3-reference-4k': 0.42 }[tier] ?? 0.168;
         return {
             min: cost,
             max: cost,

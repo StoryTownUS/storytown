@@ -222,7 +222,9 @@ export async function runDfr(o: DfrRun): Promise<DfrDone> {
 
 /* ─── Result check (HONESTY step 3): read the SAVED file's own MP4 boxes ─── */
 
-export interface Mp4Facts { width: number; height: number; frames: number; fps: number; sound: boolean }
+export interface Mp4Facts { width: number; height: number; frames: number; fps: number; sound: boolean;
+    /** bin-labels: the video sample entry's four letters ('avc1', 'apch' …) and the track's own length. */
+    codec?: string; seconds?: number }
 
 /** Video W×H (sample entry), frame count (stsz), fps (frames ÷ the track's own duration) and a sound track — from the
  *  file's bytes (moov → trak → mdia → hdlr/mdhd/minf/stbl). null = not an MP4 with a video track. */
@@ -256,7 +258,8 @@ export function mp4Facts(b: Uint8Array): Mp4Facts | null {
         const stsz = stbl && child(stbl, 'stsz'), stsd = stbl && child(stbl, 'stsd');
         if (!stsz || !stsd || !scale || !dur) continue;
         const frames = dv.getUint32(stsz.body + 8);
-        video = { width: dv.getUint16(stsd.body + 40), height: dv.getUint16(stsd.body + 42), frames, fps: frames / (dur / scale), sound: false };
+        video = { width: dv.getUint16(stsd.body + 40), height: dv.getUint16(stsd.body + 42), frames, fps: frames / (dur / scale), sound: false,
+            codec: String.fromCharCode(...b.subarray(stsd.body + 12, stsd.body + 16)), seconds: dur / scale };
     }
     return video && { ...video, sound };
 }

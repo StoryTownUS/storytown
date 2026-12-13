@@ -88,6 +88,7 @@ export const falTopazColorizeVideoManifest: ProviderManifest = {
     id: 'fal-topaz-colorize-video',
     name: 'Topaz Colorize Video',
     organization: 'fal.ai',
+    falEndpoints: ['topaz/colorize/video'],
     description: 'Colorizes black-and-white footage, upscaled to at least 1080p — Topaz Labs, via fal.ai. $0.10/10s up to 1080p, $0.30/10s at 4K. NOT TESTED.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

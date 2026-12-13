@@ -168,7 +168,7 @@ function CardToolPalette({
        (every picture tool lives there). A clip offers the SAME change-this-clip list as the timeline
        and shot-card menus (src/lib/clip-tools.ts). Tools already connected on the canvas keep working. */
     const CLIP_TO_LEGACY: Partial<Record<ClipToolId, string>> = {
-        reimagine: 'performance-reimagine', restyle: 'restyle', 'replace-character': 'replace-char', upscale: 'upscale-video',
+        reimagine: 'performance-reimagine', restyle: 'restyle', 'replace-character': 'replace-char',
     };
     type Entry = { key: string; label: string; what: string; icon: IconlyKey; group?: string; legacy?: string };
     const entries: Entry[] = cardType === 'still'

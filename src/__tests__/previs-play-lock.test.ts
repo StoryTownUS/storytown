@@ -269,7 +269,7 @@ describe('3 · one action, two doors; honest', () => {
     });
     it('the AD tools call the SAME functions, are appended last and LOOK_ONLY; the room\'s ▶ / Space / Play the scene call them too', () => {
         const keys = AD_TOOLS.map((t) => t.key);
-        expect(keys.slice(-11, -9)).toEqual(['playShotInRoom', 'playSceneInRoom']); // shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2b +1 2026-11-30 (setShotCameraInRoom)
+        expect(keys.slice(-12, -10)).toEqual(['playShotInRoom', 'playSceneInRoom']); // take-reuse +1 2026-12-11 (reuseTakeRecipe); shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2b +1 2026-11-30 (setShotCameraInRoom)
         for (const k of ['playShotInRoom', 'playSceneInRoom']) expect(LOOK_ONLY_TOOLS.has(k)).toBe(true);
         const ad = readFileSync('src/lib/assistant-director/ad-set-viewer-tools.ts', 'utf8');
         expect(ad).toMatch(/\{ playShotInRoom: play \} = await import\('@\/components\/coverage\/previs-play-actions'\)/);

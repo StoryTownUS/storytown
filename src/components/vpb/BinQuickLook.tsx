@@ -27,6 +27,7 @@ import ReactDOM from 'react-dom';
 import ResolutionBadge from './ResolutionBadge';
 import { getGlobalMute, setGlobalMute } from './binQuickLookMute';
 import { withoutIds } from '@/lib/assistant-director/ad-plain-names';
+import { realPixelZoom, realPixelWords } from '@/lib/real-pixels';
 
 export interface BinQuickLookAsset {
     /** Unique ID for keying */
@@ -37,6 +38,10 @@ export interface BinQuickLookAsset {
     imageUrl?: string | null;
     /** Video blob URL (for transitions / video assets) */
     videoUrl?: string | null;
+    /** bin-labels: the file's REAL pixels (read from its bytes) — the 100% view draws it 1:1. */
+    realSize?: { w: number; h: number };
+    /** bin-labels: a file this browser can't show (ProRes) — said plainly instead of a blank player. */
+    noPreview?: string;
     /** Asset type badge text (e.g. "Still" / "Clip") */
     typeBadge?: string;
     /** The asset's takes (re-rolls) — full-res switcher inside Quick Look. >1 = show strip. */
@@ -145,6 +150,11 @@ export default function BinQuickLook({
     /* ── Playback quality tracking (diagnose choppy video) ── */
     const [playbackStats, setPlaybackStats] = useState<{ dropped: number; total: number } | null>(null);
     useEffect(() => { setTakeIdx(0); setFolderPickerOpen(false); setDims(null); setPlaybackStats(null); }, [currentIdx]);
+    /* ── 100% VIEW (owner GO 2026-12-08): real pixels (lib/real-pixels, same rule as the main viewer), drag to pan, Fit returns ── */
+    const [zoom, setZoom] = useState<number | null>(null);   // null = Fit
+    const [pan, setPan] = useState({ x: 0, y: 0 });
+    const panRef = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+    useEffect(() => { setZoom(null); setPan({ x: 0, y: 0 }); }, [currentIdx, takeIdx]);
     const onImgMove = useCallback((e: React.MouseEvent<HTMLImageElement>) => {
         const img = imgRef.current;
         if (!img || !img.naturalWidth) { setLoupe(null); return; }
@@ -249,6 +259,23 @@ export default function BinQuickLook({
     const imageUrl = activeTake.imageUrl;
     const videoUrl = activeTake.videoUrl;
     const isVideo = !!videoUrl;
+    /* 100% VIEW: the file's real size (its own bytes, else what the element decoded) and the 1:1 zoom of the fitted box. */
+    const fileSize = activeTake.realSize ?? dims;
+    const showRealPixels = () => {
+        const el = isVideo ? videoRef.current : imgRef.current;
+        const r = el?.getBoundingClientRect();
+        const z = fileSize && r ? realPixelZoom(fileSize, { w: r.width, h: r.height }, window.devicePixelRatio) : null;
+        if (z) { setPan({ x: 0, y: 0 }); setZoom(z); }
+    };
+    const zoomStyle: React.CSSProperties | undefined = zoom !== null
+        ? { transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom / 100})`, transformOrigin: 'center center', cursor: 'grab' }
+        : undefined;
+    const panHandlers = zoom !== null ? {
+        onMouseDown: (e: React.MouseEvent) => { e.preventDefault(); panRef.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y }; },
+        onMouseMove: (e: React.MouseEvent) => { const p = panRef.current; if (p) setPan({ x: p.px + e.clientX - p.x, y: p.py + e.clientY - p.y }); },
+        onMouseUp: () => { panRef.current = null; },
+        onMouseLeave: () => { panRef.current = null; setLoupe(null); },
+    } : {};
     const hasPrev = currentIdx > 0;
     const hasNext = currentIdx < assets.length - 1;
 
@@ -308,14 +335,16 @@ export default function BinQuickLook({
                 )}
                 {/* The picture + its arrows: ‹ previous on the LEFT, › next on the RIGHT, centred on the picture
                     (2026-11-10: the CSS had them swapped, and a stray 2nd "next" sat outside the box). */}
-                <div className="bin-ql-stage">
+                <div className="bin-ql-stage" style={zoom !== null ? { overflow: 'hidden' } : undefined}>
                 {hasPrev && (
                     <button type="button" className="bin-ql-arrow bin-ql-arrow--left" aria-label="Previous item" title="Previous item (←)"
                         onClick={(e) => { e.stopPropagation(); goTo(currentIdx - 1); }}>
                         <ArrowLeftIcon />
                     </button>
                 )}
-                {isVideo ? (
+                {activeTake.noPreview ? (
+                    <div className="bin-ql-overlay__empty" data-no-preview="">{activeTake.noPreview}</div>
+                ) : isVideo ? (
                     <video
                         key={videoUrl}
                         ref={videoRef}
@@ -328,6 +357,9 @@ export default function BinQuickLook({
                         playsInline
                         tabIndex={-1}
                         className="bin-ql-overlay__media"
+                        style={zoomStyle}
+                        {...panHandlers}
+                        onLoadedMetadata={(e) => setDims({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight })}
                         onFocus={(e) => (e.target as HTMLVideoElement).blur()}
                     />
                 ) : imageUrl ? (
@@ -336,11 +368,12 @@ export default function BinQuickLook({
                         src={imageUrl}
                         alt={withoutIds(activeTake.label)}
                         className="bin-ql-overlay__media"
-                        style={{ objectFit: 'contain', cursor: loupeOn ? 'crosshair' : 'default' }}
+                        style={{ objectFit: 'contain', cursor: loupeOn ? 'crosshair' : 'default', ...zoomStyle }}
                         draggable={false}
                         onLoad={(e) => setDims({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
                         onMouseMove={loupeOn ? onImgMove : undefined}
                         onMouseLeave={() => setLoupe(null)}
+                        {...panHandlers}
                     />
                 ) : (
                     <div className="bin-ql-overlay__empty">No preview available</div>
@@ -411,6 +444,17 @@ export default function BinQuickLook({
                             <InfoIcon /><span>Info</span>
                         </button>
                     )}
+                    {/* 100% VIEW: Fit | 100% (real pixels) — the real size said beside it */}
+                    {(isVideo || imageUrl) && (<>
+                        <button className={`bin-ql-tool ${zoom === null ? 'bin-ql-tool--active' : ''}`} title="Fit the window" onClick={() => { setZoom(null); setPan({ x: 0, y: 0 }); }}>
+                            <span>Fit</span>
+                        </button>
+                        <button className={`bin-ql-tool ${zoom !== null ? 'bin-ql-tool--active' : ''}`} disabled={!fileSize}
+                            title={fileSize ? 'Real pixels — 1 file pixel = 1 screen pixel (drag to look around)' : 'Its real size is not known yet'}
+                            onClick={showRealPixels}>
+                            <span>{zoom !== null && fileSize ? realPixelWords(fileSize) : '100%'}</span>
+                        </button>
+                    </>)}
                     {!isVideo && imageUrl && (
                         <button
                             className={`bin-ql-tool ${loupeOn ? 'bin-ql-tool--active' : ''}`}

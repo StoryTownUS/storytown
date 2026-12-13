@@ -58,6 +58,9 @@ export interface VideoAsk {
      *  perf transfer = 'performance-transfer'. Without it, cells another module sends (`wireOwner`) are left out:
      *  /api/generate-video can't run them. */
     ability?: Capability;
+    /** CHANGE-CARDS-SETTINGS: a Change it card's own your-GPU engines (`comfyui|<recipe>`, clip-tools cardGpuEngines) —
+     *  allowed beside the `ability` cells (a GPU recipe carries no maker ability; the card lists it as its engine). */
+    gpuEngines?: readonly string[];
     /** A clip job's source pixels (probed) — an engine that makes the clip at its source's size (LTX-2 19B restyle)
      *  prices and shows THESE; the run sends the same (changeVideo `source`). */
     source?: { w: number; h: number };
@@ -77,6 +80,9 @@ export interface VideoAsk {
     /** previs-5-true-price: the Muybridge shot this ask is for — a Previs cable into it (its Movement) is read for the cell
      *  that runs, and a lit one is priced as the maker's video-input send (previs-card movementSend). */
     shotId?: string;
+    /** UPRES LADDER: the shot's Draft row — the MAKER's own draft mode (ModelSpec.draft: Seedance 2.5, FLUX 3). Sent and
+     *  priced only on an engine that has one; on any other engine it is said, never silently dropped. */
+    draft?: boolean;
 }
 
 /** The fields that change the price — the SAME object the runner puts on the wire. */
@@ -88,7 +94,9 @@ export interface VideoSend { seconds: number; resolution?: string; aspect: strin
     /** S25 size truth: present only when the model's image-to-video takes NO shape (grid `i2vShapeFromImage`) — the
      *  first frame's shape it will come out in ('21:9'), null when the picture's size isn't known. The after-check
      *  compares the file with THIS, never with a shape that was not sent. */
-    followsFrame?: string | null }
+    followsFrame?: string | null;
+    /** UPRES LADDER: the maker's draft rides (shotProviderOptions `draft`) — priced as the draft. */
+    draft?: true }
 
 export interface VideoCell {
     /** The grid cell id ("manifestId|modelId") — what seg.modelPick stores; the pay card / ledger name it. */
@@ -217,7 +225,7 @@ export interface VideoCellDeps {
     /** A size a caller (perf-transfer) already decided when the ask names none. There is no film size (2026-11-25). */
     filmResolution?: string;
     /** Price one send (default: the Bridge price door, ad-job-quote.quoteVideoJob). Injected by tests. */
-    quote?: (input: { manifestId: string; modelId?: string; seconds: number; resolution?: string; aspect?: string; capability?: string; sourceWidth?: number; sourceHeight?: number; sourceSeconds?: number }) => Promise<{ usd: number; sizeText: string | null; videoInputSeconds?: number } | null>;
+    quote?: (input: { manifestId: string; modelId?: string; seconds: number; resolution?: string; aspect?: string; capability?: string; sourceWidth?: number; sourceHeight?: number; sourceSeconds?: number; draft?: boolean }) => Promise<{ usd: number; sizeText: string | null; videoInputSeconds?: number } | null>;
     /** The shot's Movement for a cell (default: previs-card shotMovement — the canvas wiring store). Injected by tests. */
     movement?: (shotId: string, pick: string, aspect: string) => { row: import('../previs-card').MovementRow | null; gone: string | null } | null;
 }
@@ -265,8 +273,24 @@ const BRIDGE_ROUTED = new Set(['text-to-video', 'image-to-video', 'audio-to-vide
 export function sourceTooSmall(manifestId: string, source?: { w: number; h: number }): string | null {
     const id = getProviderById(manifestId) ? manifestId : BRIDGE_PROVIDER_ALIASES[manifestId] ?? manifestId;
     const minPx = getProviderById(id)?.sourceMinPx;
-    return minPx && source && Math.min(source.w, source.h) < minPx
-        ? `needs a source clip at least ${minPx} px on its short side — this clip is ${source.w}×${source.h}. Upscale it first (Tools → Upscale)` : null;
+    // The maker's rule is the clip's HEIGHT (fal, live 2026-12-10: "Minimum height is 720 pixels. Found 624 pixels height.").
+    return minPx && source && source.h < minPx
+        ? `needs a clip at least ${minPx} px tall — this take is ${source.h}. Upscale it first` : null;
+}
+/** proofs-change-it: THE refusal for a too-small source — videoCell (shots) and the Change it card + its run say it. */
+export function sourceRefusal(words: string, manifestId: string, source?: { w: number; h: number } | null): string | null {
+    const small = sourceTooSmall(manifestId, source ?? undefined);
+    return small ? `${words} ${small} or pick another model. Nothing was spent.` : null;
+}
+/** change-it-polish-3 (live 2026-12-10: Kling 422 "min height 720" on a 1472 × 624 take): a Change it card SENDS a copy of a
+ *  take under the engine's height floor scaled up to the floor, SAME shape (even width) — the landing fits the result back
+ *  to the take's pixels (lib/take-fit). null = no floor / tall enough / unread. Shots (videoCell) still refuse.
+ *  ponytail: no maker max-width check (Kling 3840) — a take wider than 5.3:1 at 720 high is not a film shape. */
+export function sourceSendUp(manifestId: string, source?: { w: number; h: number } | null): { w: number; h: number; minPx: number } | null {
+    const id = getProviderById(manifestId) ? manifestId : BRIDGE_PROVIDER_ALIASES[manifestId] ?? manifestId;
+    const minPx = getProviderById(id)?.sourceMinPx;
+    if (!minPx || !source || source.h >= minPx) return null;
+    return { w: Math.round((source.w * minPx) / source.h / 2) * 2, h: minPx, minPx };
 }
 
 export function doorTakesJob(r: RankedModel, job: string): boolean {
@@ -401,7 +425,7 @@ export async function videoCell(ask: VideoAsk, deps: VideoCellDeps = {}): Promis
     const restyle = !ask.ability && clipCapabilityForJob(ask.job) === 'video-to-video';
     const ranked = all.filter((r) => {
         const cell = gridCellByMenuId(idOf(r));
-        if (ask.ability) return !!cell?.abilities?.includes(ask.ability);
+        if (ask.ability) return !!cell?.abilities?.includes(ask.ability) || !!ask.gpuEngines?.includes(idOf(r));
         if (cell?.wireOwner) return false;
         // S3-28 (owner ship bar 2026-11-13): a shot job the run door can't take is never offered — the Bridge's route()
         // picks a door ONLY by its manifest `capabilities` (Seedance 2.0 has no text-to-video endpoint wired; the research
@@ -454,8 +478,8 @@ export async function videoCell(ask: VideoAsk, deps: VideoCellDeps = {}): Promis
     const words = door.viaRefDoor ? `${door.name} · ${doorOf(row)}` : rowWords(row);
     const notes: string[] = doorLine ? [doorLine] : [];
     // S3-17: a source clip smaller than the maker takes is refused BEFORE the card — never a fal 422 after Go ahead.
-    const small = sourceTooSmall(door.manifestId, ask.source);
-    if (small) return { error: `${words} ${small} or pick another engine. Nothing was spent.` };
+    const small = sourceRefusal(words, door.manifestId, ask.source);
+    if (small) return { error: small };
 
     // Length: a clip/sound job follows its source; a shot gets the door's own nearest length — said before the run.
     const follows = capability === 'video-to-video' || capability === 'audio-to-video';
@@ -496,6 +520,11 @@ export async function videoCell(ask: VideoAsk, deps: VideoCellDeps = {}): Promis
     // shapes-menu (owner 2026-11-25): a video is never trimmed in the browser — the card names the engine's nearest shapes instead.
     else if (aspect !== askedAspect) notes.push(`${aspect} — the closest shape ${words} makes (it doesn't make ${askedAspect}). Its nearest shapes: ${nearestAspects(doorAspects(door.manifestId, door.modelId), askedAspect).join(', ')} — pick one or another engine; a video is not trimmed to ${askedAspect}.`);
     const send: VideoSend = { seconds, ...(resolution ? { resolution } : {}), aspect, ...(ask.fps ? { fps: ask.fps } : {}), ...(fromPicture ? { followsFrame: frameShape } : {}) };
+    // UPRES LADDER: the maker's draft rides only on an engine whose manifest declares one — else said, never dropped silently.
+    if (ask.draft) {
+        if (getProviderById(door.manifestId)?.models.find((m) => m.id === door.modelId)?.draft) send.draft = true;
+        else notes.push(`${words} has no draft mode of its own — it will be made at the size shown (its smallest size is its draft).`);
+    }
     if (dfr) {
         const temporal = temporalOfFps(ask.fps), spatial: DfrSpatial = ask.spatial === 2 ? 2 : 1;
         if (ask.fps && !(DFR_FPS as readonly number[]).includes(ask.fps)) notes.push(`${words} makes 24, 48 or 96 fps — it will be made at 24 fps, not ${ask.fps}.`);
@@ -534,7 +563,7 @@ export async function videoCell(ask: VideoAsk, deps: VideoCellDeps = {}): Promis
     }
     if (!local) {
         const quote = deps.quote ?? (await import('@/lib/assistant-director/ad-job-quote')).quoteVideoJob;
-        const q = await quote({ manifestId: door.manifestId, ...(door.modelId ? { modelId: door.modelId } : {}), seconds, ...(resolution ? { resolution } : {}), aspect: send.aspect,
+        const q = await quote({ manifestId: door.manifestId, ...(door.modelId ? { modelId: door.modelId } : {}), seconds, ...(resolution ? { resolution } : {}), aspect: send.aspect, ...(send.draft ? { draft: true } : {}),
             capability: ride ? ride.capability : capability, ...(ride ? { sourceSeconds: ride.sourceSeconds } : {}),
             ...(follows && ask.source ? { sourceWidth: ask.source.w, sourceHeight: ask.source.h } : {}) }).catch(() => null);
         // A riding movement the price door did NOT price (no video-input price published / known) → refused, loud. Never

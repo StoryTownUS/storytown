@@ -99,7 +99,7 @@ describe('cutout-as-take lock', () => {
 
     it('3. the AD SEES the composite: lookAtTimelineFrame (paid look, reads only) + lookAtPicture opens a video key + the send looks', () => {
         const t = getADTool('lookAtTimelineFrame')!;
-        expect(AD_TOOLS.at(-18)?.key).toBe('lookAtTimelineFrame'); // shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2-play +2 2026-11-30 (playShotInRoom, playSceneInRoom); rehearsal-5 +1 2026-11-28 (setClipOn); set-viewer +2 2026-11-29 (openLocationSet, takeSetPicture); previs-1 +1 2026-11-30 (setPersonAction)
+        expect(AD_TOOLS.at(-19)?.key).toBe('lookAtTimelineFrame'); // take-reuse +1 2026-12-11 (reuseTakeRecipe); shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2-play +2 2026-11-30 (playShotInRoom, playSceneInRoom); rehearsal-5 +1 2026-11-28 (setClipOn); set-viewer +2 2026-11-29 (openLocationSet, takeSetPicture); previs-1 +1 2026-11-30 (setPersonAction)
         expect(t.reads).toBe(true);
         expect(t.paidWhen?.({})).toBe(true);
         expect(READ_ONLY.has('lookAtTimelineFrame')).toBe(true);
@@ -122,12 +122,12 @@ describe('cutout-as-take lock', () => {
 
     it('5. Kling O3 Edit is not offered as ready for a 1536×672 clip — it says ≥720 and offers Upscale first', () => {
         const why = sourceTooSmall('fal-kling-o3-edit', { w: 1536, h: 672 })!;
-        expect(why).toMatch(/at least 720 px on its short side — this clip is 1536×672\. Upscale it first/);
+        expect(why).toMatch(/at least 720 px tall — this take is 672\. Upscale it first/);
         expect(sourceTooSmall('fal-kling-o3-edit', { w: 1920, h: 1080 })).toBeNull();
         const tools = src('lib/assistant-director/ad-muybridge-tools.ts');
         expect(tools).toMatch(/sourceTooSmall\(ranked\[i\]\.model\.manifestId, src\)/);
         expect(tools).toMatch(/ready: false, why: `\$\{why\} — addToolCard kind "upscale"/);
-        expect(src('components/vpb/ltx/video-cell.ts')).toMatch(/const small = sourceTooSmall\(door\.manifestId, ask\.source\)/); // the run says the same words
+        expect(src('components/vpb/ltx/video-cell.ts')).toMatch(/const small = sourceRefusal\(words, door\.manifestId, ask\.source\)/); // the run says the same words
     });
 
     it('6. a pro file over the cloud limit: one plain line on the card, never a Bell', async () => {

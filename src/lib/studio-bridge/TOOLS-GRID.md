@@ -24,6 +24,16 @@ resolves to via `CAPABILITY_TO_JOB`, menu-models-builder.ts) · **engines in gri
 
 ## Still (image) tools — src/components/vpb/tool-manifest.ts `STILL_TOOLS`
 
+UPRES LADDER (2026-12-08): `finish-draft` ALSO carries GRID cells — the makers' own "same take, bigger" doors
+(`fal-seedance-2.5-draft-complete`, `fal-flux3-draft-enhance`). Left OFF the header list above on purpose: no tool
+card lists them; they are reached only through the clip's Finish row / the AD's makeIt4k (one door, `upscale4k`).
+
+GPT-IMAGE-FAL (2026-12-11): `fal-gpt-image` adds fal cells for GPT-Image-2.6 Sunburst / Flare on the SAME rows as the
+OpenAI door — `text-to-image` + `image-edit` (instruct-edit, inpaint with mask). Not proven (no real run yet).
+Sizes (fix 2026-12-11): real pixels sent as {width,height}, 1K/2K/4K × 16:9, 9:16, 1:1, 4:3, 3:4, 3:2, 2:3, 2.39:1 — up to
+3840×2160 (pixel-table `FAL_GPT_TABLE`). Price $0.053 at 1024×1024 · high quality · low reasoning (fal's only example).
+Not wired: GIF, SVG (a still picture only), number of pictures > 1 (one picture per run).
+
 | tool | job | engines in grid | engines tool lists today | mismatch |
 |---|---|---|---|---|
 | `to-video` (Animate → Video) | opens an Output node (no job of its own) | n/a | n/a — opens the Output node's own provider picker | none — the Output node's picker already reads `rankModels`/GRID via `segment-provider-pick.ts` |
@@ -45,16 +55,16 @@ resolves to via `CAPABILITY_TO_JOB`, menu-models-builder.ts) · **engines in gri
 | tool | job | engines in grid | engines tool lists today | mismatch |
 |---|---|---|---|---|
 | `motion` (Motion/Transition) | `keyframes` (keyframed-multi) | keyframes cells | "Luma Ray3.2 (keyframes)" | **mismatch** — hand text; `runState:'soon'` so not live yet |
-| `edit-video` | `video-to-video` | video-to-video cells | no `engine` text set | soon, no mismatch to list (none claimed) |
-| `relight` ("Relight") | **no capability set — no job** | — | "Change the lighting of a clip" (description only) | **no engine yet**, honestly: code comment says *"No Bridge video-relight capability yet — 'relight' is image-only. soon anyway."* Image-side relight already exists as the `relight` **Capability** (`CAPABILITY_TO_JOB['relight'] = 'image-edit'`) but no manifest declares it yet, so even the image-edit job carries no cell whose door actually offers video/`relight`. Leave as "no engine yet" until a provider ships it. |
-| `replace-char` ("Recast" family #1) | `capabilityCategory:'video'` — **category gate, not a job**, so `toolEngines()` can't rank it today | n/a (category, not job) | "LTX-2.3 Reimagine (local ComfyUI) / Akool / Runway" | **mismatch** — hand text; needs a real `Job` (closest: `video-to-video`) before `toolEngines('video-to-video', ctx)` can replace the category boolean |
+| `edit-video` ("Edit Video" / Clean Plate) | `video-to-video` + `gridAbility:'region-edit-video'` | Aleph 2.0, Kling 3.0 Omni Edit Standard/Pro/4K, Seedance 2.5 (fal) | `changeEngineRows` = `toolEnginePicks(job, {ability})` + your-GPU `cardGpuEngines('edit-video')` (LTX Clean Plate / Instant Shave / Cross-Eyed) | none — CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): only models whose OWN `capabilities` carry the tag (maker docs: add/remove/swap things by words) |
+| `relight` ("Relight" / Day to Night) | `video-to-video` + `gridAbility:'relight-video'` | MiniMax H3 Max Relight, Aleph 2.0, Kling 3.0 Omni Edit ×3, Ray3.2 (fal + Luma), LTX-2.3 22B, LTX 2.3 Quality Day to Night (the Day to Night row opens on it) — LTX-2 19B (+ Distilled) closed: retired by fal 2026-12-10 | same + your-GPU LTX Relight / Day to Night | none — CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): only models whose OWN `capabilities` carry the tag |
+| `replace-char` ("Replace Character") | `video-to-video` + `gridAbility:'performance-transfer'` | Act-Two, Genjutsu, Kling 3.0 Motion Control, LivePortrait (FACE ONLY — only here), LTX-2.3 22B (19B closed 2026-12-10), MiniMax H3 Max Recast, Ray3.2 (Luma), Wan 2.2 Animate Replace (fal + Replicate), Akool | `changeEngineRows` (perf door `transferPerformance`) | none |
 | `extend-video` | `extend` | extend cells | "Luma Ray3.2" | **mismatch** — hand text; `toolEngines('extend', ctx)` now has the real ranked list |
-| `restyle` | `capabilityCategory:'video'` | n/a (category) | "LTX-2.3 Reimagine (local ComfyUI) / Luma / Runway" | same class of mismatch as `replace-char` |
-| `performance-reimagine` ("Recast" proper) | `capabilityCategory:'video'` (closest real `Job`: `video-to-video`, via `performance-transfer` capability) | video-to-video cells **filtered by ability** — `toolEngines('video-to-video', ctx, {ability:'performance-transfer'})`. TOOLS-G2a (2026-11-07) gave 5 hand-kept engines a real GRID cell carrying `performance-transfer` (higgsfield\|higgsfield/genjutsu/motion-transfer/v1.0, luma-ray\|ray-3.2, runway\|act-two, kling\|kling-v3, fal-ltx\|ltx-2-19b); GRID-9cad (2026-11-07) added a 6th — `fal-minimax-h3-max-recast\|minimax-h3-max-recast` (real `ProviderManifest`, NOT proven — no `MODEL_PROOFS` row) | **`PerfReimagineBody.tsx`'s own `ENGINE_LABELS`** — a hand-kept `Record<Engine,string>` (`auto, higgsfield-genjutsu, luma-ray-edit, runway-act-two, kling-motion, ltx-control, minimax-h3-max-recast`) feeding a pill picker | **grid fixed (TOOLS-G2a + GRID-9cad); tool still hand-kept** — the pill list is a literal hardcoded id→label map in the `.tsx`; GRID now has every one of its 6 engines with the real ability, so the swap to `toolEngines(..., {ability:'performance-transfer'})` (bridgedev, child card) will LOSE NOTHING |
+| `restyle` (Restyle / Layout to Render) | `video-to-video` + `gridAbility:'restyle-video'` | Aleph 2.0, Seedance 2.5 (fal), Kling 3.0 Omni Edit ×3, LTX-2.3 22B, LTX 2.5 Shot Edit, LTX 2.3 Quality Render to Real (the Layout to Render row opens on it), MiniMax H3 Max 3D to Video, Ray3.2 (fal + Luma) — LTX-2 19B (+ Distilled) closed 2026-12-10 | same + your-GPU Union Control / Reimagine / Layout to Render | none — CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): only models whose OWN `capabilities` carry the tag. NOT on it (doc): Seedance 2.0 + MiniMax H3 Max Reference (no video-to-video wire), Seedance 2.5 on OpenRouter ("supported_tasks: null" = generates only), Higgsfield Cinema Studio 4.0 ("Editing and extension use the separate Seedance 2.5 endpoints"), MiniMax H3 Max Camera (picture in) |
+| `performance-reimagine` ("Reimagine") | `video-to-video` + `gridAbility:'reimagine-performance'` | the Replace Character list minus LivePortrait (face only) | `changeEngineRows` (perf door) | none — CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): only models whose OWN `capabilities` carry the tag |
 | `upscale-video` | `capabilityCategory:'video'` (closest real `Job`: `upscale-video`) | upscale-video cells | "x4 IC-LoRA upscaler (local ComfyUI) / Topaz" | **mismatch** — hand text + category gate instead of `toolEngines('upscale-video', ctx)` |
 | `speed-ramp` (soon), `stabilize` (soon) | no capability → no job | — | — | **no engine yet**, honest |
 | `blocking` | `video-conditioning` → `video-to-video` | video-to-video cells | "Seedance 2.0 (video-conditioning via fal)" | **mismatch** — hand text, single engine named instead of the ranked list |
-| `vfx`, `replace-bg-video` | `capabilityCategory:'video'` — no job | — | description only, no `engine` text | no engine claimed, category gate stands |
+| `vfx`, `replace-bg-video` | `video-to-video` + `gridAbility:'vfx-video'` / `'background-video'` | VFX: Aleph 2.0, Kling 3.0 Omni Edit ×3, Seedance 2.5 (fal), LTX 2.3 Quality Water Simulation (the Water row opens on it). Background: those + Ray3.2 (fal + Luma), LTX-2.3 22B (19B closed 2026-12-10) | same + your-GPU (`vfx`: LTX Water; `replace-bg-video`: LTX Remove or Replace) | none — CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): only models whose OWN `capabilities` carry the tag |
 
 ## Audio tools — `AUDIO_TOOLS`
 
@@ -97,12 +107,20 @@ Eraser only (1); `video-matte`/`grade` already OK (unchanged by this card).
 | Engine | Door | Price | Status |
 |---|---|---|---|
 | SeedVR2 Video Upscale | `fal-seedvr\|seedvr2` | $0.25 min + $0.001/MP | not tested, usable |
-| FlashVSR Video Upscale | `fal-flashvsr\|flashvsr` | $/MP (fal-deprecated endpoint — unverified door) | not tested, usable |
+| ~~FlashVSR Video Upscale~~ | ~~`fal-flashvsr\|flashvsr`~~ | RETIRED 2026-12-08 (fal: deprecated) → FlashVSR+ (retired-models.ts) | off (off-models/) |
+| FlashVSR+ (UPRES LADDER 2026-12-08) | `fal-flashvsr-plus\|flashvsr-plus` | $0.0005/MP of output | not tested, usable |
+| Flux Video Upscale (UPRES LADDER 2026-12-08) | `fal-flux-video-upscale\|flux-video-upscale` | $0.084–$0.474/s of output (size × mode) | not tested, usable |
+| Crystal Upscaler [Video] (MORE UPSCALERS 2026-12-08) | `fal-crystal-video-upscaler\|crystal-video-upscaler` | $0.10/MP/s of output | **proven 2026-12-08** (1472 × 624 → 2546 × 1080, 38 s); sizes floor to even (measured) |
+| Topaz Upscale Video Generative (MORE UPSCALERS 2026-12-08) | `fal-topaz-video-generative-upscale\|topaz-starlight-upscale` | $0.12 / $0.26 per s (≤1080p / 4K) | **proven 2026-12-08** (1472 × 624 → 2544 × 1078); long side floors to ×4, short follows (measured) |
+| ~~Video Upscaler~~ (RealESRGAN) | `fal-video-upscaler\|video-upscaler` | RETIRED by fal 2026-12-08 — HTTP 410 "This endpoint is deprecated and no longer available." (`retiringAt`, kept registered) | closed: in no engine list, refused if named; Models page shows it closed |
+| LTX 2.5 Upscale (UPRES LADDER 2026-12-08, up to 8K) | `fal-ltx-25-upscale\|ltx-2.5-upscale` | $0.08 / $0.30 / $1.20 per s of input (1080p / 4K / 8K) | not tested, usable |
 | Bria Video Upscaling | `fal-bria-video-upscale\|bria-video-upscale` (new manifest, `bria/video/increase-resolution`, checked 2026-11-08) | $0.14/s | not tested, usable |
-| Topaz Upscale Video | `post-processing-router:topaz-fal` | existing | proven |
-| Topaz Upscale Video | `post-processing-router:topaz-replicate` | existing | proven |
-| LTX-2.3 Pixel Upscaler (x4 IC-LoRA) | **GPU door** `comfyui\|ltx-pixel-upscaler-4k-v2` | $0, your GPU time | not connected (no GPU) / usable when connected |
-| LTX-2.5 Upscale 2x (LTX takes only) | **GPU door** `comfyui\|ltx-2.5-upscale-2x` | $0, your GPU time | not connected (no GPU) / usable when connected |
+| ~~Topaz Upscale Video~~ | ~~`post-processing-router:topaz-fal` / `:topaz-replicate`~~ | REMOVED 2026-12-08 (owner: one door — the old Upscale Video modifier's router). Topaz on fal = Topaz Precision / Creative manifests | gone |
+| LTX-2.3 Pixel Upscaler (x4 IC-LoRA) | **GPU door** `comfyui\|ltx-pixel-upscaler-4k-v2` | $0, your GPU time | grayed: archived recipe only |
+| LTX-2.5 Upscale 2x (LTX takes only) | **GPU door** `comfyui\|ltx-2.5-upscale-2x` | $0, your GPU time | runs from the card (needs the take's own words in Prompt), max short 2176 |
+| LTX-2.5 Pixel Upscaler x2 (ONE-DOOR 2026-12-08) | **GPU door** `comfyui\|ltx-upscale-x2` | $0, your GPU time | runs from the card: 2× the clip, max short 2176 |
+| LTX-2.3 Pixel Upscaler x4 (ONE-DOOR 2026-12-08) | **GPU door** `comfyui\|ltx-upscale-x4` | $0, your GPU time | grayed: its 540p → 2160p check isn't done (ltx-gpu-tools reason) |
+| LTX-2.5 Tiled Fusion 4K / 8K (ONE-DOOR 2026-12-08) | **GPU door** `comfyui\|ltx-tiled-fusion-4k` | $0, your GPU time | runs from the card: FullHD / 4K / 8K by the picked Size, max short 4320 |
 
 Root cause (per the card): SeedVR2 and FlashVSR were already fully-wired manifests (real
 request/response/async-poll code — SeedVR2 even has PRORES4444 output) but their
@@ -209,3 +227,66 @@ change, flagged for Axon/research-file owner, not folded into an unrelated card.
    real GRID cell — checked structurally (every returned `ToolEngine.cell` is
    `===` (same reference) to a cell actually in `GRID`), so it can't drift from a
    copy.
+
+
+## CHANGE-IT CARDS (owner GO 2026-12-08) — the clip menu's Change it rows = these cards
+Row → card → engine job: Reimagine → `performance-reimagine` (video-to-video, ability performance-transfer) · Restyle,
+Layout to Render → `restyle` · Replace Character → `replace-char` (performance-transfer) · Relight, Day to Night →
+`relight` · Remove or Replace → `replace-bg-video` · Clean Plate → `edit-video` · Water → `vfx` (all video-to-video).
+Your-GPU recipes are engines inside the card (`clip-tools.ts cardGpuEngines`, from the ONE GPU table `LTX_GPU_TOOLS`).
+NOT GRID cells yet (they run, the Models page can't show them — pre-existing, listed shrink-only in
+`change-it-cards-lock.test.ts`): ltx-relight, ltx-day-to-night, ltx-clean-plate, ltx-water, ltx-instant-shave,
+ltx-cross-eyed, ltx-layout-to-render, ltx-inpaint. Adding them needs research rows in the capability map (scripts/build-capability-map.mjs).
+
+## CHANGE-IT CARDS: ONE FACE (owner GO 2026-12-09)
+Every Change it card reads the GRID for its face: Model menu = `toolEnginePicks` (no 'auto') + `cardGpuEngines`, grouped by door;
+Size = `changeCardSizes`; Draft/Final only when the ModelSpec has both `draft` and `finish`; extra picture slot only when
+`videoReferencePlan(..., 'video-to-video', ...)` takes one (Replace Character = Character picture). No price on the card.
+Ability fact: `ModelSpec.guideFrames` — `guideFramesOf(menuId)` in grid.ts (see GUIDE FRAMES below for its shape today).
+No price / size / door changed; BOARD unchanged.
+
+## CHANGE-IT CARDS: EACH MODEL'S OWN SETTINGS (owner GO 2026-12-09)
+Each Change card engine's rows = its `ModelSpec.cardSettings` (maker field names, main + "More settings"); the card, Expand,
+Make it and the AD read that one list. Grid changes: MiniMax H3 Max Relight sizes = fal's own (480p / 720p→768P / 1080p /
+1440p→2K, own price row `minimax/h3-max/relight`); Seedance 2.5 fal no longer shows Extend (no extend wire). Maker field
+lists: `src/__tests__/fixtures/maker-fields/change-card-engines.json`. Lock `change-cards-settings-lock`.
+
+## GUIDE FRAMES FOLLOW THE MODEL (owner GO 2026-12-09, cc/guide-frames)
+`ModelSpec.guideFrames` is now ONE description per model (`GuideFramesSpec`), read by `guideFramesOf(menuId)` → the card strip,
+Expand, Make it and the AD. Cells (= BOARD "Guide frames on a video edit"):
+| Cell | Kind | Wire (maker doc) |
+|---|---|---|
+| `fal-luma-modify\|ray-3.2-video-to-video` (NEW ability) | pinned ≤64, excludes `start_image_url` | `keyframes` + `keyframe_indexes` (fal schema) |
+| `luma-ray\|ray-3.2` | pinned ≤64, excludes `start_frame` | `video.edit.keyframes` [{url}] + `video.edit.keyframe_indexes` (Luma Agents API) |
+| `fal-ltx\|ltx-2-19b` (NEW ability) | start-end | `image_url` / `end_image_url` (+ `image_strength` / `end_image_strength`) |
+| `fal-ltx\|ltx-2-19b-distilled` (NEW ability) | start-end | same fields |
+| `fal-ltx\|ltx-2-5-shot-edit` (LTX-LATEST 2026-12-10) | pinned ≤10 | `keyframes` [{`image_url`, `time` (s)}] — the strip's looks + each pin's frame time |
+Every other Change it engine: none (no strip). Other grid changes in the same commit set: Ray 3.2 (fal) Size row = fal's
+`resolution` enum 540p / 720p / 1080p (no pixel size published by fal or Luma — the maker's words are shown); Wan 2.2 Animate
+(fal) + 580p (fal: $0.06 per 16-frame second, no pixel size published); Luma direct door moved from `api.lumalabs.ai/dream-machine/v1`
+to `agents.lumalabs.ai/v1` (Ray 3.2 is documented only there; result `output[].url`; source ≤18 s).
+
+## LTX-LATEST (owner 2026-12-10: "don't retire LTX, make sure we have the latest one")
+fal stopped serving LTX-2 19B (live HTTP 410). Its two rows STAY on the grid, CLOSED (`ModelSpec.retiringAt` 2026-12-10 +
+`replacedBy`), out of every menu; a saved card on one says "LTX-2 19B was retired by fal — pick another" with LTX-2.3 22B
+pre-picked (written, never run). Rows added (all fal, not tested):
+| Cell | Cards | Price (fal llms.txt, 2026-12-10) |
+|---|---|---|
+| `fal-ltx\|ltx-2-3-22b-v2v` LTX-2.3 22B | Restyle, Reimagine, Replace Character, Relight, Replace Background — makes each side rounded UP to 32 (1280×720 → 1280×736, 1920×1080 → 1920×1088; the card promises + sends that, LTX-FIX 2026-12-10) | $0.001605 / MP (w×h×frames, rounded up) |
+| `fal-ltx\|ltx-2-5-shot-edit` LTX 2.5 Shot Edit | Restyle, Edit Video (guide frames pinned, at least 1, ≤10 — none = Make it blocked on the card and refused by the AD before any Go-ahead) | $0.12/s input ≤720p, $0.17/s ≤1080p |
+| `fal-ltx-quality-effects\|ltx-2-3-quality-day-to-night` | Relight (Day to Night row pre-picks it) | $0.0024075 / MP |
+| `fal-ltx-quality-effects\|ltx-2-3-quality-clean-plate` | Edit Video (Clean Plate row) | $0.0024075 / MP |
+| `fal-ltx-quality-effects\|ltx-2-3-quality-water-simulation` | VFX (Water row) | $0.0024075 / MP |
+| `fal-ltx-quality-effects\|ltx-2-3-quality-render-to-real` | Restyle (Layout to Render row) | $0.0024075 / MP (detail refine = 2× sides) |
+| `fal-ltx-25-hdr\|ltx-2-5-sdr-to-hdr` LTX 2.5 SDR to HDR | HDR card (`hdr-look`) | $0.20/s ≤1080p, $0.40 ≤1440p, $0.80 above |
+Already on: LTX 2.5 Upscale (Upscale card). Available on fal, no card yet: LTX 2.5 Reframe (the Reframe row is a your-GPU
+recipe, no engine list), and the other LTX 2.3 Quality jobs (inpaint, outpaint, deblur, extend-video, reference-video-to-video).
+Lock: `ltx-latest-lock.test.ts`.
+
+## Source floors — sent scaled (change-it-polish-3, 2026-12-11)
+- A maker that refuses short clips declares `sourceMinPx` (the HEIGHT) on its manifest — today **Kling 3.0 Omni Edit**
+  (Standard / Pro / 4K, fal): 720 px (fal 422 "Minimum height is 720 pixels. Found 624 pixels height.").
+- Change it cards never refuse it: the take is SENT as a copy scaled up to the floor, same shape (video-cell `sourceSendUp`,
+  ffmpeg.wasm `take-fit` `scaleClipTo`): Take 1 1472 × 624 → sent 1698 × 720; the result lands fitted back to 1472 × 624.
+  The card's Size row and the Go-ahead say "sent at 1698 × 720 — … needs 720 px high; comes back 1472 × 624"; the Go-ahead
+  prices the SENT copy. Shots (videoCell) still refuse a short source. Grid cell `fitsToShot` carries the floor line.

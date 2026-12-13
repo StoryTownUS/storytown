@@ -54,7 +54,20 @@ export type VideoCapability =
     // TOOLS-G2a). 'colorize' is a separate job (black-and-white footage only).
     | 'hdr-look'             // LTX-2.3 Quality HDR grade (fal-ai/ltx-2.3-quality/hdr)
     | 'color-grade'          // ability tag only — added to existing video-to-video edit models
-    | 'colorize';            // black-and-white → color (LTX-2.3 Quality Colorization, Topaz Colorize Video)
+    | 'colorize'             // black-and-white → color (LTX-2.3 Quality Colorization, Topaz Colorize Video)
+    // UPRES LADDER (owner 2026-12-08): the maker's own "finish a draft" door (Seedance 2.5 draft/complete, FLUX 3
+    // draft-enhance) — re-renders THE SAME take bigger from the draft's kept id/cache. Ability tag on the MODEL only
+    // (manifest-level stays 'video-to-video'); job 'finish-draft'. Never an Upscale-card or Restyle engine.
+    | 'finish-draft'
+    // CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): which Change it card a video-edit model belongs on — ability TAGS
+    // only (never sent on the wire; job 'video-to-video'), set on the MODEL from the maker's own docs
+    // (research/change-cards-mockup). Each card's `gridAbility` (tool-manifest.ts) reads exactly one.
+    | 'restyle-video'          // Restyle / Layout to Render: a whole new look on the same shot
+    | 'relight-video'          // Relight / Day to Night
+    | 'background-video'       // Replace Background
+    | 'region-edit-video'      // Edit Video / Clean Plate: add, remove or swap things by words
+    | 'vfx-video'              // VFX / Water
+    | 'reimagine-performance'; // Reimagine: keep the whole performance, change the world (performance-transfer minus face-only)
 
 
 /** Audio-specific capabilities */
@@ -130,7 +143,14 @@ export const CAPABILITY_CATEGORY: Record<Capability, CapabilityCategory> = {
     'clean-plate':          'video',   // TOOLS-C2: Bria Video Eraser (mask-based object removal)
     'hdr-look':             'video',   // TOOLS-C3: LTX-2.3 Quality HDR grade
     'color-grade':          'video',   // TOOLS-C3: ability tag only, added to existing video-to-video edit models
-    'colorize':              'video',   // TOOLS-C3: LTX-2.3 Quality Colorization / Topaz Colorize Video
+    'colorize':              'video',
+    'restyle-video':        'video',   // CHANGE-CARDS-SETTINGS ability tags (Change it cards)
+    'relight-video':        'video',
+    'background-video':     'video',
+    'region-edit-video':    'video',
+    'vfx-video':            'video',
+    'reimagine-performance': 'video',
+    'finish-draft':          'video',   // UPRES LADDER: Seedance 2.5 draft/complete, FLUX 3 draft-enhance   // TOOLS-C3: LTX-2.3 Quality Colorization / Topaz Colorize Video
     'prompt-rewrite':       'video',   // maker-side prompt rewrite knob — only video makers expose it today
     'text-to-speech':       'audio',
     'voice-clone':          'audio',
@@ -258,6 +278,10 @@ export interface ModelSpec {
      *  director's click, and the ledger never records a guessed number. `costPerUnit` stays 0 alongside it. */
     priceNote?: string;
 
+    /** The size / settings the listed `costPerUnit` is quoted at, when the maker publishes ONE example and no per-size
+     *  table (fal GPT Image: "1024×1024 · high quality · low reasoning"). The Models page shows it beside the price. */
+    priceAt?: string;
+
     /** VIDEO-GRID (2026-11-11): this model's wire is new on its door and was never run — the door's
      *  `wireVerified` (earned by OTHER models, e.g. Runway Gen-4.5 / LTX-2.5) never marks it proven; only an
      *  EXACT MODEL_PROOFS row does (same rule `wireOwner` had, menu-models-builder.ts). */
@@ -292,6 +316,42 @@ export interface ModelSpec {
 
     /** Supported resolution sizes (e.g. ['1024x1024', '1792x1024']). Feeds the A1 size selector. */
     supportedSizes?: string[];
+
+    /** UPRES LADDER (owner 2026-12-08, "draft to 8K"): the MAKER's own draft mode for this video model — the run sends
+     *  the maker's draft switch (Seedance 2.5 `draft: true`; FLUX 3 its `/draft` endpoints) and the take keeps what the
+     *  finish needs (`keeps`). Absent = no maker draft; the ladder's draft is then the model's smallest real size.
+     *  Read ONLY through `upres-ladder.ts`. */
+    draft?: {
+        /** The size the maker's draft makes (Seedance: 480p, FLUX 3: 720p) — a pixel-table setting. */
+        resolution: Resolution;
+        /** The take fact the finish door needs (kept in the take's settings — durable, never memory only). */
+        keeps: 'draft_id' | 'draft_cache_url';
+        /** How long the maker keeps a draft finishable (Seedance: 14 days, same account). Absent = not documented. */
+        validDays?: number;
+        sourceUrl: string;
+        checkedAt: string;
+    };
+    /** UPRES LADDER: "finish natively" — re-render THE SAME take bigger on the maker's own finish door.
+     *  `door` = the GRID menu id (`manifestId|modelId`) of the finish model; `resolutions` = the sizes it makes. */
+    finish?: { door: string; resolutions: Resolution[]; sourceUrl: string; checkedAt: string };
+    /** UPRES LADDER: upscale-video engines only — the biggest SHORT edge the maker's own docs allow for the output
+     *  (2160 = 3840 × 2160, 4320 = 7680 × 4320). The Upscale card shows a size only up to this; absent = 2160. */
+    upscaleMaxShortEdge?: number;
+    /** SOURCE-SIZE TRUTH (owner 2026-12-08: "allow whatever combination the model allows"): HOW this upscale engine
+     *  turns a clip into its output, copied from the maker's doc (field + enum verbatim). `upscale-outputs.ts`
+     *  `upscaleOutputs` reads it to list EVERY output the engine can make from a measured source:
+     *    factors — a fixed factor enum (Bria desired_increase 2|4, Kandinsky 2|2.25|4) → source × factor;
+     *    range   — a free factor (min–max) → width-match + height-match + whole factors, all in the source's shape;
+     *    enum    — a named size (resolution "1080p" | "4k" …) whose pixels for a non-16:9 clip the doc doesn't give →
+     *              rows marked "size confirmed after first run". `biggerOnBothSides` = the maker refuses a target that
+     *              isn't bigger than the source (Gemini: "Must be higher than the source video's resolution").
+     *  `round` = how the engine really rounds source × factor (pixel-table `upscaledPx`, measured 2026-12-08).
+     *  `snaps` = the maker may pick its own size (Topaz Astra 2) → every row unconfirmed. The box = upscaleMaxShortEdge
+     *  on the short side and × 16/9 on the long side (4K = 3840 × 2160). */
+    upscaleRule?:
+        | { kind: 'factors'; field: string; factors: readonly number[]; snaps?: boolean }
+        | { kind: 'range'; field: string; min: number; max: number; snaps?: boolean; round?: import('./pixel-table').UpscaleRound }
+        | { kind: 'enum'; field: string; values: ReadonlyArray<{ wire: string; short: number }>; biggerOnBothSides?: boolean };
 
     /** Video: this model's OWN size settings when narrower than its door's (pixelOffers → videoCell clamps to them). */
     resolutions?: Resolution[];
@@ -329,6 +389,17 @@ export interface ModelSpec {
      *  reference picture on its reference endpoint, so the video does not open on it (Higgsfield Cinema Studio's
      *  image_urls; MiniMax H3 Max Reference). A shot that starts from a first frame is refused on it (plain stop). */
     firstFrameIsReference?: boolean;
+    /** GUIDE FRAMES (owner GO 2026-12-09): how this model takes guide frames on a video edit, exactly as its manifest's
+     *  wire sends them — the card's strip, Expand, Make it and the AD all read this ONE description (`guideFramesOf`,
+     *  grid.ts). Absent = it takes none (no strip). */
+    guideFrames?: GuideFramesSpec;
+
+    /** LTX-LATEST (owner 2026-12-10): ONE model of a door retired by its maker (the door's other models still run) —
+     *  same meaning as the manifest-wide `retiringAt` / `retiringNote`, read by the grid cell. The row STAYS (marked
+     *  closed); `replacedBy` = the `manifestId|modelId` a saved card on it gets pre-picked (never run by itself). */
+    retiringAt?: string;
+    retiringNote?: string;
+    replacedBy?: string;
 
     /** GRID-OUT (owner, 2026-11-07): every real output/deliverable option the maker's OWN
      *  schema/docs publish for THIS model — see OutputOptions below. Absent = the maker's
@@ -904,6 +975,11 @@ export interface ProviderManifest {
     /** Organization name for grouping (e.g. 'fal.ai') */
     organization: string;
 
+    /** fal doors only (grid-locks 2026-12-08): EVERY fal endpoint id this manifest can send, for the weekly fal
+     *  check (`catalog/fal-drift.ts`). Absent = the model ids that look like endpoint ids (contain '/').
+     *  Lock: `fal-endpoints-lock.test.ts` (whatever requestTransformer / the file's literals can send must be here). */
+    falEndpoints?: readonly string[];
+
     /** URL to provider icon/logo */
     iconUrl?: string;
 
@@ -978,8 +1054,9 @@ export interface ProviderManifest {
      * The MuyBridge Output node reads this to reshape controls per provider.
      */
     videoControls?: VideoControlsDescriptor;
-    /** S3-17 (owner ship bar 2026-11-13): the shortest side, in pixels, of a SOURCE clip the maker accepts (Kling O3
-     *  Edit: 720 — fal 422 "Minimum height is 720 pixels"). The video decider refuses a smaller source before the card. */
+    /** S3-17 (owner ship bar 2026-11-13): the smallest HEIGHT, in pixels, of a SOURCE clip the maker accepts (Kling O3
+     *  Edit: 720 — fal 422 "Minimum height is 720 pixels. Found 624 pixels height."). `sourceRefusal` (video-cell) refuses a
+     *  smaller take on the shot, the Change it card and its run, before anything is paid. */
     sourceMinPx?: number;
 
     /**
@@ -1129,9 +1206,38 @@ export interface CapabilityCoverage {
     recommendation?: string;
 }
 
+/** GUIDE FRAMES (owner GO 2026-12-09) — one description per model:
+ *  - `pinned`: pictures pinned at exact source frames, up to `max` (Luma Ray 3.2: `keyframes` + `keyframe_indexes`, the
+ *    index = the pin's time × the source's real fps). `excludes` = the card setting the maker says can't go with them
+ *    (Ray 3.2's single start frame: "mutually exclusive with keyframes").
+ *  - `start-end`: two fixed spots, Start and End — sent in the model's own card settings `start` / `end` (LTX-2 19B
+ *    `image_url` / `end_image_url`), their strength settings `startStrength` / `endStrength` drawn beside them. */
+export type GuideFramesSpec =
+    /** `min` (LTX-FIX 2026-12-10): the maker REQUIRES that many pinned looks (LTX 2.5 Shot Edit: `keyframes` is required). */
+    | { kind: 'pinned'; max: number; min?: number; excludes?: string }
+    | { kind: 'start-end'; start: string; end: string; startStrength?: string; endStrength?: string };
+
 /** TOPAZ-TRIO (2026-11-23): one engine-own tool-card setting (ModelSpec.cardSettings). A slider with no
  *  `def` = the maker says "default varies by model": it sits on the range's middle and sends nothing
  *  until moved. */
-export type CardSetting =
-    | { kind: 'slider'; key: string; label: string; sendAs: string; min: number; max: number; step: number; def?: number }
-    | { kind: 'text'; key: string; label: string; sendAs: string; placeholder?: string };
+export type CardSetting = CardSettingBase & (
+    | { kind: 'slider'; min: number; max: number; step: number; def?: number }
+    | { kind: 'text'; placeholder?: string }
+    /** CHANGE-CARDS-SETTINGS: the maker's own enum. `value` = sent verbatim; `label` = plain words (a maker "auto"
+     *  value shows as "Model decides"). `def` = the maker's default value (absent = the maker states none). */
+    | { kind: 'choice'; choices: ReadonlyArray<{ value: string | number | boolean; label: string }>; def?: string | number | boolean;
+        /** This choice IS the card's Size row: the maker's own size words, because the maker publishes no pixel size for
+         *  them (Ray 3.2 540p/720p/1080p, Wan 580p) — drawn in the Size slot, never as a second size. */
+        size?: true }
+    | { kind: 'switch'; def: boolean }
+    /** A number the maker gives NO range for (seed, a crop ratio) — typed, never a slider (a slider needs the maker's range). */
+    | { kind: 'number'; def?: number; integer?: boolean }
+    /** Bin media (picture / clip / sound) the maker takes in this field, up to `max`. `wire`: 'one' = a single URL string,
+     *  'list' = an array of URLs, 'kling-elements' = Kling's `[{ frontal_image_url }]`, 'url-object' = `{ url }` (Luma's ImageRef). `required` = the plain reason
+     *  Make it is blocked until one is given. */
+    | { kind: 'media'; media: 'image' | 'video' | 'audio'; max: number; wire: 'one' | 'list' | 'kling-elements' | 'url-object'; required?: string }
+);
+
+/** CHANGE-CARDS-SETTINGS: what every card setting carries. `sendAs` = the maker's own field name (a dotted path for a
+ *  nested body, e.g. Luma direct `video.edit.strength`). `advanced` = drawn in the card's "More settings" fold. */
+export interface CardSettingBase { key: string; label: string; sendAs: string; advanced?: true }

@@ -63,6 +63,7 @@ export const falTopazVideoCreativeManifest: ProviderManifest = {
     id: 'fal-topaz-video-creative',
     name: 'Topaz Upscale Video Creative',
     organization: 'fal.ai',
+    falEndpoints: ['topaz/upscale/video/creative'],
     description: 'Creative clip upscale that reimagines fine detail, typically to 4K (Astra 2) — Topaz Labs, via fal.ai. $3.00/10s up to 1080p, $5.00 at 4K.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',
@@ -98,6 +99,10 @@ export const falTopazVideoCreativeManifest: ProviderManifest = {
             },
             cardSettings: CARD_SETTINGS,
             sizeNote: creativeSizeNote,
+            // UPRES LADDER (2026-12-08): page — "Astra 2 … typically delivers 4K output"; priced "up to 1080p or … at 4K".
+            upscaleMaxShortEdge: 2160,
+            // "Astra 2 snaps to its own supported output resolutions (typically 4K when upscaling) and may override the requested target"
+            upscaleRule: { kind: 'range', field: 'upscale_factor', min: 1, max: 4, snaps: true },
         },
     ],
 

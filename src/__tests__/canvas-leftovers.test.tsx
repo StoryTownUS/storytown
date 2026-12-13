@@ -62,7 +62,8 @@ describe('Preview closes card pop-ups (one mechanism)', () => {
             'MuybridgeFocusOverlay', 'MuybridgeNodeGraph', 'CoverageBlockingWindow', 'LocationSteps']) {
             expect(src(`src/components/vpb/${f}.tsx`), f).toContain('useCloseWhenCanvasHidden(');
         }
-        expect(src('src/components/vpb/MuybridgeModifierNode.tsx').match(/useCloseWhenCanvasHidden\(active/g)?.length).toBe(2);   // Crop + Perf, not Edit
+        expect(src('src/components/vpb/MuybridgeModifierNode.tsx').match(/useCloseWhenCanvasHidden\(active/g)?.length).toBe(1);   // Crop, not Edit
+        expect(src('src/components/vpb/MuybridgeModifierNode.tsx')).toMatch(/useCloseWhenCanvasHidden\(expanded/);   // the Change it card's ⤢ Expand (was the Perf window)
         for (const f of ['MuybridgeInpaintEditor', 'MuybridgeMotionTrackEditor', 'StepInside', 'BlockingPassiveChip']) {
             expect(src(`src/components/vpb/${f}.tsx`), f).not.toContain('useCloseWhenCanvasHidden');
         }

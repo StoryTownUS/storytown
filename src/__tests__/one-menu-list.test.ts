@@ -160,7 +160,7 @@ describe('one menu list = the Studio Bridge manifests', () => {
 
 /* ── Review fixes (2026-11-07) ── */
 const AV = (ids: string[]) => ({ videoProviders: ids.map(id => ({ id, name: id, desc: '', capabilities: ['text-to-video', 'image-to-video', 'keyframed-start-end', 'audio-to-video', 'extend-video', 'video-to-video'], available: true })),
-    video: new Set<string>(), videoUpscale: false, lipsync: new Set<string>() }) as never;
+    video: new Set<string>(), lipsync: new Set<string>() }) as never;
 
 describe('A — a model the maker offers but StoryTown has not wired is SHOWN, never dropped, never a default', () => {
     const ltx = (id: string) => MENU_MODELS.find(e => e.manifestId === 'ltx-direct' && e.modelId === id);
@@ -223,14 +223,16 @@ describe('A — a model the maker offers but StoryTown has not wired is SHOWN, n
         expect(out.find(e => e.manifestId === 'other' && e.modelId === 'moved')).toMatchObject({ aliases: ['live-a|moved'], name: 'moved official' });
     });
 
-    it('the 13 LTX GPU (comfyui) rows stay exactly as researched and separate from the LTX API-key rows', () => {
+    it('the 18 LTX GPU (comfyui) rows stay exactly as researched and separate from the LTX API-key rows', () => {
         // 7 video + 1 text-to-audio + 2 upscale-video (TOOLS-C4, 2026-11-08: ltx-2.5-upscale-2x,
         // ltx-pixel-upscaler-4k-v2 — GPU door rows, owner rule: never merged with an API row)
         // + 1 Ingredients (2026-11-12: its 5 s smoke passed by eye — reference pictures on your GPU)
         // + 1 Fidelity (DFR) (owner 2026-11-12: an engine on the gate's own door — dfr-engine-lock.test.ts)
         const gpuLtx = RESEARCH.filter(r => r.manifestId === 'comfyui' && /^LTX/.test(r.name));
         // + 1 LTX 2.5 Draft row (GPU smoke 2026-11-15 T1/R2c: the real single-stage draft, workflows/text-image-to-video-draft)
-        expect(gpuLtx).toHaveLength(13);
+        // + 3 upscale-video (ONE-DOOR 2026-12-08: ltx-upscale-x2, ltx-upscale-x4, ltx-tiled-fusion-4k — the old upscaler's GPU path)
+        // + 2 engine rows (FINISH vs UPSCALE 2026-12-08: ltx-alpha-gen on the Matte card, ltx-refine-details on Refine Details)
+        expect(gpuLtx).toHaveLength(18);
         for (const r of gpuLtx) {
             const m = MENU_MODELS.filter(e => e.manifestId === 'comfyui' && e.modelId === r.modelId);
             expect(m, r.modelId).toHaveLength(1);

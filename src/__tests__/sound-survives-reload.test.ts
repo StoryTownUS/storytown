@@ -200,7 +200,7 @@ describe('remaking a sound (incl. a LOST clip) saves, survives reload, passes th
         // The remake door: keep the made sound (real vault), then put it on the clip as a new take.
         const url = await keepResult(audio(), 'audio', 'Eleven v3 — Hello there');
         let state = createInitialEditorState({ assets: lost.assets, bins: lost.bins ?? {}, timelines: lost.timelines, activeTimelineId: lost.activeTimelineId } as any);
-        state = applyGeneratedTake(state, 'seg-asset-sa', { path: url, createdAt: 2 }, 'clip-voice');
+        state = applyGeneratedTake(state, 'seg-asset-sa', { path: url, createdAt: 2 }, { modelName: 'ElevenLabs', size: 'no pixels (sound)' }, 'clip-voice');
         const asset = state.editorModel.assets.find(a => a.id === 'seg-asset-sa');
         expect(asset?.path).toBe(url);                               // the take really landed (was silently dropped)
 

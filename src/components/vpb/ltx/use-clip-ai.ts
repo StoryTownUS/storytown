@@ -7,15 +7,21 @@
    Take ◀ ▶). Runs go through Studio Bridge with the user's own keys (clip-ai.ts).
    Errors are loud (toast with the reason), never a silent catch.
    ═══════════════════════════════════════════════════════════════ */
-import { useCallback, useEffect, useState } from 'react';
-import { registerClipChanger, registerTakeSwitcher, registerSegmentVersionApplier, registerSegmentVersionSwitcher, type ClipChangeResult, madeSizeWords } from './muybridge-handle';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { takeLabel, MADE_WITH, withTakeRecipe, recoverTakeMaker, takeNeedsRecipe, takeMakerSuspect, MAKER_FOUND_IN, MAKER_NO_RECORD, SIZE_NOT_READ, type RecoveredMaker } from './take-label';
+import { recordTakeByPath } from './clip-length-check';
+import { readBinAssets } from '@/lib/bin-store';
+import { useSegments } from '@/stores/segment-store';
+import { measuredSize, isImageRecipe, NO_PIXELS, type TakeRecipe } from '@/lib/image-recipe';
+import { registerClipChanger, registerTakeSwitcher, registerSegmentVersionApplier, registerSegmentVersionSwitcher, registerTakeRecipeFiller, type ClipChangeResult, madeSizeWords } from './muybridge-handle';
 import { toast } from 'sonner';
 import type { Asset, TimelineClip } from '@ltx-editor/types/project-model';
-import { useEditorActions, useEditorGetState } from '@ltx-editor/views/editor/editor-store';
+import { useEditorActions, useEditorGetState, useEditorStore, useEditorStoreSetStateWithoutHistory } from '@ltx-editor/views/editor/editor-store';
 import { selectAssets, selectClips, selectTracks } from '@ltx-editor/views/editor/editor-selectors';
 import { getClipToolAvailability, captureFrame, animate, changeVideo, keepResult, probeMedia, type ClipToolAvailability, type AnimateResult, type VideoProviderInfo } from './clip-ai';
 import { videoCell, ranAnotherCell } from './video-cell';
-import { pinAssetPath, rememberAssetLocal, rememberPathKey, rememberAssetMediaKey, liveMediaKeyFor } from './ltx-persist';
+import { pinAssetPath, rememberAssetLocal, rememberPathKey, rememberAssetMediaKey, liveMediaKeyFor, durableTakeKeys, drainRepairedTakes } from './ltx-persist';
+import { takeNumberForId } from '@/lib/ltx-gpu-tools';
 import { getMediaUrl } from '@/lib/media-store';
 import { takeSettings } from './use-segment-runner';
 import { localLinksSupported, pickLocalFiles, makeThumbnail, mediaSize, saveThumbnail } from '@/lib/local-footage';
@@ -39,7 +45,8 @@ export interface ClipAiApi {
     replaceFromDisk: (clipId: string) => Promise<void>;
     editPicture: (clipId: string, atSec?: number) => Promise<void>;
     editing: { clipId: string; src: string; label: string } | null;
-    finishEdit: (newUrl: string | null) => Promise<void>;
+    /** `recipe` = the picture editor's own ImageRecipe for the result (onResult meta) — who made the take. */
+    finishEdit: (newUrl: string | null, recipe?: unknown) => Promise<void>;
     saveFrame: (clipId: string, atSec: number) => Promise<void>;
 }
 export interface AskRequest { kind: ClipJob['kind']; clipId: string; atSec: number; title: string; hint: string; defaultPrompt: string; providerName: string }
@@ -77,9 +84,11 @@ export function useClipAi(): ClipAiApi {
     /** Add a result as a new take on the clip's asset and show it on that clip.
      *  `settings` (Card R1) is the snapshot of what the engine was asked for — these jobs are engine-free,
      *  so the caller writes only what it truly sent. Omit it rather than invent rows. */
-    const addTake = useCallback((clip: TimelineClip, asset: Asset, url: string, size: { width?: number; height?: number; duration?: number }, opts?: { becomes?: 'video' | 'image'; duration?: number; settings?: Record<string, string> }) => {
+    const addTake = useCallback((clip: TimelineClip, asset: Asset, url: string, size: { width?: number; height?: number; duration?: number }, made: Omit<TakeRecipe, 'size'>, opts?: { becomes?: 'video' | 'image'; duration?: number; settings?: Record<string, string> }) => {
         pinAssetPath(asset.id, asset.path);
-        actions.applyGeneratedTake(asset.id, { path: url, width: size.width, height: size.height, ...(size.duration ? { duration: size.duration } : {}), createdAt: Date.now(), ...(opts?.settings ? { settings: opts.settings } : {}) }, clip.id);
+        // take-recipe: `size` = the probe of the SAVED file (every caller probes `url`), so the take says its real pixels.
+        actions.applyGeneratedTake(asset.id, { path: url, width: size.width, height: size.height, ...(size.duration ? { duration: size.duration } : {}), createdAt: Date.now(), ...(opts?.settings ? { settings: opts.settings } : {}) }, { ...made, size: measuredSize(size) }, clip.id);
+        if (!measuredSize(size)) toast.warning("The new take landed, but its size couldn't be read from the saved file — the take says so.");
         if (opts?.becomes && opts.becomes !== asset.type) {
             // a picture that now moves: the asset becomes a video asset (same id, takes kept)
             actions.updateAsset(asset.id, { type: opts.becomes, duration: opts.duration ?? asset.duration });
@@ -92,10 +101,19 @@ export function useClipAi(): ClipAiApi {
 
     /** Restyle / Reimagine (Video to Video). ONE function: the clip menu and the AD call it. A new take lands on the
      *  same clip; the result says what landed (or the real reason). */
-    const changeClip = useCallback(async (job: { kind: 'restyle' | 'reimagine'; clipId: string; prompt: string; engine?: string; cell?: string }): Promise<ClipChangeResult> => {
+    const changeClip = useCallback(async (job: { kind: 'restyle' | 'reimagine'; clipId: string; prompt: string; engine?: string; cell?: string; takeKey?: string }): Promise<ClipChangeResult> => {
         const found = findClip(job.clipId);
         if (!found?.asset) { const m = 'That clip is no longer on the timeline.'; toast.error(m); return { ok: false, error: m }; }
-        const { clip, asset } = found;
+        const { asset } = found;
+        let { clip } = found;
+        // SOURCE-SIZE TRUTH (owner 2026-12-08): a take named BY ID is the source — a read-only view of the clip on that
+        // take (clipSource reads it); the timeline's shown take is never switched to get it.
+        if (job.takeKey) {
+            const model = getState().editorModel;
+            const n = model ? takeNumberForId(durableTakeKeys(model, clip.id), job.takeKey) : { error: 'the editor has no project open' };
+            if (typeof n !== 'number') { const m = `That take: ${n.error}.`; toast.error(m); return { ok: false, error: m }; }
+            clip = { ...clip, takeIndex: n - 1 };
+        }
         if (asset.type !== 'video') { const m = 'Video to Video works on a video clip.'; toast.error(m); return { ok: false, error: m }; }
         // VIDEO-GRID: THE video decider — the named engine or the named best available, never a silent GPU/first-paid
         // fallback (live 2026-11-11: MiniMax H3 Max Camera asked → ComfyUI ran, nothing made). Same cell as the AD card.
@@ -116,15 +134,35 @@ export function useClipAi(): ClipAiApi {
             const src = clipSource(asset, clip);
             const sourceBlob = await fetch(src).then(r => { if (!r.ok) throw new Error(`Couldn't read this clip (HTTP ${r.status}).`); return r.blob(); });
             const result = await changeVideo({ source: sourceBlob, prompt: job.prompt, how: job.kind, seconds, provider: v2v, modelId: cell.modelId, resolution: cell.send.resolution, ...(source ? { sourceSize: source } : {}) });
-            const size = await probeMedia(result.url, 'video');
+            // take-shape-fit-2: THE landing every Change it door uses (lib/take-fit landChangeTake) — the take comes back in
+            // the SENT take's pixels; fitted → the fitted file is saved to the Bin (MediaKey) and becomes the take, the maker's
+            // untouched file is kept beside it; a fit that fails keeps the maker's file and says so (toast + the AD's words).
+            const { landChangeTake } = await import('@/lib/take-fit');
+            const { putMediaToBin } = await import('@/lib/bin-media');
+            const key = `change-clip:${clip.id}:t${Date.now().toString(36)}`;
+            const landed = await landChangeTake({
+                blob: await fetch(result.url).then(r => { if (!r.ok) throw new Error(`Couldn't read the made clip (HTTP ${r.status}).`); return r.blob(); }),
+                src: source ?? null, tool: v2v.name, label: `${job.kind === 'reimagine' ? 'Reimagine' : 'Restyle'} · ${v2v.name}`,
+                keepOriginal: (b, label) => putMediaToBin(b, { mediaKey: `${key}:maker-original`, type: 'reframe', label }),
+            });
+            if (landed.note) { if (landed.failed) toast.warning(landed.note); else toast.info(landed.note); }
+            let takeUrl = result.url;
+            if (landed.originalKey) {
+                await putMediaToBin(landed.blob, { mediaKey: key, type: 'reframe', label: `${job.kind === 'reimagine' ? 'Reimagine' : 'Restyle'} · ${v2v.name} · fitted to the shot` });
+                const u = await getMediaUrl(key);
+                if (!u) throw new Error('the fitted clip was saved to the Bin but could not be read back');
+                rememberPathKey(u, key);
+                takeUrl = u;
+            }
+            const size = await probeMedia(takeUrl, 'video');
             const swap = ranAnotherCell(cell, result.provider);
             if (swap) toast.error(swap);
             // the take is not born from a shot on the canvas, so record the few things this job really sent
-            addTake(clip, asset, result.url, size, { settings: takeSettings(undefined, v2v.name, size, { prompt: job.prompt, lengthSec: asset.duration ?? clip.duration }) });
+            addTake(clip, asset, takeUrl, size, { modelName: v2v.name, tool: job.kind === 'reimagine' ? 'Reimagine' : 'Restyle' }, { settings: { ...takeSettings(undefined, v2v.name, size, { prompt: job.prompt, lengthSec: asset.duration ?? clip.duration }), [MADE_WITH]: job.kind === 'reimagine' ? 'Reimagine' : 'Restyle' } });
             const takes = (selectAssets(getState()).find(a => a.id === asset.id)?.takes?.length) ?? 1;
             const sized = { ...(size.width && size.height ? { made: { w: size.width, h: size.height } } : {}), ...(source ? { source } : {}) };
             toast.success(`New take made with ${v2v.name} — ${madeSizeWords(sized)}. The original is still there (Take ◀ ▶ in the clip menu).`, { id: t });
-            return { ok: true, clipId: clip.id, take: takes, engine: swap ? result.provider : v2v.name, seconds: size.duration ?? result.duration, cell: cell.pick, ...sized };
+            return { ok: true, clipId: clip.id, take: takes, engine: swap ? result.provider : v2v.name, seconds: size.duration ?? result.duration, cell: cell.pick, ...sized, ...(landed.note ? { note: landed.note } : {}) };
         } catch (err) {
             actions.cancelClipRegeneration();
             const raw = err instanceof Error ? err.message : String(err);
@@ -149,15 +187,67 @@ export function useClipAi(): ClipAiApi {
             if (n < 1) return { ok: false, error: 'This clip has only its first take — nothing to switch.' };
             if (!Number.isInteger(takeIndex) || takeIndex < 0 || takeIndex >= n) return { ok: false, error: `Take must be 1–${n}.` };
             actions.setClipTakeIndex(clipId, takeIndex);
-            return { ok: true, take: takeIndex + 1, of: n };
+            return { ok: true, take: takeIndex + 1, of: n, label: takeLabel(takeIndex + 1, found.asset?.takes?.[takeIndex]) };
         });
         return () => registerTakeSwitcher(null);
     }, [actions, findClip]);
 
+    /* take-recipe (owner 2026-12-11): an OLD take with no size / no maker — measure its file + recover its maker ONCE and
+       save both onto that take (by its file path, no undo step). A size that can't be read is saved as the take's loud
+       note, so it is never probed again.
+       take-maker-honest (owner 2026-12-11): the maker comes ONLY from a record of THAT take (recoverTakeMaker: its own
+       media key + take slot; a key shared with another take = no record) and the take says which record (MAKER_FOUND_IN).
+       A Model the first filler guessed (takeMakerSuspect) is dropped and re-checked by this rule. */
+    const setNoHistory = useEditorStoreSetStateWithoutHistory();
+    useEffect(() => {
+        const fill = async (assetId: string, path: string) => {
+            const asset = selectAssets(getState()).find(a => a.id === assetId);
+            const ti = asset?.takes?.findIndex(x => x.path === path) ?? -1;
+            const t = ti >= 0 ? asset!.takes![ti] : undefined;
+            if (!asset || !t || !takeNeedsRecipe(t)) return;
+            const s0 = t.settings ?? {};
+            const needSize = asset.type !== 'audio' && !(t.width && t.height) && !s0[SIZE_NOT_READ];
+            const needMaker = !s0[MAKER_FOUND_IN] && (!s0.Model?.trim() || takeMakerSuspect(t));
+            if (!needSize && !needMaker) return;
+            // A take with no file in this browser (its key didn't resolve on load) is said so — never probed as ''.
+            const px = needSize && path ? await probeMedia(path, asset.type === 'image' ? 'image' : 'video').catch(() => ({})) : {};
+            const pid = useProjectStore.getState().project?.id ?? '';
+            const key = path ? liveMediaKeyFor(path, undefined, pid) : null;
+            const keys = asset.takes!.map(x => (x.path ? liveMediaKeyFor(x.path, undefined, pid) : null));
+            // the director's own imported / replaced file (its first take; prompt "Imported: <file>") = "Your footage"
+            const own: RecoveredMaker | undefined = ti === 0 && /^Imported: /.test(asset.prompt) ? { model: 'Your footage', from: 'your imported file' } : undefined;
+            const found = needMaker ? recoverTakeMaker(key, ti, keys, useSegments.getState().segments.flatMap(s => s.versions ?? []), readBinAssets()) ?? own : undefined;
+            setNoHistory(st => recordTakeByPath(st, assetId, path, take => {
+                const { Model: _guess, ...rest } = take.settings ?? {};
+                const base = needMaker && takeMakerSuspect(take) ? { ...take, settings: rest } : take;
+                const out = withTakeRecipe(base, { modelName: found?.model ?? '', ...(found?.tool ? { tool: found.tool } : {}), size: needSize && path ? measuredSize(px) : NO_PIXELS });
+                const got = needSize && path ? measuredSize(px) : null;
+                return { ...out, settings: { ...out.settings,
+                    ...(got && take.repairedFrom ? { Resolution: got } : {}), // take-file-repair: the record's size = the NEW file
+                    ...(needSize && !path ? { [SIZE_NOT_READ]: 'file not in this browser' } : {}),
+                    ...(needMaker ? { [MAKER_FOUND_IN]: found?.from ?? MAKER_NO_RECORD } : {}) } };
+            }));
+        };
+        registerTakeRecipeFiller(fill);
+        fillRef.current = fill;
+        return () => { registerTakeRecipeFiller(null); fillRef.current = null; };
+    }, [getState, setNoHistory]);
+    /* take-file-repair: a take pointed back at its own file is measured again from the NEW file (+ the strict maker
+       filler where its evidence named no maker). The cut loads AFTER this hook mounts, so the drain waits for the take
+       (asset id + createdAt) to be in the editor — v1 drained once at mount, before the takes existed. */
+    const fillRef = useRef<((assetId: string, path: string) => Promise<void>) | null>(null);
+    const liveAssets = useEditorStore(selectAssets);
+    useEffect(() => {
+        const fill = fillRef.current;
+        if (!fill) return;
+        const takeOf = (r: { assetId: string; takeCreatedAt: number }) => liveAssets.find(a => a.id === r.assetId)?.takes?.find(x => x.createdAt === r.takeCreatedAt && x.path);
+        for (const r of drainRepairedTakes(r => !!takeOf(r))) void fill(r.assetId, takeOf(r)!.path);
+    }, [liveAssets]);
+
     /* ─── TOOLS-A (2026-11-07): segment versions ride the SAME take mechanism as the clip menu's
        Take ◀ ▶, so they persist for free through ltx-persist's existing per-take key map. ─── */
     useEffect(() => {
-        registerSegmentVersionApplier(async (clipId, mediaKey, settings, opts) => {
+        registerSegmentVersionApplier(async (clipId, mediaKey, made, settings, opts) => {
             const found = findClip(clipId);
             if (!found?.asset) return { ok: false, error: `There is no clip "${clipId}" on the open timeline.` };
             const { clip, asset } = found;
@@ -174,23 +264,39 @@ export function useClipAi(): ClipAiApi {
                     prompt: asset.prompt, duration: size.duration ?? asset.duration, createdAt: Date.now(),
                     ...(size.width && size.height ? { width: size.width, height: size.height, resolution: `${size.width}x${size.height}` } : { resolution: 'finished' }),
                     ...(asset.colorLabel ? { colorLabel: asset.colorLabel } : {}),
-                    ...(settings ? { takes: [{ path: url, createdAt: Date.now(), settings }], activeTakeIndex: 0 } : {}),
+                    // take-recipe: the take always carries who made it + its measured size (withTakeRecipe — the gate's stamp).
+                    takes: [withTakeRecipe({ path: url, createdAt: Date.now(), ...(size.width && size.height ? { width: size.width, height: size.height } : {}), settings: settings ?? {} }, { ...made, size: asset.type === 'audio' ? NO_PIXELS : measuredSize(size) })], activeTakeIndex: 0,
                 };
                 rememberPathKey(url, mediaKey);
                 rememberAssetMediaKey(own.id, mediaKey);
                 actions.addAssetToEditor(own);
-                actions.updateClip(clip.id, { assetId: own.id, asset: own, takeIndex: settings ? 0 : undefined });
+                actions.updateClip(clip.id, { assetId: own.id, asset: own, takeIndex: 0 });
                 const now = findClip(clipId);
                 if (now?.clip.assetId !== own.id) return { ok: false, error: 'The clip did not take the new media.' };
-                return { ok: true, takeIndex: settings ? 0 : -1 };
+                if (asset.type !== 'audio' && !measuredSize(size)) toast.warning("The result landed, but its size couldn't be read from the saved file — the take says so.");
+                return { ok: true, takeIndex: 0 };
             }
             // Pin BOTH the new take's own key (so the save path finds it by its URL) and whatever
             // the asset is showing right now (parity with `addTake` — never a guess at save time).
             rememberPathKey(url, mediaKey);
             pinAssetPath(asset.id, asset.path);
-            actions.applyGeneratedTake(asset.id, { path: url, createdAt: Date.now(), ...(settings ? { settings } : {}), ...(opts?.alpha ? { hasAlpha: true } : {}) }, clip.id);
+            // take-label: the take's REAL pixels (a probe), so the take list says its size; a size that can't be read stays out.
+            const size = asset.type === 'video' || asset.type === 'image' ? await probeMedia(url, asset.type) : {};
+            // take-no-switch: the take the clip shows NOW (clip.takeIndex, else the asset's active take; a take-less asset's
+            // own file becomes take 1 = index 0) — vendor stepClipTake's own rule.
+            const shownBefore = clip.takeIndex ?? asset.activeTakeIndex ?? 0;
+            actions.applyGeneratedTake(asset.id, { path: url, createdAt: Date.now(), ...(size.width && size.height ? { width: size.width, height: size.height } : {}),
+                ...(settings ? { settings } : {}), ...(opts?.alpha ? { hasAlpha: true } : {}) }, { ...made, size: asset.type === 'audio' ? NO_PIXELS : measuredSize(size) }, clip.id);
+            if (asset.type !== 'audio' && !measuredSize(size)) toast.warning("The new take landed, but its size couldn't be read from the saved file — the take says so.");
             const n = selectAssets(getState()).find(a => a.id === asset.id)?.takes?.length ?? 0;
             if (n < 1) return { ok: false, error: "Could not add that version's media as a take." };
+            // ponytail: the asset's own path still moves to the new take (vendor addAssetTake) — a clip that pins no
+            // takeIndex elsewhere follows it; this clip + its linked sound are pinned back by setClipTakeIndex.
+            if (opts?.keepShown) {
+                actions.setClipTakeIndex(clip.id, shownBefore);
+                const now = findClip(clipId)?.clip.takeIndex;
+                if (now !== shownBefore) return { ok: false, error: `The new take was added, but the clip could not stay on Take ${shownBefore + 1}.` };
+            }
             return { ok: true, takeIndex: n - 1 };
         });
         return () => registerSegmentVersionApplier(null);
@@ -248,7 +354,7 @@ export function useClipAi(): ClipAiApi {
             }
             const r = result as AnimateResult;
             const size = await probeMedia(r.url, 'video');
-            addTake(clip, asset, r.url, size, { becomes: 'video', duration: size.duration ?? r.duration, settings: takeSettings(undefined, provider.name, size, { prompt: job.prompt, lengthSec: clip.duration }) });
+            addTake(clip, asset, r.url, size, { modelName: provider.name }, { becomes: 'video', duration: size.duration ?? r.duration, settings: takeSettings(undefined, provider.name, size, { prompt: job.prompt, lengthSec: clip.duration }) });
             toast.success(`New take made with ${provider.name}. The old one is still there (Take ◀ ▶ in the clip menu).`, { id: t });
         } catch (err) {
             actions.cancelClipRegeneration();
@@ -324,7 +430,7 @@ export function useClipAi(): ClipAiApi {
 
     /** The picture editor produced (or picked) an image: it becomes a new take on that clip.
      *  From a video frame, the clip becomes that still picture (a new asset, so the video stays intact). */
-    const finishEdit = useCallback(async (newUrl: string | null) => {
+    const finishEdit = useCallback(async (newUrl: string | null, recipe?: unknown) => {
         const ed = editing;
         setEditing(null);
         if (!ed || !newUrl) return;
@@ -337,7 +443,7 @@ export function useClipAi(): ClipAiApi {
             const size = await probeMedia(kept, 'image');
             if (asset.type === 'image') {
                 // your own edit, not a generation — no engine asked, so no settings rows to remember
-                addTake(clip, asset, kept, size);
+                addTake(clip, asset, kept, size, { modelName: (isImageRecipe(recipe) && recipe.modelName?.trim()) || 'Your edit', ...(isImageRecipe(recipe) ? { tool: recipe.tool } : {}) });
                 toast.success('Edited picture added as a new take. The original is one click back (Take ◀).');
             } else {
                 const still: Asset = {

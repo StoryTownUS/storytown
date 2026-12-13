@@ -56,6 +56,33 @@ export interface ImageRecipe {
     createdAt: number;
 }
 
+/** THE take recipe (owner 2026-12-11: "we always need to know who made it and the size") — the SAME record as
+ *  ImageRecipe, its own field names, for every take (video, picture, sound). The ONE add-a-take gate (vendor
+ *  `applyGeneratedTake` → take-label `withTakeRecipe`) requires it, so tsc catches a door that forgets it. */
+export interface TakeRecipe {
+    /** Who made it: the model's official name ("Kling O3 4K Edit"), or "Your footage" / "Your edit" for the director's own. */
+    modelName: string;
+    /** The Change it card / tool that ran ("Day to Night", "Reimagine"), when one did. */
+    tool?: string;
+    /** The TRUE pixels MEASURED from the saved file ("832×1248", `measuredSize`). null = the probe failed — the take
+     *  still lands, with a loud note on it. `NO_PIXELS` = a sound take (nothing to measure). */
+    size: string | null;
+}
+/** The LTX editor's own Regenerate (vendored `useRegeneration`) posts `{ model: 'fast' | 'pro' }` to LTX Desktop's local
+ *  backend (its own generate / generate-image endpoints) and the answer is only `{ status, video_path }` — no model id comes back,
+ *  and on the web that backend does not exist (the Electron shim's getBackend answers nothing). So the take says what was
+ *  sent and that the model was not reported — never an invented product name (owner 2026-12-11). Lock take-reuse-lock. */
+export const LTX_EDITOR_UNREPORTED = 'LTX — model not reported by the editor';
+export function ltxEditorMaker(sentModel: string | undefined): string {
+    return sentModel ? `${LTX_EDITOR_UNREPORTED} (sent "${sentModel}")` : LTX_EDITOR_UNREPORTED;
+}
+/** A sound take's `size` — nothing to measure. */
+export const NO_PIXELS = 'no pixels (sound)';
+/** "832×1248" from a probe of the saved file (clip-ai `probeMedia`), or null when it could not be read. */
+export function measuredSize(p: { width?: number; height?: number } | null | undefined): string | null {
+    return p?.width && p.height ? `${p.width}×${p.height}` : null;
+}
+
 /** True if a value looks like an ImageRecipe (used when reading PNGs / Bin lineage). */
 export function isImageRecipe(x: unknown): x is ImageRecipe {
     const r = x as Partial<ImageRecipe> | null;

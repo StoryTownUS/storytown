@@ -1,5 +1,7 @@
 import type { SetStateAction } from 'react'
 import { markUndoable, unmarkUndoable, reportUndo } from '@/lib/undo/undo-order'
+import type { TakeRecipe } from '@/lib/image-recipe'
+import { withTakeRecipe } from '@/components/vpb/ltx/take-label'
 import type { ParsedTimeline } from '../../lib/timeline-import'
 import type { SrtCue } from '../../lib/srt'
 import type {
@@ -2689,8 +2691,11 @@ export function setClipRegenerating(state: EditorState, clipId: string, value: b
   return updateClip(state, clipId, { isRegenerating: value })
 }
 
-export function applyGeneratedTake(state: EditorState, assetId: string, take: AssetTake, clipId?: string): EditorState {
-  let next = addAssetTake(state, assetId, take)
+/** StoryTown TAKE RECIPE (owner 2026-12-11): THE add-a-take gate — every new take comes with its recipe (who made it +
+ *  its size MEASURED from the saved file), stamped onto the take's own record (`withTakeRecipe`). Required, so tsc
+ *  catches every door. Lock: take-recipe-lock. */
+export function applyGeneratedTake(state: EditorState, assetId: string, take: AssetTake, recipe: TakeRecipe, clipId?: string): EditorState {
+  let next = addAssetTake(state, assetId, withTakeRecipe(take, recipe))
   const asset = selectAssetById(next, assetId)
   const takeIndex = asset?.takes ? asset.takes.length - 1 : undefined
   if (clipId && takeIndex !== undefined) {

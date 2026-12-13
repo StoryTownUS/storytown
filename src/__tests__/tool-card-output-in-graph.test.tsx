@@ -33,6 +33,9 @@ vi.mock('@/lib/studio-bridge/tool-engines', () => ({
             ? [{ name: 'Veed Matte', manifestId: 'no-such-door', modelId: 'none', doorName: 'fal', cell: {}, truth: TRUTH }]
             : [],
 }));
+// SOURCE-SIZE TRUTH: the wired clip's MEASURED size (jsdom can't probe a video) — 1920 × 1080, 5 s.
+vi.mock('@/components/vpb/ltx/finishing-card-run', async (orig) => ({ ...(await orig<Record<string, unknown>>()),
+    clipSourceFacts: async () => ({ sourceWidth: 1920, sourceHeight: 1080, durationSec: 5 }) }));
 vi.mock('@/lib/studio-bridge/finishing-tool', () => ({
     runFinishingTool: vi.fn(async () => ({ mediaKey: 'vault:out' })),
     resumeFinishingTool: vi.fn(),
@@ -125,7 +128,7 @@ describe('TOOLS-B8 — OUTPUT section on tool cards (inside MuybridgeNodeGraph)'
         await mountGraph();
         const up = card('Upscale');
         expect(up).toBeTruthy();
-        expect(summary(up, 'output')).toBe('Maker default · 3840 × 2160');
+        expect(summary(up, 'output')).toBe('Maker default · 2560 × 1440'); // SeedVR2's smallest real size above the 1920 × 1080 clip
         const f = await options(menu(up, 'format'));
         expect(f.map(o => o.text)).toEqual(['Maker default', 'MP4 H.264', 'ProRes 4444 .mov', 'WebM', 'GIF (.gif)']);
         expect(f.every(o => !o.disabled)).toBe(true);
@@ -140,7 +143,7 @@ describe('TOOLS-B8 — OUTPUT section on tool cards (inside MuybridgeNodeGraph)'
         await choose(menu(card('Upscale'), 'format'), 'PRORES4444 (.mov)');
         await choose(menu(card('Upscale'), 'quality'), 'maximum');
         const up = card('Upscale');
-        expect(summary(up, 'output')).toBe('ProRes 4444 · Maximum · 3840 × 2160');
+        expect(summary(up, 'output')).toBe('ProRes 4444 · Maximum · 2560 × 1440');
         const note = up.querySelector('[data-tc-output="note"]')!.textContent!;
         expect(note).toMatch(/^large file \(~\d+(\.\d)? GB\/min\) — saved to the Bin; counts toward cloud space$/);
 
@@ -151,7 +154,7 @@ describe('TOOLS-B8 — OUTPUT section on tool cards (inside MuybridgeNodeGraph)'
         expect(runFinishingTool).toHaveBeenCalledTimes(1);
         expect(runFinishingTool).toHaveBeenCalledWith(expect.objectContaining({
             job: 'upscale-video', door: 'fal-seedvr', modelId: 'seedvr2', inputMediaKey: 'vault:in',
-            settings: expect.objectContaining({ outputFormat: 'PRORES4444 (.mov)', outputQuality: 'maximum', width: 3840, height: 2160 }),
+            settings: expect.objectContaining({ outputFormat: 'PRORES4444 (.mov)', outputQuality: 'maximum', width: 2560, height: 1440, sourceWidth: 1920, sourceHeight: 1080 }),
         }));
     });
 

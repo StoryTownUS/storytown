@@ -3,6 +3,7 @@
    shot its source clip came from, through the ONE `addSegmentVersion` door (muybridge-handle.ts). Nothing new is made.
    The source is the Bin item's own lineage (`recipe.params.sourceRef` / `sourceKey`, written by adPerfTransfer). */
 
+import { makerModelName } from './take-label';
 export interface ShotLike { id: string; clipId?: string | null; versions?: ReadonlyArray<{ mediaKey: string }> }
 
 /** The shot a source ref came from: its id, its clip's id, or a media key its clip plays / once played. */
@@ -46,7 +47,9 @@ export async function sendBinResultToShot(binAssetId: string, deps: SendBinResul
     const shot = recorded ?? named;
     if (!shot) return { ok: false, error: `"${a.label ?? binAssetId}" doesn't say which shot's clip it was made from (or that shot is gone). Name the shot it belongs to (Send to shot…), or put it on the timeline with placeMediaOnTimeline.` };
     const engine = a.lineage?.recipe?.engine ?? (a.label?.split(' — ')[0] || 'Bin clip');
-    const r = await deps.addSegmentVersion(shot.id, { mediaKey: a.mediaKey, name: engine, madeBy: engine });
+    // take-recipe: the take says WHO made it — the Bin item's own recipe model name (bin labels' rule), else the engine words.
+    const made = (typeof p.modelName === 'string' && p.modelName.trim()) || makerModelName(a.lineage?.recipe?.engine, typeof p.modelId === 'string' ? p.modelId : undefined) || engine;
+    const r = await deps.addSegmentVersion(shot.id, { mediaKey: a.mediaKey, name: engine, madeBy: made });
     if (r.ok === false) return { ok: false, error: r.error };
     // read-back: the shot now carries a version with exactly this media
     if (!deps.shots().find((s) => s.id === shot.id)?.versions?.some((v) => v.mediaKey === a.mediaKey)) return { ok: false, error: 'The shot did not take the new version — nothing changed on the timeline.' };

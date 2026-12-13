@@ -1455,6 +1455,9 @@ export interface BinAsset {
     type: BinAssetType;
     /** Human-readable label (e.g. "1A T2", "Reframe of 1A") */
     label?: string;
+    /** The person named it through Rename (bin-store `renameBinAsset` — the Bin's own Rename or the AD's
+     *  renameBinItem on the director's word). Only then does `label` win over the plain made-with name. */
+    labelTyped?: true;
     /** Derivation lineage — how this asset was created */
     lineage?: {
         /** The BinAsset.id this was derived from */
@@ -1473,6 +1476,8 @@ export interface BinAsset {
             engine: string;
             sourceLabel?: string;
             timestamp: number;
+            /** take-reuse: the take a shot-wired Change it card SENT (card-source-take `CardTake`, by id) — Reuse wires it again. */
+            sourceTake?: { segmentId: string; key: string };
         };
         /** Human-readable one-liner for the Info panel, e.g. "Cropped to 16:9 from 1H". */
         recipeLine?: string;
@@ -1489,6 +1494,11 @@ export interface BinAsset {
      *  panel and the AD's listBin say the same WxH and later lists don't decode again. Unset = not read yet. */
     width?: number;
     height?: number;
+    /** bin-labels (owner 2026-12-08): what the FILE really is, read from its own bytes when it is filed (putMediaToBin)
+     *  or once later (bin-file-facts `fillBinFacts`). `binAssetKind` reads this first — never guessed from the key. */
+    fileKind?: 'still' | 'video' | 'audio';
+    /** bin-labels: the file's own facts, read ONCE from its bytes (bin-file-facts). Unset field = not known. */
+    facts?: BinFileFacts;
     /** True when this asset is used on the timeline / in the cut */
     usedOnTimeline: boolean;
     /** Free-form tags for filtering */
@@ -1500,6 +1510,19 @@ export interface BinAsset {
     /** FK → TransitionClip.id (when this asset is a transition) */
     transitionClipId?: string;
     createdAt: number;
+}
+
+/** bin-labels: a Bin file's facts from its own bytes (never from the ask). `checked` = the read ran (so it never repeats). */
+export interface BinFileFacts {
+    checked: true;
+    seconds?: number;
+    fps?: number;
+    sound?: boolean;
+    /** "MP4 · H.264", "ProRes 422 HQ", "WebM with alpha", "PNG" … */
+    fileType?: string;
+    bytes?: number;
+    /** The read never answered in time (bin-file-facts BIN_FACTS_TIMEOUT_MS) — the tile says "couldn't read". */
+    unread?: true;
 }
 
 /**

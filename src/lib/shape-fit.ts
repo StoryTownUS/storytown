@@ -10,7 +10,7 @@
    is sent the asked shape as-is (nothing known to fit against).
    Doors: picture-cell `engineShape`/`shapeOnEngine` (every pay card + the Storyboard send), image-make
    `makePicture` (the image editor's Generate, the AD's pictures), picture-actions `recreatePicture`.
-   Videos are never trimmed here (video-cell names the engine's nearest shapes instead).
+   Videos: a Change it TAKE is fitted to its source shot (takeFit below + lib/take-fit.ts); shot making is never trimmed.
    Lock: src/__tests__/shapes-menu-lock.test.ts.
    ═══════════════════════════════════════════════════════════════ */
 
@@ -103,4 +103,61 @@ export async function trimUrlToShape(url: string, made: string, target: string):
         fr.readAsDataURL(t.blob);
     });
     return { url: dataUrl, width: t.width, height: t.height, note: `made at ${made} (${t.fromWidth}×${t.fromHeight}), trimmed to ${target} (${t.width}×${t.height})` };
+}
+
+/** LTX-RUN-FIX-2 (live 2026-12-10: a 5504×3072 guide-frame look → LTX 2.5 Shot Edit 422 "Keyframe is too large: 15.1 MB
+ *  as PNG, at most 15 MB"): browser — the picture at `url` centre-trimmed to the clip's shape (trimBox) and drawn at the
+ *  clip's EXACT w×h, as a JPEG data: URL. A source-size frame is far under every guide-frame maker's limit (Shot Edit:
+ *  1920×1080 max clip → < 15 MB even as PNG; Ray3.2 states none). Loud on any failure. */
+export async function fitPictureToSize(url: string, w: number, h: number): Promise<string> {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`the picture could not be read to fit it to ${w}×${h} (HTTP ${res.status})`);
+    const bmp = await createImageBitmap(await res.blob());
+    try {
+        if (bmp.width === w && bmp.height === h && url.startsWith('data:image/jpeg')) return url;
+        const box = trimBox(bmp.width, bmp.height, `${w}:${h}`);
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        if (!ctx) throw new Error('the browser gave no canvas to fit the picture');
+        ctx.drawImage(bmp, box.x, box.y, box.width, box.height, 0, 0, w, h);
+        return c.toDataURL('image/jpeg', 0.92);
+    } finally { bmp.close(); }
+}
+
+/* ── TAKE SHAPE FIT (owner GO 2026-12-10, "keep the source shape, real pixels") ──
+   A Change it result whose pixels differ from the SOURCE take's: centre-crop to the source's shape (trimBox — never
+   letterboxed, never stretched), then scaled to the source's exact pixels ONLY when that is the maker's size-step
+   rounding (≤ MAX_STEP_UP either way: 1280×736 / 1152×704 → 1280×720). A smaller tier (854×480 from 1280×720) keeps its
+   own size — the SHAPE is fixed, resolution is never invented. Same shape (±1 %) = no crop. Even sides (H.264). */
+/** ponytail: one bar for "the maker's rounding" (1152 → 1280 = ×1.11); a ×1.5 tier jump is a different size, kept. */
+export const MAX_STEP_UP = 1.2;
+export type Wh = { w: number; h: number };
+export interface TakeFit { out: Wh; crop: { x: number; y: number; width: number; height: number } | null; scaled: boolean }
+const even = (n: number) => Math.max(2, Math.floor(n / 2) * 2);
+
+/** Pure: how a made W×H becomes the take for a source W×H. null = nothing to do (already right). */
+export function takeFit(made: Wh, src: Wh): TakeFit | null {
+    if (made.w === src.w && made.h === src.h) return null;
+    const sameShape = Math.abs(made.w / made.h / (src.w / src.h) - 1) <= 0.01;
+    const b = sameShape ? null : trimBox(made.w, made.h, `${src.w}:${src.h}`);
+    const crop = b ? { ...b, width: even(b.width), height: even(b.height) } : null;
+    const cw = crop?.width ?? made.w, ch = crop?.height ?? made.h;
+    const k = src.w / cw;
+    const toSrc = k <= MAX_STEP_UP && k >= 1 / MAX_STEP_UP;
+    const out = toSrc ? { w: src.w, h: src.h } : { w: even(cw), h: even(ch) };
+    if (!crop && out.w === made.w && out.h === made.h) return null;
+    return { out, crop, scaled: out.w !== cw || out.h !== ch };
+}
+
+const px = (z: Wh) => `${z.w} × ${z.h}`;
+/** THE promise for a made size on this source — the card's Size row, the Go-ahead and the landed take all say this.
+ *  "1280 × 720 (made at 1152 × 704, cropped to your shot)" · "854 × 480 — comes back smaller than your shot's 1280 × 720". */
+export function takeFitWords(made: Wh, src: Wh | null): string {
+    if (!src) return px(made);
+    const f = takeFit(made, src);
+    const out = f?.out ?? made;
+    const how = f ? ` (made at ${px(made)}, ${f.crop ? 'cropped' : 'fitted'} to your shot)` : '';
+    const small = out.w < src.w ? ` — comes back smaller than your shot's ${px(src)} (never stretched up)` : '';
+    return `${px(out)}${how}${small}`;
 }

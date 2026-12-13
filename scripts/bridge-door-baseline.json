@@ -133,9 +133,6 @@
  "src/hooks/use-concept-pipeline.ts": {
   "hand-keys": 2
  },
- "src/hooks/vpb-video-generation.ts": {
-  "maker-call": 1
- },
  "src/lib/ai/audio-router.ts": {
   "maker-call": 6
  },
@@ -150,7 +147,7 @@
   "env-key": 1
  },
  "src/lib/ai/post-processing-router.ts": {
-  "maker-call": 8
+  "maker-call": 5
  },
  "src/lib/ai/provider-utils.ts": {
   "hand-keys": 2,

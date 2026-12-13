@@ -42,7 +42,8 @@ export interface GradeDeps {
 }
 
 let ffmpegPromise: Promise<GradeFFmpeg> | null = null;
-function loadBrowserFFmpeg(): Promise<GradeFFmpeg> {
+/** THE browser ffmpeg (one load per page) — also used by lib/take-fit (a Change it take fitted to its shot). */
+export function loadBrowserFFmpeg(): Promise<GradeFFmpeg> {
     if (!ffmpegPromise) {
         ffmpegPromise = (async () => {
             const { FFmpeg } = await import('@ffmpeg/ffmpeg');

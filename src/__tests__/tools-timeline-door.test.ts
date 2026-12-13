@@ -40,7 +40,8 @@ describe('planToolCardForClip', () => {
             { id: 'seg-5', clipId: 'clip-M' },
         ];
         // nodes array order also scrambled relative to segments — identity must be by id, not position
-        const nodes: ToolDoorNode[] = [shotNode('seg-5', 900, 10), shotNode('seg-1', 100, 20), shotNode('seg-9', 500, 30)];
+        // card-lands-clear: the other shots sit far off, so the free spot beside seg-1 is its own top row.
+        const nodes: ToolDoorNode[] = [shotNode('seg-5', 3000, 10), shotNode('seg-1', 100, 20), shotNode('seg-9', 5000, 30)];
         const plan = planToolCardForClip('matte', 'clip-A', nodes, segments);
         expect(plan.ok).toBe(true);
         if (!plan.ok) return;

@@ -18,6 +18,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { OPENAI_VOICES } from '@/lib/house-voices';
+import { changeItCards, changeItModels } from './ad-change-it-page';
 
 export interface ADSkill {
     /** Stable key (the openSkill argument). Never rename a shipped one. */
@@ -385,6 +386,7 @@ key, a menu or a right-click on the timeline. Full list: \`listMoreTools\` for m
 | "Keep both versions, one above the other" | \`putClipVersionAbove\` | free |
 | "Show me its card" | \`showShot\` | free |
 | "Give Shot 3 its clip back" (its card says not made) | \`relinkShotClip\` (= the empty card's "Give this shot a clip…") | free |
+| "Make that take again the same way" / "reuse take 3's recipe" | \`reuseTakeRecipe\` (= the take row's / Bin item's "↺ Reuse this recipe": the card or shot gets its model, prompt, settings, source take back) | free — nothing runs |
 | "Make this sound a card" / "that sound card back on the timeline" | \`sendSoundToCanvas\` (= the clip's Send to Canvas) / \`bringSoundToTimeline\` (a new track; replace only when asked — the app asks) | free |
 | "Move the playhead to 10 s / to the end of Shot 1C" | \`setPlayhead\` (atSec, or after: a shot or clip) | free |
 | "Turn Shot A's clip back on" / "switch that clip off" | \`setClipOn\` (clipId, on) = the clip menu's Enable / Disable; readTimeline says each clip's on / OFF | free |
@@ -482,7 +484,7 @@ send it back to the timeline as a new version. The clip itself is never changed.
 | **Matte** (the "Alpha Gen" card) | Makes the alpha: lifts the person or subject off the background (a cut-out with a see-through background) | paid |
 | **Merge** | Composites: puts a foreground clip over a background, using the Matte's alpha (Nuke-style foreground / background / matte inputs). Its own controls: mode, opacity, edge soften, edge grow, position, scale | free, on this computer |
 | **Grade** | Colour: a look by words on a paid engine, or **Exact** (lift, gamma, gain, LUT) free on this computer | paid or free |
-| **Upscale** | Makes the clip bigger and sharper: this IS "make it 4K" (3840 × 2160). Engines: SeedVR2, FlashVSR, Topaz Video Upscale, Bria Increase Resolution (video) (fal key); LTX upscalers on the director's own GPU | paid, by the second |
+| **Upscale** | Makes the clip bigger: ANOTHER model enlarges any clip ("Upscale…" in the clip's Finishing tools). The director picks the engine: SeedVR2, FlashVSR+, Flux Video Upscale, LTX 2.5 Upscale (up to 8K), Topaz Precision / Creative / Generative (Starlight), Bria (up to 8K), Gemini Omni Flash 1.2 Upscale, Crystal Upscaler [Video] (up to 5K), ByteDance Upscaler (up to 8K), Kandinsky Video SR 2.0, Video Upscaler (fal key); LTX x2 / Tiled Fusion on the director's own GPU | paid, by the second |
 
 ## The Topaz engines (fal key) — picked on the card's Engine row (\`setToolCard\` engine), like any other
 - **Topaz Precision** (Upscale card): faithful upscale, nothing invented; Tier = its model (Proteus, Iris, Gaia, Rhea…), own settings Recover detail, Compression, Noise, Halo, Grain.
@@ -522,12 +524,18 @@ their original media and say why on the clip. exportProRes exports the Finished 
 Other timelines ("Timeline — Finished", the cut): \`switchTimeline\` opens one by its name, like clicking its tab. On a Finished
 timeline finishFilm offers the choice: update it from its cut (switchTimeline to the cut, then timeline "update") or just switch.
 
-## Make it 4K
-"Make it 4K", "make it bigger", "upscale it" on ANY clip = an **Upscale card set to 3840 × 2160**:
-\`addToolCard\` upscale → \`setToolCard\` (width 3840, height 2160) → the card → \`makeToolCard\` after the OK.
-On a finished timeline shot, \`makeIt4k\` does the same set-up for you: it ADDS that Upscale card (nothing runs, nothing
-is billed) and gives its card id; run it with \`makeToolCard\` only after the OK. Only a shot made with LTX on the
-director's own GPU is re-rendered in place by \`makeIt4k\` (a new take, several minutes). Never say 4K needs a GPU.
+## Finish… or Upscale… (two different jobs, owner 2026-12-08)
+- **Finish…** = the SAME model that made the take re-makes it bigger — a NEW take, the draft stays. Only these have it:
+  a Seedance 2.5 / FLUX 3 **draft** (its maker's finish sizes; Seedance also "3840 × 2160 · mov"; a Seedance draft is
+  finishable 14 days — after that "Draft expired — make a new draft"), an LTX take on the director's GPU (2× second pass,
+  or Tiled Fusion 3840 × 2160 / 7680 × 4320), and any Kling take (Kling O3 4K at 3840 × 2160: mode "edit" keeps the
+  shot, "reference" follows it; clip 3–15 s and at least 720 px). Tool: \`makeIt4k\` (segmentId, size, format, mode) — the
+  same rows as the menu. Paid finishes ask first. Any other model has NO Finish: say so, offer Upscale.
+- **Upscale…** = another model makes any clip bigger. \`readToolEngines\` tool "upscale" lists the engines (top size,
+  price by the second); \`addToolCard\` kind "upscale" with clipId + engine (manifestId|modelId) + size ("3840 × 2160")
+  adds the card with that engine and size — nothing runs. Run it with \`makeToolCard\` only after the director's OK.
+- "Make it 4K" / "make it bigger": a take with a Finish → offer Finish first (same model, best match); otherwise Upscale.
+  Never say 4K needs a GPU. A take's tag says "DRAFT · 854 × 480 · 12 days to finish" or "Finished 3840 × 2160".
 
 ## Rules
 - Set ≠ make. "Set up the Grade card" = \`setToolCard\`. "Grade it" = \`makeToolCard\`, after the director's OK.
@@ -699,58 +707,45 @@ Our own text, from workflows/LTX-TOOLS-STATUS.md and the smoke records (2026-11-
     },
     {
         name: 'gpu-change',
-        description: 'Shared page (not in the index): the your-GPU change-it tools — Clean Plate, Day to Night, Water, Relight, Remove or Replace, Layout to Render, Union Control, Reimagine. Opened from runGpuTool / listGpuTools.',
+        description: 'Shared page (not in the index): the your-GPU change recipes — Clean Plate, Day to Night, Water, Relight, Remove or Replace, Layout to Render, Union Control, Reimagine, Instant Shave, Cross-Eyed. They are now models inside the Change it cards (page change-it).',
         shared: true,
-        body: `# Your GPU: change the shot (Clean Plate, Day to Night, Water, Relight, Remove or Replace, Layout)
+        body: `# Your GPU: change the shot — now models inside the Change it cards
 
 ## What it does
-- **Clean Plate** (runGpuTool tool=clean-plate) — removes the people and moving things, keeps the empty set: same place,
-  same light, same camera move.
-- **Day to Night** (runGpuTool tool=day-to-night) — turns a day shot into night; only the light changes.
-- **Water** (runGpuTool tool=water) — adds water: waves, splashes, spray, wet surfaces.
-- **Relight** (runGpuTool tool=relight) — relights an OUTDOOR shot to a hard, low sun from the right (the one light
-  direction it has; LTX-2.3 Relight). words = the look.
-- **Union Control** (runGpuTool tool=union-control, words REQUIRED = the new look) — keeps the clip's shapes and
-  movement (its depth) and makes a new look from the words. Made at the clip's shape, shorter side 544 (the recipe's
-  size — say it). The SAME person stays (depth keeps the face/build); for a different person use Reimagine with a
-  reference later.
-- **Reimagine** (runGpuTool tool=gpu-reimagine, words REQUIRED = who/what the performer becomes) — keeps the
-  performance and movement, changes the world/person. Shorter side 544. Motion paths are off (no path drawing yet).
-  These two are the GPU's video-to-video: a shot set to "LTX-2.5 22B Distilled · IC-LoRA Union Control · your GPU" is made from its source CLIP
-  with this tool, never from the shot card.
-- **Instant Shave** (tool=instant-shave) — removes a beard / mustache / stubble, same person and movement (≤121 frames,
-  made at 25 fps, 544 short side — its card). **Cross-Eyed** (tool=cross-eyed) — a close-up portrait with crossed eyes
-  (LTX-2.3 only). words = who is in the shot.
-- **Remove or Replace** (tool=remove-replace), **Layout to Render** (tool=layout-to-render) — not available yet;
-  \`listGpuTools\` says why today.
+These LTX recipes are no longer tools of their own: each is a MODEL in a Change it card's Model list, named "LTX <recipe> (your GPU)". Use the card (page change-it): \`addToolCard\` kind change → \`setToolCard\` engine = that GPU model + words → \`makeToolCard\` (the director's Go-ahead card first). The card runs the SAME GPU runner as runGpuTool, so a direct runGpuTool on a clip still works and makes the same take.
+| Recipe | Its card | runGpuTool |
+|---|---|---|
+| Clean Plate — the people and moving things gone, the empty set kept | Edit Video (row "Clean Plate") | tool=clean-plate |
+| Instant Shave — beard / stubble gone, same person (≤121 frames, 25 fps) | Edit Video | tool=instant-shave |
+| Cross-Eyed — a close-up portrait with crossed eyes (LTX-2.3) | Edit Video | tool=cross-eyed |
+| Day to Night — only the light changes | Relight (row "Day to Night") | tool=day-to-night |
+| Relight — an OUTDOOR shot relit to a hard, low sun from the right (its one direction) | Relight | tool=relight |
+| Water — waves, splashes, spray, wet surfaces | VFX (row "Water") | tool=water |
+| Union Control — the clip's shapes and movement kept, a new look from the words (shorter side 544) | Restyle | tool=union-control |
+| Reimagine — the performance kept, who or what is in it changed by the words (shorter side 544) | Restyle | tool=gpu-reimagine |
+| Remove or Replace · Layout to Render — not available yet (\`listGpuTools\` says why) | Replace Background · Restyle | tool=remove-replace · tool=layout-to-render |
 
 ## When a director wants it
-- "I need the empty set / a background plate / take the people out" → Clean Plate.
-- "Make it night", "day for night" → Day to Night.
-- "More water", "a bow wave", "make the street wet" → Water.
-- "Golden hour", "low sun from the side", "relight this exterior" → Relight (one direction only: from the right).
+- "The empty set / a background plate / take the people out" → Clean Plate. "Make it night", "day for night" → Day to Night.
+- "More water", "make the street wet" → Water. "Golden hour, low sun from the side" → Relight (from the right only).
+- "Keep the movement, a new look" → Union Control; "a different person, same performance" → Reimagine.
 
 ## Inputs
-- A finished video clip on the timeline (clipId from \`readTimeline\`).
-- words (optional): a short description of the shot ("a fishing boat on a calm sea"). Without words the shot's own prompt
-  is used. The tool's own trained words are added by the app — never write trigger words yourself.
+- A finished clip on the timeline (its card is wired to it). Words: what the shot becomes (Union Control and Reimagine need them; the others take the shot's own words when empty). The recipe's own trained words are added by the app — never write trigger words yourself.
 
-## What it makes (a NEW take on the same clip, nothing overwritten, a new seed)
-- The clip's own shape at its short side (to 32 px, up to 1088): a 768×384 clip comes back 768×384, 1920×1080 about
-  1920×1088. Same length as the clip, sound kept.
-- Relight: the clip's shape at a short side up to 704 (768×384 → 768×384, 1920×1056 → 1280×704), up to 5 s.
+## What it makes
+- A NEW take on the same clip (nothing overwritten, a new seed): the clip's own shape at its short side (to 32 px, up to 1088), same length, sound kept. Relight: short side up to 704, up to 5 s. Union Control / Reimagine: shorter side 544.
 
 ## Limits
-- About a minute for a 2-second clip on an A100; your GPU time (it asks first).
+- About a minute for a 2-second clip on an A100; the director's GPU time (the Go-ahead card asks first).
 - Water's change is modest; Day to Night keeps the framing, not the exposure of practical lights.
 
 ## How to check the result
 - \`listGpuTools\` with the clipId says the W×H and length before the run.
-- After the run the app reads the saved file: W×H within one 32-px step of the promise and the clip's length — or the run
-  FAILED. Say the W×H and length the result names; after a reload, \`checkClipTakes\`.
+- After the run the app reads the saved file: W×H within one 32-px step of the promise and the clip's length — or the run FAILED. Say the W×H, length and take the reply names; after a reload, \`checkClipTakes\`.
 
 ---
-Our own text, from workflows/LTX-TOOLS-STATUS.md and the smoke records (2026-11-12).`,
+Our own text, from workflows/LTX-TOOLS-STATUS.md, the smoke records (2026-11-12) and the Change it cards (2026-12-09).`,
     },
     {
         name: 'gpu-repair',
@@ -923,6 +918,12 @@ script (it does not translate), one speaker, about the same length as the line i
 ## Keep in mind
 On-screen text: keep it short and prominent; exact spelling is not guaranteed (add titles in post). Very chaotic
 physics breaks; simpler plausible motion holds.
+
+## LTX 2.5 — LTX's newer guide (added 2026-12-10)
+LTX's newer prompting guide (docs.ltx.io: shot, action, camera and audio structure, LTX-2.5 multi-shot prompts, the
+prompt enhancer) is copied word for word on its own page: openSkill maker-ltx before writing an LTX 2.5 prompt
+(LTX 2.3: maker-ltx-2-3; LTX's own prompt-enhancer instructions: maker-ltx-enhancer). Where it and this page differ,
+the newer guide wins.
 
 ---
 From LTX's own prompting guide: https://docs.ltx.io/open-source-model/usage-guides/prompting-guide (read 2026-11-15).`,
@@ -1226,9 +1227,74 @@ Do only the step the director asked for — never run the whole chain on your ow
 - Never invent a scene, beat or line the director did not ask for; ask.
 - No AD door yet — tell the director where the button is: the line type menu, Condense, a montage's "Break into scenes…", Story day, Mark as, Create Shot, the Title page boxes, "Generate from script", Story Check, "Create screenplay".`,
     },
+    // AD-CHANGE-IT (owner 2026-12-09): shared; the app ALSO appends the generated part (ad-change-it-page) on open.
+    {
+        name: 'change-it',
+        description: 'Shared page (attached by its words): the Muybridge "Change it" cards — Restyle, Reimagine, Replace Character, Relight (Day to Night), Replace Background, Edit Video, VFX. Which card for what, the flow, what blocks Make it, guide frames, traps.',
+        shared: true,
+        body: `# Change it (a finished clip with a new look, a new person, new light or a new background)
+
+## Which card, by what the director wants
+| The director wants | Card (the clip menu's row) |
+|---|---|
+| Keep the performance, a new world or a new person | Reimagine |
+| Swap the actor for one of the film's characters | Replace Character |
+| A new look or style (watercolor, 1970s film, anime) | Restyle |
+| The same shot with different light; day into night | Relight (the row "Day to Night" opens it with the night words) |
+| A new background | Replace Background (the row "Remove or Replace") |
+| Take something out, or add something | Edit Video (the row "Clean Plate" opens it with the empty-set words) |
+| Effects: water, rain, smoke | VFX (the row "Water") |
+Not sure which one? Ask ONE question: "Keep the person and change the world, or change the person?"
+
+## The flow — the director's card and yours are the same card
+1. Right-click the clip → Change it → the row. The card lands on the Canvas, wired to the clip. You do the same with \`addToolCard\` (kind change, row, clipId). Keep the card id it gives: it is THE card for the rest of this conversation — "the card", "the one you just made", "run it" all mean that id.
+2. On the card: Model → words → its settings → its picture / guide frames when the model takes them. You set the same fields with \`setToolCard\` (engine, prompt, size, quality, picture, settings, guideFrames, grabFrameAt, expand). Its reply is read back from the card: say what the card shows, nothing else.
+3. Make it. You call \`makeToolCard\` with that card id. The app itself shows the director the Go-ahead card (model, size, price); nothing is spent until the director clicks it. Never ask "go ahead?" in your own words — the card is the question.
+4. The result is a NEW TAKE on the shot; the original take stays one click back. Say the take the reply names.
+Read the card at any time: \`readToolCards\`. Open or close its big ⤢ window: \`setToolCard\` expand.
+
+## What blocks Make it (the card and you get the same reason)
+- No model picked. There is no "auto": the card starts on the best model the director's keys reach — name it.
+- A picture the model must have: MiniMax Relight's lighting picture, MiniMax Recast's and Genjutsu's character pictures.
+- A guide frame that is still the original frame (no new look yet).
+- LTX 2.5 Shot Edit with no guide frame: its maker requires at least one guide frame with its new look — add one before Make it; never put it in a Go-ahead card without one.
+Optional picture slots (Character / Style / Background / Reference picture) take a Bin picture (\`setToolCard\` picture) or a picture card cabled in (\`connectNodes\` from the picture card to the Change it card).
+
+## Guide frames (only models whose maker takes them)
+- Ray3.2: pinned frames, up to 64, at any moment of the clip. Each pin is a frame of the source that gets a NEW look; the model follows those looks at those moments.
+- LTX 2.5 Shot Edit: pins anywhere, up to 10 (each pin = an edited still at its time; source at most 1920 × 1080 and 12 s).
+- LTX-2.3 22B: no guide frames (no start/end frame, no pose/depth/edge guide).
+- LTX-2 19B was retired by fal — never pick it; a card still on it shows \"retired by fal — pick another\".
+- Every other model: none — the card shows no strip.
+- A pin gets its new look three ways: Paint over it, Make it with a picture model, or Pick from the Bin. You can give looks from the Bin (\`setToolCard\` guideFrames: [{"at": 1.2, "picture": "<Bin name>"}], "start" / "end" on LTX) or grab the source frame at a time (\`setToolCard\` grabFrameAt — the window's "+ Add"); a grabbed frame still needs its new look.
+- A pin without a new look blocks Make it. On Ray3.2, pins and a First frame look can't go together — remove one of the two.
+
+## Settings and sizes
+Every model carries its maker's own settings, by the maker's own key, starting on the maker's default (the full list: the page change-it-models). Set only what the director asked; null puts a setting back to the maker's default. Sizes are the real pixels for THIS clip, as the card's Size row lists them — except where the maker publishes only words (Ray3.2 540p / 720p / 1080p, Wan 480p / 580p / 720p): say those words, never invent pixels.
+
+## Traps
+- No "auto" engine — always name the model.
+- No prices in words. The Go-ahead card shows the price; what was spent is in Settings → Usage.
+- Never switch which take the timeline plays — the new take is added; the director picks.
+- Never say it was made without the new take id in the reply of \`makeToolCard\`.
+- The your-GPU models on a card (LTX Clean Plate, Day to Night, Water, Relight, Union Control, Reimagine…) take words only and run on the director's GPU — same card, same Make it.
+
+---
+Our own text, from the Change it cards' code (2026-12-09).`,
+    },
+    {
+        name: 'change-it-models',
+        description: 'Shared page (attached with change-it): every model on the Change it cards — what it needs before Make it, its size words, its guide frames and its own settings by the maker\'s key. Read off the app each time it opens.',
+        shared: true,
+        body: `# Change it — every model, read off the app
+
+Each line below is read from the app (the models' own settings, as the card draws them) every time this page opens — never a hand copy.`,
+    },
 ];
 
 export const MODEL_LIST_SKILL = 'model-list';
+/** Pages whose second half is generated from the app each time they open (ad-change-it-page). */
+const GENERATED: Readonly<Record<string, () => string>> = { 'change-it': changeItCards, 'change-it-models': changeItModels };
 /** The pages that send the shared model list along with their own body. */
 const USES_MODEL_LIST: ReadonlySet<string> = new Set(['pictures', 'video', 'sound', 'storyboard']);
 
@@ -1260,5 +1326,7 @@ export function openSkillText(rawName: unknown): OpenSkillResult {
         return { ok: false, message: `There is no skill called ${asked}. The skills are: ${skillNames().join(', ')}.` };
     }
     const shared = USES_MODEL_LIST.has(skill.name) ? getADSkill(MODEL_LIST_SKILL) : undefined;
-    return { ok: true, name: skill.name, text: shared ? `${skill.body}\n\n${shared.body}` : skill.body };
+    const made = GENERATED[skill.name]; // AD-CHANGE-IT: the page's part read off the app, never a hand copy
+    const body = made ? `${skill.body}\n\n${made()}` : skill.body;
+    return { ok: true, name: skill.name, text: shared ? `${body}\n\n${shared.body}` : body };
 }

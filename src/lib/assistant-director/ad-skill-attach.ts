@@ -34,6 +34,7 @@ export const SECTION_SKILLS: Readonly<Record<ADPage, readonly string[]>> = {
  * "When a director wants it" lines. ONE table. ponytail: keyword regexes, no AI call — misses a
  * paraphrase; the index + openSkill still cover it.
  */
+const CHANGE_IT_WORDS = /\b(change it|change (?:it )?cards?|restyle\w*|reimagin\w*|relight\w*|replace (?:the )?(?:character|actor|background)|edit video|vfx|day (?:to|for) night|clean plate|guide frames?|recast|act[- ]two|aleph|genjutsu|ray ?3)\b/i;
 export const WORD_SKILLS: readonly (readonly [string, RegExp])[] = [
     ['muybridge-timeline', /\b(timeline|trim|split|ripple|tracks?|in ?\/ ?out|export|premiere|davinci|resolve)\b/i],
     ['muybridge-canvas', /\b(canvas|cables?|crop|recreate|step inside|replace character)\b/i],
@@ -52,6 +53,9 @@ export const WORD_SKILLS: readonly (readonly [string, RegExp])[] = [
     ['sound', /\b(voices?|voiceovers?|line reads?|music|sounds?|sfx|audio|dialogue|songs?|reads? (?:the )?line|hear \S+(?: \S+)? say(?:ing)?)\b/i],
     ['ltx-prompts', /\bltx\b/i],
     ['gpu-finishing', /\b(8k|tiled fusion|alpha|reframe|sdr|exrs?|aces)\b/i],
+    // AD-CHANGE-IT (owner 2026-12-09): the Change it cards — both halves (how-to + every model) ride together.
+    ['change-it', CHANGE_IT_WORDS],
+    ['change-it-models', CHANGE_IT_WORDS],
     ['gpu-change', /\b(clean plate|day (to|for) night|water|remove or replace|layout to render|union control|reimagine)\b/i],
     ['gpu-repair', /\b(restore|colou?ri[sz]e|deblur|out of focus|black and white|vhs)\b/i],
     ['gpu-motion', /\b(slow[- ]?mo(tion)?|cinemagraph|ingredients)\b/i],

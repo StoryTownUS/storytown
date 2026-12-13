@@ -8,7 +8,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { GRID, gridCellByMenuId } from '@/lib/studio-bridge/grid';
 
 describe('TOOLS-C1 — grid rows for job "video-matte"', () => {
-    const matteCells = GRID.flatMap(r => r.cells.filter(c => c.jobs.includes('video-matte')));
+    // FINISH vs UPSCALE (2026-12-08): the Matte card also has LTX Alpha-Gen on your GPU (local, $0, smoke-proven) — the
+    // price / not-proven checks below are about the paid key doors.
+    const allMatte = GRID.flatMap(r => r.cells.filter(c => c.jobs.includes('video-matte')));
+    const matteCells = allMatte.filter(c => c.door.manifestId !== 'comfyui');
+    it('your GPU\'s Alpha-Gen is an engine on the Matte card (was its own "(your GPU)" menu row)', () => {
+        expect(gridCellByMenuId('comfyui|ltx-alpha-gen')?.jobs).toContain('video-matte');
+    });
 
     it('has at least the two fal doors (Bria, VEED)', () => {
         const manifestIds = new Set(matteCells.map(c => c.door.manifestId));

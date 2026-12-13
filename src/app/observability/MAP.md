@@ -1,4 +1,7 @@
 # src/app/observability — the owner's admin page `/observability` (client side)
+- ModelsView: weekly fal check (grid-locks 2026-12-08) — `FalCheckLine` (last check time / "couldn't check fal (…)" /
+  "Check fal now" → `checkFalNow`, read back), "fal changes waiting" in the top numbers, an amber `data-fal-drift` line per
+  cell (lines attach by `MatrixCell.manifestIds`), detail "fal says", off-tab lines listed. Test `observability-fal-check.test.tsx`.
 
 - `page.tsx` — the route; renders `ObservabilityClient`.
 - `ObservabilityClient.tsx` — the page: range picker + `Tabs` (AD report · People · Guests · Models · Authorship · X-Ray). Owns
@@ -56,6 +59,15 @@
   GIVE PRO section (owner by hand only): search by email → rows (email · plan · study · date field + Give Pro, or the
   disabled button + reason for payers / hand-given Pro) → gifts list (email · until · study · status · Change date ·
   End Pro). `askGivePro` / `askEndPro` (End Pro = danger) wrap the guests-actions calls.
+- models-page-filters (owner GO 2026-12-11): ModelsMatrix's filter area = 2 rows of `.mx-tool` chips. Row 1 "Job" =
+  `data.matrix.jobs[kind]` (server, `lib/observability/model-page-jobs.ts`): All · groups (Make ▸ / Extend / Change it ▸;
+  a picked group opens its chips inline in `.mx-sub`; one group or all-single-chip groups render flat). Row 2 "Show" =
+  [a picked Change it card with 2+ rows: `[data-rows]` "All <card>" + its clip-menu rows, head of this row — 15" stays 2 rows] ·
+  status chips (Proven / Not tested / Closing soon / Retired, any of) · "Only my keys" · search (`ui/input` + `obs-field`)
+  · Clear. `filterView` (lib/observability/model-page-filter.ts, pure) drops cells → empty rows/columns hide; one chip =
+  flat rows in that tool's menu order (usable first), no maker groups. Header numbers count the filtered rows. Saved per
+  tab in localStorage (`FILTER_STORE_KEY`); `initialFilters` prop = tests. A one-job chip sets `tool` (★ / rating).
+  `[data-off-grid]` line names the chip's engines with no row on this tab. Data without `jobs` = the old Tool row.
 - `ModelsView.tsx` (GRID 4f, t_b89fa897; owner mockup v3) — the Models tab as ONE matrix. `ModelsMatrix` (PURE
   render + its own view state: kind, tool, open detail, open "Older") + `ModelsView` (loads once, reads the key bag
   via `getProviderConfig()` → `heldKeysFromConfig`, each click → `model-grades-actions`, errors word for word).
@@ -124,6 +136,8 @@ Tests: `src/__tests__/observability-guests-tab.test.tsx` (jsdom + fake server), 
 - Small "Loading…" spots here use the shared `LoadingLine` (`components/ui/loading-line.tsx`, owner 2026-11-29) — never a grey text or spinner of their own.
 
 ## Traps
+- models-page-filters: never filter with a list written here — chips come ONLY from `matrix.jobs` (server). Tests that
+  mount ModelsView must clear `localStorage[FILTER_STORE_KEY]` first (filters persist between mounts).
 - rec-never-silent: the AD report fetch's 503 ("can't reach sign-in", said only to an admin's token) = state `offline` → one amber line + Try again (`tries` re-runs the load). Never treat it as owner (`owner.current` stays false).
 - `.obs-t` / `.obs-kv` lines use `--tc-ln-94a3b8-08` (defined by theme-auto-tokens.css via layout.tsx): a page/preview
   without that file draws the shared table's WHITE currentColor lines. Never style lines with a bare `border-b`.
@@ -188,3 +202,6 @@ Tests: `src/__tests__/observability-guests-tab.test.tsx` (jsdom + fake server), 
 - ModelsView words every cell with `matrixCellTruth(cell, ctx)`; ctx = this browser's key bag + `probeComfyReachableNow` (GPU "connected" only when it answers now).
 - Door headers: "key in this browser" / "no key in this browser", tooltip "Keys stay in each browser — Settings → Keys". Groups by MAKER (`groupByMaker`), "Your GPU (ComfyUI)" last. Cells carry `data-usable="yes|no"`, group rows `tr.mx-grp`.
 - Trap: no status / price / key logic in the page — tests in observability-models-tab + grid-honest-lock.
+
+- UPRES LADDER (2026-12-08): `ModelsView` `Detail` shows "Draft → biggest" lines (`cell.ladder`, `data-ladder`) and
+  "Upscales up to W × H" (`cell.upscaleMax`, `data-upscale-max`) — words built server-side by model-matrix, never here.

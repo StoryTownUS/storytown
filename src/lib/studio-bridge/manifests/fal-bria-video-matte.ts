@@ -103,6 +103,7 @@ export const falBriaVideoMatteManifest: ProviderManifest = {
     id: 'fal-bria-video-matte',
     name: 'Bria Video Background Removal',
     organization: 'fal.ai',
+    falEndpoints: ['bria/video/background-removal'],
     description: 'Clean background removal for video (no green screen needed) — Bria, via fal.ai. $0.14/s.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

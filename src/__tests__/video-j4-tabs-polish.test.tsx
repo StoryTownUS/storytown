@@ -18,7 +18,7 @@ import { join } from 'node:path';
 vi.mock('@/lib/studio-bridge/key-access', async (orig) => ({ ...(await orig<object>()), runGate: () => ({ allowed: true, truth: null, reason: '' }) }));
 vi.mock('@/lib/capability-keys', async (orig) => ({ ...(await orig<object>()), userKeySet: () => new Set(['fal']) }));
 // A shot that has a take (the J4 bug: "This take" pushed the tabs halfway down). The record spells refs `<label> (picture)`.
-const TAKE = { count: 1, active: 0, assetId: 'a1', settings: { Model: 'Kling 4.0 Flash',
+const TAKE = { count: 1, active: 0, assetId: 'a1', labels: ['Take 1'], settings: { Model: 'Kling 4.0 Flash',
     'Reference pictures': "CONDUCTOR's picture (picture), ORCHESTRA's picture (picture), the place (Hall) (picture)" } };
 vi.mock('@/components/vpb/ltx/use-shot-takes', async (orig) => ({ ...(await orig<object>()), useShotTakes: (id?: string) => (id ? TAKE : null) }));
 vi.mock('@/lib/studio-bridge/browser-truth', () => {

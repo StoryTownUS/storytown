@@ -84,6 +84,7 @@ export const falRecraftV4Manifest: ProviderManifest = {
     id: 'fal-recraft-v4',
     name: 'Recraft V4 [pro]',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/recraft/v4/pro/text-to-image'],
     description: 'Designer-grade text-to-image with true typography for title cards, brand systems and production plates (Recraft V4 [pro]) via fal.ai.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

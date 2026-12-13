@@ -193,6 +193,7 @@ export const FAL_MINIMAX_H3_MAX_MANIFEST: ProviderManifest = {
     // House law: display name = the maker's official name, exactly.
     name: 'MiniMax H3 Max',
     organization: 'fal.ai',
+    falEndpoints: ['minimax/h3-max/image-to-video', 'minimax/h3-max/text-to-video'],
     description: 'MiniMax H3 Max (by MiniMax) — post-trained H3, stronger prompt adherence/aesthetics, up to 1080P/15s, first+last frame, via fal.ai.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

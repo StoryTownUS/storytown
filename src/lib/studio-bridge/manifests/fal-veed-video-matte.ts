@@ -77,6 +77,7 @@ export const falVeedVideoMatteManifest: ProviderManifest = {
     id: 'fal-veed-video-matte',
     name: 'VEED Video Background Removal',
     organization: 'fal.ai',
+    falEndpoints: ['veed/video-background-removal'],
     description: 'Remove background from any video with people and objects — no green screen needed (VEED, via fal.ai). $0.0225/30f (refine on).',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

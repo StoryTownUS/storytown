@@ -28,8 +28,8 @@ vi.mock('@/lib/studio-bridge/browser-truth', async () => {
 import { makeToolCard, resolveOutputPickId } from '@/lib/assistant-director/ad-muybridge-tools';
 import { outputPlan } from '@/components/vpb/tool-output';
 
-const FLASHVSR = { manifestId: 'fal-flashvsr', modelId: 'flashvsr' };
-const plan = outputPlan({ ...FLASHVSR, name: 'FlashVSR' });
+const FLASHVSR = { manifestId: 'fal-flashvsr-plus', modelId: 'flashvsr-plus' };
+const plan = outputPlan({ ...FLASHVSR, name: 'FlashVSR+' });
 const prores = plan.formats.find((p) => p.short === 'ProRes 4444' && p.offered)!;
 
 type N = { id: string; type?: string; data?: Record<string, unknown> };

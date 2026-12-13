@@ -146,8 +146,10 @@ describe('FIX O1 · 2. KC10-4 — one wait source', () => {
 describe('FIX O1 · 3. KC10-1 — the real size reaches the Resolution line; the list and the pay card agree', () => {
     it('a take → its real pixels ("1568×672 made"); before any take, the pixels sent or "exact size shown after the first take"', () => {
         const rows = [{ value: '', label: '1080p · exact size shown after the first take' }];
-        expect(resolutionBoxWords(rows, '', '1080p', null, '1568×672')).toEqual({ box: '1080p', under: '1568×672 made' });
-        expect(resolutionBoxWords([{ value: '', label: '1584×672' }], '', '1080p', null)).toEqual({ box: '1080p', under: '1584×672 sent' });
+        expect(resolutionBoxWords(rows, '', '1080p', null, '1568×672')).toEqual({ box: '1568 × 672', under: '1568×672 made' });
+        expect(resolutionBoxWords([{ value: '', label: '1584×672' }], '', '1080p', null)).toEqual({ box: '1584 × 672', under: '1584×672 sent' });
+        // owner 2026-12-08: a measured size at the shot's shape → its real pixels ("1280 × 720", never "720p")
+        expect(resolutionBoxWords(rows, '720p', '1080p', { model: model('fal-minimax-h3|minimax-h3') }, undefined, '16:9').box).toMatch(/^\d+ × \d+$/);
         expect(resolutionBoxWords(rows, '', '1080p', null, '1080p (asked)').under).toBe('exact size shown after the first take');
     });
     it('MiniMax H3: the list offers only the sizes its door makes; 1080p is marked with the size it will really be made at', () => {

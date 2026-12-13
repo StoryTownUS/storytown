@@ -28,7 +28,7 @@ vi.mock('@/lib/studio-bridge/browser-truth', () => {
     return { browserTruthContext: ctx, browserTruthContextNow: async () => ctx() };
 });
 vi.mock('@/components/vpb/ltx/clip-ai', () => ({
-    getClipToolAvailability: async () => ({ videoProviders: pick.video, video: new Set(), videoUpscale: false, lipsync: new Set() }),
+    getClipToolAvailability: async () => ({ videoProviders: pick.video, video: new Set(), lipsync: new Set() }),
     captureFrame: async () => null, animate: async () => ({}), probeMedia: async () => ({}), sliceAudioToWav: async () => null,
     keepResult: async () => ({}), loadTakeAsDataUri: async () => null, pickVideoProvider: () => null,
     pickReimagineProvider: () => ({ provider: null }), fitDuration: (_p: unknown, w: number) => w,

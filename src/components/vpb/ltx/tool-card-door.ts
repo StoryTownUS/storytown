@@ -9,7 +9,7 @@
        array position);
      · builds the tool node through the SAME factory the canvas's add
        menu uses (`newMatteNode` / `newMergeNode`, muybridge-node-factory.ts),
-       placed to the right of that shot card;
+       placed to the right of that shot card, in free space (new-picture `freeSpot`);
      · wires the cable from the shot's clip output into the tool's clip
        input through the SAME connect rule a user's drag uses
        (`resolveMatteConnection` / `resolveMergeConnection`,
@@ -32,6 +32,7 @@ import {
     type ConnectNodeKind,
 } from '../muybridge-connect';
 import { FINISHING_KINDS, type FinishingKind } from '../finishing-cards';
+import { freeSpot } from '../new-picture';
 
 /* TOOLS-D3 (2026-11-07): widened from 'matte' | 'merge' to also take the three finishing
    kinds (FinishingKind, finishing-cards.ts) — ONE kind type, never a second hand list.
@@ -73,8 +74,10 @@ export type ToolCardPlanResult =
 /** Placement only (cosmetic) — mirrors `muybridge-row-layout.ts`'s `CARD_WIDTH`/`ARRANGE_GAP.x`
  *  without importing it, so this module stays dependency-free. Never used for any rule logic. */
 const FALLBACK_CARD_WIDTH = 480;
-const FALLBACK_CARD_HEIGHT = 280;
-const TOOL_CARD_GAP_Y = 24;
+/** A new tool card's box for the free-spot check (480 wide = the factories' `width`; height not measured yet).
+ *  ponytail: a generous guess (picture frame + controls); the measured height takes over for cards already placed. */
+export const TOOL_CARD_W = 480;
+export const TOOL_CARD_H = 480;
 const TOOL_CARD_GAP_X = 120;
 
 /**
@@ -88,16 +91,23 @@ export function planToolCardForClip(
     nodes: ReadonlyArray<ToolDoorNode>,
     segments: ReadonlyArray<ToolDoorSegment>,
 ): ToolCardPlanResult {
+    const shot = shotNodeForClip(clipId, nodes, segments);
+    return shot.ok ? planToolCardFrom(kind, shot.node, 'shot', nodes) : shot;
+}
+
+/** The shot card wired to a timeline clip, BY ID (segment `clipId` → its `segment-<id>` node) — the ONE lookup the tool
+ *  cards and the Change-it modifier cards (MuybridgeNodeGraph `handleAddModifierCardForClip`) share. */
+export function shotNodeForClip<N extends ToolDoorNode>(clipId: string, nodes: ReadonlyArray<N>, segments: ReadonlyArray<ToolDoorSegment>):
+    { ok: true; node: N; segmentId: string } | { ok: false; error: string } {
     const seg = segments.find((s) => s.clipId === clipId);
     if (!seg) {
         return { ok: false, error: 'This clip has no shot card — only a shot (not an imported file) can take a tool.' };
     }
-    const shotNodeId = `segment-${seg.id}`;
-    const shotNode = nodes.find((n) => n.id === shotNodeId);
+    const shotNode = nodes.find((n) => n.id === `segment-${seg.id}`);
     if (!shotNode) {
         return { ok: false, error: 'This shot isn’t open on the canvas — open Muybridge to add a tool to it.' };
     }
-    return planToolCardFrom(kind, shotNode, 'shot', nodes);
+    return { ok: true, node: shotNode, segmentId: seg.id };
 }
 
 /**
@@ -134,12 +144,9 @@ function planToolCardFrom(
     // M-TOOLS-WIRE (2026-11-08): a second tool on the same shot used to land EXACTLY on top of the
     // first (live: three Upscale cards stacked, only the top one visible). Step down past any card
     // already sitting at that spot.
-    let y = shotNode.position.y;
-    for (let guard = 0; guard < 50; guard++) {
-        const hit = nodes.find((n) => Math.abs(n.position.x - x) < 40 && Math.abs(n.position.y - y) < 40);
-        if (!hit) break;
-        y = hit.position.y + (hit.measured?.height ?? FALLBACK_CARD_HEIGHT) + TOOL_CARD_GAP_Y;
-    }
+    // card-lands-clear (2026-12-08, Leo: a card landed ON two other cards): the same corner test missed big cards —
+    // the spot is now the canvas's ONE free-spot rule (new-picture `freeSpot`): whole boxes, never overlapping.
+    const { y } = freeSpot({ x, y: shotNode.position.y }, nodes, TOOL_CARD_W, TOOL_CARD_H);
     const node: Node = kind === 'matte' ? newMatteNode(x, y)
         : kind === 'merge' ? newMergeNode(x, y)
         : kind === 'grade' ? newGradeNode(x, y)
@@ -188,12 +195,7 @@ export function planMergeOver(
     if (bgNode.id === fgNode.id) return { ok: false, error: 'The background is the same shot as the green clip — pick another shot.' };
     // Placement (cosmetic): right of the Matte card, below any card already there — the same rule as planToolCardFrom.
     const x = matte.position.x + (matte.measured?.width ?? FALLBACK_CARD_WIDTH) + TOOL_CARD_GAP_X;
-    let y = matte.position.y;
-    for (let guard = 0; guard < 50; guard++) {
-        const hit = nodes.find((n) => Math.abs(n.position.x - x) < 40 && Math.abs(n.position.y - y) < 40);
-        if (!hit) break;
-        y = hit.position.y + (hit.measured?.height ?? FALLBACK_CARD_HEIGHT) + TOOL_CARD_GAP_Y;
-    }
+    const { y } = freeSpot({ x, y: matte.position.y }, nodes, TOOL_CARD_W, TOOL_CARD_H);
     const node: Node = newMergeNode(x, y);
     node.data = { ...(node.data ?? {}), landOnSegmentId: backgroundSegmentId, mergeOverMatteId: matteCardId };
     const wires: Array<[ToolDoorNode, string]> = [[fgNode, MERGE_HANDLES.fgIn], [matte, MERGE_HANDLES.matteIn], [bgNode, MERGE_HANDLES.bgIn]];

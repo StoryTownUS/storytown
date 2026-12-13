@@ -45,6 +45,7 @@ export const falQwenAnglesManifest: ProviderManifest = {
     id: 'fal-qwen-angles',
     name: 'Qwen Multi-Angle',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/qwen-image-edit-2511-multiple-angles'],
     description: 'Qwen-Image-Edit-2511 Multiple-Angles — rotate one image across precise camera angles with strict spatial consistency.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

@@ -18,7 +18,7 @@ import { EARLIER_MARK, FOLD_OVER_CHARS, foldForModel, foldLimitFor, noteTool, st
 import { LIST_MODELS_FOLD } from '@/lib/assistant-director/ad-model-tools';
 
 const MEDIA = ['video', 'picture', 'sound', 'upscale', 'lipsync'] as const;
-const TODAY = '2026-11-07';
+const TODAY = '2026-12-10'; // LTX-LATEST: the grid now has dated rows (fal closed LTX-2 19B 2026-12-10) — measure today's shelf
 const ctx = (fields: Iterable<string>, gpu = false): TruthContext => ({ keyBag: new Set(fields), gpuReachable: gpu, today: TODAY });
 const ALL_FIELDS = new Set(GRID.flatMap((r) => r.cells).map((c) => cellBaseFacts(c).keyField).filter((f): f is string => !!f));
 const FAL = ctx(['falKey']);

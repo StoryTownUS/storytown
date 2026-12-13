@@ -233,7 +233,9 @@ export function happeningNowLines(entries: readonly ErrorLogEntry[], since: numb
     let size = out.join('\n').length;
     let shown = 0;
     for (const e of items) {
-        const msg = e.message.length > 200 ? `${e.message.slice(0, 199)}…` : e.message;
+        // Owner 2026-12-09 (live: "Restyle failed" with no reason): a line's detail IS its reason — the AD reads it too.
+        const full = e.detail && !e.message.includes(e.detail) ? `${e.message} — ${e.detail}` : e.message;
+        const msg = full.length > 300 ? `${full.slice(0, 299)}…` : full;
         const line = `  Bell · ${TONE_WORD[kindOf(e)]}${e.read ? '' : ' (unread)'} · ${hhmm(e.timestamp)} · id ${e.id}${e.source ? ` · ${e.source}` : ''}: ${msg}${(e.count ?? 1) > 1 ? ` (×${e.count})` : ''}`;
         if (size + line.length + 1 > HAPPENING_MAX_CHARS) break;
         out.push(line);

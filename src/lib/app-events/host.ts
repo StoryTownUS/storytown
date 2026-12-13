@@ -148,6 +148,26 @@ export function noteShotAgreement(a: { projectId: string; shotName: string; chec
     });
 }
 
+/** "action": an XML / FCPXML timeline was imported (owner 2026-12-08, recording holes) — ONE line per import: how many
+ *  clips, how many of its files were linked, how many can't play in the browser (file type). Words = counts + the format,
+ *  never file paths. No `check` in detail, so the reader counts it apart from shot warnings. */
+export function noteTimelineImport(a: { format: string; clips: number; files: number; linked: number; cantPlay: number }): void {
+    note({
+        kind: 'action', name: `Timeline imported (${a.format}): ${a.clips} clips, ${a.linked} of ${a.files} files linked, ${a.cantPlay} can't play in the browser`,
+        part: sectionOf('/muybridge').part, level: a.cantPlay || a.linked < a.files ? 'warning' : 'ok',
+        detail: { import: a.format, clips: a.clips, files: a.files, linked: a.linked, cantPlay: a.cantPlay },
+    });
+}
+
+/** "action": the one-time take file repair (take-file-repair, owner GO 2026-12-11) changed or flagged takes on load —
+ *  ONE line per project, counts only (each take's old → new key + evidence is in the saved cut's `takeFileRepair`). */
+export function noteTakeFileRepair(a: { changed: number; flagged: number }): void {
+    note({
+        kind: 'action', name: `Take file repair: ${a.changed} take${a.changed === 1 ? '' : 's'} pointed back at their own file, ${a.flagged} marked "file may be wrong — check"`,
+        part: sectionOf('/muybridge').part, level: a.flagged ? 'warning' : 'ok', detail: { repair: 'take-files', changed: a.changed, flagged: a.flagged },
+    });
+}
+
 /* ─── Sending ─── */
 
 async function authHeaders(): Promise<Record<string, string>> {

@@ -43,6 +43,9 @@ export function shotProviderOptions(req: VideoRequest): Record<string, unknown> 
     if (req.sourceWidth && req.sourceHeight) { o.sourceWidth = req.sourceWidth; o.sourceHeight = req.sourceHeight; }
     if (req.sourceSeconds) o.sourceSeconds = req.sourceSeconds;
     if (req.bitrateMode) o.bitrateMode = req.bitrateMode;
+    // UPRES LADDER: the maker's own draft (Seedance 2.5 `draft: true`, FLUX 3 `/draft`) — only manifests with
+    // ModelSpec.draft read it; the quote (cell-price) and the run send the SAME key.
+    if (req.makerDraft) o.draft = true;
     // LTX-1: your GPU makes exactly these pixels (comfyui buildRecipeInputs reads them).
     if (req.width && req.height) { o.width = req.width; o.height = req.height; }
     // Shot timing (Muybridge): beatSync rides through to the bridge as providerOptions;

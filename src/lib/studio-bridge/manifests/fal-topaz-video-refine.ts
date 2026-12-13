@@ -79,6 +79,7 @@ export const falTopazVideoRefineManifest: ProviderManifest = {
     id: 'fal-topaz-video-refine',
     name: 'Topaz Upscale Video Generative',
     organization: 'fal.ai',
+    falEndpoints: ['topaz/upscale/video/generative'],
     description: 'Diffusion-based detail rebuild for a clip (Starlight family) — Topaz Labs, via fal.ai. $1.20/10s up to 1080p (Fast 2: $0.60).',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

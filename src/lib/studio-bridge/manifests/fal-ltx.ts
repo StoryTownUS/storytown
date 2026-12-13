@@ -39,14 +39,17 @@ import type {
     ValidationResult,
     Resolution,
     VideoControlsDescriptor,
+    CardSetting,
 } from '../types';
+import { applyCardSettings } from '../card-settings';
 import { validateFalKey } from '../fal-key-check';
-import { ProviderJobFailedError } from '../provider-job-failed';
+import { ProviderJobFailedError, isFalRetiredAnswer, retiredByFalWords } from '../provider-job-failed';
 
 // ─── Key Validation ───
 // ─── Error Mapping ───
 function mapFalLtxError(status: number, body?: string): MappedError {
     const bodyLower = (body || '').toLowerCase();
+    if (isFalRetiredAnswer(status, body || '', true)) return { category: 'model_unavailable', userMessage: retiredByFalWords('This LTX model'), retryable: false };
 
     if (status === 401 || status === 403) {
         return {
@@ -110,16 +113,34 @@ const LTX_19B_ENDPOINT = 'fal-ai/ltx-2-19b/video-to-video';
 // (width × height × frames), rounded up". Offered as a restyle only (no perf-transfer claim).
 const LTX_19B_DISTILLED = 'ltx-2-19b-distilled';
 const LTX_19B_DISTILLED_ENDPOINT = 'fal-ai/ltx-2-19b/distilled/video-to-video';
+// LTX-LATEST (owner 2026-12-10): fal no longer serves LTX-2 19B (live 410) — its LATEST video-to-video is LTX-2.3 22B
+// (https://fal.ai/models/fal-ai/ltx-2.3-22b/video-to-video/llms.txt, title "LTX-2.3 22B", schema fal-schemas/
+// fal-ai__ltx-2.3-22b__video-to-video.json read 2026-12-10). Same video-to-video door as 19B (video_url, prompt,
+// video_strength, video_size, fps/match_input_fps/match_video_length/num_frames, camera_lora …) — NO preprocessor /
+// ic_lora (no pose/depth/edge guide), NO image_url / end_image_url (no first / last frame), NO audio_url.
+// "$0.001605 per megapixel of generated video data (width × height × frames), rounded up" (its llms.txt).
+const LTX_22B = 'ltx-2-3-22b-v2v';
+const LTX_22B_ENDPOINT = 'fal-ai/ltx-2.3-22b/video-to-video';
+/** The 19B models stay on the grid, closed: fal retired them (live 410, Axon 2026-12-10). */
+const LTX_19B_RETIRED = { retiringAt: '2026-12-10', retiringNote: 'fal no longer serves LTX-2 19B (HTTP 410) — LTX-2.3 22B is its latest video-to-video', replacedBy: `fal-ltx|${LTX_22B}` } as const;
 function isLtx19b(req: GenerationRequest): boolean {
     const m = req.providerOptions?.model;
-    return m === LTX_19B || m === LTX_19B_DISTILLED || (req.capability as string) === 'performance-transfer';
+    return m === LTX_19B || m === LTX_19B_DISTILLED || m === LTX_22B || (req.capability as string) === 'performance-transfer';
 }
-const ltx19bEndpoint = (req: GenerationRequest) => (req.providerOptions?.model === LTX_19B_DISTILLED ? LTX_19B_DISTILLED_ENDPOINT : LTX_19B_ENDPOINT);
+const ltx19bEndpoint = (req: GenerationRequest) => {
+    const m = req.providerOptions?.model;
+    return m === LTX_19B_DISTILLED ? LTX_19B_DISTILLED_ENDPOINT : m === LTX_19B ? LTX_19B_ENDPOINT : LTX_22B_ENDPOINT;
+};
+/** The v2v model a request runs: a performance transfer with no model named = the latest (22B), never the retired 19B. */
+const v2vModelOf = (req: GenerationRequest): string => {
+    const m = req.providerOptions?.model;
+    return m === LTX_19B || m === LTX_19B_DISTILLED ? m : LTX_22B;
+};
 /** $ per megapixel of generated video (w × h × frames), MP rounded UP — fal's own pages, read 2026-11-11:
  *  full  https://fal.ai/models/fal-ai/ltx-2-19b/video-to-video/llms.txt — "$0.0018 per megapixel … rounded up"
  *        (its example: 121 frames at 1280×720 ≈ 112 MP → $0.2016);
  *  distilled https://fal.ai/models/fal-ai/ltx-2-19b/distilled/video-to-video/llms.txt — "$0.0008 per megapixel … rounded up". */
-export const LTX_19B_USD_PER_MP: Record<string, number> = { [LTX_19B]: 0.0018, [LTX_19B_DISTILLED]: 0.0008 };
+export const LTX_19B_USD_PER_MP: Record<string, number> = { [LTX_19B]: 0.0018, [LTX_19B_DISTILLED]: 0.0008, [LTX_22B]: 0.001605 };
 /** Frames = length × 25: a send with the source's size pins fps 25 (match_input_fps false) so a 30 fps source never
  *  bills more than the card said; fal's own default fps is 25. */
 const LTX_19B_FPS = 25;
@@ -140,11 +161,15 @@ export function ltx19bSend(req: GenerationRequest): { w: number; h: number; seco
     const short = long === 1920 ? 1080 : 720;
     const aspect = req.aspectRatio;
     const set = aspect === '9:16' ? [short, long] : aspect === '1:1' ? [short, short] : [long, short];
-    const [w, h] = fromSource ? [sw, sh] : set;
+    const [w0, h0] = fromSource ? [sw, sh] : set;
+    // LTX-FIX (live 2026-12-10: 22B sent 1280×720, made 1280×736): LTX-2.3 makes each side rounded UP to a multiple of 32
+    // (Lightricks: "width and height must be divisible by 32") — send that size, so the card's promise = what comes back.
+    const r32 = (n: number) => (v2vModelOf(req) === LTX_22B ? Math.ceil(n / 32) * 32 : n);
+    const [w, h] = [r32(w0), r32(h0)];
     const seconds = Number(o.sourceSeconds) > 0 ? Number(o.sourceSeconds) : ((req as VideoGenerationRequest).duration || 5);
     const frames = Math.ceil(seconds * LTX_19B_FPS - 1e-9); // float noise (4.84 × 25 = 121.00000000000001) is not a frame
     const mp = Math.ceil((w * h * frames) / 1e6);
-    const rate = LTX_19B_USD_PER_MP[o.model === LTX_19B_DISTILLED ? LTX_19B_DISTILLED : LTX_19B];
+    const rate = LTX_19B_USD_PER_MP[v2vModelOf(req)];
     return { w, h, seconds, frames, mp, usd: +(mp * rate).toFixed(4), fromSource };
 }
 // H-RUN-90 fix (2026-11-11): fal's page documents `video_size` only as "ImageSize | Enum" (presets auto/square_hd/…/
@@ -154,12 +179,156 @@ export function ltx19bSend(req: GenerationRequest): { w: number; h: number; seco
 export function ltx19bResolution(r?: string): '720p' | '1080p' {
     return r === '1080p' || r === '1440p' || r === '4k' ? '1080p' : '720p';
 }
+/** CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): LTX-2 19B's own video-to-video settings — every request field of fal's
+ *  schema (fal-schemas/fal-ai__ltx-2-19b__video-to-video.json + distilled, read 2026-12-09), maker's names + ranges +
+ *  defaults verbatim. The door owns `prompt`, `video_url`, `video_size` (the Size row: the clip's own pixels),
+ *  `sync_mode`, and `fps` / `match_input_fps` / `match_video_length` / `num_frames` (pinned so the price shown is what fal
+ *  bills: frames = the clip's length × 25). `distilled` = the Distilled endpoint (no steps / guidance; speed-up "none"). */
+function ltx19bSettings(distilled: boolean): CardSetting[] {
+    const zeroOne = (key: string, label: string, advanced = true): CardSetting => ({ kind: 'slider', key, label, sendAs: key, min: 0, max: 1, step: 0.05, def: 1, ...(advanced ? { advanced: true as const } : {}) });
+    return [
+        zeroOne('video_strength', 'How much to keep', false),
+        { kind: 'choice', key: 'preprocessor', label: 'Follow', sendAs: 'preprocessor', def: 'none',
+            choices: [{ value: 'depth', label: 'Depth' }, { value: 'canny', label: 'Edges' }, { value: 'pose', label: 'Pose' }, { value: 'none', label: 'Nothing' }] },
+        { kind: 'choice', key: 'camera_lora', label: 'Camera move', sendAs: 'camera_lora', def: 'none',
+            choices: [['dolly_in', 'Dolly in'], ['dolly_out', 'Dolly out'], ['dolly_left', 'Dolly left'], ['dolly_right', 'Dolly right'], ['jib_up', 'Jib up'], ['jib_down', 'Jib down'], ['static', 'Static'], ['none', 'None']].map(([value, label]) => ({ value, label })) },
+        { kind: 'switch', key: 'generate_audio', label: 'Make sound', sendAs: 'generate_audio', def: true },
+        { kind: 'choice', key: 'ic_lora', label: 'Guide weights', sendAs: 'ic_lora', def: 'match_preprocessor', advanced: true,
+            choices: [{ value: 'match_preprocessor', label: 'Same as Follow' }, { value: 'canny', label: 'Edges' }, { value: 'depth', label: 'Depth' }, { value: 'pose', label: 'Pose' }, { value: 'detailer', label: 'Detailer' }, { value: 'none', label: 'None' }] },
+        zeroOne('ic_lora_scale', 'Guide strength'),
+        zeroOne('camera_lora_scale', 'Camera move strength'),
+        ...(distilled ? [] : [
+            { kind: 'slider', key: 'num_inference_steps', label: 'Steps', sendAs: 'num_inference_steps', min: 8, max: 50, step: 1, def: 40, advanced: true },
+            { kind: 'slider', key: 'guidance_scale', label: 'Guidance', sendAs: 'guidance_scale', min: 1, max: 10, step: 0.1, def: 3, advanced: true },
+        ] as CardSetting[]),
+        { kind: 'choice', key: 'acceleration', label: 'Speed-up', sendAs: 'acceleration', def: distilled ? 'none' : 'regular', advanced: true,
+            choices: [{ value: 'none', label: 'None' }, { value: 'regular', label: 'Regular' }, { value: 'high', label: 'High' }, { value: 'full', label: 'Full' }] },
+        { kind: 'switch', key: 'use_multiscale', label: 'Small first, then refine', sendAs: 'use_multiscale', def: true, advanced: true },
+        { kind: 'switch', key: 'enable_prompt_expansion', label: 'Expand my words', sendAs: 'enable_prompt_expansion', def: true, advanced: true },
+        { kind: 'text', key: 'negative_prompt', label: 'Avoid', sendAs: 'negative_prompt', placeholder: "fal's own list (blurry, out of focus, …)", advanced: true },
+        { kind: 'number', key: 'seed', label: 'Seed', sendAs: 'seed', integer: true, advanced: true },
+        { kind: 'media', key: 'image_url', label: 'First frame picture', sendAs: 'image_url', media: 'image', max: 1, wire: 'one', advanced: true },
+        zeroOne('image_strength', 'First frame strength'),
+        { kind: 'media', key: 'end_image_url', label: 'Last frame picture', sendAs: 'end_image_url', media: 'image', max: 1, wire: 'one', advanced: true },
+        zeroOne('end_image_strength', 'Last frame strength'),
+        { kind: 'media', key: 'audio_url', label: 'Sound to use', sendAs: 'audio_url', media: 'audio', max: 1, wire: 'one', advanced: true },
+        zeroOne('audio_strength', 'Sound strength'),
+        { kind: 'choice', key: 'video_quality', label: 'File quality', sendAs: 'video_quality', def: 'high', advanced: true,
+            choices: ['low', 'medium', 'high', 'maximum'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) })) },
+        { kind: 'choice', key: 'video_write_mode', label: 'File write', sendAs: 'video_write_mode', def: 'balanced', advanced: true,
+            choices: [{ value: 'fast', label: 'Fast' }, { value: 'balanced', label: 'Balanced' }, { value: 'small', label: 'Small' }] },
+        { kind: 'choice', key: 'video_output_type', label: 'File type', sendAs: 'video_output_type', def: 'X264 (.mp4)', advanced: true,
+            choices: [{ value: 'X264 (.mp4)', label: 'MP4 (H.264)' }, { value: 'VP9 (.webm)', label: 'WebM (VP9)' }, { value: 'PRORES4444 (.mov)', label: 'ProRes 4444 (.mov)' }, { value: 'GIF (.gif)', label: 'GIF' }] },
+        { kind: 'switch', key: 'enable_safety_checker', label: 'Safety check', sendAs: 'enable_safety_checker', def: true, advanced: true },
+    ];
+}
+/** GUIDE FRAMES (owner GO 2026-12-09): LTX-2 19B (+ Distilled) take a first and a last frame on video-to-video — fal's
+ *  schema `image_url` "an optional URL of an image to use as the first frame of the video" (+ `image_strength`) and
+ *  `end_image_url` "the URL of the image to use as the end of the video" (+ `end_image_strength`) — no frames in between.
+ *  The card's strip = two fixed spots, Start and End, sent in those card settings. */
+const LTX_19B_GUIDE = { kind: 'start-end', start: 'image_url', end: 'end_image_url', startStrength: 'image_strength', endStrength: 'end_image_strength' } as const;
+/** LTX-2.3 22B's own settings — every request field of its schema (read 2026-12-10) the door doesn't own, maker's
+ *  ranges + defaults verbatim (video_strength default 0.01 = "more freedom … to change the video content"). */
+function ltx22bSettings(): CardSetting[] {
+    const s = (key: string, label: string, min: number, max: number, step: number, def: number, advanced = true): CardSetting =>
+        ({ kind: 'slider', key, label, sendAs: key, min, max, step, def, ...(advanced ? { advanced: true as const } : {}) });
+    return [
+        s('video_strength', 'How much to keep', 0, 1, 0.01, 0.01, false),
+        { kind: 'choice', key: 'camera_lora', label: 'Camera move', sendAs: 'camera_lora', def: 'none',
+            choices: [['dolly_in', 'Dolly in'], ['dolly_out', 'Dolly out'], ['dolly_left', 'Dolly left'], ['dolly_right', 'Dolly right'], ['jib_up', 'Jib up'], ['jib_down', 'Jib down'], ['static', 'Static'], ['none', 'None']].map(([value, label]) => ({ value, label })) },
+        { kind: 'switch', key: 'generate_audio', label: 'Make sound', sendAs: 'generate_audio', def: true },
+        s('camera_lora_scale', 'Camera move strength', 0, 1, 0.05, 1),
+        s('audio_strength', 'How much sound to keep', 0, 1, 0.01, 0.01),
+        s('num_inference_steps', 'Steps', 8, 50, 1, 40),
+        s('video_cfg_scale', 'Guidance (picture)', 1, 20, 0.1, 3),
+        s('audio_cfg_scale', 'Guidance (sound)', 1, 20, 0.1, 7),
+        s('video_stg_scale', 'Steadiness (picture)', 0, 20, 0.1, 0),
+        s('audio_stg_scale', 'Steadiness (sound)', 0, 20, 0.1, 0),
+        s('video_rescaling_scale', 'Guidance balance (picture)', 0, 1, 0.05, 0.7),
+        s('audio_rescaling_scale', 'Guidance balance (sound)', 0, 1, 0.05, 0.7),
+        s('video_modality_scale', 'Picture vs sound (picture)', 0, 10, 0.1, 3),
+        s('audio_modality_scale', 'Picture vs sound (sound)', 0, 10, 0.1, 3),
+        s('distill_lora_first_pass_scale', 'Distill first pass', 0, 1, 0.05, 0.2),
+        s('distill_lora_second_pass_scale', 'Distill later passes', 0, 1, 0.05, 0.5),
+        s('gradient_estimation_gamma', 'Gradient estimation', 0, 10, 0.1, 2),
+        { kind: 'choice', key: 'scheduler', label: 'Scheduler', sendAs: 'scheduler', def: 'ltx2', advanced: true,
+            choices: [{ value: 'ltx2', label: 'LTX-2' }, { value: 'linear_quadratic', label: 'Linear quadratic' }, { value: 'beta', label: 'Beta' }] },
+        { kind: 'switch', key: 'use_restart_sampling', label: 'Restart sampling', sendAs: 'use_restart_sampling', def: false, advanced: true },
+        { kind: 'choice', key: 'acceleration', label: 'Speed-up', sendAs: 'acceleration', def: 'regular', advanced: true,
+            choices: [{ value: 'none', label: 'None' }, { value: 'regular', label: 'Regular' }, { value: 'high', label: 'High' }, { value: 'full', label: 'Full' }] },
+        { kind: 'switch', key: 'use_multiscale', label: 'Small first, then refine', sendAs: 'use_multiscale', def: true, advanced: true },
+        { kind: 'switch', key: 'enable_prompt_expansion', label: 'Expand my words', sendAs: 'enable_prompt_expansion', def: true, advanced: true },
+        { kind: 'text', key: 'negative_prompt', label: 'Avoid', sendAs: 'negative_prompt', placeholder: "fal's own list (news broadcast, 3d animation, …)", advanced: true },
+        { kind: 'number', key: 'seed', label: 'Seed', sendAs: 'seed', integer: true, advanced: true },
+        { kind: 'choice', key: 'video_quality', label: 'File quality', sendAs: 'video_quality', def: 'high', advanced: true,
+            choices: ['low', 'medium', 'high', 'maximum'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) })) },
+        { kind: 'choice', key: 'video_write_mode', label: 'File write', sendAs: 'video_write_mode', def: 'balanced', advanced: true,
+            choices: [{ value: 'fast', label: 'Fast' }, { value: 'balanced', label: 'Balanced' }, { value: 'small', label: 'Small' }] },
+        { kind: 'choice', key: 'video_output_type', label: 'File type', sendAs: 'video_output_type', def: 'X264 (.mp4)', advanced: true,
+            choices: [{ value: 'X264 (.mp4)', label: 'MP4 (H.264)' }, { value: 'VP9 (.webm)', label: 'WebM (VP9)' }, { value: 'PRORES4444 (.mov)', label: 'ProRes 4444 (.mov)' }, { value: 'GIF (.gif)', label: 'GIF' }] },
+        { kind: 'switch', key: 'enable_safety_checker', label: 'Safety check', sendAs: 'enable_safety_checker', def: true, advanced: true },
+    ];
+}
+const LTX_22B_SETTINGS = ltx22bSettings();
+
+// ─── LTX 2.5 Shot Edit (fal: lightricks/ltx-2.5/shot-edit, title "LTX 2.5 Shot Edit", schema read 2026-12-10) ───
+// "Propagate edits made to keyframe stills across the whole clip." keyframes (REQUIRED, up to 10: { image_url, time }
+// "Seconds from the start of the source video. Rounded to the nearest source frame") + prompt + video_url ("at most
+// 200 MB and 241 frames, with a constant 20-30 fps. Long side at most 1920 pixels, short side at most 1080") +
+// effect_strength 0.5–1.5 (default 1) + enable_safety_checker. Guide Frames = the card's pinned strip, max 10.
+// Price (its llms.txt): "per second of input video: $0.12 up to 720p and $0.17 above 720p, up to 1080p … determined by
+// the input video's shorter side".
+const SHOT_EDIT = 'ltx-2-5-shot-edit';
+const SHOT_EDIT_ENDPOINT = 'lightricks/ltx-2.5/shot-edit';
+const SHOT_EDIT_MAX_KEYFRAMES = 10;
+const SHOT_EDIT_SETTINGS: CardSetting[] = [
+    { kind: 'slider', key: 'effect_strength', label: 'How strong the edit is', sendAs: 'effect_strength', min: 0.5, max: 1.5, step: 0.05, def: 1 },
+    { kind: 'switch', key: 'enable_safety_checker', label: 'Safety check', sendAs: 'enable_safety_checker', def: true, advanced: true },
+];
+/** Shot Edit's bill: the input clip's seconds × the tier of its SHORT side (≤720 → $0.12/s, else $0.17/s). */
+export function shotEditSend(req: GenerationRequest): { seconds: number; short: number | null; perSec: number; usd: number } {
+    const o = (req.providerOptions ?? {}) as { sourceWidth?: unknown; sourceHeight?: unknown; sourceSeconds?: unknown };
+    const sw = Number(o.sourceWidth), sh = Number(o.sourceHeight);
+    const short = sw > 0 && sh > 0 ? Math.min(sw, sh) : null;
+    const seconds = Number(o.sourceSeconds) > 0 ? Number(o.sourceSeconds) : ((req as VideoGenerationRequest).duration || 5);
+    const perSec = short !== null && short <= 720 ? 0.12 : 0.17; // unknown size → the higher tier, never under-quoted
+    return { seconds, short, perSec, usd: +(seconds * perSec).toFixed(4) };
+}
+function shotEditRequest(vid: VideoGenerationRequest) {
+    if (!vid.sourceVideo) throw new Error('LTX 2.5 Shot Edit needs the source clip. Nothing was spent.');
+    const o = (vid.providerOptions ?? {}) as { sourceWidth?: unknown; sourceHeight?: unknown; sourceSeconds?: unknown; cardSettings?: Record<string, unknown> };
+    const sw = Number(o.sourceWidth), sh = Number(o.sourceHeight);
+    if (sw > 0 && sh > 0 && (Math.max(sw, sh) > 1920 || Math.min(sw, sh) > 1080)) {
+        throw new Error(`LTX 2.5 Shot Edit takes a clip up to 1920 × 1080 (the maker's limit) — this one is ${sw} × ${sh}. Nothing was sent or spent.`);
+    }
+    if (Number(o.sourceSeconds) > 241 / 20) throw new Error(`LTX 2.5 Shot Edit takes at most 241 frames (about ${(241 / 24).toFixed(1)} s at 24 fps) — this clip is ${Number(o.sourceSeconds).toFixed(1)} s. Trim it first. Nothing was sent or spent.`);
+    const card = (o.cardSettings ?? {}) as Record<string, unknown>;
+    const urls = card.keyframes, times = card.keyframe_times;
+    if (!Array.isArray(urls) || !urls.length) throw new Error('LTX 2.5 Shot Edit needs at least one guide frame with its new look (pin a frame on the card\'s strip and give it a look). Nothing was sent or spent.');
+    if (!Array.isArray(times) || times.length !== urls.length) throw new Error('LTX 2.5 Shot Edit: every guide frame needs its time in the clip. Nothing was sent or spent.');
+    if (urls.length > SHOT_EDIT_MAX_KEYFRAMES) throw new Error(`LTX 2.5 Shot Edit takes at most ${SHOT_EDIT_MAX_KEYFRAMES} guide frames (the maker's limit) — got ${urls.length}. Nothing was sent or spent.`);
+    const input: Record<string, unknown> = {
+        video_url: vid.sourceVideo,
+        prompt: (vid.prompt || '').slice(0, 2000),
+        keyframes: urls.map((image_url, i) => ({ image_url, time: Number(times[i]) })),
+    };
+    applyCardSettings(input, 'LTX 2.5 Shot Edit', SHOT_EDIT_SETTINGS, card);
+    input.__falEndpoint = SHOT_EDIT_ENDPOINT;
+    return { url: `https://queue.fal.run/${SHOT_EDIT_ENDPOINT}`, method: 'POST' as const, headers: { 'Content-Type': 'application/json' }, body: input };
+}
+
+const LTX_19B_SETTINGS = ltx19bSettings(false);
+const LTX_19B_DISTILLED_SETTINGS = ltx19bSettings(true);
+
 function ltx19bRequest(vid: VideoGenerationRequest) {
-    if (!vid.sourceVideo) throw new Error('LTX-2 19B video-to-video needs the source clip.');
+    if (!vid.sourceVideo) throw new Error(`${v2vModelOf(vid) === LTX_22B ? 'LTX-2.3 22B' : 'LTX-2 19B'} video-to-video needs the source clip.`);
     const controls = vid.providerOptions?.controls as Record<string, { enabled?: boolean } | undefined> | undefined;
     const pre = controls?.pose?.enabled ? 'pose' : controls?.depth?.enabled ? 'depth' : controls?.edge?.enabled ? 'canny' : null;
+    const is22b = v2vModelOf(vid) === LTX_22B;
+    const who = is22b ? 'LTX-2.3 22B' : 'LTX-2 19B';
+    if (is22b && pre) throw new Error(`LTX-2.3 22B Video to Video has no ${pre === 'canny' ? 'edge' : pre} guide (fal's schema has no preprocessor) — turn that guide off, or pick an engine that has it. Nothing was spent.`);
     const send = ltx19bSend(vid);
-    if (send.frames > LTX_19B_MAX_FRAMES) throw new Error(`LTX-2 19B makes at most ${LTX_19B_MAX_FRAMES} frames (${(LTX_19B_MAX_FRAMES / LTX_19B_FPS).toFixed(1)} s at ${LTX_19B_FPS} fps) — this clip is ${send.seconds.toFixed(1)} s. Trim it first. Nothing was sent or spent.`);
+    if (send.frames > LTX_19B_MAX_FRAMES) throw new Error(`${who} makes at most ${LTX_19B_MAX_FRAMES} frames (${(LTX_19B_MAX_FRAMES / LTX_19B_FPS).toFixed(1)} s at ${LTX_19B_FPS} fps) — this clip is ${send.seconds.toFixed(1)} s. Trim it first. Nothing was sent or spent.`);
     const endpoint = ltx19bEndpoint(vid);
     // A restyle (capability video-to-video) says how much may change; the perf-transfer path keeps fal's default.
     const mode = String(vid.providerOptions?.mode ?? '');
@@ -169,10 +338,17 @@ function ltx19bRequest(vid: VideoGenerationRequest) {
         video_size: { width: send.w, height: send.h },
         ...(send.fromSource ? { match_video_length: true, match_input_fps: false, fps: LTX_19B_FPS } : {}),
         ...(vid.capability === 'video-to-video' ? { video_strength: /^(flex|reimagine)/.test(mode) ? LTX_19B_STRENGTH.reimagine : LTX_19B_STRENGTH.restyle } : {}),
-        ...(pre ? { preprocessor: pre, ic_lora: 'match_preprocessor' } : {}),
+        ...(pre && !is22b ? { preprocessor: pre, ic_lora: 'match_preprocessor' } : {}),
         ...(controls?.trajectory?.enabled ? { camera_lora: 'static' } : {}),
         __falEndpoint: endpoint,
     };
+    // CHANGE-CARDS-SETTINGS: a Change it card run owns How much to keep — untouched = fal's own default (1), never the
+    // door's hidden craft value; the card's settings go LAST, in fal's own field names.
+    const card = vid.providerOptions?.cardSettings;
+    if (card !== undefined) {
+        delete input.video_strength;
+        applyCardSettings(input, who, is22b ? LTX_22B_SETTINGS : vid.providerOptions?.model === LTX_19B_DISTILLED ? LTX_19B_DISTILLED_SETTINGS : LTX_19B_SETTINGS, card);
+    }
     return { url: `https://queue.fal.run/${endpoint}`, method: 'POST' as const, headers: { 'Content-Type': 'application/json' }, body: input };
 }
 
@@ -312,6 +488,7 @@ export const falLtxManifest: ProviderManifest = {
     id: 'fal-ltx',
     name: 'LTX Video 2.5 · fal.ai',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/ltx-2-19b/distilled/video-to-video', 'fal-ai/ltx-2-19b/video-to-video', 'fal-ai/ltx-2.3-22b/video-to-video', 'lightricks/ltx-2.5/image-to-video/fast', 'lightricks/ltx-2.5/shot-edit', 'lightricks/ltx-2.5/text-to-video/fast'],
     description: 'LTX-2.5 (Fast/Pro) via fal.ai queue. Uses FAL_KEY for auth. Async submit/poll lifecycle.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',
@@ -378,7 +555,9 @@ export const falLtxManifest: ProviderManifest = {
         // (fal-ai/ltx-2-19b/video-to-video); the perf router's old direct queue call is gone.
         {
             id: 'ltx-2-19b',
-            capabilities: ['video-to-video', 'performance-transfer'],
+            // CHANGE-CARDS-SETTINGS: + the cards (owner list 2026-12-09; fal: "video_strength … freedom to change the video
+            // content", IC-LoRA depth/canny/pose keep the shot's shapes).
+            capabilities: ['video-to-video', 'performance-transfer', 'reimagine-performance', 'restyle-video', 'relight-video', 'background-video'],
             // Maker's own endpoint title (fal.ai/models/fal-ai/ltx-2-19b/video-to-video/llms.txt — "LTX-2 19B").
             name: 'LTX-2 19B Video to Video',
             sourceUrl: 'https://huggingface.co/Lightricks/LTX-2',
@@ -391,11 +570,16 @@ export const falLtxManifest: ProviderManifest = {
             // 'restyle' (owner 2026-11-11): fal's v2v is a real restyle too (prompt + video_strength) — canRestyle reads it.
             supportedFeatures: ['video-to-video', 'performance-transfer', 'restyle'],
             resolutions: ['720p', '1080p'], // ltx19bResolution — not the door's 1440p/4K (a restyle is made at the source's size)
+            cardSettings: LTX_19B_SETTINGS,
+            guideFrames: LTX_19B_GUIDE,
             ownProofOnly: true, // wire new 2026-11-11, never run — the door's wireVerified never covers it
+            ...LTX_19B_RETIRED,
         },
         {
             id: 'ltx-2-19b-distilled',
-            capabilities: ['video-to-video'],
+            capabilities: ['video-to-video', 'restyle-video', 'relight-video', 'background-video'],
+            cardSettings: LTX_19B_DISTILLED_SETTINGS,
+            guideFrames: LTX_19B_GUIDE,
             // Maker's own endpoint title (fal.ai/models/fal-ai/ltx-2-19b/distilled/video-to-video/llms.txt).
             name: 'LTX-2 19B Distilled Video to Video',
             sourceUrl: 'https://huggingface.co/Lightricks/LTX-2',
@@ -408,6 +592,39 @@ export const falLtxManifest: ProviderManifest = {
             supportedFeatures: ['video-to-video', 'restyle'],
             resolutions: ['720p', '1080p'],
             ownProofOnly: true, // wire new 2026-11-11, never run
+            ...LTX_19B_RETIRED,
+        },
+        // LTX-LATEST (owner 2026-12-10): the latest LTX that does 19B's jobs on fal.
+        {
+            id: LTX_22B,
+            capabilities: ['video-to-video', 'performance-transfer', 'reimagine-performance', 'restyle-video', 'relight-video', 'background-video'],
+                        name: 'LTX-2.3 22B', // fal's own title, verbatim (api.fal.ai/v1/models display_name)
+            sourceUrl: 'https://fal.ai/models/fal-ai/ltx-2.3-22b/video-to-video/llms.txt',
+            checkedAt: '2026-12-10',
+            technicalName: LTX_22B_ENDPOINT,
+            // "$0.001605 per megapixel" = $0.0370/s at 1280×720·25 fps. Each send is priced by ltx19bSend.
+            costPerUnit: 0.037,
+            unit: 'per-second',
+            supportedFeatures: ['video-to-video', 'performance-transfer', 'restyle'],
+            resolutions: ['720p', '1080p'],
+            cardSettings: LTX_22B_SETTINGS,
+            // no guideFrames: its schema has no first / last frame (no image_url / end_image_url)
+            ownProofOnly: true, // its own proof only — live paid run 2026-12-10 (proofs.ts)
+        },
+        {
+            id: SHOT_EDIT,
+            capabilities: ['video-to-video', 'restyle-video', 'region-edit-video'],
+            name: 'LTX 2.5 Shot Edit',
+            sourceUrl: 'https://fal.ai/models/lightricks/ltx-2.5/shot-edit/llms.txt',
+            checkedAt: '2026-12-10',
+            technicalName: SHOT_EDIT_ENDPOINT,
+            costPerUnit: 0.12, // $/s of input up to 720p; $0.17/s above (shotEditSend)
+            unit: 'per-second',
+            supportedFeatures: ['video-to-video', 'restyle'],
+            resolutions: ['720p', '1080p'],
+            cardSettings: SHOT_EDIT_SETTINGS,
+            guideFrames: { kind: 'pinned', min: 1, max: SHOT_EDIT_MAX_KEYFRAMES }, // fal schema: `keyframes` required (live 2026-12-10: refused with none)
+            ownProofOnly: true, // its own proof only — live paid run 2026-12-10 (proofs.ts)
         },
     ],
 
@@ -417,6 +634,7 @@ export const falLtxManifest: ProviderManifest = {
     //       The asyncLifecycle.submit wraps it in { input: ... } for the queue API.
     requestTransformer: (req: GenerationRequest) => {
         const vidReq = req as VideoGenerationRequest;
+        if (req.providerOptions?.model === SHOT_EDIT) return shotEditRequest(vidReq);
         if (isLtx19b(req)) return ltx19bRequest(vidReq);
         const tier = resolveTier(req);
         const endpoint = getFalEndpoint(req.capability, tier);
@@ -475,14 +693,22 @@ export const falLtxManifest: ProviderManifest = {
         const vidReq = req as VideoGenerationRequest;
         const tier = resolveTier(req);
         const result = raw as { video?: { url: string; width?: number; height?: number } };
+        if (req.providerOptions?.model === SHOT_EDIT) {
+            if (!result?.video?.url) throw new Error('LTX 2.5 Shot Edit returned no video URL.');
+            const s = shotEditSend(req);
+            return {
+                provider: 'fal-ltx', capability: req.capability, outputUrl: result.video.url, cdnUrl: result.video.url,
+                cost: s.usd, metadata: { model: SHOT_EDIT, durationSec: s.seconds, responseMode: 'async-queue' },
+            };
+        }
         if (isLtx19b(req)) {
-            if (!result?.video?.url) throw new Error('LTX-2 19B video-to-video returned no video URL.');
+            if (!result?.video?.url) throw new Error('LTX-2 video-to-video returned no video URL.');
             const s = ltx19bSend(req);
             const res19 = s.fromSource ? `${s.w}×${s.h}` : ltx19bResolution(vidReq.resolution);
             return {
                 provider: 'fal-ltx', capability: req.capability, outputUrl: result.video.url, cdnUrl: result.video.url,
                 cost: s.usd, // the SAME number the card showed (ltx19bSend) — the usage ledger records this
-                metadata: { model: String(req.providerOptions?.model ?? LTX_19B), durationSec: s.seconds, resolution: res19, responseMode: 'async-queue' },
+                metadata: { model: v2vModelOf(req), durationSec: s.seconds, resolution: res19, responseMode: 'async-queue' },
             };
         }
 
@@ -555,6 +781,8 @@ export const falLtxManifest: ProviderManifest = {
 
             if (!submitRes.ok) {
                 const err = await submitRes.text();
+                // LTX-LATEST (live 2026-12-10, LTX-2 19B → 410): a retired endpoint is the maker's final word, never "unreachable".
+                if (isFalRetiredAnswer(submitRes.status, err, true)) throw new ProviderJobFailedError(`${retiredByFalWords(`This LTX model (${endpoint})`)} fal: ${err.slice(0, 200)} (HTTP ${submitRes.status})`);
                 throw new Error(`fal.ai LTX submit error (${submitRes.status}): ${err.slice(0, 300)}`);
             }
 
@@ -592,6 +820,7 @@ export const falLtxManifest: ProviderManifest = {
             });
 
             if (!res.ok) {
+                if (res.status === 410) throw new ProviderJobFailedError(retiredByFalWords('This LTX model'));
                 // Non-ok responses during polling are transient — return not-done
                 console.warn(`[fal-ltx] Poll non-ok: HTTP ${res.status}`);
                 return { done: false };
@@ -664,9 +893,13 @@ export const falLtxManifest: ProviderManifest = {
     // (fal.ai/ltx-2.5 FAQ, verified 2026-10-16).
     costEstimator: (req: GenerationRequest): CostEstimate => {
         const vidReq = req as VideoGenerationRequest;
+        if (req.providerOptions?.model === SHOT_EDIT) {
+            const s = shotEditSend(req);
+            return { min: s.usd, max: s.usd, unit: `${s.seconds.toFixed(1)} s of input × $${s.perSec}/s (${s.short === null ? 'size unknown → above-720p tier' : s.short <= 720 ? 'up to 720p' : 'above 720p'}, fal)` };
+        }
         if (isLtx19b(req)) {
             const s = ltx19bSend(req);
-            const rate = LTX_19B_USD_PER_MP[req.providerOptions?.model === LTX_19B_DISTILLED ? LTX_19B_DISTILLED : LTX_19B];
+            const rate = LTX_19B_USD_PER_MP[v2vModelOf(req)];
             const size = `${s.w}×${s.h}`;
             return {
                 min: s.usd, max: s.usd, ...(s.fromSource ? { sizeText: size } : {}),

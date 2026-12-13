@@ -65,6 +65,7 @@ function falAudioManifest(s: FalAudioSpec): ProviderManifest {
         id: s.id,
         name: s.name,
         organization: 'fal.ai',
+        falEndpoints: [s.endpoint],
         description: s.description,
         billingUrl: 'https://fal.ai/dashboard/billing',
         brandColor: 'hsl(150, 60%, 45%)',

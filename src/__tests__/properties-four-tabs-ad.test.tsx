@@ -160,8 +160,10 @@ describe('t_fee640cf — the AD writes a shot, and the panel shows the four tabs
         const tools = await pickTab(host, 'Tools');
         expect(tools.textContent).toContain('Change this shot');
         const rows = [...tools.querySelectorAll<HTMLElement>('.seg-settings__tool')];
-        const { CLIP_TOOLS } = await import('@/lib/clip-tools');
-        expect(rows).toHaveLength(CLIP_TOOLS.filter((t) => t.on === 'video').length);
+        // FINISH vs UPSCALE (2026-12-08): the MENU rows (GPU recipes are engines inside their tool); Finish… only shows
+        // when the take's model has a finish — this unmade test shot has none.
+        const { CLIP_MENU_TOOLS } = await import('@/lib/clip-tools');
+        expect(rows).toHaveLength(CLIP_MENU_TOOLS.filter((t) => t.on === 'video' && t.id !== 'make-it-4k').length);
         // Every row has a visible name, and it is that tool's name (not blank, not the icon only).
         for (const r of rows) {
             const nm = r.querySelector('.seg-settings__tool-name');

@@ -39,6 +39,7 @@ import { gatherStateReport, HAPPENING_RULE } from './ad-state-report';
 import { studioNote } from './ad-loop';
 import { ASK_START, START_CHOICES, startFromCardWords, startFromOf, startPickedOnCard } from './ad-muybridge-tools';
 import { toast } from '@/hooks/use-app-toast';
+import { withChoice } from './ad-target-check';
 
 const OPT_IN_FLAG = 'storytown-ad-mcp-live-bridge';
 
@@ -71,7 +72,8 @@ export async function askDirectorOnCard(o: Extract<Outcome, { status: 'needs-app
 }
 /** The answer + the args the director's own window sent (G10: the picture card's Generate review box). */
 function askOnCard(o: Extract<Outcome, { status: 'needs-approval' }>, waitMs = APPROVAL_WAIT_MS) {
-    return putCardUp({ call: { tool: o.tool, args: o.args }, prompt: o.prompt, ...(o.budget ? { budget: o.budget } : {}) }, waitMs);
+    return putCardUp({ call: { tool: o.tool, args: o.args }, prompt: o.prompt, ...(o.budget ? { budget: o.budget } : {}),
+        ...(o.choices && o.choiceFor ? { choices: o.choices, choiceFor: o.choiceFor } : {}) }, waitMs);
 }
 
 export const WAITING_TITLE = 'The AD is waiting for you';
@@ -141,11 +143,14 @@ async function runWithClick(call: ADToolCall): Promise<Outcome> {
 async function goAhead(first: Outcome): Promise<Outcome> {
     if (first.status !== 'needs-approval') return first;
     if (useADConversationStore.getState().pending) return { status: 'error', result: { ok: false, message: CARD_BUSY } };
-    const { answer, args } = await askOnCard(first);
+    const { answer, args, choice } = await askOnCard(first);
     if (answer === 'gone') return { status: 'error', result: { ok: false, message: APPROVAL_GONE } };
     if (answer !== 'yes') return { status: 'error', result: { ok: false, message: answer === 'timeout' ? `${NOT_APPROVED} (no click in ${APPROVAL_WAIT_MS / 60_000} min)` : NOT_APPROVED } };
     // G10: Generate in the picture card's review box = the director's own args (as the chat's runToolApproved ran them —
     // no card words: the director may have changed the engine there, the receipt says so via windowChangedFrom).
+    // ad-approval-loop: a target-only card's yes goes through every gate again (a paid make → its price card next).
+    // ad-approval-loop-2: a choice card's pick (a candidate id) replaces the brain's word first.
+    if (first.confirmsTarget) return goAhead(await executeADTool({ tool: first.tool, args: first.choiceFor && choice ? withChoice(first.args, first.choiceFor, choice) : first.args }, { mustAsk: true, source: BRIDGE_SOURCE }));
     if (args) return executeADTool({ tool: first.tool, args }, { approved: true, source: BRIDGE_SOURCE });
     return executeADTool({ tool: first.tool, args: first.args }, { approved: true, card: first.prompt, source: BRIDGE_SOURCE });
 }

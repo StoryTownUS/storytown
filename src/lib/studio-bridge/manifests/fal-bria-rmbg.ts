@@ -48,6 +48,7 @@ export const falBriaRmbgManifest: ProviderManifest = {
     id: 'fal-bria-rmbg',
     name: 'Bria RMBG 2.0',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/bria/background/remove'],
     description: 'Commercial-safe background removal / subject cut-out to transparent PNG (Bria RMBG 2.0, licensed-data trained) via fal.ai.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

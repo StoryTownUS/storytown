@@ -295,7 +295,7 @@ describe('7 · one action, two doors', () => {
     it('the AD\'s printShotPrevis calls THE printShotPrevis, waits for the save and its read-back passes; listPrevisTakes looks only', async () => {
         __setPrintRendererForTests(fakeRenderer().r);
         const tool = AD_TOOLS.find((x) => x.key === 'printShotPrevis')!;
-        expect(AD_TOOLS[AD_TOOLS.length - 4].key).toBe('printShotPrevis'); // shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot)
+        expect(AD_TOOLS[AD_TOOLS.length - 5].key).toBe('printShotPrevis'); // take-reuse +1 2026-12-11 (reuseTakeRecipe); shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot)
         const r = await tool.run({ shot: '1A' });
         expect(r.ok).toBe(true);
         expect(r.message).toMatch(/Previs 1A · take 1 is printed and saved/);

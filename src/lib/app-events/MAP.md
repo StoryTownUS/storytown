@@ -21,6 +21,8 @@ The owner + accounts on the Guests list + people whose research switch is on: `f
 - Page + error: browser queue → POST /api/app-events → table.
 - AI call: `api-auth-fetch` puts the tab / page / project / AD turn in one header on the person's own /api calls →
   `routing.ts` (`executeManifest`, `submitAsyncJob`, `pollAsyncJob`) calls `noteBridgeCall` → table, after the reply.
+- Timeline import (2026-12-08): ImportTimelineModal → `noteTimelineImport` → one `action` row (format, clips, files, linked, can't play).
+- Take file repair (2026-12-11): ltx-persist `runTakeFileRepair` → `noteTakeFileRepair` → one `action` row per project (counts; `detail.repair`, counted as other by app-events-read).
 - Shot warning (2026-12-03): `lib/shot-agreement-news.ts recordAgreement` (a change) and the pay card's Go ahead anyway
   (`shot-findings-now`) → `noteShotAgreement` → an `action` row, part `storyboard`, detail `{check, shot, words}` only.
   warning = came / changed, ok = fixed, question = went ahead. A browser may write `page`, `action`, `error` and no other kind.
@@ -29,7 +31,7 @@ The owner + accounts on the Guests list + people whose research switch is on: `f
 - Scrub: `SECRET_NAME` fields dropped, then `scrubDeep` (runs redact-keys). Never a prompt.
 
 ## Traps
-- Every `action` row is a shot warning today (the reader counts them so): another kind of action needs its own bucket there.
+- An `action` row with `detail.import` (the timeline import line, `noteTimelineImport`) counts as `other`; every other action row is a shot warning.
 - "Could not check" is never "no": the queue is emptied only when the server answers recording:false. 401 = keep.
 - Events belong to one person: the POST names its user and the server refuses (409) another sign-in.
 - Price, time and status are written by the server only; a browser's values are ignored.

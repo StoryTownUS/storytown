@@ -41,6 +41,7 @@ import { modeName } from '@/lib/shot-mode';
 import type { Segment } from '@/lib/segments';
 import { TakeSettingsList } from './TakeSettingsList';
 import { DraftFinishLine } from './DraftFinish';
+import { takeTag } from './ltx/finish-choices';
 import { LtxToolsButton } from './ltx/LtxToolsButton';
 import { MakerSettingsFold } from './MakerSettingsRows';
 import { shotRecipeId } from '@/lib/maker-choices';
@@ -117,7 +118,7 @@ const MuybridgeSegmentNode = memo(function MuybridgeSegmentNode({ data, selected
         void (async () => {
             const [{ videoCell, videoCellLine }, { planVideoAsk }] = await Promise.all([import('./ltx/video-cell'), import('./ltx/shot-video-plan-now')]);
             // FIX P1: a Storyboard shot = its plan's send (job, Start from, Bible pictures) — the run's own ask
-            const c = await videoCell({ job: seg.job, want: seg.modelPick, seconds: canonicalLength(seg.job, seg.duration), resolution: seg.size ?? seg.resolution,
+            const c = await videoCell({ job: seg.job, want: seg.modelPick, seconds: canonicalLength(seg.job, seg.duration), resolution: seg.size ?? seg.resolution, ...(seg.makerDraft ? { draft: true } : {}),
                 aspect: seg.aspect || projectAspect || '16:9', fps: seg.fps, names: refNames ? refNames.split('|') : [], ...(seg.dfrSpatial ? { spatial: seg.dfrSpatial } : {}), ...(planVideoAsk(seg) ?? {}), shotId: seg.id });
             if (live) setCellLine('error' in c ? c.error : videoCellLine(c));
         })().catch((e) => { if (live) setCellLine(`Couldn\u2019t check the engine: ${e instanceof Error ? e.message : String(e)}`); });
@@ -188,12 +189,14 @@ const MuybridgeSegmentNode = memo(function MuybridgeSegmentNode({ data, selected
             <span className="segment-card__takes nodrag" onClick={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}>
                 {takes ? (
                     /* The take list opens in the CardPicker portal (owner 2026-11-13: no card list is clipped by the face). */
-                    <CardPicker value={takes.active} rows={Array.from({ length: takes.count }, (_, i) => ({ value: i, label: `Take ${i + 1}` }))}
+                    <CardPicker value={takes.active} rows={takes.labels.map((label, i) => ({ value: i, label }))}
                         label={`Take ${takes.active + 1}`} title="Which take of this shot" onPick={v => takes.setActive(Number(v))} />
                 ) : (
                     <button type="button" className="segment-card__take-btn" disabled title="This shot has no takes yet">Take 1<span aria-hidden>▾</span></button>
                 )}
             </span>
+            {/* FINISH vs UPSCALE (owner GO 2026-12-08): the shown take's DRAFT / Finished tag. */}
+            {takes && !sound && (() => { const tag = takeTag(takes.settings); return tag ? <span className="st-take-tag nodrag" data-kind={tag.kind} data-take-tag="">{tag.text}</span> : null; })()}
             <span aria-hidden className="segment-card__sep">·</span>
             {/* The JOB picker: no "Job" caption — the menu's own value ("Image to Video ▾") says it's
                 pickable. Writes `{ job, jobPicked: true }`, the SAME pair the panel door writes. */}

@@ -64,6 +64,7 @@ export const falIclightManifest: ProviderManifest = {
     id: 'fal-iclight',
     name: 'IC-Light V2',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/iclight-v2'],
     description: 'Relight a photo and regenerate its surroundings to match the new light direction/color (IC-Light V2) via fal.ai — this REPLACES the background to sell the new lighting; it does not preserve the original backdrop.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

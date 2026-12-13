@@ -114,7 +114,7 @@ describe('take paths record the measured length and clips follow the take they s
     const clipsOf = (s: EditorState) => s.editorModel.timelines[0].clips;
     it('a new 4.2 s take on a 6 s clip shortens the clip in the same step; take 1 keeps its 6 s', () => {
         const s0 = createInitialEditorState(model([clip('c', 0, 6)], [asset('a', { duration: 6 })]), { ...DEFAULT_LAYOUT });
-        const s1 = A.applyGeneratedTake(s0, 'a', { path: 'p2', createdAt: 1, duration: 4.2 }, 'c');
+        const s1 = A.applyGeneratedTake(s0, 'a', { path: 'p2', createdAt: 1, duration: 4.2 }, { modelName: 'Test', size: null }, 'c');
         expect(clipsOf(s1)[0].duration).toBe(4.2);
         expect(s1.editorModel.assets[0].takes?.[0].duration).toBe(6);
     });

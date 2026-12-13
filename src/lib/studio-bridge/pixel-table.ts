@@ -101,7 +101,7 @@ const LTX_ON_FAL = "Lightricks' own LTX-2.5 table (the model's maker); fal's pag
 const BYTEPLUS_SEEDANCE20 = 'https://docs.byteplus.com/docs/en/modelark/create-video-generation-task-api.md';
 const BYTEPLUS_SEEDANCE25 = 'https://docs.byteplus.com/docs/en/modelark/seedance-2-5.md';
 const BFL_FLUX3 = 'https://docs.bfl.ml/flux_3/flux3_video';
-/** ByteDance's Seedance table (2.0 series column = 2.5 table for 720p/1080p; 4k = 2.0 only). */
+/** ByteDance's Seedance table (2.0 series column = 2.5 table for 720p/1080p; 4k = 2.0 and, since the 2.5 page re-read 2026-12-08, 2.5 too). */
 const SEEDANCE_TABLE: Record<string, Record<string, string>> = {
     '480p': { '16:9': '854x480', '4:3': '752x560', '1:1': '640x640', '3:4': '560x752', '9:16': '480x854', '21:9': '992x432' },
     '720p': { '16:9': '1280x720', '4:3': '1112x834', '1:1': '960x960', '3:4': '834x1112', '9:16': '720x1280', '21:9': '1470x630' },
@@ -165,6 +165,28 @@ function openAiSizes(): SettingSizes {
             '9:16': OPENAI_DOC(1024, 1536, 'OpenAI has no 9:16 size — the wire asks for its 1024x1536 portrait size'),
         },
     };
+}
+
+/** GPT Image 2.6 through fal (manifests/fal-gpt-image.ts): fal's image_size takes an exact {width, height} — "multiples
+ *  of 16, max edge 3840px, aspect ratio <= 3:1, total pixels between 655,360 and 8,294,400" (fal openapi schema,
+ *  https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=openai/gpt-image-2.6/sunburst/text-to-image, read
+ *  2026-12-11). Our wire sends THESE numbers (the true shape, rounded to 16 only where the shape needs it: 1080 → 1088,
+ *  2.39:1 → 2.4:1). The setting word (1K / 2K / 4K) stays internal. Lock: fal-gpt-image.test.ts (every entry legal). */
+export const FAL_GPT_TABLE: Record<'1K' | '2K' | '4K', Record<string, string>> = {
+    '1K': { '16:9': '1280x720', '9:16': '720x1280', '1:1': '1024x1024', '4:3': '1280x960', '3:4': '960x1280', '3:2': '1536x1024', '2:3': '1024x1536', '2.39:1': '1536x640' },
+    '2K': { '16:9': '1920x1088', '9:16': '1088x1920', '1:1': '1440x1440', '4:3': '1920x1440', '3:4': '1440x1920', '3:2': '1920x1280', '2:3': '1280x1920', '2.39:1': '1920x800' },
+    '4K': { '16:9': '3840x2160', '9:16': '2160x3840', '1:1': '2880x2880', '4:3': '3264x2448', '3:4': '2448x3264', '3:2': '3504x2336', '2:3': '2336x3504', '2.39:1': '3840x1600' },
+};
+function falGptSizes(): SettingSizes {
+    const out: SettingSizes = {};
+    for (const [setting, row] of Object.entries(FAL_GPT_TABLE)) {
+        out[setting] = {};
+        for (const [aspect, sz] of Object.entries(row)) {
+            const [w, h] = wh(sz);
+            out[setting][aspect] = { w, h, source: 'ours', ref: 'src/lib/studio-bridge/manifests/fal-gpt-image.ts', note: 'sent as image_size {width, height}' };
+        }
+    }
+    return out;
 }
 
 /** Runway: the wire sends a ratio string that IS the pixel size (manifests/runway.ts mapRatio). The
@@ -235,6 +257,10 @@ export const PIXEL_SIZES: Record<string, SettingSizes> = {
     // the shot's own shape (ltx19bSend: 9:16 tall, owner 2026-11-13). Distilled runs the SAME wire.
     'fal-ltx:ltx-2-19b': sentSizes('https://fal.ai/models/fal-ai/ltx-2-19b/video-to-video/llms.txt', 'the video_size our wire sends'),
     'fal-ltx:ltx-2-19b-distilled': sentSizes('https://fal.ai/models/fal-ai/ltx-2-19b/distilled/video-to-video/llms.txt', 'the video_size our wire sends'),
+    // LTX-2.3 22B (LTX-LATEST 2026-12-10): the SAME video_size wire (ltx19bSend) — fal: "The size of the generated video".
+    // LTX-FIX (live 2026-12-10, Take 11: sent 1280×720 → made 1280×736): each side rounded up to 32 — what ltx19bSend sends now.
+    'fal-ltx:ltx-2-3-22b-v2v': ((d) => ({ '720p': { '16:9': d(1280, 736), '9:16': d(736, 1280) }, '1080p': { '16:9': d(1920, 1088), '9:16': d(1088, 1920) } }))(
+        (w: number, h: number) => measured(w, h, 'LTX-2.3 makes each side rounded up to a multiple of 32 (measured 1280×720 → 1280×736)')),
     // LTX 2.3 Quality a2v: our wire sends `resolution` {width,height} (fal: "Final output size", ltxA2vSize).
     // SHIP R-14: what fal MAKES from the size our wire sends — each side rounded up to 64 (measured 1280×720 → 1280×768),
     // = ltxA2vMade (fal-ltx-a2v.ts), the size the bill is computed on.
@@ -248,7 +274,9 @@ export const PIXEL_SIZES: Record<string, SettingSizes> = {
     // ── Video: makers' own tables (H-RUN-90) ──
     'fal-seedance:seedance-2.0': fromTable(SEEDANCE_TABLE, BYTEPLUS_SEEDANCE20, ['720p', '1080p', '4k'], undefined, "ByteDance's table (Seedance 2.0 series); fal's own page shows the same 720p row"),
     // fal's 2.5 pages print 864×496 for 480p 16:9 (the 2.0 table's number); ByteDance's own 2.5 table says 854×480 — the maker wins.
-    'fal-seedance-2.5:seedance-2.5': fromTable(SEEDANCE_TABLE, BYTEPLUS_SEEDANCE25, ['480p', '720p', '1080p'], undefined, "ByteDance's Seedance 2.5 table"),
+    // UPRES LADDER (2026-12-08): ByteDance's 2.5 page now lists 4K for 2.5 too ("4K |16:9 |3840×2160 … 21:9 |4398×1886",
+    // re-read 2026-12-08) — the same numbers as SEEDANCE_TABLE's 4k row.
+    'fal-seedance-2.5:seedance-2.5': fromTable(SEEDANCE_TABLE, BYTEPLUS_SEEDANCE25, ['480p', '720p', '1080p', '4k'], undefined, "ByteDance's Seedance 2.5 table"),
     // a2v wire sends 480p / 720p / 1080p as picked (fal's reference-to-video enum) — 1080p added with the wire fix.
     'fal-seedance-a2v:seedance-2.5-a2v': fromTable(SEEDANCE_TABLE, BYTEPLUS_SEEDANCE25, ['720p', '1080p'], ['16:9'], "ByteDance's Seedance 2.5 table"),
     // OpenRouter lists these exact pixels in `supported_sizes` (https://openrouter.ai/api/v1/videos/models) for 16:9/9:16.
@@ -300,6 +328,10 @@ export const PIXEL_SIZES: Record<string, SettingSizes> = {
     'openai:gpt-image-2.5-sunburst': openAiSizes(),
     'openai:gpt-image-2.6-flare': openAiSizes(),
     'openai:gpt-image-2.6-sunburst': openAiSizes(),
+    // The SAME models through fal (manifests/fal-gpt-image.ts): fal takes any legal {width, height}, so the fal door
+    // sends real 16:9 / 2.39:1 / … sizes up to 3840 (FAL_GPT_TABLE), not the OpenAI door's three.
+    'fal-gpt-image:gpt-image-2.6-flare': falGptSizes(),
+    'fal-gpt-image:gpt-image-2.6-sunburst': falGptSizes(),
     'google-nano-banana-21': (() => {
         const t = geminiSizes(NB21_DOC, Object.keys(GEMINI_IMG_TABLE));
         t['1K']['16:9'] = measured(1376, 768);
@@ -323,10 +355,50 @@ export const PIXEL_SIZES: Record<string, SettingSizes> = {
 };
 
 /** Measured facts that are NOT a fixed per-shape size (the output followed the input picture). */
-export const PIXEL_OBSERVATIONS: Array<{ key: string; setting: string; aspect: string; got: string; note: string; ref: string }> = [
+export const PIXEL_OBSERVATIONS: Array<{ key: string; setting: string; aspect: string; got: string; note: string; ref: string; /** the source clip it was made from (W×H) — a video-to-video answer that depends on it */ from?: string }> = [
     { key: 'fal-seedance-2.5', setting: '480p', aspect: 'auto', got: '794×530', ref: RUN,
       note: "picture-to-video from a 1280×853 picture: Seedance followed the picture's shape, so 'auto' has no fixed size" },
+    // TAKE SHAPE FIT (live AD test 2026-12-10, Shot 1A source 1280×720): Change it engines that do NOT keep the source's pixels.
+    // The take is fitted on landing (lib/take-fit) — these are the maker's native answers, kept in the Bin as "maker original".
+    { key: 'fal-ltx-quality-effects:ltx-2-3-quality-day-to-night', setting: '720p', aspect: 'source', got: '1152×704', ref: 'real run 2026-12-10', from: '1280×720',
+      note: 'Take 12 from a 1280×720 clip — fitted to 1280×720 (centre-cropped to 16:9, scaled the maker\'s rounding)' },
+    { key: 'fal-ltx:ltx-2-5-shot-edit', setting: 'fixed', aspect: 'source', got: '1152×704', ref: 'real run 2026-12-10', from: '1280×720',
+      note: 'Take 13 from a 1280×720 clip — fitted to 1280×720 (centre-cropped to 16:9, scaled the maker\'s rounding)' },
+    { key: 'fal-ltx:ltx-2-3-22b-v2v', setting: '720p', aspect: '16:9', got: '1280×736', ref: 'real run 2026-12-10', from: '1280×720',
+      note: 'Take 11 from a 1280×720 clip — fitted to 1280×720 (centre-cropped, 8 px top and bottom)' },
+    { key: 'fal-seedance-2.5', setting: '480p', aspect: '16:9', got: '854×480', ref: 'real run 2026-12-10',
+      note: 'from a 1280×720 clip — same shape, smaller: kept 854×480 (never stretched up)', from: '1280×720' },
+    // change-it-polish-3 (AD rerun from Shot 1A Take 1, 1472×624, 2026-12-10 21:30–22:11): the made size from THIS source, so
+    // the card + Go-ahead promise the final pixels (run-modifier changeMadeSize) instead of "shown after the first take".
+    { key: 'fal-ltx-quality-effects:ltx-2-3-quality-day-to-night', setting: '720p', aspect: 'source', got: '1472×640', ref: 'real run 2026-12-10', from: '1472×624',
+      note: 'from Take 1 1472×624 — fitted to 1472×624 (centre-cropped to 2.36:1)' },
+    { key: 'fal-ltx:ltx-2-3-22b-v2v', setting: '720p', aspect: 'source', got: '1280×736', ref: 'real run 2026-12-10', from: '1472×624',
+      note: 'Take 19 from Take 1 1472×624 — fitted to 1472×624 (centre-cropped to 2.36:1, scaled the maker\'s rounding)' },
+    { key: 'fal-seedance-2.5', setting: '480p', aspect: 'source', got: '992×432', ref: 'real run 2026-12-10', from: '1472×624',
+      note: 'Take 18 from Take 1 1472×624 — cropped to 992×420 (smaller, never stretched up)' },
+    // The Wan card SENT the 1152×704 Day to Night take (not Take 1): 832×480 cropped to 1152:704's shape = 784×480, as landed.
+    { key: 'fal-wan-animate-replace:fal-ai/wan/v2.2-14b/animate/replace', setting: '480p', aspect: 'source', got: '832×480', ref: 'real run 2026-12-10', from: '1152×704',
+      note: 'Take 20 from a 1152×704 take — cropped to 784×480 (that take\'s shape; smaller, never stretched up)' },
 ];
+
+/** take-shape-fit-2: the size a video-to-video model REALLY made from a source of this size (a measured run above, by
+ *  `manifestId:modelId` + source W×H), or null — the Go-ahead + the card's Size row promise the fitted take from it when
+ *  the price door names no size. Never a guess for another source size. */
+export function observedMade(manifestId: string, modelId: string | undefined, src: { w: number; h: number } | null, setting?: string): { w: number; h: number } | null {
+    if (!src) return null;
+    const key = modelId ? `${manifestId}:${modelId}` : manifestId;
+    // `setting` unset = the maker's default (the runs above were made on it); a named setting must match ('fixed' = none).
+    const o = PIXEL_OBSERVATIONS.find((x) => x.key === key && x.from === `${src.w}×${src.h}` && (x.setting === 'fixed' || !setting || x.setting === setting));
+    const m = o?.got.match(/^(\d+)×(\d+)$/);
+    return m ? { w: Number(m[1]), h: Number(m[2]) } : null;
+}
+
+/** TAKE SHAPE FIT (owner GO 2026-12-10): the Models page flag for a clip engine — its native answer can differ from your
+ *  shot, and a Change it take is fitted (lib/take-fit). Seen sizes = PIXEL_OBSERVATIONS rows of THIS model. */
+export function takeFitFlag(manifestId: string, modelId: string): string {
+    const seen = PIXEL_OBSERVATIONS.filter((o) => o.ref === 'real run 2026-12-10' && keysFor(manifestId, modelId).includes(o.key));
+    return `Fitted to your shot: a Change it take comes back in the source shot's pixels — centre-cropped to its shape, scaled only by the maker's rounding, never stretched up from a smaller size; the maker's original file stays in the Bin.${seen.length ? ` Seen: ${seen.map((o) => `${o.got} (${o.note})`).join('; ')}.` : ''}`;
+}
 
 // ─── Lookups ───
 
@@ -353,3 +425,37 @@ export function sizeText(manifestId: string, modelId: string | undefined, settin
     return p ? `${p.w}×${p.h}` : SIZE_NOT_MEASURED;
 }
 
+
+/* ─── UPSCALE ROUNDING (upscale-retired-honest, owner 2026-12-08) ───
+   What a factor upscaler REALLY returns for source × factor. The maker pages say nothing on rounding (Crystal: "The scale
+   factor must be chosen such that the upscaled video does not exceed 5K resolution."; Topaz Generative: "Factor to upscale
+   the video by (e.g. 2.0 doubles width and height)") — so each rule is MEASURED 2026-12-08 from a live run on a
+   1472 × 624 take (1A Take 1), factor 1.7308 (asked 2548 × 1080):
+     Crystal Upscaler [Video]       → 2546 × 1080  = each side floored to an even number       { floor: 2 }
+     Topaz Upscale Video Generative → 2544 × 1078  = long side floored to a multiple of 4, the short side follows the
+                                                     clip's shape floored to even             { floor: 4, shortFollows: true }
+   ponytail: one landscape pair each — Topaz's 4 could be 8 or 16 (same answer here); re-measure on a portrait clip. */
+export interface UpscaleRound { floor: number; shortFollows?: true }
+
+/** The pixels a factor engine makes from `src` × `f`. No rule = the plain rounded product (what every engine assumed). */
+export function upscaledPx(src: { w: number; h: number }, f: number, round?: UpscaleRound): { w: number; h: number } {
+    if (!round) return { w: Math.round(src.w * f), h: Math.round(src.h * f) };
+    const fl = (n: number, m: number) => Math.max(m, Math.floor(n / m + 1e-6) * m);
+    if (!round.shortFollows) return { w: fl(src.w * f, round.floor), h: fl(src.h * f, round.floor) };
+    const wide = src.w >= src.h;
+    const long = fl((wide ? src.w : src.h) * f, round.floor);
+    const short = fl(long * (wide ? src.h / src.w : src.w / src.h), 2);
+    return wide ? { w: long, h: short } : { w: short, h: long };
+}
+
+/** The factor to SEND for a wanted size: the plain fit (smallest side ratio), or — when the engine's rounding would
+ *  miss the want with it — the smallest 4-decimal factor that lands exactly on it (the live 2548 → 2546 case). */
+export function factorFor(src: { w: number; h: number }, want: { w: number; h: number }, minF: number, maxF: number, round?: UpscaleRound): number {
+    const clamp = (x: number) => Math.min(maxF, Math.max(minF, x));
+    const fit = +clamp(Math.min(want.w / src.w, want.h / src.h)).toFixed(4);
+    if (!round) return fit;
+    const same = (f: number) => { const o = upscaledPx(src, f, round); return o.w === want.w && o.h === want.h; };
+    if (same(fit)) return fit;
+    const up = clamp(Math.ceil(Math.max(want.w / src.w, want.h / src.h) * 1e4) / 1e4);
+    return same(up) ? up : fit;
+}

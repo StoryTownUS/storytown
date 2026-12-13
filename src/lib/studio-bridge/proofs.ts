@@ -61,6 +61,25 @@ export const MODEL_PROOFS: readonly ModelProof[] = [
     { manifestId: 'fal-seedance-2.5', modelId: 'seedance-2.5', door: 'fal', date: D, result: '794×530 · 4s video from a picture', pixels: '794×530', mediaFile: '14-Seedance-2.5-from-picture-fal.mp4' },
     { manifestId: 'fal-flux3', modelId: 'flux-3', door: 'fal', date: D, result: '1280×704 · 5s video from a picture', pixels: '1280×704', mediaFile: '15-Flux-3-from-picture-fal.mp4' },
     { manifestId: 'fal-grok-video', modelId: 'grok-imagine-1.5', door: 'fal', date: D, result: '1280×720 · 6s video', pixels: '1280×720', mediaFile: '16-Grok-Imagine-Video-1.5-fal.mp4' },
+    // ── Upscale ──
+    // SeedVR2 (t_1c7d465c, Axon 2026-10-26): the live run that flipped fal-seedvr wireVerified:true — a 153-frame 1080p
+    // clip upscaled to 4K on the owner key. No measured pixels / file name were logged with it, so none are written here.
+    { manifestId: 'fal-seedvr', modelId: 'seedvr2', door: 'fal', date: '2026-10-26', result: '153-frame 1080p clip upscaled to 4K' },
+    // Live paid proof runs 2026-12-08 (owner, Leo 1A Take 1 — a 1472 × 624, 5.04 s take, asked 2548 × 1080 at factor 1.7308).
+    // The made sizes set the engines' rounding (pixel-table UPSCALE ROUNDING). No file name was logged with them.
+    { manifestId: 'fal-crystal-video-upscaler', modelId: 'crystal-video-upscaler', door: 'fal', date: '2026-12-08', result: '1472×624 take upscaled to 2546×1080, 38s (an earlier run at ×1.3 made 1914×810)', pixels: '2546×1080' },
+    { manifestId: 'fal-topaz-video-generative-upscale', modelId: 'topaz-starlight-upscale', door: 'fal', date: '2026-12-08', result: '1472×624 take upscaled to 2544×1078', pixels: '2544×1078' },
+    { manifestId: 'fal-bytedance-upscaler', modelId: 'bytedance-upscaler', door: 'fal', date: '2026-12-08', result: 'Upscale: 1472×624 take upscaled to 2542×1080 (the card had promised ~1920×814)', pixels: '2542×1080' },
+    { manifestId: 'fal-kandinsky-video-sr', modelId: 'kandinsky-video-sr-2', door: 'fal', date: '2026-12-08', result: 'Upscale: 1472×624 take upscaled ×2 to 2944×1248, 114s', pixels: '2944×1248' },
+    // ── Change it (live paid runs 2026-12-08..10, owner: "make sure all this test are noted in the grid model so I know
+    //    what have worked"). pixels = what the MODEL made; "landed" = the take after the shot fit (lib/take-fit). ──
+    { manifestId: 'runway', modelId: 'aleph2', door: 'Runway', date: '2026-12-08', result: 'Restyle (Change it): 1472×624 take → 2024×858 watercolour look, 87s', pixels: '2024×858' },
+    { manifestId: 'fal-kling-o3-edit', modelId: 'kling-o3-edit-standard', door: 'fal', date: '2026-12-10', result: 'Restyle, Relight and Edit Video (Change it), each from a 1280×720 test take → 1280×720, ~2.2 min each', pixels: '1280×720' },
+    { manifestId: 'fal-seedance-2.5', modelId: 'seedance-2.5', door: 'fal', date: '2026-12-10', result: 'Replace Background (Change it, video-to-video): 1280×720 take → 854×480; again from Take 1 1472×624: made 992×432 → landed 992×420 (fitted to the shot, never stretched up), 2.3 min', pixels: '854×480' },
+    { manifestId: 'fal-ltx', modelId: 'ltx-2-3-22b-v2v', door: 'fal', date: '2026-12-10', result: 'Reimagine (Change it, video-to-video): made 1280×736; again from Take 1 1472×624 → landed 1472×624 (cropped to the shot), 3.1 min', pixels: '1280×736' },
+    { manifestId: 'fal-ltx', modelId: 'ltx-2-5-shot-edit', door: 'fal', date: '2026-12-10', result: 'Shot Edit (Change it): 1280×720 take with one guide frame → 1152×704, 5.0s', pixels: '1152×704' },
+    { manifestId: 'fal-ltx-quality-effects', modelId: 'ltx-2-3-quality-day-to-night', door: 'fal', date: '2026-12-10', result: 'Day to Night (Change it): 1280×720 take → 1152×704; again from Take 1 1472×624: made 1472×640 → landed 1472×624 (cropped to the shot)', pixels: '1152×704' },
+    { manifestId: 'fal-wan-animate-replace', modelId: 'fal-ai/wan/v2.2-14b/animate/replace', door: 'fal', date: '2026-12-10', result: 'Replace Character (Change it): made 832×480, 2.9 min — landed reported 784×480: shape not kept, under check', pixels: '832×480' },
     // ── Pictures ──
     // RETIRED-MODELS-SWAP (2026-11-24): the gpt-image-2 run (1536×1024, 77s, 6-GPT-Image-2-OpenAI.png) left with the model —
     // a saved pick runs GPT-Image-2.6 Sunburst, whose own run is below. A proof is for the model that runs, never carried over.

@@ -14,7 +14,11 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { useCallback, useEffect } from 'react';
-import { useEditorActions, useEditorGetState } from '@ltx-editor/views/editor/editor-store';
+import { useEditorActions, useEditorGetState, useEditorStoreSetStateWithoutHistory } from '@ltx-editor/views/editor/editor-store';
+import { measuredSourceSize } from './source-size';
+import { measuredSize, NO_PIXELS } from '@/lib/image-recipe';
+import { shotTakeRecipe } from './take-reuse';
+import { recordTakeSize } from './clip-length-check';
 import { selectActiveTimeline, selectAssets, selectClips } from '@ltx-editor/views/editor/editor-selectors';
 import { pathToFileUrl } from '@ltx-editor/lib/file-url';
 import type { Asset } from '@ltx-editor/types/project-model';
@@ -61,14 +65,23 @@ import type { VideoProviderInfo } from './clip-ai';
 import { voiceProviderFor } from './voice-pick';
 import { runWorkflow, runWorkflowRead, fetchResult, ComfyUnreachableError, comfyUrl, comfyToken } from '@/lib/ai/comfyui-client';
 import { madeWithRows, appWordsOf, withBeatLine, type AppWords, type MadeWith } from '@/lib/maker-readback';
+import { makerDraftRows, makerDraftOf, draftExpiredWords, type MakerDraftFact } from '@/lib/maker-draft';
+import { upscaleMaxShortEdgeOf, pxWords, videoLadder } from '@/lib/studio-bridge/upres-ladder';
+import { gridCellByMenuId } from '@/lib/studio-bridge/grid';
+import { KLING_FINISH_MANIFEST, KLING_FINISH_MODELS, klingFinishRefusal } from '@/lib/studio-bridge/manifests/fal-kling-o3-edit';
+/** FINISH with Kling: the keep-it line after the take's own words (owner GO 2026-12-08, verbatim). */
+export const KLING_KEEP_LINE = 'Keep this shot exactly the same, same framing, motion and performance; only add detail.';
+import { estimateCost } from '@/lib/studio-bridge/cost';
+import { runBridgeJob } from '@/lib/studio-bridge/run-bridge-job';
 import { takeGrade, finishCarry, finishRefusal } from '@/lib/draft-finish';
 import { choicesFor } from '@/lib/maker-choices';
 import { toSettingInputs, type MakerChoices } from '@/lib/maker-settings';
 import { MOTION_TRACK_RECIPE, gpuTool, gpuOutputFiles, takeNumberForId, gpuToolSized, gpuSourceTake, gpuToolInputs, gpuToolMakes, gpuMakesText, gpuReadBackProblems, freeSoundTrack, takeSeed, exrZipFacts, MASTER_KEY, MASTER_NAME, EXR_KEY, type GpuOutputSize, type GpuMakes, type GpuReadBack, type UnionControlType } from '@/lib/ltx-gpu-tools';
 import { CLIP_TOOLS, type ClipToolId } from '@/lib/clip-tools';
-import { registerUpscaleMaker, registerGpuToolRunner } from './muybridge-handle';
+import { registerUpscaleMaker, registerGpuToolRunner, getGpuToolRunner } from './muybridge-handle';
 import { toolEngines } from '@/lib/studio-bridge/tool-engines';
 import { getProviderById } from '@/lib/studio-bridge/registry';
+import { addUpscaleCard } from './finish-choices';
 import { browserTruthContext } from '@/lib/studio-bridge/browser-truth';
 import { FINISHING_CARDS } from '@/components/vpb/finishing-cards';
 import { CAPABILITY_MAP } from '@/lib/menu-models'; // the ONE model list (manifests + research numbers)
@@ -346,6 +359,19 @@ export type GpuToolResult =
     | { ok: false; clipId: string; kind: 'bad-input' | 'unavailable' | 'wrong-target' | 'network' | 'engine-refused' | 'wrong-output'; error: string };
 
 export type SentRef = { entityId: string; label: string; role: 'picture' | 'wardrobe' };
+/** UPRES LADDER: what the Finish row / the AD picked — a ladder size (its setting, e.g. '4k'), or real pixels; plus
+ *  the maker's container where its finish door offers one (Seedance: mp4 | mov). Absent = up to 3840 × 2160. */
+export interface FinishTarget { setting?: string; w?: number; h?: number; outputFormat?: 'mp4' | 'mov';
+    /** FINISH vs UPSCALE (owner GO 2026-12-08): a Kling take re-made by Kling O3 4K (Edit keeps the shot, Reference follows it). */
+    kling?: 'edit' | 'reference';
+    /** An LTX take re-rendered by an LTX GPU recipe at a size (Tiled Fusion 4K / 8K) — the runGpuTool door. */
+    gpu?: { tool: 'tiled-4k'; outputSize: '4K' | '8K' };
+    /** Upscale…: the engine the director picked (`manifestId|modelId`) — an Upscale card with it + w × h, never a run. */
+    upscale?: { engine: string };
+    /** SOURCE-SIZE TRUTH: the take to finish / upscale, BY ID (its vault key, checkClipTakes) — the shot's shown take
+     *  is never switched to get it (owner 2026-12-08). Absent = the take the shot shows. */
+    takeKey?: string }
+
 export type SegmentRunResult =
     | { ok: true; segmentId: string; clipId: string; take: number; engine: string; /** length ON THE TIMELINE */ seconds: number; /** the made file's own length */ fileSeconds?: number; newTake: boolean;
         /** NEVER SILENT: the typed words, the words the app sent and every app rewrite (appWordsOf). */
@@ -417,7 +443,7 @@ const resumeInFlight = new Set<string>();
 export type PollOutcome =
     | { kind: 'pending' }
     | { kind: 'failed'; message: string }
-    | { kind: 'done'; url: string; madeWith?: MadeWith };
+    | { kind: 'done'; url: string; madeWith?: MadeWith; makerDraft?: unknown };
 
 export function parsePollResult(ok: boolean, status: number, data: Record<string, unknown> | null | undefined): PollOutcome {
     if (ok && data?.done === false) return { kind: 'pending' };
@@ -432,7 +458,9 @@ export function parsePollResult(ok: boolean, status: number, data: Record<string
     if (!url) return { kind: 'failed', message: 'The maker reported done but sent no video.' };
     // A resumed GPU take keeps its read-back (the Bridge poll read /history: metadata.madeWith) — never dropped.
     const madeWith = (data?.metadata as { madeWith?: MadeWith } | undefined)?.madeWith;
-    return { kind: 'done', url, ...(madeWith ? { madeWith } : {}) };
+    // UPRES LADDER: a resumed maker draft keeps its finish fact too (draft_id / draft_cache) — never dropped.
+    const makerDraft = (data?.metadata as { makerDraft?: unknown } | undefined)?.makerDraft;
+    return { kind: 'done', url, ...(madeWith ? { madeWith } : {}), ...(makerDraft ? { makerDraft } : {}) };
 }
 
 /** Pure (tested): may a resume tick land its result onto this segment right now? False once
@@ -480,6 +508,7 @@ export async function soundShotRequest(seg: Pick<Segment, 'job' | 'modelPick' | 
 export function useSegmentRunner() {
     const actions = useEditorActions();
     const getState = useEditorGetState();
+    const setNoHistory = useEditorStoreSetStateWithoutHistory(); // SOURCE-SIZE TRUTH: a take's measured pixels are a fact (no undo step)
 
     /* Voice / music / sound effect → a sound clip on the segment's audio track (the same Studio
        Bridge routes the rest of the app uses; the user's own keys). */
@@ -569,7 +598,7 @@ export function useSegmentRunner() {
             if (existing?.assetId) {
                 const asset = selectAssets(getState()).find(a => a.id === existing.assetId);
                 if (asset) pinAssetPath(asset.id, asset.path);
-                actions.applyGeneratedTake(existing.assetId, { path: url, duration: len, createdAt: Date.now(), settings: soundRecord(len) }, existing.id);
+                actions.applyGeneratedTake(existing.assetId, { path: url, duration: len, createdAt: Date.now(), settings: soundRecord(len) }, { modelName: data.provider ?? cell.words, size: NO_PIXELS }, existing.id);
                 // Loud (H-RUN-110): the take must really be on the clip's asset — never "New take" over a dropped one.
                 const landed = selectAssets(getState()).find(a => a.id === existing.assetId);
                 if (landed?.path !== url) throw new Error('The new sound was made and saved, but it could not be put on its clip. Try again.');
@@ -729,7 +758,7 @@ export function useSegmentRunner() {
         // VIDEO-GRID: THE video decider — the SAME cell + send the AD card and the shot card priced. A named engine
         // runs or stops loudly (never best available, never the hand catalog); `pin` = the cell the director's
         // card showed — a run that would now be another cell stops before anything is spent.
-        const cell = await videoCell({ job: seg.job, want: seg.modelPick, seconds: runSeconds, resolution: seg.size ?? seg.resolution,
+        const cell = await videoCell({ job: seg.job, want: seg.modelPick, seconds: runSeconds, resolution: seg.size ?? seg.resolution, ...(seg.makerDraft ? { draft: true } : {}),
             aspect: seg.aspect || useOutputAspect.getState().aspect || '16:9', fps: seg.fps, names, startPicture: pkgReq ? !!pkgReq.firstKey : resolveFrameSource(wired, seg) !== null,
             startPictureSize: startPictureSize(pkgReq ? pkgReq.firstKey : shotStartKey(seg)), ...(plan?.startFrom ? { startFrom: plan.startFrom } : {}), ...(seg.dfrSpatial ? { spatial: seg.dfrSpatial } : {}), shotId: seg.id });
         if ('error' in cell) return stop(cell.error);
@@ -822,7 +851,7 @@ export function useSegmentRunner() {
             // A project LoRA not on the GPU yet is installed first, or the run STOPS with the plain line (never silently without it).
             // The engine that really runs is the cell's (cell.local = your GPU), so the LoRA is resolved for THAT recipe.
             const lora = cell.local ? await readyShotLora(seg, `comfyui|${cell.modelId}`) : null;
-            const shot = { ...shotSettings(seg), styleLora: lora?.sends ? lora.file : undefined, styleLoraStrength: lora?.sends ? lora.strength : undefined, modelId: cell.modelId, resolution: cell.send.resolution, aspect: cell.send.aspect, fps: cell.send.fps,
+            const shot = { ...shotSettings(seg), ...(cell.send.draft ? { makerDraft: true } : {}), styleLora: lora?.sends ? lora.file : undefined, styleLoraStrength: lora?.sends ? lora.strength : undefined, modelId: cell.modelId, resolution: cell.send.resolution, aspect: cell.send.aspect, fps: cell.send.fps,
                 ...(cell.send.width && cell.send.height ? { width: cell.send.width, height: cell.send.height } : {}) };
             // LTX-7: a take on your GPU = a NEW random seed unless the shot pins one (the recipe's own seed repeated → identical takes).
             if (cell.local) shot.seed = takeSeed(shot.seed);
@@ -900,7 +929,7 @@ export function useSegmentRunner() {
                 const asset = selectAssets(st).find(a => a.id === existing.assetId);
                 if (!asset) throw new Error('The shot\u2019s media record is missing.');
                 pinAssetPath(asset.id, asset.path);
-                actions.applyGeneratedTake(asset.id, { path: r.url, width: size.width, height: size.height, duration: size.duration, createdAt: Date.now(), settings: { ...withRefs(withSeed(takeSettings(seg, ranWords, size), shot.seed), referenceImages), ...madeWithRows(r.madeWith, words) } }, existing.id);
+                actions.applyGeneratedTake(asset.id, { path: r.url, width: size.width, height: size.height, duration: size.duration, createdAt: Date.now(), settings: { ...withRefs(withSeed(takeSettings(seg, ranWords, size), shot.seed), referenceImages), ...madeWithRows(r.madeWith, words), ...makerDraftRows((r as { makerDraft?: unknown }).makerDraft, cell.pick) }, recipe: shotTakeRecipe(seg, cell.pick) }, { modelName: ranWords, size: measuredSize(size) }, existing.id);
                 await soundFollowsTake(existing.id, existing.assetId, r.url);
                 segs.update(seg.id, { clipId: existing.id, status: 'done', pendingJob: undefined, running: undefined, ...gpuPickAfterTake(seg, cell.pick) });
                 if (r.usageId) stampFinishedWait(r.usageId, startedAt); // FIX N1: start of the make → the take saved
@@ -923,9 +952,9 @@ export function useSegmentRunner() {
             const asset: Asset = {
                 id: assetId,
                 ...(thumbUrl ? { smallThumbnailPath: thumbUrl, bigThumbnailPath: thumbUrl } : {}),
-                type: 'video', path: r.url, prompt: seg.prompt, resolution: size.height ? `${size.height}p` : '',
+                type: 'video', path: r.url, prompt: seg.prompt, resolution: size.width && size.height ? `${size.width} × ${size.height}` : '',
                 duration: size.duration ?? r.duration, width: size.width, height: size.height, createdAt: Date.now(),
-                takes: [{ path: r.url, createdAt: Date.now(), width: size.width, height: size.height, duration: size.duration, settings: { ...withRefs(withSeed(takeSettings(seg, ranWords, size), shot.seed), referenceImages), ...madeWithRows(r.madeWith, words) } }], activeTakeIndex: 0,
+                takes: [{ path: r.url, createdAt: Date.now(), width: size.width, height: size.height, duration: size.duration, settings: { ...withRefs(withSeed(takeSettings(seg, ranWords, size), shot.seed), referenceImages), ...madeWithRows(r.madeWith, words), ...makerDraftRows((r as { makerDraft?: unknown }).makerDraft, cell.pick) }, recipe: shotTakeRecipe(seg, cell.pick) }], activeTakeIndex: 0,
             };
             // Placed with the editor's own gap-fill insert: registers the media record (so the saver
             // stores the vault key, never the session URL) and puts the clip on exactly the segment's track + range.
@@ -965,13 +994,149 @@ export function useSegmentRunner() {
         }
     }, [actions, getState, runSound]);
 
-    /* ─── "Make it 4K" (the owner, 2026-10-18) ───────────────────────────────────────────
-       A finished LTX (local GPU) take, re-rendered through the box's own Upscale 2x (LTX)
-       pass (latent x2 + 3-step detail), as a NEW take on the same shot. ONE function called
-       from three doors: the take's Properties button, its right-click menu, and the AD's
-       tool (registered below via registerUpscaleMaker — same pattern as registerSegmentMaker).
-       Hidden entirely on non-LTX takes; this is NOT the generic image/video Upscale tool. */
-    const upscale4k = useCallback(async (segmentId: string): Promise<SegmentRunResult> => {
+    /* FINISH (owner GO 2026-12-08): the ONE paid finish run — a maker draft's finish door AND Kling O3 4K share it.
+       Ask first (no price on the ask — NO-PRICES), save the job on the shot the moment it is sent (pendingJob → the
+       resume sweep lands it), land the result as a NEW take (putMediaToBin via saveMakerResult), read its size back. */
+    const runFinishJob = useCallback(async (a: { seg: Segment; clipId: string; asset: Asset; manifestId: string; modelId: string; engine: string;
+        request: import('@/lib/studio-bridge/types').GenerationRequest; usd: number | null; ask: string; takeRows: Record<string, string>; fallbackSize: string }): Promise<SegmentRunResult> => {
+        const { seg, clipId, asset, request, usd, takeRows } = a;
+        const segmentId = seg.id;
+        const { showToast } = useToastStore.getState();
+        const fail = (error: string): SegmentRunResult => { showToast(error, 'error'); return { ok: false, segmentId, error }; };
+        const fm = a.manifestId, fmodel = a.modelId, fSpec = { name: a.engine }, chosen = { text: a.fallbackSize };
+        const seconds = (request as { duration?: number }).duration ?? seg.duration;
+        const yes = await askConfirm({ message: a.ask, okLabel: 'Finish it' });
+        if (!yes) return { ok: false, segmentId, error: 'Not finished — you said no. Nothing was spent.' };
+
+        useSegments.getState().update(segmentId, { status: 'generating', error: undefined });
+        shotJobStart(segmentId, { engine: fSpec.name, kind: 'upscale', phase: 'waiting' });
+        // Our own poll owns this job while it runs — the resume sweep (which sees the pendingJob saved on submit) waits.
+        resumeInFlight.add(segmentId);
+        try {
+            const out = await runBridgeJob({ request, providerKeys: getProviderConfig() as unknown as Record<string, string | undefined>, preferredProvider: fm }, {
+                // Saved on the shot THE MOMENT it is sent — a reload never loses a paid finish (the resume sweep lands it).
+                onSubmitted: (p) => useSegments.getState().update(segmentId, { pendingJob: { jobId: p.jobId, pollToken: p.pollToken, manifestId: p.manifestId, modelId: fmodel, engineName: fSpec.name, message: p.message, isNewTake: true, startedAt: Date.now(), takeRows } }),
+            });
+            if (out.pending === true) {
+                const message = String(out.message || `${fSpec.name} is still finishing this take — StoryTown brings the new take in when it lands.`);
+                shotJobReport(segmentId, { note: 'still at the maker — StoryTown brings it in when it lands' });
+                return { ok: true, segmentId, pending: true, message };
+            }
+            try { (await import('@/lib/fetchAI')).recordUsageFromResponse(out); } catch { /* ledger is best-effort */ }
+            const raw = (out.cdnUrl ?? out.outputUrl) as string | undefined;
+            if (!raw) throw new Error(`${fSpec.name} reported done but sent no video.`);
+            shotJobSaving(segmentId);
+            const url = await saveMakerResult(raw, 'video', fSpec.name, `${fSpec.name} — ${(seg.prompt ?? '').slice(0, 40)}`);
+            const size = await probeMedia(url, 'video');
+            pinAssetPath(asset.id, asset.path);
+            actions.applyGeneratedTake(asset.id, { path: url, width: size.width, height: size.height, duration: size.duration, createdAt: Date.now(), settings: { ...takeSettings(seg, fSpec.name, size), ...takeRows } }, { modelName: fSpec.name, size: measuredSize(size) }, clipId);
+            useSegments.getState().update(segmentId, { status: 'done', pendingJob: undefined });
+            shotJobDone(segmentId);
+            showToast(`Finished with ${fSpec.name} — a new take on this shot (${size.width && size.height ? pxWords(size.width, size.height) : chosen.text}); the draft stays.`, 'success');
+            return { ok: true, segmentId, clipId, take: (asset.takes?.length ?? 0) + 1, engine: fSpec.name, seconds, fileSeconds: size.duration, newTake: true, quotedUsd: usd };
+        } catch (e) {
+            const msg = e instanceof Error ? e.message : String(e);
+            useSegments.getState().update(segmentId, { status: 'done', pendingJob: undefined, error: msg });
+            shotJobFail(segmentId, msg, 'unknown', fSpec.name);
+            return fail(msg);
+        } finally {
+            resumeInFlight.delete(segmentId);
+        }
+    }, [actions]);
+
+    /* UPRES LADDER — step 3 for a MAKER draft: the maker's own finish door re-renders THAT take bigger, as a NEW take.
+       Price = the ONE Bridge price function (estimateCost on the finish manifest) for the exact size that will run,
+       asked first; the job is saved on the shot the moment it is sent (pendingJob → the resume sweep lands it). */
+    const finishMakerDraft = useCallback(async (seg: Segment, clipId: string, asset: Asset, draft: MakerDraftFact, target?: FinishTarget): Promise<SegmentRunResult> => {
+        const segmentId = seg.id;
+        const { showToast } = useToastStore.getState();
+        const fail = (error: string): SegmentRunResult => { showToast(error, 'error'); return { ok: false, segmentId, error }; };
+        const pick = draft.pick ?? effectivePick(seg) ?? '';
+        const [dm, dmodel] = pick.split('|');
+        const spec = getProviderById(dm)?.models.find(m => m.id === dmodel);
+        if (!spec?.draft || !spec.finish) return fail(`This take is a draft of ${pick || 'an engine'}, but StoryTown has no finish door for that engine — Upscale it instead. Nothing was spent.`);
+        const expired = draftExpiredWords(draft, spec.draft.validDays, spec.name);
+        if (expired) return fail(expired);
+        const [fm, fmodel] = spec.finish.door.split('|');
+        const fManifest = getProviderById(fm);
+        const fSpec = fManifest?.models.find(m => m.id === fmodel);
+        if (!fManifest || !fSpec) return fail(`${spec.name}'s finish door (${spec.finish.door}) is not in StoryTown — nothing was sent.`);
+        const sizes = videoLadder(dm, dmodel, seg.aspect || useOutputAspect.getState().aspect || '16:9').finish?.sizes ?? [];
+        const asked = target?.setting ?? (target?.w && target?.h ? pxWords(target.w, target.h) : undefined);
+        let chosen = target?.setting ? sizes.find(z => z.setting === target.setting)
+            : target?.w && target?.h ? sizes.find(z => z.w === target.w && z.h === target.h) : undefined;
+        if (asked && !chosen) return fail(`${fSpec.name} finishes at ${sizes.map(z => z.text).join(' or ')} only — not ${asked}. Pick one of those, or Upscale. Nothing was spent.`);
+        // No size named (the AD's plain "finish it"): the biggest finish up to 3840 × 2160 — the old "Make it 4K" promise.
+        chosen ??= [...sizes].reverse().find(z => (z.w && z.h ? Math.min(z.w, z.h) : 0) <= 2160) ?? sizes[sizes.length - 1];
+        if (!chosen) return fail(`${fSpec.name} lists no finish size — nothing was sent.`);
+        const takeIndex = asset.activeTakeIndex ?? 0;
+        const seconds = asset.takes?.[takeIndex]?.duration ?? asset.duration ?? seg.duration;
+        const request = {
+            type: 'video', capability: 'video-to-video', prompt: seg.prompt ?? '', duration: seconds,
+            providerOptions: {
+                ...(draft.draftId ? { draftId: draft.draftId } : {}), ...(draft.draftCacheUrl ? { draftCacheUrl: draft.draftCacheUrl } : {}),
+                ...(draft.deployment ? { deployment: draft.deployment } : {}), resolution: chosen.setting, durationSec: seconds,
+                ...(draft.videoInputSeconds ? { draftVideoInputSeconds: draft.videoInputSeconds } : {}),
+                ...(target?.outputFormat ? { outputFormat: target.outputFormat } : {}),
+                ...(chosen.w && chosen.h ? { width: chosen.w, height: chosen.h } : {}),
+            },
+        } as unknown as import('@/lib/studio-bridge/types').GenerationRequest;
+        // THE Bridge price function prices it (a size it can't price fails loudly here, before anything is sent);
+        // the amount is NOT shown — owner NO-PRICES lock (Settings → Usage records it).
+        let usd: number | null;   // goes back to the AD as quotedUsd (data, never on screen)
+        try { const est = estimateCost(fManifest, request); usd = est.min === est.max ? est.min : null; } catch (e) { return fail(e instanceof Error ? e.message : String(e)); }
+        return runFinishJob({ seg, clipId, asset, manifestId: fm, modelId: fmodel, engine: fSpec.name, request, usd, fallbackSize: chosen.text,
+            ask: `Finish this draft with ${fSpec.name} at ${chosen.text}${target?.outputFormat ? ` (${target.outputFormat})` : ''} — a paid run on your fal key. It comes back as a new take; the draft stays.`,
+            takeRows: { 'Finished from': `take ${takeIndex + 1} (${spec.name} draft)` } });
+    }, [runFinishJob]);
+
+    /* FINISH with Kling O3 4K (owner GO 2026-12-08): a take made by any Kling model, re-made at 3840 × 2160 by Kling O3 4K
+       Edit (keeps the shot) or Reference (follows the shot) — the take's own words + the keep-it line. A clip outside 3–15 s or with its long side outside 720–3840 px
+       is refused in plain words before anything is sent (klingFinishRefusal — the menu rows say the same). */
+    const finishKling = useCallback(async (seg: Segment, clipId: string, asset: Asset, mode: 'edit' | 'reference'): Promise<SegmentRunResult> => {
+        const segmentId = seg.id;
+        const { showToast } = useToastStore.getState();
+        const fail = (error: string): SegmentRunResult => { showToast(error, 'error'); return { ok: false, segmentId, error }; };
+        const takeIndex = asset.activeTakeIndex ?? 0;
+        const take = asset.takes?.[takeIndex];
+        const seconds = take?.duration ?? asset.duration ?? seg.duration;
+        // SOURCE-SIZE TRUTH: the take's MEASURED pixels (probed once and stored if missing) — never asset.width (the first
+        // take) or the size the shot asked for. Unreadable = refused in plain words.
+        const src = await measuredSourceSize(asset.takes?.length ? take : asset, () => probeMedia(take?.path ?? asset.path, 'video'),
+            (s) => setNoHistory((st) => recordTakeSize(st, asset.id, asset.takes?.length ? takeIndex : -1, s)));
+        if ('error' in src) return fail(`${src.error}. Nothing was sent.`);
+        const refused = klingFinishRefusal({ seconds, width: src.w, height: src.h });
+        if (refused) return fail(`${refused} Nothing was sent.`);
+        const manifest = getProviderById(KLING_FINISH_MANIFEST);
+        const modelId = KLING_FINISH_MODELS[mode];
+        const spec = manifest?.models.find(m => m.id === modelId);
+        if (!manifest || !spec) return fail(`Kling O3 4K ${mode === 'edit' ? 'Edit' : 'Reference'} is not in StoryTown — nothing was sent.`);
+        const words = finishCarry(take?.settings as Record<string, string> | undefined).words || seg.prompt || '';
+        const sourceVideo = await loadTakeAsDataUri({ videoUrl: take?.path ?? asset.path });
+        if (!sourceVideo) return fail('Could not load this take to send it — play it once, then try again. Nothing was sent.');
+        const request = {
+            type: 'video', capability: 'video-to-video', duration: seconds, sourceVideo,
+            prompt: `${words.trim()}${words.trim() ? ' ' : ''}${KLING_KEEP_LINE}`,
+            providerOptions: { model: modelId, keepAudio: true, durationSec: seconds },
+        } as unknown as import('@/lib/studio-bridge/types').GenerationRequest;
+        let usd: number | null;
+        try { const est = estimateCost(manifest, request); usd = est.min === est.max ? est.min : null; } catch (e) { return fail(e instanceof Error ? e.message : String(e)); }
+        return runFinishJob({ seg, clipId, asset, manifestId: KLING_FINISH_MANIFEST, modelId, engine: spec.name, request, usd, fallbackSize: `4K from ${pxWords(src.w, src.h)}`,
+            ask: `Finish this ${pxWords(src.w, src.h)} take with ${spec.name} in 4K, keeping its shape (the exact size shows on the new take) — ${mode === 'edit' ? 'it keeps the shot' : 'it follows the shot'}; Kling re-draws it, so small details can change. A paid run on your fal key; it comes back as a new take and this one stays.`,
+            takeRows: { 'Finished from': `take ${takeIndex + 1} (Kling O3 4K ${mode === 'edit' ? 'Edit' : 'Reference'})` } });
+    }, [runFinishJob, setNoHistory]);
+
+    /* ─── "Finish" (UPRES LADDER, owner 2026-12-08: "draft to 8K"; was "Make it 4K", the owner 2026-10-18) ──────────
+       THE one Finish of a take — ONE function for the clip row (stable tool id 'make-it-4k'), the Properties button and
+       the AD's makeIt4k (registered below via registerUpscaleMaker). Its order is the ladder's (upres-ladder.ts):
+         3. the take is a MAKER draft (lib/maker-draft) → the maker's own finish door (Seedance 2.5 draft/complete,
+            FLUX 3 draft-enhance) re-renders THAT take at the picked size — paid, real price asked first.
+            An expired draft is refused in plain words (never a silent upscale instead).
+         3. an LTX take on your GPU → LTX's own 2× re-render (below, unchanged).
+         4. anything else → an Upscale card wired to the clip at the picked real size (default 3840 × 2160, up to
+            7680 × 4320 when an engine's manifest allows it) — nothing runs until its Make it.
+       A finished / upscaled result is ALWAYS a NEW take on the same shot; the draft stays (TAKES RULE). */
+    const upscale4k = useCallback(async (segmentId: string, target?: FinishTarget): Promise<SegmentRunResult> => {
         const { showToast } = useToastStore.getState();
         const seg = useSegments.getState().segments.find(s => s.id === segmentId);
         if (!seg) return { ok: false, segmentId, error: 'Shot not found.' };
@@ -979,30 +1144,46 @@ export function useSegmentRunner() {
 
         const isLtx = effectivePick(seg)?.split('|')[0] === 'comfyui';
 
+        // Step 3 — a maker draft: its own finish door, the SAME take re-rendered bigger.
+        const tl0 = selectActiveTimeline(getState());
+        const clip0 = tl0?.clips.find(c => c.id === seg.clipId);
+        const found0 = clip0?.assetId ? selectAssets(getState()).find(a => a.id === clip0.assetId) : undefined;
+        // SOURCE-SIZE TRUTH: a take named BY ID (the AD) is finished from THAT take — a read-only view with it as the
+        // active take; the timeline's shown take is never switched.
+        let asset0 = found0;
+        if (target?.takeKey && found0) {
+            const model = getState().editorModel;
+            const n = model ? takeNumberForId(durableTakeKeys(model, seg.clipId), target.takeKey) : { error: 'the editor has no project open' };
+            if (typeof n !== 'number') return { ok: false, segmentId, error: `That take: ${n.error}.` };
+            asset0 = { ...found0, activeTakeIndex: n - 1 };
+        }
+        const shownTake = asset0?.takes?.[asset0.activeTakeIndex ?? 0];
+        const draft = makerDraftOf(shownTake?.settings as Record<string, string> | undefined);
+        // FINISH vs UPSCALE (owner GO 2026-12-08): an Upscale… engine pick skips the Finish steps (another model, a card).
+        if (!target?.upscale) {
+            if (target?.kling) return clip0 && asset0 ? finishKling(seg, clip0.id, asset0, target.kling) : { ok: false, segmentId, error: 'This shot has no finished take yet.' };
+            if (target?.gpu) {
+                const gpu = getGpuToolRunner();
+                if (!gpu) return { ok: false, segmentId, error: 'Muybridge is not open — open it, then try again.' };
+                const r = await gpu(target.gpu.tool, seg.clipId, { outputSize: target.gpu.outputSize });
+                return r.ok ? { ok: true, segmentId, clipId: seg.clipId, take: r.take, engine: r.engine ?? target.gpu.tool, seconds: seg.duration, newTake: true }
+                    : { ok: false, segmentId, error: r.error };
+            }
+            if (draft && clip0 && asset0) return finishMakerDraft(seg, clip0.id, asset0, draft, target);
+        }
+
         // Owner, 2026-11-08 (M-4K): "Make it 4K is basically upscale and we have upscale tools" —
-        // a non-LTX shot gets an Upscale card wired to its clip, at 3840×2160 with the best proven
-        // engine on the director's keys. Nothing runs/bills until he presses the card's own Make it.
-        if (!isLtx) {
-            const adder = getToolCardAdder();
-            if (!adder) return { ok: false, segmentId, error: 'Muybridge is not open — open it, then try again.' };
-            const added = adder('upscale', seg.clipId);
-            if (!added.ok) return { ok: false, segmentId, error: added.error };
-
-            const engines = toolEngines(FINISHING_CARDS.upscale.job, browserTruthContext());
-            const best = engines[0]; // toolEngines sorts usable-first, proven-first.
-            const settings = { width: 3840, height: 2160 };
-            // H-RUN-98 ("the Upscale card setting did not hold"): never skip this write silently — no card door = say so.
-            const runDeps = getToolCardRunDeps();
-            if (!runDeps) return { ok: false, segmentId, error: `The Upscale card was added (${added.cardId}) but its engine and 3840 × 2160 size could NOT be set — the canvas isn't ready. Set them on the card, or ask again.` };
-            runDeps.updateCardData(added.cardId, best
-                ? { engine: { manifestId: best.manifestId, modelId: best.modelId }, settings }
-                : { settings });
-
-            const message = best
-                ? `Added an Upscale card wired to this shot — ${best.name}, 3840 × 2160. Nothing runs until Make it is pressed on the card.`
-                : `Added an Upscale card wired to this shot — no upscale engine on your keys yet; the card says which key opens one.`;
-            showToast(message, 'success');
-            return { ok: true, segmentId, cardAdded: true, cardId: added.cardId, engine: best?.name ?? 'none', message };
+        // a non-LTX shot gets an Upscale card wired to its clip, at the picked real size (default 3840 × 2160) with the
+        // best engine on the director's keys THAT REACHES that size (its manifest's max). Nothing runs/bills until he
+        // presses the card's own Make it.
+        if (!isLtx || target?.upscale) {
+            // ONE door for the Upscale card (menus' Upscale…, this runner, the AD): finish-choices `addUpscaleCard`.
+            // SOURCE-SIZE TRUTH: no size named = the engine's smallest real output from the clip's MEASURED pixels (never a
+            // fixed 3840 × 2160 — a 1472 × 624 clip has no such shape).
+            const r = addUpscaleCard(seg.clipId, { ...(target?.w && target.h ? { w: target.w, h: target.h } : {}), ...(target?.upscale ? { engine: target.upscale.engine } : {}), ...(target?.takeKey ? { takeKey: target.takeKey } : {}) });
+            if (!r.ok) return { ok: false, segmentId, error: r.error };
+            showToast(r.message, 'success');
+            return { ok: true, segmentId, cardAdded: true, cardId: r.cardId, engine: r.engine, message: r.message };
         }
 
         const tl = selectActiveTimeline(getState());
@@ -1032,7 +1213,7 @@ export function useSegmentRunner() {
             const url = await keepResult(blob, 'video', `${seg.id}-4k`);
             const size = await probeMedia(url, 'video');
             pinAssetPath(asset.id, asset.path);
-            actions.applyGeneratedTake(asset.id, { path: url, width: size.width, height: size.height, duration: size.duration, createdAt: Date.now(), settings: takeSettings(seg, 'LTX Upscale 2x', size) }, clip.id);
+            actions.applyGeneratedTake(asset.id, { path: url, width: size.width, height: size.height, duration: size.duration, createdAt: Date.now(), settings: takeSettings(seg, 'LTX Upscale 2x', size) }, { modelName: 'LTX Upscale 2x', tool: 'Make it 4K', size: measuredSize(size) }, clip.id);
             useSegments.getState().update(segmentId, { status: 'done' });
             shotJobDone(segmentId);
             showToast('Made it 4K — a new take on this shot.', 'success');
@@ -1044,7 +1225,7 @@ export function useSegmentRunner() {
             showToast(msg, 'error');
             return { ok: false, segmentId, error: msg };
         }
-    }, [actions, getState]);
+    }, [actions, getState, finishMakerDraft, finishKling]);
 
     /* ─── LTX GPU tools (owner 2026-11-11) ────────────────────────────────────────────────
        Tiled Fusion 4K/8K, Alpha-Gen, Clean Plate, Day to Night… — Lightricks' official recipes on your GPU.
@@ -1200,7 +1381,7 @@ export function useSegmentRunner() {
                 const { prev, track } = soundUnder();
                 let placedId: string, take = 1;
                 if (prev?.assetId) {
-                    actions.applyGeneratedTake(prev.assetId, { path: url, duration: len, createdAt: Date.now(), settings }, prev.id);
+                    actions.applyGeneratedTake(prev.assetId, { path: url, duration: len, createdAt: Date.now(), settings }, { modelName: engine, tool: name, size: NO_PIXELS }, prev.id);
                     const landed = selectAssets(getState()).find((a) => a.id === prev.assetId);
                     if (landed?.path !== url) throw new Error(`${name}: the sound was made and saved, but it could not be put on its clip.`);
                     placedId = prev.id; take = landed.takes?.length ?? 1;
@@ -1267,7 +1448,7 @@ export function useSegmentRunner() {
             });
             if (problems.length) { usage(false); return fail(`${name}: the GPU finished, but the saved result is wrong — ${problems.join('; ')}. It was not put on the clip.`, 'wrong-output'); }
             pinAssetPath(asset.id, asset.path);
-            actions.applyGeneratedTake(asset.id, { path: url, width: size.width, height: size.height, duration: size.duration, createdAt: Date.now(), settings }, clip.id);
+            actions.applyGeneratedTake(asset.id, { path: url, width: size.width, height: size.height, duration: size.duration, createdAt: Date.now(), settings }, { modelName: engine, tool: name, size: measuredSize(size) }, clip.id);
             const landedTakes = selectAssets(getState()).find((a) => a.id === asset.id)?.takes?.length ?? 0;
             usage(true);
             gpuToolJobEnd(jobId);
@@ -1295,14 +1476,14 @@ export function useSegmentRunner() {
 
     // AD/MCP door (one action, two doors): the SAME function the take's "Make it 4K" calls.
     useEffect(() => {
-        registerUpscaleMaker((id) => upscale4k(id));
+        registerUpscaleMaker((id, target) => upscale4k(id, target));
         return () => registerUpscaleMaker(null);
     }, [upscale4k]);
 
     useEffect(() => {
         const onUpscale4k = (e: Event) => {
-            const d = (e as CustomEvent<string | { id: string }>).detail;
-            void upscale4k(typeof d === 'string' ? d : d.id);
+            const d = (e as CustomEvent<string | { id: string; target?: FinishTarget }>).detail;
+            void (typeof d === 'string' ? upscale4k(d) : upscale4k(d.id, d.target));
         };
         window.addEventListener('storytown:upscale-segment-4k', onUpscale4k);
         return () => window.removeEventListener('storytown:upscale-segment-4k', onUpscale4k);
@@ -1342,7 +1523,7 @@ export function useSegmentRunner() {
     /* Land an already-SAVED take (durable url from keepResult) on its shot: a new take on the shot's
        clip, or its first clip. Shared by the resume sweep and "Try saving again". Clears pendingJob +
        unsavedTake in the same write that lands it (exactly once). */
-    const landSavedTake = useCallback(async (segmentId: string, sn: Segment, url: string, engine: string, madeWith?: MadeWith): Promise<void> => {
+    const landSavedTake = useCallback(async (segmentId: string, sn: Segment, url: string, engine: string, madeWith?: MadeWith, extraRows?: Record<string, string>): Promise<void> => {
         const size = await probeMedia(url, 'video');
         const st = getState();
         const tl = selectActiveTimeline(st);
@@ -1353,7 +1534,7 @@ export function useSegmentRunner() {
             const asset = selectAssets(st).find(a => a.id === existing.assetId);
             if (!asset) { useSegments.getState().update(segmentId, { status: 'failed', error: 'The shot\u2019s media record is missing.', pendingJob: undefined, unsavedTake: undefined }); return; }
             pinAssetPath(asset.id, asset.path);
-            actions.applyGeneratedTake(asset.id, { path: url, width: size.width, height: size.height, duration: size.duration, createdAt: Date.now(), settings: { ...takeSettings(sn, engine, size), ...(madeWith ? madeWithRows(madeWith, { typed: sn.prompt ?? '', sent: sn.prompt ?? '', rewrites: [] }) : {}) } }, existing.id);
+            actions.applyGeneratedTake(asset.id, { path: url, width: size.width, height: size.height, duration: size.duration, createdAt: Date.now(), settings: { ...takeSettings(sn, engine, size), ...(madeWith ? madeWithRows(madeWith, { typed: sn.prompt ?? '', sent: sn.prompt ?? '', rewrites: [] }) : {}), ...extraRows } }, { modelName: engine, size: measuredSize(size) }, existing.id);
             await soundFollowsTake(existing.id, existing.assetId, url);
             useSegments.getState().update(segmentId, { clipId: existing.id, status: 'done', pendingJob: undefined, unsavedTake: undefined });
             useToastStore.getState().showToast(`A take landed — ${engine} finished making it.`, 'success');
@@ -1364,9 +1545,9 @@ export function useSegmentRunner() {
         if (trackIndex < 0) { useSegments.getState().update(segmentId, { status: 'failed', error: 'The track this shot was on is gone.', pendingJob: undefined, unsavedTake: undefined }); return; }
         const assetId = `seg-asset-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
         const asset: Asset = {
-            id: assetId, type: 'video', path: url, prompt: sn.prompt, resolution: size.height ? `${size.height}p` : '',
+            id: assetId, type: 'video', path: url, prompt: sn.prompt, resolution: size.width && size.height ? `${size.width} × ${size.height}` : '',
             duration: size.duration ?? sn.duration, width: size.width, height: size.height, createdAt: Date.now(),
-            takes: [{ path: url, createdAt: Date.now(), width: size.width, height: size.height, duration: size.duration, settings: { ...takeSettings(sn, engine, size), ...(madeWith ? madeWithRows(madeWith, { typed: sn.prompt ?? '', sent: sn.prompt ?? '', rewrites: [] }) : {}) } }], activeTakeIndex: 0,
+            takes: [{ path: url, createdAt: Date.now(), width: size.width, height: size.height, duration: size.duration, settings: { ...takeSettings(sn, engine, size), ...(madeWith ? madeWithRows(madeWith, { typed: sn.prompt ?? '', sent: sn.prompt ?? '', rewrites: [] }) : {}), ...extraRows } }], activeTakeIndex: 0,
         };
         actions.insertGeneratedGapAsset({ gap: { trackIndex, startTime: sn.start, endTime: sn.start + canonicalLength(sn.job, sn.duration) }, asset, createAudio: false });
         const after = selectActiveTimeline(getState());
@@ -1436,7 +1617,7 @@ export function useSegmentRunner() {
                 useToastStore.getState().showToast(reason, 'error');
                 return;
             }
-            await landSavedTake(segmentId, sn, url, engine, outcome.madeWith);
+            await landSavedTake(segmentId, sn, url, engine, outcome.madeWith, { ...makerDraftRows(outcome.makerDraft, effectivePick(sn)), ...(sn.pendingJob?.takeRows ?? {}) });
             // FIX N1 (KC9-7): the resumed take is saved — its wait = the make's start (pendingJob.startedAt) → now.
             if (usageId && sn.pendingJob?.startedAt) stampFinishedWait(usageId, sn.pendingJob.startedAt);
             settleShotJob(segmentId, engine);

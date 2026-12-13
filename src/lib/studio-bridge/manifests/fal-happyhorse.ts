@@ -89,6 +89,7 @@ export const FAL_HAPPYHORSE_MANIFEST: ProviderManifest = {
     id: 'fal-happyhorse',
     name: 'Happy Horse 1.1 · fal.ai',
     organization: 'fal.ai',
+    falEndpoints: ['alibaba/happy-horse/v1.1/image-to-video', 'alibaba/happy-horse/v1.1/reference-to-video', 'alibaba/happy-horse/v1.1/text-to-video'],
     description: 'Alibaba Happy Horse 1.1 — #1 talking-head/lip-sync, up to 1080p/15s, native multilingual audio; T2V.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

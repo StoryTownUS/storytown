@@ -197,7 +197,7 @@ describe('8 · no blob: saved', () => {
 
 describe('9 · the AD: same writer, read back, the shot\'s words', () => {
     it('cablePrevisToShot is appended last, goes through the canvas connector, and has a read-back + target kinds', () => {
-        expect(AD_TOOLS[AD_TOOLS.length - 2].key).toBe('cablePrevisToShot'); // shot-lengths +1 2026-12-01 (setPrevisLength);
+        expect(AD_TOOLS[AD_TOOLS.length - 3].key).toBe('cablePrevisToShot'); // take-reuse +1 2026-12-11 (reuseTakeRecipe); shot-lengths +1 2026-12-01 (setPrevisLength);
         expect(read('lib/assistant-director/ad-previs-print-tools.ts')).toMatch(/import\('@\/components\/vpb\/previs-card'\)/);
         expect(read('components/vpb/previs-card.ts')).toMatch(/const connect = getCanvasConnector\(\)/);
         expect(CONFIRMS.cablePrevisToShot).toBeTypeOf('function');

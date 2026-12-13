@@ -862,7 +862,6 @@
     "Seedance 2.5",
     [
       "audio-to-video",
-      "extend",
       "first-last-frame",
       "image-to-video",
       "text-to-video",
@@ -1052,30 +1051,6 @@
     ],
     "fal",
     "fal.ai"
-  ],
-  [
-    "post-processing-router:topaz-fal|fal-ai/topaz/upscale/video",
-    "Topaz Video Upscale (fal)",
-    [
-      "upscale-video"
-    ],
-    true,
-    true,
-    [],
-    "fal",
-    "fal.ai"
-  ],
-  [
-    "post-processing-router:topaz-replicate|topazlabs/video-upscale",
-    "Topaz Video Upscale (Replicate)",
-    [
-      "upscale-video"
-    ],
-    true,
-    true,
-    [],
-    "replicate",
-    "Replicate"
   ],
   [
     "lipsync-router:sync-labs|fal-ai/sync-lipsync/v2",
@@ -1318,6 +1293,66 @@
     "ComfyUI (local)"
   ],
   [
+    "comfyui|ltx-upscale-x2",
+    "LTX-2.5 Pixel Upscaler x2",
+    [
+      "upscale-video"
+    ],
+    true,
+    true,
+    [],
+    "comfyui",
+    "ComfyUI (local)"
+  ],
+  [
+    "comfyui|ltx-upscale-x4",
+    "LTX-2.3 Pixel Upscaler x4 (\"4K\")",
+    [
+      "upscale-video"
+    ],
+    true,
+    true,
+    [],
+    "comfyui",
+    "ComfyUI (local)"
+  ],
+  [
+    "comfyui|ltx-tiled-fusion-4k",
+    "LTX-2.5 Tiled Fusion — Make it 4K / 8K",
+    [
+      "upscale-video"
+    ],
+    true,
+    true,
+    [],
+    "comfyui",
+    "ComfyUI (local)"
+  ],
+  [
+    "comfyui|ltx-alpha-gen",
+    "LTX-2.5 Alpha-Gen — transparent matte",
+    [
+      "video-matte"
+    ],
+    true,
+    true,
+    [],
+    "comfyui",
+    "ComfyUI (local)"
+  ],
+  [
+    "comfyui|ltx-refine-details",
+    "LTX-2.5 Tiled Fusion — Refine Details",
+    [
+      "refine"
+    ],
+    true,
+    true,
+    [],
+    "comfyui",
+    "ComfyUI (local)"
+  ],
+  [
     "minimax-tts|speech-2.8-hd",
     "MiniMax Speech 2.8 HD",
     [
@@ -1436,6 +1471,32 @@
     "OpenAI"
   ],
   [
+    "fal-gpt-image|gpt-image-2.6-sunburst",
+    "GPT-Image-2.6 Sunburst (via fal.ai)",
+    [
+      "image-edit",
+      "text-to-image"
+    ],
+    false,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-gpt-image|gpt-image-2.6-flare",
+    "GPT-Image-2.6 Flare (via fal.ai)",
+    [
+      "image-edit",
+      "text-to-image"
+    ],
+    false,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
     "fal-bria-expand|bria-expand",
     "Bria Expand Image",
     [
@@ -1513,8 +1574,104 @@
     "fal.ai"
   ],
   [
-    "fal-flashvsr|flashvsr",
-    "FlashVSR",
+    "fal-flashvsr-plus|flashvsr-plus",
+    "FlashVSR+",
+    [
+      "upscale-video"
+    ],
+    false,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-flux-video-upscale|flux-video-upscale",
+    "Flux Video Upscale",
+    [
+      "upscale-video"
+    ],
+    false,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-ltx-25-upscale|ltx-2.5-upscale",
+    "LTX 2.5 Upscale",
+    [
+      "upscale-video"
+    ],
+    false,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-gemini-omni-upscale|gemini-omni-flash-1.2-upscale",
+    "Gemini Omni Flash 1.2 Upscale",
+    [
+      "upscale-video"
+    ],
+    false,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-crystal-video-upscaler|crystal-video-upscaler",
+    "Crystal Upscaler [Video]",
+    [
+      "upscale-video"
+    ],
+    true,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-topaz-video-generative-upscale|topaz-starlight-upscale",
+    "Topaz Upscale Video Generative (Starlight)",
+    [
+      "upscale-video"
+    ],
+    true,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-bytedance-upscaler|bytedance-upscaler",
+    "ByteDance Upscaler",
+    [
+      "upscale-video"
+    ],
+    true,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-kandinsky-video-sr|kandinsky-video-sr-2",
+    "Kandinsky Video SR 2.0",
+    [
+      "upscale-video"
+    ],
+    true,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-video-upscaler|video-upscaler",
+    "Video Upscaler",
     [
       "upscale-video"
     ],
@@ -1717,6 +1874,66 @@
     "fal.ai"
   ],
   [
+    "fal-ltx-quality-effects|ltx-2-3-quality-day-to-night",
+    "LTX 2.3 Quality Day to Night",
+    [
+      "video-to-video"
+    ],
+    true,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-ltx-quality-effects|ltx-2-3-quality-clean-plate",
+    "LTX 2.3 Quality Clean Plate",
+    [
+      "video-to-video"
+    ],
+    false,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-ltx-quality-effects|ltx-2-3-quality-water-simulation",
+    "LTX 2.3 Quality Water Simulation",
+    [
+      "video-to-video"
+    ],
+    false,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-ltx-quality-effects|ltx-2-3-quality-render-to-real",
+    "LTX 2.3 Quality Render to Real",
+    [
+      "video-to-video"
+    ],
+    false,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-ltx-25-hdr|ltx-2-5-sdr-to-hdr",
+    "LTX 2.5 SDR to HDR",
+    [
+      "grade"
+    ],
+    false,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
     "fal-ltx-colorization|ltx-2-3-quality-colorization",
     "LTX-2.3-22b-IC-LoRA-Colorization",
     [
@@ -1771,6 +1988,30 @@
       "video-to-video"
     ],
     false,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-ltx|ltx-2-3-22b-v2v",
+    "LTX-2.3 22B",
+    [
+      "video-to-video"
+    ],
+    true,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-ltx|ltx-2-5-shot-edit",
+    "LTX 2.5 Shot Edit",
+    [
+      "video-to-video"
+    ],
+    true,
     true,
     [],
     "fal",
@@ -1871,7 +2112,7 @@
       "grade",
       "video-to-video"
     ],
-    false,
+    true,
     true,
     [],
     "fal",
@@ -1896,6 +2137,18 @@
     [
       "grade",
       "video-to-video"
+    ],
+    false,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-kling-o3-edit|kling-o3-reference-4k",
+    "Kling 3.0 Omni Reference (4K)",
+    [
+      "finish-draft"
     ],
     false,
     true,
@@ -1930,6 +2183,30 @@
     "Luma"
   ],
   [
+    "fal-seedance-2.5-draft-complete|seedance-2.5-draft-complete",
+    "Seedance 2.5 Draft Complete",
+    [
+      "finish-draft"
+    ],
+    false,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
+    "fal-flux3-draft-enhance|flux-3-draft-enhance",
+    "FLUX 3 Draft Enhance",
+    [
+      "finish-draft"
+    ],
+    false,
+    true,
+    [],
+    "fal",
+    "fal.ai"
+  ],
+  [
     "fal-minimax-h3-max-recast|minimax-h3-max-recast",
     "MiniMax H3 Max Recast",
     [
@@ -1947,7 +2224,7 @@
     [
       "video-to-video"
     ],
-    false,
+    true,
     true,
     [],
     "fal",

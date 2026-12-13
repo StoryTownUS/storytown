@@ -93,3 +93,70 @@ export async function fetchFalCatalog(fetchImpl: typeof fetch = fetch, options: 
     }
     return Array.from(byEndpointId.values());
 }
+
+/* ── grid-locks PART 1 (owner GO 2026-12-08): the weekly fal check's two asks. Still the ONE file that calls fal's
+   catalog. Docs (field names copied): https://fal.ai/docs/platform-apis/v1/models — find mode
+   `?endpoint_id=a&endpoint_id=b`, `expand=openapi-3.0` for the input schema.
+   Measured 2026-12-08: ONE unknown id makes fal answer the WHOLE batch 404 ("Endpoint(s) not found"), so a 404 batch
+   is split in halves until each gone id stands alone. Find mode pages at 10 by default, so `limit` = the batch size. */
+
+const FAL_FIND_URL = 'https://api.fal.ai/v1/models?expand=openapi-3.0';
+const FAL_LLMS_TXT = (endpoint: string) => `https://fal.ai/models/${endpoint}/llms.txt`;
+
+export interface FalFindOptions extends Pick<FetchFalCatalogOptions, 'falKey' | 'sleep'> {
+    /** ids per find-mode call — fal answers 400 "Requested limit 40 exceeds maximum of 10 for this query" with
+     *  expand=openapi-3.0 (measured 2026-12-08), so 10. */
+    batchSize?: number;
+    /** 429 waits per request before giving up loud (fal's keyless limit is ~3 calls, then retry-after 40-46 s). */
+    retries?: number;
+}
+
+async function getWithRetry(fetchImpl: typeof fetch, url: string, falKey: string | undefined, retries: number, sleep: (ms: number) => Promise<void>): Promise<Response> {
+    const init: RequestInit | undefined = falKey ? { headers: { Authorization: `Key ${falKey}` } } : undefined;
+    for (let attempt = 0; ; attempt++) {
+        const res = init ? await fetchImpl(url, init) : await fetchImpl(url);
+        if (res.status !== 429) return res;
+        const waitS = retryAfterSeconds(res);
+        if (attempt >= retries) throw new Error(`fal is rate-limiting the model check (try again in ${waitS || 'a few'} s)`);
+        await sleep((waitS || 5) * 1000);
+    }
+}
+
+/** Ask fal about these endpoint ids (batched find mode, with the input schema). found = id → fal's raw model;
+ *  gone = ids fal answers "not found". Throws (loud) on any other failure — never a short list. */
+export async function fetchFalModelsByIds(ids: readonly string[], fetchImpl: typeof fetch = fetch, options: FalFindOptions = {}): Promise<{ found: Map<string, unknown>; gone: string[] }> {
+    const { falKey, sleep = defaultSleep, batchSize = 10, retries = 3 } = options;
+    const found = new Map<string, unknown>();
+    const gone: string[] = [];
+    const ask = async (batch: string[]): Promise<void> => {
+        const url = `${FAL_FIND_URL}&limit=${batch.length}${batch.map((id) => `&endpoint_id=${encodeURIComponent(id)}`).join('')}`;
+        const res = await getWithRetry(fetchImpl, url, falKey, retries, sleep);
+        if (res.status === 404) {
+            if (batch.length === 1) { gone.push(batch[0]); return; }
+            const half = Math.ceil(batch.length / 2);
+            await ask(batch.slice(0, half));
+            await ask(batch.slice(half));
+            return;
+        }
+        if (!res.ok) {
+            const why = ((await res.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message;
+            throw new Error(`fal's model API answered ${res.status}${why ? `: ${why}` : ''}`);
+        }
+        const json = (await res.json()) as { models?: unknown; has_more?: unknown };
+        if (!Array.isArray(json.models)) throw new Error('fal model API: answer is not { models: [...] } — shape changed upstream');
+        if (json.has_more === true) throw new Error('fal model API: find mode answered has_more — lower batchSize, never truncate');
+        for (const m of json.models as Array<{ endpoint_id?: unknown }>) if (typeof m.endpoint_id === 'string') found.set(m.endpoint_id, m);
+        for (const id of batch) if (!found.has(id)) throw new Error(`fal model API: ${id} was asked for but not answered — shape changed upstream`);
+    };
+    const unique = [...new Set(ids)];
+    for (let i = 0; i < unique.length; i += batchSize) await ask(unique.slice(i, i + batchSize));
+    return { found, gone };
+}
+
+/** fal's PUBLIC page text for one endpoint (llms.txt — the "## Pricing" words). null = no such page (404). */
+export async function fetchFalPublicPricing(endpoint: string, fetchImpl: typeof fetch = fetch, options: Pick<FalFindOptions, 'sleep' | 'retries'> = {}): Promise<string | null> {
+    const res = await getWithRetry(fetchImpl, FAL_LLMS_TXT(endpoint), undefined, options.retries ?? 2, options.sleep ?? defaultSleep);
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`fal's page for ${endpoint} answered ${res.status}`);
+    return res.text();
+}

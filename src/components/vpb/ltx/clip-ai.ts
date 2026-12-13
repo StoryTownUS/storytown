@@ -19,7 +19,7 @@ import { fetchResult } from '@/lib/ai/comfyui-client';
 import { getAuthHeaders } from '@/lib/getAuthHeaders';
 import { putMediaToBin } from '@/lib/bin-media';
 import { resolveMediaUrl } from '@/lib/media-url-cache';
-import { MediaKey } from '@/lib/schema';
+import { MediaKey, type BinAsset } from '@/lib/schema';
 import { useProjectStore } from '@/stores/project-store';
 import { rememberPathKey } from './ltx-persist';
 
@@ -31,7 +31,6 @@ export interface ClipToolAvailability {
     videoProviders: VideoProviderInfo[];
     /** capability → can any of the user's keys do it */
     video: Set<string>;
-    videoUpscale: boolean;
     lipsync: Set<string>;
 }
 
@@ -59,7 +58,6 @@ export async function getClipToolAvailability(): Promise<ClipToolAvailability> {
         const value: ClipToolAvailability = {
             videoProviders: (data.videoProviders ?? []) as VideoProviderInfo[],
             video: new Set<string>(data.available?.video ?? []),
-            videoUpscale: !!data.available?.videoUpscale,
             lipsync: new Set<string>(data.available?.lipsync ?? []),
         };
         cached = { at: Date.now(), value };
@@ -228,11 +226,14 @@ function takeId(): string {
  *  knows how to store (as the vault key, never as the session URL). */
 /** kind 'audio' (a segment's voice / music / sound effect) uses the editor-take key family too —
  *  it's a timeline take like a video take; the blob keeps its own audio type in the vault. */
-export async function keepResult(blob: Blob, kind: 'video' | 'image' | 'audio', label: string): Promise<string> {
+/** bin-labels (owner 2026-12-08: a Reimagine video said Type "Transition"): a take is filed by what it IS — a picture
+ *  'edit', a sound 'audio', a video 'gen' — never 'transition'. `lineage` = how it was made (tool, model, words sent)
+ *  so the Bin's label / Get Info can say it after the take leaves the timeline. */
+export async function keepResult(blob: Blob, kind: 'video' | 'image' | 'audio', label: string, lineage?: BinAsset['lineage']): Promise<string> {
     const key = kind !== 'image'
         ? MediaKey.editTakeVideo(pid(), takeId())
         : MediaKey.editTakeImage(pid(), takeId());
-    await putMediaToBin(blob, { mediaKey: key, type: kind === 'image' ? 'edit' : 'transition', label });
+    await putMediaToBin(blob, { mediaKey: key, type: kind === 'image' ? 'edit' : kind === 'audio' ? 'audio' : 'gen', label, ...(lineage ? { lineage } : {}) });
     const url = await resolveMediaUrl(key);
     if (!url) throw new Error('The result was made but could not be saved. Try again.');
     rememberPathKey(url, key);
@@ -305,6 +306,8 @@ export interface AnimateResult {
     latencyMs?: number | null;
     /** Your GPU: the settings that ran + the words that reached the model (maker-readback, read from the GPU's record). */
     madeWith?: import('@/lib/maker-readback').MadeWith;
+    /** UPRES LADDER: a maker draft's finish fact — the runner keeps it on the take (lib/maker-draft makerDraftRows). */
+    makerDraft?: import('@/lib/maker-draft').MakerDraftAnswer;
     /** FIX N1 (KC9-7): this run's Usage row — the runner stamps the director's real wait on it once the take is saved. */
     usageId?: string;
 }
@@ -352,6 +355,8 @@ export async function animate(opts: {
         /** LTX-1: exact pixels for your GPU (videoCell's send.width/height). */
         width?: number; height?: number;
         bitrateMode?: 'standard' | 'high';
+        /** UPRES LADDER: the shot's Draft row — the maker's own draft mode. */
+        makerDraft?: boolean;
         generateAudio?: boolean; negativePrompt?: string; seed?: number;
         styleLora?: string; styleLoraStrength?: number;
         /** Motion Track: the drawn paths (0..1 on the first picture) — sent as pixel splines (motion-track-points). */
@@ -394,6 +399,7 @@ export async function animate(opts: {
             ...(opts.shot?.resolution ? { resolution: opts.shot.resolution } : {}),
             ...(opts.shot?.width && opts.shot?.height ? { width: opts.shot.width, height: opts.shot.height } : {}),
             ...(opts.shot?.bitrateMode ? { bitrateMode: opts.shot.bitrateMode } : {}),
+            ...(opts.shot?.makerDraft ? { makerDraft: true } : {}),
             ...(typeof opts.shot?.generateAudio === 'boolean' ? { generateAudio: opts.shot.generateAudio } : {}),
             ...(opts.shot?.negativePrompt ? { negativePrompt: opts.shot.negativePrompt } : {}),
             ...(typeof opts.shot?.seed === 'number' ? { seed: opts.shot.seed } : {}),
@@ -434,6 +440,7 @@ export async function animate(opts: {
         costUsd: readBilledCost(data),
         latencyMs: readBilledLatency(data),
         ...(data.madeWith ? { madeWith: data.madeWith } : {}),
+        ...(data.makerDraft ? { makerDraft: data.makerDraft } : {}),
         ...(usageId ? { usageId } : {}),
     };
 }
@@ -492,7 +499,12 @@ export async function changeVideo(opts: {
         if (!r.ok) throw new Error(`The video was made but couldn't be downloaded (HTTP ${r.status}).`);
         return r.blob();
     });
-    const url = await keepResult(blob, 'video', `${opts.how === 'reimagine' ? 'Reimagine' : 'Restyle'} — ${opts.prompt.slice(0, 40)}`);
+    // bin-labels: a plain name ("Reimagined with Luma Ray 2 Modify"), never the prompt; the words sent ride in the recipe.
+    const tool = opts.how === 'reimagine' ? 'Reimagine' : 'Restyle';
+    const providerId = (data.provider as string) || opts.provider?.id || 'fal-luma-modify';
+    const url = await keepResult(blob, 'video', `${tool === 'Reimagine' ? 'Reimagined' : 'Restyled'} with ${opts.provider?.name ?? providerId}`, {
+        modifier: tool, recipe: { tool, engine: providerId, params: { prompt: opts.prompt, ...(opts.modelId ? { modelId: opts.modelId } : {}), ...(opts.provider?.name ? { modelName: opts.provider.name } : {}) }, timestamp: Date.now() },
+    });
     return {
         url,
         provider: (data.provider as string) || 'fal-luma-modify',

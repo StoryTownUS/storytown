@@ -22,10 +22,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Clapperboard, Rotate3d } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import type { BinAsset } from '@/lib/schema';
-import { mediaRole, activeTakeIndexOf } from '@/lib/bin-grouping';
+import { activeTakeIndexOf } from '@/lib/bin-grouping';
+import { binAssetKind } from '@/lib/bin-store';
+import { binItemName, binItemLine, binGradeTag, binNoPreviewWords, type BinWhere } from './ltx/take-label';
 import { getCachedMimeType } from '@/lib/media-url-cache';
 import ResolutionBadge, { type ResolutionFixMode } from './ResolutionBadge';
-import { withoutIds } from '@/lib/assistant-director/ad-plain-names';
 import { useProjectStore } from '@/stores/project-store';
 import { PROVIDERS } from '@/lib/studio-bridge/registry';
 import { isSet3dCard, isSetPicture, set3dBytes, set3dCardLine, set3dPartsOf } from '@/lib/bin-set3d';
@@ -113,6 +114,8 @@ export interface BinAssetCardProps {
     onRenameCommit?: (asset: BinAsset, name: string) => boolean;
     /** Escape (or a refused commit on leaving the box) → stop editing, keep the old name. */
     onRenameCancel?: () => void;
+    /** bin-labels: where each file plays on the open timeline, by vault key (muybridge-handle `mediaWhereMap`). */
+    whereMap?: ReadonlyMap<string, BinWhere>;
 }
 
 /** The inline name box. Commits once (Enter or blur); Escape cancels without bubbling to the drawer. */
@@ -156,10 +159,11 @@ function RenameBox({ asset, onCommit, onCancel }: {
     );
 }
 
-/** H-RUN-10: the name a Bin card shows = the item's own label (what rename writes), else its file name. */
-export function binCardName(asset: Pick<BinAsset, 'label' | 'mediaKey'>): string {
+/** H-RUN-10: the name a Bin card shows = the item's own label (what rename writes), else its file name.
+ *  bin-labels (2026-12-08): through take-label `binItemName` — an auto name (code word, prompt) becomes plain words. */
+export function binCardName(asset: Pick<BinAsset, 'label' | 'mediaKey'> & Partial<BinAsset>, where?: BinWhere): string {
     // ad-drawer-4: an old saved label ("New Lines — clip-17…") shows without its code ids; the stored label is untouched.
-    return withoutIds(asset.label || '') || asset.mediaKey.split('/').pop() || '—';
+    return binItemName({ id: '', createdAt: 0, ...asset }, where);
 }
 
 function BinAssetCard({
@@ -178,6 +182,7 @@ function BinAssetCard({
     onRenameStart,
     onRenameCommit,
     onRenameCancel,
+    whereMap,
 }: BinAssetCardProps) {
     const [imgError, setImgError] = useState(false);
     /* ── Real pixel dims of the displayed still (for the resolution-floor badge) ── */
@@ -203,11 +208,15 @@ function BinAssetCard({
         ? (resolveUrl?.(displayAsset.mediaKey) ?? resolvedUrl)
         : resolvedUrl;
 
-    // Video/audio detection from the mediaKey prefix, NOT `type` — a shot's video
-    // take is type 'shot' (key shot-video:), so type alone left it as a broken <img>.
-    const role = mediaRole(displayAsset.mediaKey);
+    // bin-labels (Axon 2026-12-08): the kind the FILE said (binAssetKind: fileKind → MIME → key) — the key prefix
+    // alone filed an Upscale MP4 ('finishing:upscale-video:…') as a still with a broken picture.
+    const role = binAssetKind(displayAsset, getCachedMimeType);
     const isAudio = role === 'audio';
     const isVideo = role === 'video';
+    const where = whereMap?.get(displayAsset.mediaKey);
+    const tag = binGradeTag(displayAsset, where);
+    // A ProRes master can't be decoded by the browser — say so on the tile instead of a blank picture (loud, not silent).
+    const noPreview = binNoPreviewWords(displayAsset);
     // Clips now resolve to a poster THUMB (JPEG) in the grid — render those as
     // <img> (no video decoder per card). Only a raw clip URL mounts a <video>.
     const displayIsStill = !isVideo
@@ -267,7 +276,7 @@ function BinAssetCard({
             draggable={!renaming}
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
-            title={binCardName(displayAsset)}
+            title={binCardName(displayAsset, where)}
             role="button"
             tabIndex={0}
         >
@@ -277,6 +286,10 @@ function BinAssetCard({
                     <PrevisGuideVideo previsKey={displayAsset.mediaKey} />
                 ) : isAudio ? (
                     <div className="bin-asset-card__audio-icon">♪</div>
+                ) : isVideo && (noPreview || imgError) ? (
+                    <div className="bin-asset-card__placeholder" data-no-preview="">
+                        {noPreview ?? 'No preview — this browser can\'t show this file'}
+                    </div>
                 ) : displayUrl && !imgError ? (
                     isVideo && !displayIsStill ? (
                         <video
@@ -307,6 +320,7 @@ function BinAssetCard({
                     </div>
                 )}
 
+                {tag && <span className="bin-asset-card__set3d-badge" data-grade-tag="">{tag}</span>}
                 {/* bin-3d-sets: its own mark — a 3D set card / a picture taken inside a 3D set */}
                 {isSet && (
                     <span className="bin-asset-card__set3d-badge" title="3D set — 360° + walk-in">
@@ -413,9 +427,10 @@ function BinAssetCard({
                     title={onRenameStart ? 'Double-click to rename' : undefined}
                     onDoubleClick={onRenameStart ? (e) => { e.stopPropagation(); onRenameStart(asset); } : undefined}
                 >
-                    {binCardName(asset)}
+                    {binCardName(asset, whereMap?.get(asset.mediaKey))}
                 </div>
             )}
+            {!isSet && !isPrevis && <div className="bin-asset-card__set3d-line" data-bin-line="">{binItemLine(displayAsset, where)}</div>}
             {isSet && <Set3dLine asset={asset} />}
             {isPrevis && <PrevisLine asset={displayAsset} />}
         </div>

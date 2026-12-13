@@ -1,0 +1,665 @@
+{
+ "fal-kling-o3-edit|kling-o3-edit-standard": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=fal-ai/kling-video/o3/standard/video-to-video/edit",
+  "read": "2026-12-09",
+  "fields": [
+   "elements",
+   "enable_safety_checker",
+   "image_urls",
+   "keep_audio",
+   "prompt",
+   "shot_type",
+   "video_url"
+  ],
+  "doorOwned": {
+   "prompt": "the clip / prompt the card itself sends",
+   "video_url": "the clip / prompt the card itself sends",
+   "shot_type": "const \"customize\""
+  }
+ },
+ "fal-kling-o3-edit|kling-o3-edit-pro": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=fal-ai/kling-video/o3/pro/video-to-video/edit",
+  "read": "2026-12-09",
+  "fields": [
+   "elements",
+   "enable_safety_checker",
+   "image_urls",
+   "keep_audio",
+   "prompt",
+   "shot_type",
+   "video_url"
+  ],
+  "doorOwned": {
+   "prompt": "the clip / prompt the card itself sends",
+   "video_url": "the clip / prompt the card itself sends",
+   "shot_type": "const \"customize\""
+  }
+ },
+ "fal-kling-o3-edit|kling-o3-edit-4k": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=fal-ai/kling-video/o3/4k/video-to-video/edit",
+  "read": "2026-12-09",
+  "fields": [
+   "elements",
+   "enable_safety_checker",
+   "image_urls",
+   "keep_audio",
+   "prompt",
+   "shot_type",
+   "video_url"
+  ],
+  "doorOwned": {
+   "prompt": "the clip / prompt the card itself sends",
+   "video_url": "the clip / prompt the card itself sends",
+   "shot_type": "const \"customize\""
+  }
+ },
+ "fal-seedance-2.5|seedance-2.5": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=bytedance/seedance-2.5/us/reference-to-video",
+  "read": "2026-12-09",
+  "fields": [
+   "aspect_ratio",
+   "audio_urls",
+   "bitrate_mode",
+   "codec",
+   "draft",
+   "duration",
+   "end_user_id",
+   "generate_audio",
+   "image_urls",
+   "output_format",
+   "prompt",
+   "resolution",
+   "return_last_frame",
+   "seed",
+   "task",
+   "video_urls"
+  ],
+  "doorOwned": {
+   "prompt": "the clip / prompt the card itself sends",
+   "duration": "clip length (price)",
+   "resolution": "Size row",
+   "bitrate_mode": "owner 2026-10-20: always \"high\"",
+   "draft": "Draft pass is its own flow",
+   "return_last_frame": "not used by a card",
+   "end_user_id": "no user ids sent"
+  }
+ },
+ "fal-ltx|ltx-2-19b": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=fal-ai/ltx-2-19b/video-to-video",
+  "read": "2026-12-09",
+  "fields": [
+   "acceleration",
+   "audio_strength",
+   "audio_url",
+   "camera_lora",
+   "camera_lora_scale",
+   "enable_prompt_expansion",
+   "enable_safety_checker",
+   "end_image_strength",
+   "end_image_url",
+   "fps",
+   "generate_audio",
+   "guidance_scale",
+   "ic_lora",
+   "ic_lora_scale",
+   "image_strength",
+   "image_url",
+   "match_input_fps",
+   "match_video_length",
+   "negative_prompt",
+   "num_frames",
+   "num_inference_steps",
+   "preprocessor",
+   "prompt",
+   "seed",
+   "sync_mode",
+   "use_multiscale",
+   "video_output_type",
+   "video_quality",
+   "video_size",
+   "video_strength",
+   "video_url",
+   "video_write_mode"
+  ],
+  "doorOwned": {
+   "prompt": "the clip / prompt the card itself sends",
+   "video_url": "the clip / prompt the card itself sends",
+   "video_size": "Size row",
+   "fps": "follows the clip",
+   "match_input_fps": "follows the clip",
+   "match_video_length": "follows the clip",
+   "num_frames": "follows the clip",
+   "sync_mode": "StoryTown keeps a URL, not inline data"
+  }
+ },
+ "fal-ltx|ltx-2-19b-distilled": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=fal-ai/ltx-2-19b/distilled/video-to-video",
+  "read": "2026-12-09",
+  "fields": [
+   "acceleration",
+   "audio_strength",
+   "audio_url",
+   "camera_lora",
+   "camera_lora_scale",
+   "enable_prompt_expansion",
+   "enable_safety_checker",
+   "end_image_strength",
+   "end_image_url",
+   "fps",
+   "generate_audio",
+   "ic_lora",
+   "ic_lora_scale",
+   "image_strength",
+   "image_url",
+   "match_input_fps",
+   "match_video_length",
+   "negative_prompt",
+   "num_frames",
+   "preprocessor",
+   "prompt",
+   "seed",
+   "sync_mode",
+   "use_multiscale",
+   "video_output_type",
+   "video_quality",
+   "video_size",
+   "video_strength",
+   "video_url",
+   "video_write_mode"
+  ],
+  "doorOwned": {
+   "prompt": "the clip / prompt the card itself sends",
+   "video_url": "the clip / prompt the card itself sends",
+   "video_size": "Size row",
+   "fps": "follows the clip",
+   "match_input_fps": "follows the clip",
+   "match_video_length": "follows the clip",
+   "num_frames": "follows the clip",
+   "sync_mode": "StoryTown keeps a URL, not inline data"
+  }
+ },
+ "fal-minimax-h3-max-3d|minimax-h3-max": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=minimax/h3-max/3d-to-video",
+  "read": "2026-12-09",
+  "fields": [
+   "enable_safety_checker",
+   "max_generated_reference_images",
+   "prompt",
+   "reference_image_urls",
+   "resolution",
+   "video_url"
+  ],
+  "doorOwned": {
+   "prompt": "the clip / prompt the card itself sends",
+   "video_url": "the clip / prompt the card itself sends",
+   "resolution": "Size row"
+  }
+ },
+ "fal-minimax-h3-max-relight|minimax-h3-max": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=minimax/h3-max/relight",
+  "read": "2026-12-09",
+  "fields": [
+   "aspect_ratio",
+   "enable_safety_checker",
+   "reference_image_url",
+   "resolution",
+   "seed",
+   "sync_mode",
+   "video_url"
+  ],
+  "doorOwned": {
+   "video_url": "the clip / prompt the card itself sends",
+   "resolution": "Size row",
+   "sync_mode": "StoryTown keeps a URL, not inline data"
+  }
+ },
+ "fal-minimax-h3-max-recast|minimax-h3-max-recast": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=minimax/h3-max/recast",
+  "read": "2026-12-09",
+  "fields": [
+   "enable_safety_checker",
+   "enhance_realism",
+   "prompt",
+   "reference_image_urls",
+   "resolution",
+   "seed",
+   "video_url"
+  ],
+  "doorOwned": {
+   "prompt": "the clip / prompt the card itself sends",
+   "video_url": "the clip / prompt the card itself sends",
+   "resolution": "Size row"
+  }
+ },
+ "fal-luma-modify|ray-3.2-video-to-video": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=luma/agent/ray/v3.2/video-to-video",
+  "read": "2026-12-09",
+  "fields": [
+   "auto_controls",
+   "controls",
+   "duration",
+   "edit_strength",
+   "enable_safety_checker",
+   "exr_export",
+   "hdr",
+   "keyframe_indexes",
+   "keyframes",
+   "prompt",
+   "resolution",
+   "start_image_url",
+   "user",
+   "video_url"
+  ],
+  "doorOwned": {
+   "prompt": "the clip / prompt the card itself sends",
+   "video_url": "the clip / prompt the card itself sends",
+   "keyframes": "Guide Frames",
+   "keyframe_indexes": "Guide Frames",
+   "user": "no user ids sent"
+  }
+ },
+ "fal-live-portrait|fal-ai/live-portrait": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=fal-ai/live-portrait",
+  "read": "2026-12-09",
+  "fields": [
+   "aaa",
+   "batch_size",
+   "blink",
+   "dsize",
+   "eee",
+   "enable_safety_checker",
+   "eyebrow",
+   "flag_do_crop",
+   "flag_do_rot",
+   "flag_eye_retargeting",
+   "flag_lip_retargeting",
+   "flag_lip_zero",
+   "flag_pasteback",
+   "flag_relative",
+   "flag_stitching",
+   "image_url",
+   "pupil_x",
+   "pupil_y",
+   "rotate_pitch",
+   "rotate_roll",
+   "rotate_yaw",
+   "scale",
+   "smile",
+   "video_url",
+   "vx_ratio",
+   "vy_ratio",
+   "wink",
+   "woo"
+  ],
+  "doorOwned": {
+   "video_url": "the clip / prompt the card itself sends",
+   "image_url": "Character slot"
+  }
+ },
+ "fal-wan-animate-replace|fal-ai/wan/v2.2-14b/animate/replace": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=fal-ai/wan/v2.2-14b/animate/replace",
+  "read": "2026-12-09",
+  "fields": [
+   "enable_output_safety_checker",
+   "enable_safety_checker",
+   "guidance_scale",
+   "image_url",
+   "num_inference_steps",
+   "resolution",
+   "return_frames_zip",
+   "seed",
+   "shift",
+   "use_turbo",
+   "video_quality",
+   "video_url",
+   "video_write_mode"
+  ],
+  "doorOwned": {
+   "video_url": "the clip / prompt the card itself sends",
+   "image_url": "Character slot",
+   "return_frames_zip": "StoryTown keeps the clip only"
+  }
+ },
+ "runway|aleph2": {
+  "source": "https://docs.dev.runwayml.com/api.md (POST /v1/video_to_video, model aleph2)",
+  "read": "2026-12-09",
+  "fields": [
+   "contentModeration.publicFigureThreshold",
+   "keyframes",
+   "model",
+   "outputFormat",
+   "promptText",
+   "proresProfile",
+   "ratio",
+   "seed",
+   "targetAspectRatio",
+   "videoUri"
+  ],
+  "doorOwned": {
+   "model": "engine id",
+   "videoUri": "the clip / prompt the card itself sends",
+   "promptText": "the clip / prompt the card itself sends",
+   "keyframes": "Guide Frames",
+   "ratio": "deprecated by Runway",
+   "outputFormat": "mp4 only: a card shows a playable clip; non-mp4 surcharge not priced",
+   "proresProfile": "only with outputFormat prores"
+  }
+ },
+ "runway|act-two": {
+  "source": "https://docs.dev.runwayml.com/api.md (POST /v1/character_performance, model act_two)",
+  "read": "2026-12-09",
+  "fields": [
+   "bodyControl",
+   "character",
+   "contentModeration.publicFigureThreshold",
+   "expressionIntensity",
+   "model",
+   "ratio",
+   "reference",
+   "seed"
+  ],
+  "doorOwned": {
+   "model": "engine id",
+   "character": "Character slot",
+   "reference": "the clip / prompt the card itself sends"
+  }
+ },
+ "higgsfield|higgsfield/genjutsu/motion-transfer/v1.0": {
+  "source": "https://docs.higgsfield.ai/docs/models/genjutsu/motion-transfer",
+  "read": "2026-12-09",
+  "fields": [
+   "image_urls",
+   "prompt",
+   "resolution",
+   "video_url"
+  ],
+  "doorOwned": {
+   "video_url": "the clip / prompt the card itself sends",
+   "prompt": "the clip / prompt the card itself sends",
+   "resolution": "Size row"
+  }
+ },
+ "wan-replicate|wan-2.2-animate-replace": {
+  "source": "https://replicate.com/wan-video/wan-2.2-animate-replace/api/schema",
+  "read": "2026-12-09",
+  "fields": [
+   "character_image",
+   "frames_per_second",
+   "go_fast",
+   "merge_audio",
+   "refert_num",
+   "resolution",
+   "seed",
+   "video"
+  ],
+  "doorOwned": {
+   "video": "the clip / prompt the card itself sends",
+   "character_image": "Character slot",
+   "resolution": "Size row",
+   "refert_num": "\"Deprecated, will always be set to 1\"",
+   "frames_per_second": "\"Deprecated, will always be set to 30\""
+  },
+  "under": "input"
+ },
+ "akool|akool-premium-multi-person": {
+  "source": "https://docs.akool.com/ai-tools-suite/swap-studio/character-swap-v5/create",
+  "read": "2026-12-09",
+  "fields": [
+   "analyze_id",
+   "character_orientation",
+   "image",
+   "keep_original_sound",
+   "mappings",
+   "media_type",
+   "model_name",
+   "negative_prompt",
+   "prompt",
+   "resolution",
+   "target_url",
+   "webhookUrl"
+  ],
+  "doorOwned": {
+   "media_type": "always video",
+   "target_url": "the clip / prompt the card itself sends",
+   "model_name": "engine id",
+   "mappings": "built at submit from the analysis",
+   "analyze_id": "built at submit",
+   "resolution": "Size row",
+   "prompt": "the clip / prompt the card itself sends",
+   "webhookUrl": "StoryTown polls",
+   "character_orientation": "Kling-shape only, not this model",
+   "image": "Kling-shape only, not this model",
+   "negative_prompt": "Kling-shape only, not this model"
+  }
+ },
+ "luma-ray|ray-3.2": {
+  "source": "https://docs.agents.lumalabs.ai/api/resources/generations/methods/create/ (type video_edit, model ray-3.2)",
+  "read": "2026-12-09",
+  "fields": [
+   "aspect_ratio",
+   "expires_at",
+   "model",
+   "prompt",
+   "source",
+   "type",
+   "user_id",
+   "video.duration",
+   "video.edit.auto_controls",
+   "video.edit.controls",
+   "video.edit.keyframe_indexes",
+   "video.edit.keyframes",
+   "video.edit.strength",
+   "video.exr_export",
+   "video.hdr",
+   "video.resolution",
+   "video.start_frame",
+   "web_search"
+  ],
+  "doorOwned": {
+   "model": "engine id",
+   "type": "always video_edit",
+   "prompt": "the clip / prompt the card itself sends",
+   "source": "the clip / prompt the card itself sends",
+   "video.resolution": "Size row",
+   "video.duration": "\"output duration matches the source\"",
+   "video.edit.keyframes": "Guide Frames",
+   "video.edit.keyframe_indexes": "Guide Frames",
+   "aspect_ratio": "ignored on edits (Luma)",
+   "user_id": "no user ids sent",
+   "expires_at": "needs a Luma add-on",
+   "web_search": "not stated for video_edit"
+  }
+ },
+ "kling|kling-v3": {
+  "source": "https://kling.ai/document-api/api/video/motion-control.md",
+  "read": "2026-12-09",
+  "fields": [],
+  "doorOwned": {},
+  "note": "The manifest sends the legacy motion-control shape; that page is JS-only and could not be read. No doc = no row."
+ },
+ "fal-ltx|ltx-2-3-22b-v2v": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=fal-ai/ltx-2.3-22b/video-to-video",
+  "read": "2026-12-10",
+  "fields": [
+   "acceleration",
+   "audio_cfg_scale",
+   "audio_modality_scale",
+   "audio_rescaling_scale",
+   "audio_stg_scale",
+   "audio_strength",
+   "camera_lora",
+   "camera_lora_scale",
+   "distill_lora_first_pass_scale",
+   "distill_lora_second_pass_scale",
+   "enable_prompt_expansion",
+   "enable_safety_checker",
+   "fps",
+   "generate_audio",
+   "gradient_estimation_gamma",
+   "match_input_fps",
+   "match_video_length",
+   "negative_prompt",
+   "num_frames",
+   "num_inference_steps",
+   "prompt",
+   "scheduler",
+   "seed",
+   "sync_mode",
+   "use_multiscale",
+   "use_restart_sampling",
+   "video_cfg_scale",
+   "video_modality_scale",
+   "video_output_type",
+   "video_quality",
+   "video_rescaling_scale",
+   "video_size",
+   "video_stg_scale",
+   "video_strength",
+   "video_url",
+   "video_write_mode"
+  ],
+  "doorOwned": {
+   "prompt": "the clip / prompt the card itself sends",
+   "video_url": "the clip / prompt the card itself sends",
+   "video_size": "Size row",
+   "fps": "follows the clip",
+   "match_input_fps": "follows the clip",
+   "match_video_length": "follows the clip",
+   "num_frames": "follows the clip",
+   "sync_mode": "StoryTown keeps a URL, not inline data"
+  }
+ },
+ "fal-ltx|ltx-2-5-shot-edit": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=lightricks/ltx-2.5/shot-edit",
+  "read": "2026-12-10",
+  "fields": [
+   "effect_strength",
+   "enable_safety_checker",
+   "keyframes",
+   "prompt",
+   "video_url"
+  ],
+  "doorOwned": {
+   "prompt": "the clip / prompt the card itself sends",
+   "video_url": "the clip / prompt the card itself sends",
+   "keyframes": "the card's Guide Frames strip (pinned, up to 10)"
+  }
+ },
+ "fal-ltx-quality-effects|ltx-2-3-quality-day-to-night": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=fal-ai/ltx-2.3-quality/day-to-night",
+  "read": "2026-12-10",
+  "fields": [
+   "enable_safety_checker",
+   "frames_per_second",
+   "generate_audio",
+   "guidance_scale",
+   "negative_prompt",
+   "num_frames",
+   "num_inference_steps",
+   "prompt",
+   "resolution",
+   "seed",
+   "sync_mode",
+   "video_quality",
+   "video_url",
+   "video_write_mode"
+  ],
+  "doorOwned": {
+   "prompt": "the clip / prompt the card itself sends",
+   "video_url": "the clip / prompt the card itself sends",
+   "resolution": "Size row",
+   "num_frames": "follows the clip",
+   "frames_per_second": "follows the clip",
+   "sync_mode": "StoryTown keeps a URL, not inline data"
+  }
+ },
+ "fal-ltx-quality-effects|ltx-2-3-quality-clean-plate": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=fal-ai/ltx-2.3-quality/clean-plate",
+  "read": "2026-12-10",
+  "fields": [
+   "enable_safety_checker",
+   "frames_per_second",
+   "generate_audio",
+   "guidance_scale",
+   "negative_prompt",
+   "num_frames",
+   "num_inference_steps",
+   "prompt",
+   "resolution",
+   "seed",
+   "sync_mode",
+   "video_quality",
+   "video_url",
+   "video_write_mode"
+  ],
+  "doorOwned": {
+   "prompt": "the clip / prompt the card itself sends",
+   "video_url": "the clip / prompt the card itself sends",
+   "resolution": "Size row",
+   "num_frames": "follows the clip",
+   "frames_per_second": "follows the clip",
+   "sync_mode": "StoryTown keeps a URL, not inline data"
+  }
+ },
+ "fal-ltx-quality-effects|ltx-2-3-quality-water-simulation": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=fal-ai/ltx-2.3-quality/water-simulation",
+  "read": "2026-12-10",
+  "fields": [
+   "enable_safety_checker",
+   "frames_per_second",
+   "generate_audio",
+   "guidance_scale",
+   "negative_prompt",
+   "num_frames",
+   "num_inference_steps",
+   "prompt",
+   "resolution",
+   "seed",
+   "sync_mode",
+   "video_quality",
+   "video_url",
+   "video_write_mode"
+  ],
+  "doorOwned": {
+   "prompt": "the clip / prompt the card itself sends",
+   "video_url": "the clip / prompt the card itself sends",
+   "resolution": "Size row",
+   "num_frames": "follows the clip",
+   "frames_per_second": "follows the clip",
+   "sync_mode": "StoryTown keeps a URL, not inline data"
+  }
+ },
+ "fal-ltx-quality-effects|ltx-2-3-quality-render-to-real": {
+  "source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=fal-ai/ltx-2.3-quality/render-to-real",
+  "read": "2026-12-10",
+  "fields": [
+   "detail_refine_strength",
+   "enable_detail_refine",
+   "enable_prompt_expansion",
+   "enable_safety_checker",
+   "frames_per_second",
+   "generate_audio",
+   "guidance_scale",
+   "image_url",
+   "intensity",
+   "negative_prompt",
+   "num_frames",
+   "num_inference_steps",
+   "prompt",
+   "resolution",
+   "seed",
+   "sync_mode",
+   "video_quality",
+   "video_url",
+   "video_write_mode"
+  ],
+  "doorOwned": {
+   "prompt": "the clip / prompt the card itself sends",
+   "video_url": "the clip / prompt the card itself sends",
+   "resolution": "Size row",
+   "num_frames": "follows the clip",
+   "frames_per_second": "follows the clip",
+   "sync_mode": "StoryTown keeps a URL, not inline data"
+  }
+ }
+}

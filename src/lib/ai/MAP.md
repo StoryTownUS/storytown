@@ -40,7 +40,7 @@ these legacy tables still dispatch the capabilities the bridge does not intercep
   same-model-doors-tools (2026-11-27): a vendor failure (`vendorWhy` — credits / key / access / down; never content, a
   timeout or a job that failed after it started) → the SAME model's next door (`sameModelCells`), `doorLine` on the result;
   all doors dead → a plain error, no other model. The client (`performance-actions`) keeps a same-model answer + Bells the line.
-- `post-processing-router.ts` — image/video upscale, segmentation, music. (No relight router.)
+- `post-processing-router.ts` — image upscale, segmentation, music. (No relight router; ONE-DOOR 2026-12-08: video upscale is gone — the Upscale card, through the Bridge.)
 - `image-router.ts`, `audio-router.ts`, `model-registry.ts` (resolveModel/migrateModel).
 - `audio-router.ts` — `routeVoice/routeSfx/routeMusic` → `runSoundCell(job, cellId|old word, amount, input, bag)`:
   the sound decider's cell runs via route() (preferredProvider = the cell's manifest) or ComfyUI; a failure names
@@ -91,6 +91,7 @@ these legacy tables still dispatch the capabilities the bridge does not intercep
 - CAPABILITY_ALIASES: text-to-speech / voice → text-to-audio; audio-to-lipsync / lip-sync / lipsync → video-lipsync (the old 'video-audio-t2a' / 'video-lipdub' had no recipe). An exact 'text-to-sfx' recipe (LTX-2.3 Foley T2A) wins for sound effects.
 
 ## Traps
+- the old Upscale Video modifier (tool-manifest 'upscale-video') is gone — saved nodes migrate to the Upscale card on load (`old-upscaler-migration.ts`, lock `old-upscaler-migration.test.ts`). Its router (`routeVideoUpscale`) and the comfyui-loader aliases 'video-upscale' / 'upscale-video' went with it.
 - Personal mode: `hostFrame` throws `PERSONAL_HOST_FRAME_LINE` (it uploads to our Supabase bucket) — engines that
   need a public picture link fail loudly there; prepare-frames' inline fallback still applies where it existed.
 - `createComfyUIExecute` (maker-length-builds): `req.recipeId` = the exact recipe (a sound cell `comfyui|<recipe>`), `req.makerSettings`
@@ -159,3 +160,9 @@ these legacy tables still dispatch the capabilities the bridge does not intercep
 - comfyui-client `downloadResult(raw)`: THE download of a paid result. Direct link, then /api/proxy-media, 3 rounds. Logs the host only.
   Trap (2026-12-02): bare `fal.media` has no DNS address, so the proxy door asks `v3.fal.media` (same paths). Never send a `key=` link to the proxy.
   Trap: this file also loads in plain Node (headless AD server), so no constructor parameter properties (`ad-mcp-offline-server.test.ts`).
+
+## CHANGE-CARDS-SETTINGS (2026-12-09)
+- `prepare-frames.ts` `hostCardSettingMedia(values)` — hosts every data: string in a card's settings (top level or lists) via
+  `hostMedia`; a failure throws. `video-router.ts` (`VideoRequest.cardSettings`) and `perf-transfer-router.ts`
+  (`PerfTransferRequest.cardSettings`) put the hosted values on `providerOptions.cardSettings` for the manifest.
+- Trap: the perf router's Genjutsu "needs pictures" check must also accept the card's own `cardSettings.image_urls`.

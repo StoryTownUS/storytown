@@ -19,6 +19,7 @@
      4. Within a group: newest first (by createdAt). Primary = [0].
    ═══════════════════════════════════════════════════════════════ */
 
+import { toolWordOf } from '@/lib/tool-words';
 import type { BinAsset } from '@/lib/schema';
 
 /* ─── Public Types ─── */
@@ -105,9 +106,8 @@ function ownerKey(asset: BinAsset): string {
  * e.g. "↱ Reframe", "↱ Angle", "↱ Skin-Realism"
  */
 function lineageBadgeText(modifier: string): string {
-    // Capitalize first letter
-    const label = modifier.charAt(0).toUpperCase() + modifier.slice(1);
-    return `↱ ${label}`;
+    // bin-labels (owner 2026-12-08: the badge said "Upscale-video"): the tool's own menu name ("Upscale", "Matte").
+    return `↱ ${toolWordOf(modifier)}`;
 }
 
 /* ─── Content-hash de-dupe within a stack ───

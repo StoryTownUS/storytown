@@ -38,6 +38,7 @@ export const falEsrganManifest: ProviderManifest = {
     id: 'fal-esrgan',
     name: 'Real-ESRGAN',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/esrgan'],
     description: 'Real-ESRGAN image upscaling (2× / 4×) via fal.ai, with optional face enhancement.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

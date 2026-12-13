@@ -47,8 +47,8 @@ function deferredSetNodes(queued: { calls: N[][] }) {
     return (next: N[]) => { queued.calls.push(next); };
 }
 
-const FLASHVSR_ENGINE_ID = 'fal-flashvsr|flashvsr';
-const PRORES_WIRE_ID = 'PRORES4444 (.mov)'; // FlashVSR's own wire word for ProRes 4444 (fal-flashvsr.ts outputOptions.formats)
+const FLASHVSR_ENGINE_ID = 'fal-flashvsr-plus|flashvsr-plus';
+const PRORES_WIRE_ID = 'PRORES4444 (.mov)'; // FlashVSR's own wire word for ProRes 4444 (fal-upres-upscalers.ts FlashVSR+ outputOptions.formats)
 
 describe('TOOLS-H6: makeToolCard engine + output pick survives the stale nodesRef read', () => {
     let nodesRef: { current: N[] };
@@ -67,10 +67,10 @@ describe('TOOLS-H6: makeToolCard engine + output pick survives the stale nodesRe
 
     it('updateCardData writes nodesRef.current synchronously, even though setNodes is deferred', () => {
         const deps = h.deps as unknown as { getNodes(): N[]; updateCardData(id: string, patch: Record<string, unknown>): void };
-        deps.updateCardData('c1', { engine: { manifestId: 'fal-flashvsr', modelId: 'flashvsr' } });
+        deps.updateCardData('c1', { engine: { manifestId: 'fal-flashvsr-plus', modelId: 'flashvsr-plus' } });
         // getNodes() must see the patch RIGHT NOW — before setNodes (queued, never applied here) lands.
         const nodeNow = deps.getNodes().find((n) => n.id === 'c1');
-        expect(nodeNow?.data?.engine).toEqual({ manifestId: 'fal-flashvsr', modelId: 'flashvsr' });
+        expect(nodeNow?.data?.engine).toEqual({ manifestId: 'fal-flashvsr-plus', modelId: 'flashvsr-plus' });
         expect(queued.calls.length).toBe(1); // setNodes was still called — just not relied on for the read-back
     });
 

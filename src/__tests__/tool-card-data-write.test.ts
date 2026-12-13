@@ -15,6 +15,11 @@ describe('isToolCardDataWrite — tool cards must be able to save their own data
     it('keeps a Matte card write whose data changed', () => {
         expect(isToolCardDataWrite({ id: 'matte-1', type: 'matteNode', data: { strength: 0.5 } }, current)).toBe(true);
     });
+    it('keeps a Change it card (fxNode) write — ⤢ Expand / the version pick (live bug 2026-12-09: Expand was dead)', () => {
+        const fx = { id: 'chg-1', type: 'fxNode', data: { toolKey: 'restyle' } };
+        expect(isToolCardDataWrite({ ...fx, data: { ...fx.data, expanded: true } }, [fx])).toBe(true);
+        expect(isToolCardDataWrite(fx, [fx])).toBe(false);
+    });
     it('drops an echo of our own write (same data object) — no loop', () => {
         expect(isToolCardDataWrite({ id: 'merge-1', type: 'mergeNode', data }, current)).toBe(false);
     });

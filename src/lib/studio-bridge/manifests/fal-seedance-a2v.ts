@@ -94,6 +94,7 @@ export const falSeedanceA2vManifest: ProviderManifest = {
     id: 'fal-seedance-a2v',
     name: 'Seedance 2.5 · Audio to Video',
     organization: 'fal.ai',
+    falEndpoints: ['bytedance/seedance-2.5/reference-to-video'],
     description:
         'Seedance 2.5 audio-to-video via fal.ai queue. The segment\'s own audio slice is ' +
         'passed as a reference that drives rhythm and timing ([Audio1]); the shot\'s picture ' +

@@ -24,7 +24,7 @@ import { GRID } from '@/lib/studio-bridge/grid';
 
 const upCells = GRID.flatMap(r => r.cells.filter(c => c.jobs.includes('upscale-video')));
 const seedvrCell = upCells.find(c => c.door.manifestId === 'fal-seedvr');
-const flashvsrCell = upCells.find(c => c.door.manifestId === 'fal-flashvsr');
+const flashvsrCell = upCells.find(c => c.door.manifestId === 'fal-flashvsr-plus');
 
 describe('TOOLS-H8 fixtures', () => {
     it('has both the proven SeedVR2 cell and the unproven FlashVSR cell on the live grid', () => {
@@ -82,7 +82,7 @@ describe('TOOLS-H8 — runFinishingTool("upscale-video") no longer gates on mani
             });
             expect(runBridgeJobSpy).toHaveBeenCalledTimes(1);
             const callArg = runBridgeJobSpy.mock.calls[0][0] as { preferredProvider?: string; request: { capability: string } };
-            expect(callArg.preferredProvider).toBe('fal-flashvsr');
+            expect(callArg.preferredProvider).toBe('fal-flashvsr-plus');
             expect(callArg.request.capability).toBe('video-to-video');
         } finally {
             global.fetch = realFetch;

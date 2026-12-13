@@ -52,6 +52,7 @@ export const falFluxFillManifest: ProviderManifest = {
     id: 'fal-flux-fill',
     name: 'FLUX.1 Fill (Expand / Inpaint)',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/flux-pro/v1/fill'],
     description: 'Mask-based inpainting & outpainting (FLUX.1 [pro] Fill) via fal.ai — surgical edits and canvas extend, preserving everything outside the mask.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

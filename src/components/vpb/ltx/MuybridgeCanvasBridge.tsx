@@ -6,6 +6,7 @@ import React, { useCallback, useEffect } from 'react';
 import MuybridgePanel from '../MuybridgePanel';
 import { useEditorActions, useEditorStore, useEditorGetState, useEditorHistoryGesture } from '@ltx-editor/views/editor/editor-store';
 import { selectTimelineListItems, selectActiveTimelineId, selectSelectedClipIds, selectAssets } from '@ltx-editor/views/editor/editor-selectors';
+import { sourceSizeOf } from './source-size';
 import { buildTimelineSnapshot, registerMuybridgeReader, registerClipKeyReader, registerImportOpener, registerSegmentAdder, addSegmentAt, registerClipDeleter, registerTimelineDeleter, registerTimelineEditDoor, deleteShots, registerTrackAdder, getSoundCardPlacer, registerSoundClipSender, registerSoundTimelinePlacer, registerShotAudioExporter, registerShotTimelineSender, readCanvasShotPictures, getStoryboardPictures, registerVersionTrackAboveCopier, registerShotEditUndo, registerShotTakeDoors, liftShotClip, placeShotTake, type ShotTakeEditor, type SoundCardPayload } from './muybridge-handle';
 import { placeNewSound } from '@/lib/muybridge-sound';
 import { registerSegmentSelection } from '@ltx-editor/views/editor/segment-selection-bridge';
@@ -190,9 +191,12 @@ export default function MuybridgeCanvasBridge(props: MuybridgePanelProps) {
         : undefined;
       const path = takePath ?? clip.asset?.path;
       const model = getState().editorModel;
+      // SOURCE-SIZE TRUTH: the size of the take the clip SHOWS (its measured pixels), never asset.width (the first take).
+      const shown = asset?.takes?.length ? asset.takes[Math.max(0, Math.min(clip.takeIndex ?? asset.activeTakeIndex ?? 0, asset.takes.length - 1))] : asset;
+      const px = sourceSizeOf(shown);
       return { kind: clip.type, mediaKey: liveMediaKeyFor(path, clip.assetId ?? undefined, projectId, clip.id),
         savedMediaKey: model ? durableClipKey(model, clip.id) : null,
-        width: asset?.width, height: asset?.height, seconds: asset?.duration,
+        ...(px ? { width: px.w, height: px.h } : {}), seconds: asset?.duration,
         takes: model ? durableTakeKeys(model, clip.id) : [] };
     });
     registerSegmentAdder(({ start, duration, trackId, job, prompt, modelPick, soundClipId, firstKey }) => {

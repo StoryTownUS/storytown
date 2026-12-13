@@ -215,7 +215,7 @@ describe('the run — start, poll every 15 s, download through the gate; loud on
 describe('result check on the SAVED file (HONESTY step 3) — a real MP4 (ffmpeg fixture, ffprobe-agreed)', () => {
     const file = bytes('src/__tests__/fixtures/dfr/dfr-512x256-17f-48fps.mp4');
     it('reads W×H, frames, fps and sound from the bytes', () => {
-        expect(mp4Facts(file)).toEqual({ width: 512, height: 256, frames: 17, fps: 48, sound: true });
+        expect(mp4Facts(file)).toEqual({ width: 512, height: 256, frames: 17, fps: 48, sound: true, codec: 'avc1', seconds: 17 / 48 });
         expect(mp4Facts(bytes('src/__tests__/fixtures/ltx-readback/nosound.mp4'))).toMatchObject({ width: 16, height: 16, frames: 5, sound: false });
     });
     it('passes only when W×H = asked, frames = (frames−1)×2^temporal+1 (±1), fps = 24×2^temporal, sound present', () => {

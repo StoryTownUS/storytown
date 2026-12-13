@@ -30,7 +30,9 @@ import { isGpuCell } from '@/lib/studio-bridge/cell-facts';
 import { keyFieldOf } from '@/lib/studio-bridge/cell-truth';
 import { makerOf, compareMakers } from '@/lib/studio-bridge/model-maker';
 import { modelKeyOf } from '@/lib/observability/model-grid';
+import { buildPageJobs } from '@/lib/observability/model-page-jobs';
 import { pixelSize, sizeText } from '@/lib/studio-bridge/pixel-table';
+import { videoLadder, ladderWords, upscaleMaxShortEdgeOf, shortEdgeSize, pxWords, MAKING_JOBS } from '@/lib/studio-bridge/upres-ladder';
 import {
     KIND_JOBS, KINDS, TOOL_LABEL, cellGradeKey, gradeTool,
     type MatrixCell, type MatrixColumn, type MatrixKind, type MatrixKindView, type MatrixRow, type MatrixSize, type ModelMatrix,
@@ -49,6 +51,9 @@ export function pixelLabel(manifestId: string, modelId: string, setting: string 
     if (setting == null && !pixelSize(manifestId, modelId, undefined, '16:9')) return null;
     return sizeText(manifestId, modelId, setting, '16:9');
 }
+
+/** A one-example price (ModelSpec.priceAt, e.g. fal GPT Image "1024×1024 · …") says what it is quoted at, not the size row. */
+const priceAtOf = (m: ReturnType<typeof getProviderById>, modelId: string) => m?.models.find((x) => x.id === modelId)?.priceAt ?? null;
 
 /** The job a cell is priced as on this kind: its first job of the kind. */
 const kindJobOf = (c: GridCell, kindJobs: Set<GridJob>): GridJob | undefined => c.jobs.find((j) => kindJobs.has(j));
@@ -71,7 +76,7 @@ function buildCell(cells: GridCell[], kindJobs: Set<GridJob>, rowJobs: GridJob[]
             sizes.push({
                 modelId: c.doorModelId,
                 size: s ?? null,
-                label: pixelLabel(c.door.manifestId, c.doorModelId, s),
+                label: priceAtOf(manifest, c.doorModelId) ?? pixelLabel(c.door.manifestId, c.doorModelId, s),
                 perUnit: total == null ? null : video ? +(total / EXAMPLE_SECONDS).toFixed(4) : total,
                 example: total,
                 unit: video ? 's' : PICTURE_JOBS.has(job) ? 'picture' : 'run',
@@ -86,7 +91,7 @@ function buildCell(cells: GridCell[], kindJobs: Set<GridJob>, rowJobs: GridJob[]
     const priceSizeLabels = cells.map((c) => {
         const job = kindJobOf(c, kindJobs);
         const p = job ? cellPrice(c, job) : null;
-        return p && p.price != null && !p.priceListed ? pixelLabel(c.door.manifestId, c.doorModelId, p.size ?? undefined) : null;
+        return p && p.price != null && !p.priceListed ? priceAtOf(manifest, c.doorModelId) ?? pixelLabel(c.door.manifestId, c.doorModelId, p.size ?? undefined) : null;
     });
     const proofs = cells.flatMap((c) => proofsFor(c.door.manifestId, c.doorModelId)).sort((a, b) => b.date.localeCompare(a.date));
     const proof = proofs[0];
@@ -97,7 +102,9 @@ function buildCell(cells: GridCell[], kindJobs: Set<GridJob>, rowJobs: GridJob[]
     return {
         colId,
         manifestId: first.door.manifestId,
+        manifestIds: [...new Set(cells.map((c) => c.door.manifestId))],
         modelIds: [...new Set(cells.map((c) => c.doorModelId))],
+        engineIds: [...new Set(cells.map((c) => `${c.door.manifestId}|${c.doorModelId}`))],
         jobs,
         cantDo: rowJobs.filter((j) => !jobs.includes(j)),
         except: [...new Set(cells.flatMap((c) => c.except))],
@@ -106,9 +113,17 @@ function buildCell(cells: GridCell[], kindJobs: Set<GridJob>, rowJobs: GridJob[]
         sizes,
         lastProof: proof ? { date: proof.date, pixels: proof.pixels ?? null, result: proof.result } : null,
         closesOn: retiring,
+        closesNote: cells.find((c) => c.retiringNote)?.retiringNote ?? null,
+        fitsToShot: cells.find((c) => c.fitsToShot)?.fitsToShot ?? null,
         routedOnly: cells.every((c) => !!c.routedOnly),
         local,
         sender,
+        // UPRES LADDER: the SAME reader the Muybridge Finish row uses (upres-ladder.ts) — never a hand list here.
+        ladder: [...new Set(cells.filter((c) => c.jobs.some((j) => MAKING_JOBS.has(j))).map((c) => c.doorModelId))]
+            .map((m, _i, all) => `${all.length > 1 ? `${m} · ` : ''}${ladderWords(videoLadder(first.door.manifestId, m))}`),
+        upscaleMax: cells.some((c) => c.jobs.includes('upscale-video'))
+            ? (() => { const s = shortEdgeSize('16:9', Math.max(...cells.filter((c) => c.jobs.includes('upscale-video')).map(upscaleMaxShortEdgeOf))); return pxWords(s.w, s.h); })()
+            : null,
     };
 }
 
@@ -184,7 +199,10 @@ export function buildKindView(kind: MatrixKind, grid: readonly GridRow[]): Matri
 
 /** THE matrix for the Models tab (facts only — the browser words them with cellTruth). */
 export function buildModelMatrix(grid: readonly GridRow[] = GRID): ModelMatrix {
-    return { kinds: KINDS.filter((k) => k.kind !== 'study').map((k) => buildKindView(k.kind as MatrixKind, grid)), toStudy: null };
+    const kinds = KINDS.filter((k) => k.kind !== 'study').map((k) => buildKindView(k.kind as MatrixKind, grid));
+    const onTab = (kind: MatrixKind) => new Set(kinds.find((v) => v.kind === kind)!.rows.flatMap((r) => Object.values(r.cells).flatMap((c) => c.engineIds ?? [])));
+    // models-page-filters: the job chips read the app's own menus, which read THE grid — so only with the real one.
+    return { kinds, toStudy: null, ...(grid === GRID ? { jobs: buildPageJobs(undefined, onTab) } : {}) };
 }
 
 /** Every (tool, grade key) the matrix can store — the route's POST check. Also accepts the OLD

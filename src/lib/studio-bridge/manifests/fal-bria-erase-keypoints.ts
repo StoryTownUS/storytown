@@ -114,6 +114,7 @@ export const falBriaEraseKeypointsManifest: ProviderManifest = {
     id: 'fal-bria-erase-keypoints',
     name: 'Bria Video Eraser (keypoints)',
     organization: 'fal.ai',
+    falEndpoints: ['bria/video/erase/keypoints'],
     description: 'Click-point-driven object/person removal from a clip, no mask or prompt needed — Bria, via fal.ai. $0.14/s.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

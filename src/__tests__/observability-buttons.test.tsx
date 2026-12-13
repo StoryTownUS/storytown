@@ -51,6 +51,9 @@ import type { StruggleLine, StrugglesReport } from '@/lib/observability/ad-strug
 import type { GuestRow } from '@/lib/observability/guests-actions';
 import type { ProAccount, ProGiftRow } from '@/lib/pro-gift';
 import type { RunStep, RunTurn, RunTurnLine } from '@/lib/observability/run-map';
+import { FILTER_STORE_KEY } from '@/lib/observability/model-page-filter';
+// models-page-filters: the page remembers filters per tab in localStorage — every test starts clean.
+beforeEach(() => { globalThis.localStorage?.removeItem?.(FILTER_STORE_KEY); });
 
 const S1 = 'a1a1a1a1-2222-4333-8444-555555555555';
 const S2 = 'a2a2a2a2-2222-4333-8444-555555555555';
@@ -466,7 +469,7 @@ describe('obs-buttons · Models matrix view clicks', () => {
         await click(tool);
         expect(tool.getAttribute('aria-pressed')).toBe('true');
         expect(q('.mx-hint')).toBeTruthy();
-        await click(button('All tools'));
+        await click(button('All')); // models-page-filters: the Job row's "All" (was the old Tool row's "All tools")
         expect(tool.getAttribute('aria-pressed')).toBe('false');
         expect(qa('tr.mx-row--dim')).toHaveLength(0);
         expect(q('.mx-hint')).toBeNull();

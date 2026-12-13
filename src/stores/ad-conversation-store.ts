@@ -40,6 +40,12 @@ export interface ADTurn {
     /** AD-M2a: on a work step — a notebook save / director-sheet proposal the APP shows under the reply
      *  ("Saved to … · Undo", "Add to your director sheet? · Yes · No"). Built from the tool result, never the AI's words. */
     notebookMemo?: import('@/lib/assistant-director/ad-types').ADNotebookMemo;
+    /** On a work step: the canvas card id(s) THIS step's tool made (addToolCard, addCanvasCard…) — read from the tool result,
+     *  never the AI's words. "The card I just made" resolves to these (ad-target-check directorTalk `madeHere`). */
+    madeCards?: string[];
+    /** ad-card-target-3: on the hidden note a choice-card pick leaves — the id the director picked. Grounded like
+     *  `madeCards` for every later call in this job (the brain's repeat of the same step never asks again). */
+    picked?: string[];
     /** Set when this assistant turn resulted in (or proposed) an action. */
     action?: { message: string; ok: boolean };
     /** Set when the action produced an image to show inline in the thread.
@@ -109,6 +115,8 @@ export interface ADPendingApproval {
      * Absent when no cap is set — the card then shows just the prompt, as before.
      */
     budget?: string;
+    /** ad-approval-loop: the card only confirms a target the brain picked — its yes re-runs through every gate. */
+    confirmsTarget?: true;
     /** AD-FIX H3 (KR4-9): the project whose chat asks — stamped by setPending; another project's chat never shows it. */
     projectId?: string;
     /** MCP-HONESTY (2026-11-20): the card was put up by the owner's dev bridge (ad-mcp-live-bridge-hook). The click on
@@ -119,6 +127,8 @@ export interface ADPendingApproval {
     /** connector-director-cards (owner 2026-11-27): a choice ONLY the director makes (Start from) — one button per
      *  choice + Not now; the click calls `decide(true, value)`. Absent = the plain Go ahead / Not now card. */
     choices?: ReadonlyArray<{ label: string; value: string }>;
+    /** ad-approval-loop-2: on a target choice card — the param (and list word) the picked candidate id replaces. */
+    choiceFor?: { param: string; word: string };
 }
 
 /** Which posture the overlay opens in (context-aware, decided at open time). */

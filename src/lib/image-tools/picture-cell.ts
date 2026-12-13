@@ -67,6 +67,27 @@ export function defaultPictureResolution(engine?: Pick<EditorProviderOption, 'pr
     return topPictureTier(e?.providerId, e?.modelId) ?? NO_SIZE_SETTING_WIRE;
 }
 
+/** LTX-RUN-FIX-2 (live 2026-12-10: a 1280×720 frame changed on Nano Banana Pro came back 5504×3072 — its TOP size — and
+ *  LTX 2.5 Shot Edit refused the 15.1 MB guide frame): a CHANGE of a picture asks the SMALLEST size the engine offers whose
+ *  long side still covers the source's (its pixels kept, never fewer). The director's Picture size pick still wins; no
+ *  source size / no size setting / nothing big enough → `defaultPictureResolution` (the TOP size).
+ *  ponytail: compares long sides on the engine's own 16:9 / 9:16 / 1:1 row — the edit keeps the source's shape. */
+export function sourcePictureResolution(engine: Pick<EditorProviderOption, 'providerId' | 'modelId'> | undefined, w?: number, h?: number): '1K' | '2K' | '4K' {
+    const top = defaultPictureResolution(engine);
+    if (!engine || !(Number(w) > 0 && Number(h) > 0)) return top;
+    if (useImageEngine.getState().promptByModel[engine.providerId]?.[PICTURE_SIZE_KEY]) return top; // the director's pick
+    const long = Math.max(w!, h!);
+    const aspect = w! > h! ? '16:9' : w! < h! ? '9:16' : '1:1';
+    // the model's own size row, else its manifest's (the SAME fallback as topPictureTier — e.g. an /edit model)
+    const offer = pixelOffers().find((o) => o.manifestId === engine.providerId && o.modelId === engine.modelId)
+        ?? pixelOffers().find((o) => o.manifestId === engine.providerId);
+    if (!offer) return top;
+    return (['1K', '2K', '4K'] as const).filter((t) => offer.settings.includes(t)).find((t) => {
+        const px = pixelSize(offer.manifestId, offer.modelId, t, aspect);
+        return !!px && Math.max(px.w, px.h) >= long;
+    }) ?? top;
+}
+
 /** The picture-settings key that holds the director's Picture size pick (image-engine-store promptByModel; never sent as a
  *  maker field — pictureValuesToSend sends spec fields only). */
 export const PICTURE_SIZE_KEY = 'pictureSize';

@@ -38,7 +38,9 @@ import type {
     MappedError,
     Resolution,
     VideoControlsDescriptor,
+    CardSetting,
 } from '../types';
+import { applyCardSettings } from '../card-settings';
 import { validateFalKey } from '../fal-key-check';
 import { videoCostUsd } from '../video-pricing';
 import { falQueue, takeEndpointMarker } from '../fal-queue';
@@ -46,6 +48,17 @@ import { falContentBlockMapping } from '../fal-content-block';
 import { ProviderJobFailedError } from '../provider-job-failed';
 
 const ENDPOINT = 'minimax/h3-max/recast';
+
+/** CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): Recast's own settings — every field of fal's schema
+ *  (fal-schemas/minimax__h3-max__recast.json, read 2026-12-09). The door owns `video_url`, `prompt` (the card's words) and
+ *  `resolution` (the Size row: 768P / 1080P). "One photo per new person … up to four". */
+const RECAST_SETTINGS: CardSetting[] = [
+    { kind: 'media', key: 'reference_image_urls', label: 'Characters (one photo per person)', sendAs: 'reference_image_urls', media: 'image', max: 4, wire: 'list',
+        required: 'Add at least one character photo — MiniMax Recast puts one new person in per photo.' },
+    { kind: 'switch', key: 'enhance_realism', label: 'More realistic', sendAs: 'enhance_realism', def: false },
+    { kind: 'number', key: 'seed', label: 'Seed', sendAs: 'seed', integer: true, advanced: true },
+    { kind: 'switch', key: 'enable_safety_checker', label: 'Safety check', sendAs: 'enable_safety_checker', def: true, advanced: true },
+];
 
 // ─── Error map (same shape as every other fal manifest in this family) ───
 function mapFalError(status: number, body?: string): MappedError {
@@ -164,6 +177,7 @@ export const FAL_MINIMAX_H3_MAX_RECAST_MANIFEST: ProviderManifest = {
     id: 'fal-minimax-h3-max-recast',
     name: 'MiniMax H3 Max Recast',
     organization: 'fal.ai',
+    falEndpoints: ['minimax/h3-max/recast'],
     description: 'MiniMax H3 Max Recast (by MiniMax) — swap the people in an existing clip for new characters from reference photos, keeping the original performance, via fal.ai.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',
@@ -201,7 +215,8 @@ export const FAL_MINIMAX_H3_MAX_RECAST_MANIFEST: ProviderManifest = {
             // — toolEngines(job, ctx, {ability:'performance-transfer'}) filters on THIS field, not
             // the job list alone. This is a single-model door, so setting it here never leaks the
             // ability onto a sibling model (the Trap in MAP.md's TOOLS-G2a section is N/A here).
-            capabilities: ['performance-transfer'],
+            capabilities: ['performance-transfer', 'reimagine-performance'],
+            cardSettings: RECAST_SETTINGS,
             supportedFeatures: ['performance-transfer', 'reference-images', 'seed'],
             supportedAspectRatios: [],
         },
@@ -220,8 +235,11 @@ export const FAL_MINIMAX_H3_MAX_RECAST_MANIFEST: ProviderManifest = {
         // router's existing shape puts the primary character as a single ref —
         // mirrored here as providerOptions.referenceImageUrls (full ordered list),
         // falling back to a single firstFrame-style ref for a direct bridge caller.
-        const refs = (providerOptions?.referenceImageUrls as string[] | undefined)
-            ?? (vidReq.firstFrame ? [vidReq.firstFrame] : []);
+        const card = providerOptions?.cardSettings as Record<string, unknown> | undefined;
+        // CHANGE-CARDS-SETTINGS: a Change it card's Characters row IS the photo list (hosted by the perf router).
+        const cardRefs = Array.isArray(card?.reference_image_urls) ? card!.reference_image_urls as string[] : undefined;
+        const refs = cardRefs?.length ? cardRefs : ((providerOptions?.referenceImageUrls as string[] | undefined)?.length
+            ? providerOptions!.referenceImageUrls as string[] : (vidReq.firstFrame ? [vidReq.firstFrame] : []));
         if (refs.length === 0) {
             throw new Error('MiniMax H3 Max Recast needs at least one reference photo of the new person.');
         }
@@ -245,6 +263,8 @@ export const FAL_MINIMAX_H3_MAX_RECAST_MANIFEST: ProviderManifest = {
         if (typeof providerOptions?.seed === 'number') {
             body.seed = Math.floor(providerOptions.seed as number);
         }
+
+        if (card !== undefined) applyCardSettings(body, 'MiniMax H3 Max Recast', RECAST_SETTINGS, { ...card, reference_image_urls: refs });
 
         body._endpoint = ENDPOINT;
 

@@ -317,6 +317,20 @@ export function resolveFinishConnection(req: MatteConnectRequest): ConnectResolu
     return { ok: true, meaning: 'picture', sourceHandle: toolSourceHandle(req.sourceKind, req.sourceHandle), targetHandle: req.targetHandle };
 }
 
+/* GUIDE-FRAMES leftover (owner GO 2026-12-09, change-cards mockup v1 "Leo — space-suit look" wired into Replace
+   Character): a Change it card's picture slot (Character / Style / Background / Reference picture) takes a cable from a
+   PICTURE card — the same per-port tool-input rule as Merge / Matte / finishing. The card reads the wired card's Bin
+   picture into the slot (MuybridgeModifierNode `useWiredPicture`). */
+export const CHANGE_HANDLES = { pictureIn: 'change-picture-in' } as const;
+
+/** The ONE rule for a drop onto a Change it card's picture slot. */
+export function resolveChangePictureConnection(req: MatteConnectRequest): ConnectResolution {
+    if (req.targetHandle !== CHANGE_HANDLES.pictureIn) return { ok: false, message: 'That is not this card’s picture slot.' };
+    if (req.sourceNodeId && req.targetNodeId && req.sourceNodeId === req.targetNodeId) return { ok: false, message: 'A tool card can’t feed its own input.' };
+    if (req.sourceKind !== 'picture') return { ok: false, message: 'This slot takes a picture card (a still from the Bin or a storyboard picture).' };
+    return { ok: true, meaning: 'picture', sourceHandle: toolSourceHandle(req.sourceKind, req.sourceHandle), targetHandle: req.targetHandle };
+}
+
 /* ═══════════════════════════════════════════════════════════════
    TOOLS-B5 (2026-11-07) — WIRES INTO TOOL CARDS: ONE door for every tool input.
    While a wire is dragged over a tool card, the card shows each input as a big drop
@@ -334,7 +348,7 @@ export function toolInputKindOf(handle: string | null | undefined): ToolInputKin
     if (!handle) return null;
     if (handle === MERGE_HANDLES.matteIn) return 'matte';
     if (handle === MERGE_HANDLES.fgIn || handle === MERGE_HANDLES.bgIn) return 'clip';
-    if (handle === MATTE_HANDLES.clipIn || handle === FINISH_HANDLES.clipIn) return 'clip';
+    if (handle === MATTE_HANDLES.clipIn || handle === FINISH_HANDLES.clipIn || handle === CHANGE_HANDLES.pictureIn) return 'clip';
     return null;
 }
 
@@ -348,6 +362,7 @@ export function resolveToolInputConnection(req: MergeConnectRequest): ConnectRes
     if (isMergeInputHandle(req.targetHandle)) return resolveMergeConnection(req);
     if (isMatteInputHandle(req.targetHandle)) return resolveMatteConnection(req);
     if (isFinishInputHandle(req.targetHandle)) return resolveFinishConnection(req);
+    if (req.targetHandle === CHANGE_HANDLES.pictureIn) return resolveChangePictureConnection(req);
     return { ok: false, message: 'That is not one of this tool card’s inputs.' };
 }
 

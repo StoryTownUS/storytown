@@ -37,6 +37,9 @@ export function classifyFailure(message: string): ADErrorKind {
     // voice-errors-honest (live 2026-11-24): an empty account is a 429 too — it is a money block, never "network"
     // (that kind's retry offer made the AD say "I can retry once for free"). Same words as the brain's own check.
     if (isOutOfCredits(undefined, message) || /\bno credit left\b/i.test(message)) return 'permission-denied'; // + the manifests' own words
+    // LTX-LATEST (live 2026-12-10: fal answered LTX-2 19B with 410 and the AD said "fal unreachable"): a model its maker
+    // retired is not a network blip — it can't come back, so never "network" (whose next move offers a retry).
+    if (/retired by (its maker|fal)|endpoint is deprecated|no longer available|\b(HTTP 410|\(410\))/i.test(message)) return 'tool-unavailable';
     for (const [kind, re] of RULES) if (re.test(message)) return kind;
     return 'tool-failed';
 }
@@ -47,7 +50,7 @@ export const NEXT_MOVE: Record<ADErrorKind, string> = {
     'bad-params': 'Your input was wrong. Fix the input once using what the app shows; if you can\'t tell what is right, ask the director.',
     'wrong-target': 'The thing you named isn\'t there. Re-read the app (look tools) to find the right one; if two could match, ask the director which.',
     'permission-denied': 'A key, sign-in or plan limit blocked it. Tell the director exactly what is missing and where to add it (Settings). Do not retry. If the account has no credit left, say that and offer another engine the director\'s keys reach (their pick) — never a retry.',
-    'tool-unavailable': 'The needed screen or engine isn\'t open/connected. Tell the director what to open or connect. Do not switch to a different paid engine on your own.',
+    'tool-unavailable': 'The needed screen or engine isn\'t open/connected. Tell the director what to open or connect. Do not switch to a different paid engine on your own. If the message says the model was retired by its maker, say exactly that (never "unreachable" or "network") and let the director pick another model.',
     'network': 'The engine or network didn\'t answer. A retry of a paid step is paid again — never call it free; ask the director before retrying a paid step. A step that costs nothing may be retried ONCE.',
     'output-invalid': 'It ran but what it made didn\'t land or is broken. Say so plainly; never say it worked. Ask before trying again (it may cost money).',
     'verification-failed': 'It ran but the app shows the change did NOT happen. Say it didn\'t work; never claim it did.',

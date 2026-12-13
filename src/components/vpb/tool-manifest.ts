@@ -27,13 +27,18 @@ export type ToolRunState =
 
 export interface ToolParam {
     id: string;
-    type: 'text' | 'select' | 'number' | 'slider';
+    /** 'size' = a Change it card's Size row: the real pixels the picked engine makes from THIS clip (run-modifier
+     *  changeCardSizes — never a 720p word). 'picture' = a Bin picture slot (pick / drop) stored as its MediaKey. */
+    type: 'text' | 'select' | 'number' | 'slider' | 'size' | 'picture';
     label: string;
     options?: string[];
     default?: string | number;
     min?: number;
     max?: number;
     step?: number;
+    /** Only drawn / sent when the PICKED engine's door (manifest id) reads it — e.g. Luma Ray's own edit settings.
+     *  Unset = every engine. */
+    onlyFor?: string;
 }
 
 /** Media category this tool operates on. */
@@ -399,44 +404,88 @@ const CLIP_TOOLS: ToolDef[] = [
         label: 'Edit Video',
         iconKey: 'editVideo',
         cardTypes: ['clip'],
-        runState: 'soon',
+        // CHANGE-IT CARDS (owner GO 2026-12-08): the timeline clip menu's "Change it" rows land this card wired to the shot.
+        // Engine row = the GRID's whole video-to-video list (+ its your-GPU recipes, clip-tools cardGpuEngines); Make it =
+        // the SAME video-to-video door Restyle uses (run-modifier BRIDGE_HANDLERS) — a new take on the shot.
+        runState: 'byok',
         category: 'video',
+        inputMedia: 'video',
+        outputMedia: 'video',
+        gridJob: 'video-to-video',
+        gridAbility: 'region-edit-video', // CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): only engines whose maker docs say they do this card's job
+        capabilityCategory: 'video',
+        params: [
+            { id: 'prompt', type: 'text', label: 'What to change…', default: '' },
+            { id: 'resolution', type: 'size', label: 'Size', default: '' },
+        ],
         lifecycle: 'persistent',
         description: 'Edit a clip with natural-language instructions.',
-        capability: 'video-to-video',
     },
     {
         key: 'replace-bg-video',
         label: 'Replace Background',
         iconKey: 'replaceBg',
         cardTypes: ['clip'],
-        runState: 'soon',
+        // CHANGE-IT CARDS (owner GO 2026-12-08): the timeline clip menu's "Change it" rows land this card wired to the shot.
+        // Engine row = the GRID's whole video-to-video list (+ its your-GPU recipes, clip-tools cardGpuEngines); Make it =
+        // the SAME video-to-video door Restyle uses (run-modifier BRIDGE_HANDLERS) — a new take on the shot.
+        runState: 'byok',
         category: 'video',
-        lifecycle: 'ephemeral',
-        description: 'Swap the background of a clip.',
+        inputMedia: 'video',
+        outputMedia: 'video',
+        gridJob: 'video-to-video',
+        gridAbility: 'background-video', // CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): only engines whose maker docs say they do this card's job
         capabilityCategory: 'video',
+        params: [
+            { id: 'prompt', type: 'text', label: 'New background…', default: '' },
+            { id: 'resolution', type: 'size', label: 'Size', default: '' },
+        ],
+        lifecycle: 'persistent' /* CHANGE-CARDS-ONE-FACE 2026-12-09: keeps its results as versions */,
+        description: 'Swap the background of a clip.',
     },
     {
         key: 'relight',
         label: 'Relight',
         iconKey: 'relight',
         cardTypes: ['clip'],
-        runState: 'soon',
+        // CHANGE-IT CARDS (owner GO 2026-12-08): the timeline clip menu's "Change it" rows land this card wired to the shot.
+        // Engine row = the GRID's whole video-to-video list (+ its your-GPU recipes, clip-tools cardGpuEngines); Make it =
+        // the SAME video-to-video door Restyle uses (run-modifier BRIDGE_HANDLERS) — a new take on the shot.
+        runState: 'byok',
         category: 'video',
-        lifecycle: 'ephemeral',
+        inputMedia: 'video',
+        outputMedia: 'video',
+        gridJob: 'video-to-video',
+        gridAbility: 'relight-video', // CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): only engines whose maker docs say they do this card's job
+        capabilityCategory: 'video',
+        params: [
+            { id: 'prompt', type: 'text', label: 'The new light…', default: '' },
+            { id: 'resolution', type: 'size', label: 'Size', default: '' },
+        ],
+        lifecycle: 'persistent' /* CHANGE-CARDS-ONE-FACE 2026-12-09: keeps its results as versions */,
         description: 'Change the lighting of a clip.',
-        // No Bridge video-relight capability yet — 'relight' is image-only. soon anyway.
     },
     {
         key: 'vfx',
         label: 'VFX',
         iconKey: 'vfx',
         cardTypes: ['clip'],
-        runState: 'soon',
+        // CHANGE-IT CARDS (owner GO 2026-12-08): the timeline clip menu's "Change it" rows land this card wired to the shot.
+        // Engine row = the GRID's whole video-to-video list (+ its your-GPU recipes, clip-tools cardGpuEngines); Make it =
+        // the SAME video-to-video door Restyle uses (run-modifier BRIDGE_HANDLERS) — a new take on the shot.
+        runState: 'byok',
         category: 'video',
-        lifecycle: 'ephemeral',
-        description: 'Add visual effects to a clip.',
+        inputMedia: 'video',
+        outputMedia: 'video',
+        gridJob: 'video-to-video',
+        gridAbility: 'vfx-video', // CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): only engines whose maker docs say they do this card's job
         capabilityCategory: 'video',
+        params: [
+            { id: 'prompt', type: 'text', label: 'The effect…', default: '' },
+            { id: 'resolution', type: 'size', label: 'Size', default: '' },
+        ],
+        lifecycle: 'persistent' /* CHANGE-CARDS-ONE-FACE 2026-12-09: keeps its results as versions */,
+        description: 'Add visual effects to a clip.',
     },
     {
         key: 'motion-sync',
@@ -458,7 +507,7 @@ const CLIP_TOOLS: ToolDef[] = [
         category: 'video',
         inputMedia: 'video',
         outputMedia: 'video',
-        lifecycle: 'ephemeral',
+        lifecycle: 'persistent' /* CHANGE-CARDS-ONE-FACE 2026-12-09: keeps its results as versions */,
         engine: 'LTX-2.3 Reimagine (local ComfyUI) / Akool / Runway',
         description: 'Swap a character in a clip, keeping the original performance.',
         // No single Bridge capability covers every one of Akool/Runway/local-ComfyUI;
@@ -471,8 +520,10 @@ const CLIP_TOOLS: ToolDef[] = [
         gridAbility: 'performance-transfer',
         params: [
             { id: 'prompt', type: 'text', label: 'Replace with…', default: '' },
-            { id: 'characterImageUrl', type: 'text', label: 'Reference image URL', default: '' },
-            { id: 'resolution', type: 'select', label: 'Resolution', options: ['480p', '720p', '1080p'], default: '720p' },
+            { id: 'characterImageKey', type: 'picture', label: 'Character', default: '' },
+            // '720p' stays the stored default: the AD's runPictureToolCard checks it against its own 480p/720p/1080p list
+            // (assistant-director, not this card's file). The card SHOWS the real pixels the decider makes for it.
+            { id: 'resolution', type: 'size', label: 'Size', default: '720p' },
         ],
     },
     {
@@ -500,19 +551,20 @@ const CLIP_TOOLS: ToolDef[] = [
         category: 'video',
         inputMedia: 'video',
         outputMedia: 'video',
-        lifecycle: 'ephemeral',
+        lifecycle: 'persistent' /* CHANGE-CARDS-ONE-FACE 2026-12-09: keeps its results as versions */,
         engine: 'LTX-2.3 Reimagine (local ComfyUI) / Luma / Runway',
         description: 'Apply a new visual style to a clip.',
         // Same mixed-coverage reasoning as replace-char above.
         capabilityCategory: 'video',
         // TOOLS-M2: the Engine row reads toolEngines('video-to-video', ctx) — never this
         // hand-written `engine` string above. 'video-to-video' is the closest real GRID job
-        // for a plain restyle (TOOLS-GRID.md); no `gridAbility` filter — unlike Recast
-        // (performance-transfer only), Restyle wants the WHOLE video-to-video list.
+        // for a plain restyle (TOOLS-GRID.md). CHANGE-CARDS-SETTINGS (2026-12-09): no longer the WHOLE list — only the
+        // models whose own `capabilities` carry 'restyle-video' (their maker docs say restyle).
         gridJob: 'video-to-video',
+        gridAbility: 'restyle-video', // CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): only engines whose maker docs say they do this card's job
         params: [
             { id: 'prompt', type: 'text', label: 'Restyle into…', default: '' },
-            { id: 'resolution', type: 'select', label: 'Resolution', options: ['480p', '720p', '1080p'], default: '720p' },
+            { id: 'resolution', type: 'size', label: 'Size', default: '' },
         ],
     },
     {
@@ -526,7 +578,7 @@ const CLIP_TOOLS: ToolDef[] = [
         category: 'video',
         inputMedia: 'video',
         outputMedia: 'video',
-        lifecycle: 'ephemeral',
+        lifecycle: 'persistent' /* CHANGE-CARDS-ONE-FACE 2026-12-09: keeps its results as versions */,
         engine: 'Luma Ray 3.2 (video_edit)',
         description: 'Reimagine a performance clip — new world, wardrobe, and look, while preserving the original performance.',
         // The sole proven Bridge entry is luma-ray ('performance-transfer'); the legacy
@@ -540,42 +592,13 @@ const CLIP_TOOLS: ToolDef[] = [
         // Recast needs the two-step character-slot UI). Kept here so this card's documented
         // job/ability matches what it actually calls — never two different hand-kept truths.
         gridJob: 'video-to-video',
-        gridAbility: 'performance-transfer',
+        gridAbility: 'reimagine-performance', // CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): only engines whose maker docs say they do this card's job (never LivePortrait — face only)
         params: [
             { id: 'prompt', type: 'text', label: 'Reimagine into…', default: '' },
-            { id: 'preservationMode', type: 'select', label: 'Preservation', options: ['auto', 'adhere', 'flex', 'reimagine'], default: 'auto' },
-            { id: 'bandLevel', type: 'select', label: 'Level', options: ['1', '2', '3'], default: '2' },
-            { id: 'resolution', type: 'select', label: 'Resolution', options: ['540p', '720p', '1080p'], default: '720p' },
-            { id: 'preferredProvider', type: 'select', label: 'Engine', options: ['auto', 'luma-ray-edit', 'runway-act-two', 'kling-motion', 'ltx-control'], default: 'auto' },
-            // Fine controls (per-signal) — hidden behind gear toggle
-            { id: 'poseEnabled', type: 'select', label: 'Pose', options: ['off', 'precise', 'coarse'], default: 'off' },
-            { id: 'depthEnabled', type: 'select', label: 'Depth', options: ['off', 'on'], default: 'off' },
-            { id: 'depthBlur', type: 'slider', label: 'Depth Blur', min: 0, max: 1, step: 0.05, default: 0 },
-            { id: 'normalsEnabled', type: 'select', label: 'Normals', options: ['off', 'on'], default: 'off' },
-            { id: 'normalsAugmentation', type: 'slider', label: 'Normals Augmentation', min: 0, max: 1, step: 0.05, default: 0 },
-            { id: 'trajectoryEnabled', type: 'select', label: 'Trajectory', options: ['off', 'on'], default: 'off' },
-            { id: 'trajectorySparsity', type: 'slider', label: 'Trajectory Sparsity', min: 0, max: 1, step: 0.05, default: 0 },
-            { id: 'faceEnabled', type: 'select', label: 'Face Identity Lock', options: ['off', 'on'], default: 'off' },
-            // Delivery
-            { id: 'hdr', type: 'select', label: 'HDR', options: ['off', 'on'], default: 'off' },
-            { id: 'exr', type: 'select', label: 'EXR Export', options: ['off', 'on'], default: 'off' },
-        ],
-    },
-    {
-        key: 'upscale-video',
-        label: 'Upscale Video',
-        iconKey: 'upscaleVideo',
-        cardTypes: ['clip'],
-        runState: 'byok',
-        category: 'video',
-        inputMedia: 'video',
-        outputMedia: 'video',
-        lifecycle: 'ephemeral',
-        engine: 'x4 IC-LoRA upscaler (local ComfyUI) / Topaz',
-        description: 'Resolution up-res for video.',
-        capabilityCategory: 'video',
-        params: [
-            { id: 'targetResolution', type: 'select', label: 'Target', options: ['1080p', '4K'], default: '4K' },
+            // CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): Luma Ray 3.2's Preservation / Pose / Depth / Normals / Trajectory /
+            // Face / HDR / EXR rows (were `onlyFor: 'luma-ray'` here) now live ONCE on Luma's manifest (luma-ray.ts
+            // cardSettings, its own video.edit.* names) — the card draws the PICKED engine's own list.
+            { id: 'resolution', type: 'size', label: 'Size', default: '' },
         ],
     },
     {
@@ -724,7 +747,7 @@ export const TOOL_BUCKET: Record<string, ToolBucket> = {
     'recreate': 'New take', 'variation': 'New take', 'restyle-image': 'New take',
     // Fix — clean up what's there (stills + clips)
     'skin': 'Fix', 'upscale': 'Fix', 'edit': 'Fix', 'color-grade': 'Fix', 'inpaint': 'Fix',
-    'upscale-video': 'Fix', 'stabilize': 'Fix', 'speed-ramp': 'Fix', 'edit-video': 'Fix',
+    'stabilize': 'Fix', 'speed-ramp': 'Fix', 'edit-video': 'Fix',
     // Frame — reshape the frame itself
     'crop': 'Frame', 'expand': 'Frame', 'coverage': 'Frame', 'remove-bg': 'Frame', 'depth-map': 'Frame',
     // Motion — how it moves
@@ -815,7 +838,7 @@ export type ToolAvailability = 'available' | 'needs-key' | 'soon';
  *  can't statically see yet (comfyUIManifest only advertises 'text-to-image' in-code;
  *  its real capability set is discovered async — see comfyui.ts). Same spirit as
  *  LOCAL_TOOLS: a local engine is never key-gated. */
-const COMFY_LOCAL_TOOL_KEYS = new Set(['replace-char', 'restyle', 'upscale-video', 'sfx-gen', 'music-gen']);
+const COMFY_LOCAL_TOOL_KEYS = new Set(['replace-char', 'restyle', 'sfx-gen', 'music-gen', 'edit-video', 'replace-bg-video', 'relight', 'vfx']);
 
 function keysToBag(keys: UserProviderConfig): KeyBag {
     return buildKeyBag(keys as unknown as Record<string, string | undefined>);

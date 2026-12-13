@@ -40,6 +40,25 @@ Owner 2026-11-24. Lock: `src/__tests__/new-provider-door-lock.test.ts`.
 5. **Price** — every model priced from the maker's page, or in `KNOWN_UNPRICED` with why (`money-grid-guards.test.ts`).
 6. **Grid** — it shows up as a cell in `grid.ts` `GRID` (menus + AD read it); `KNOWN_NOT_IN_GRID` only shrinks.
 7. **wireVerified: true** — only after a real run by Axon (proof in `proofs.ts`, `models-grid-lock.test.ts`).
+8. **fal doors: `falEndpoints`** — every fal endpoint id the manifest can send (else its model ids with '/'), so the
+   weekly fal check asks about it (`fal-endpoints-lock.test.ts` runs the requestTransformer + reads the file's literals).
+9. **Model ids stay in here** — a model / endpoint id outside `src/lib/studio-bridge/` fails `check:bridge`
+   ("model id outside the Bridge", `scripts/check-model-ids.mjs`); a new model widens the net after
+   `UPDATE_MODEL_IDS=1 npx vitest run model-ids-outside-bridge`.
+
+## Weekly fal check + model-id lock (grid-locks, owner GO 2026-12-08)
+- `fal-endpoints.ts` — `falEndpointsOf(manifest)`, `falSentEndpoints()` (endpoint → manifest ids, from PROVIDERS),
+  `falWireValues(manifest)` (RUNS the requestTransformer over the sizes/lengths/shapes the model offers → field → values sent).
+- `catalog/fal-drift.ts` (PURE) — `parseFalModelFacts` (fal `metadata.status`, `retires_at`, `replacement`, input-schema
+  enums + booleans from `expand=openapi-3.0`), `driftLinesFor` (plain lines), `parseFalPublicPrice` (llms.txt "## Pricing":
+  ONE amount per second/image, else "not checked" + why), `priceCheck` (> 5% = a line).
+- `manifests/fal-catalog-door.ts` — + `fetchFalModelsByIds` (find mode, 10 ids per call = fal's max with expand, 404 batch
+  split in halves → gone ids, 429 retry-after up to 3×, BYOK key) + `fetchFalPublicPricing` (fal.ai/models/<id>/llms.txt).
+- Server: `lib/observability/fal-drift-check.ts` (`runFalDriftCheck`, store/read `fal_drift_checks`, migration 037);
+  route `/api/observability/models/fal-check` (cron GET / owner GET latest / owner POST "Check fal now"); `vercel.json` cron
+  `0 7 * * 1`. Page: ModelsView amber lines + "fal changes waiting".
+- Part 2: `scripts/check-model-ids.mjs` + `model-ids-baseline.json` (shrink-only) + `model-id-patterns.json` (generated);
+  inventory `docs/model-lists-outside-bridge.md`.
 Never call the maker from a route/component: `npm run check:bridge` fails "unknown-host" / "maker-call".
 
 ## Files
@@ -200,6 +219,13 @@ Never call the maker from a route/component: `npm run check:bridge` fails "unkno
   `CardSetting` in types.ts): `cardSettingRefusal` (range/type check, the AD's door) + `cardSettingsWire` (only set ones,
   out-of-range throws) + `sliderCentre`. `output-options.ts` `cardSettingsFor(manifestId, modelId)` reads them and
   `cardSizeNote` reads `ModelSpec.sizeNote(opts)` (the engine's words when it can't make the exact picked pixels).
+- CHANGE-CARDS-SETTINGS (2026-12-09): `CardSetting` kinds slider / text / choice / switch / number / media (wire one / list /
+  kling-elements / url-object); `sendAs` = the maker's field name (dotted = nested). `applyCardSettings(body, engine, fields,
+  providerOptions.cardSettings)` is how EVERY manifest writes them (throws on a missing required media);
+  `cardSettingsMissing` / `cardSettingValueWords` / `cardSettingRangeWords`. Each Change card model's list must equal its
+  maker's fields minus the door-owned ones: `src/__tests__/fixtures/maker-fields/change-card-engines.json` (lock
+  `change-cards-settings-lock`). Change card abilities: restyle-video, relight-video, background-video, region-edit-video,
+  vfx-video, reimagine-performance (all → job video-to-video in CAPABILITY_TO_JOB).
 - `cost.ts`, `validation.ts`, `friendly-error.ts`, `run-bridge-job.ts`, `audio-transcode.ts`.
 - `pay-card-line.ts` (H-RUN-95 + NO-PRICES lock, 2026-11-11) — `payCardLine({engine, seconds, sizeText, amount, usd, priceNote, notes})` =
   THE pay card line "Engine · Provider · length · W×H (notes)" — NO price. `pricedCardLine` = the same + the decider's
@@ -632,9 +658,28 @@ Genuinely UNVERIFIED (no number invented, documented in the test + commits):
 
 - `manifests/fal-seedance-2.5.ts` (2026-11-14): capabilities + text-to-video (`bytedance/seedance-2.5/text-to-video`, fal docs) + video-to-video → reference-to-video Mode 2 with video_urls / image_urls (`providerOptions.refImageUrls`) / audio_urls; Mode 2 now sets `_endpoint` (the async submit read it; without it a reference run went to image-to-video).
 
-- REHEARSAL 3 (2026-11-28): `finishing-tool.ts` `cardCannotRun(job, cell)` = the run's own capability check; `toolEngines` greys a card cell it refuses (G5: router-only `post-processing-router:topaz-fal`). `manifests/fal-seedvr.ts` `seedvrFactorPlan` / `seedvrJobUsd` = factor mode when Size + clip size are known; quote = ledger on the REAL output W×H (G9).
+- REHEARSAL 3 (2026-11-28): `finishing-tool.ts` `cardCannotRun(job, cell)` = the run's own capability check; `toolEngines` greys a card cell it refuses (G5: a router-only row — the Topaz router rows are gone since 2026-12-08). `manifests/fal-seedvr.ts` `seedvrFactorPlan` / `seedvrJobUsd` = factor mode when Size + clip size are known; quote = ledger on the REAL output W×H (G9).
 
 ## Traps
+- TAKE SHAPE FIT (2026-12-10): every `video-to-video` GridCell carries `fitsToShot` (pixel-table `takeFitFlag` + the live PIXEL_OBSERVATIONS rows 'real run 2026-12-10'); the Models page shows it (`data-fits-to-shot`). A new Change it engine seen making another size → add its PIXEL_OBSERVATIONS row.
+- LTX-FIX (live 2026-12-10): LTX-2.3 22B makes each side rounded UP to 32 (sent 1280×720 → made 1280×736). `ltx19bSend` now sends + prices that size and `pixel-table` promises it — a size cell must equal what the maker makes, not what we asked. GuideFramesSpec pinned `min` (Shot Edit = 1): `guideBlock` blocks Make it with no look, so no Go-ahead is ever shown for a send the manifest refuses.
+- GPT-IMAGE-FAL fix (2026-12-11): `ModelSpec.priceAt` (types.ts) = what a one-example listed price is quoted at; model-matrix shows it as the price label (fal GPT Image "1024×1024 · high quality · low reasoning"). pixel-table `FAL_GPT_TABLE` = the fal GPT Image wire sizes (+ `PICTURE_SETTINGS` 1K/2K/4K in pixel-sizes.ts).
+- LTX-RUN-FIX-2 (live 2026-12-10): `fal-ltx-quality-effects` logs `Submitting to <endpoint>` + each poll like fal-ltx — a door with no log line looks like "nothing was submitted". Open: fal made Day to Night Take 12 at 1152×704 while the card promised the 720p short side (fal seems to shrink to its IC-LoRA budget) — not verified, grid unchanged.
+- A model retired by its maker on a door that still runs other models = `ModelSpec.retiringAt` (+ `retiringNote`, `replacedBy`)
+  — the grid cell reads model-then-door (`cellFor`), `routing.refuseRetiredModel` refuses a send before anything goes out,
+  the card pre-picks `replacedBy` (change-card-facts `retiredPick`). A fal 410 (or 404 on submit) = `isFalRetiredAnswer` → "was retired
+  by its maker" (provider-job-failed, fal-ltx raw submit, http-fail-words 410) — never a connection word (LTX-LATEST 2026-12-10).
+- `rowNameFromModel` strips a trailing " Edit" (door-mode suffix) — except "Shot Edit" (fal's own name, LTX 2.5 Shot Edit).
+- Upscale sizes: `upscale-outputs.ts` `upscaleOutputs(menuId, src)` reads `ModelSpec.upscaleRule` (factors / range / enum,
+  copied from the maker docs) and lists every output from THIS source in its shape. Enum rows without maker pixels are
+  `confirmed: false` ("size confirmed after first run"). Never build a size from the project aspect.
+- fal find mode (`/v1/models?endpoint_id=…`): ONE unknown id = the WHOLE batch answers 404; pages at 10 by default and
+  refuses `limit` > 10 with `expand=openapi-3.0` (400). Keyless = ~3 calls then 429 retry-after 40-46 s.
+- `falWireValues` only drives the standard request fields — a value reachable ONLY via a providerOptions knob shows as
+  "the app never sends it". Picture `supportedSizes` (e.g. nano-banana '1024x1024') are fed as `resolution`.
+- `check:bridge` "hand-keys" counts `falKey:` / `falKey,` in any object literal — pass a BYOK key with
+  `options.falKey = key` (study-shelf.ts style) or a differently named field.
+- the old Upscale Video modifier (tool-manifest 'upscale-video') is gone — saved nodes migrate to the Upscale card on load (`old-upscaler-migration.ts`, lock `old-upscaler-migration.test.ts`). Your-GPU Upscale engines (`comfyui|ltx-upscale-x2`, `ltx-tiled-fusion-4k`, `ltx-2.5-upscale-2x`; x4 grayed) run from the card: `finishing-tool.ts` `gpuUpscaleRecipe` (LTX_GPU_TOOLS ready + the recipe's own `capability:<x>` from the synced comfyui models) + `gpuUpscaleOptions` (comfyRecipeId + `recipeInputs` = gpuToolInputs). Each GPU upscale row carries `maxShortEdge` (2176; Tiled Fusion 4320).
 - fal SeedVR2 `target` mode's output size is NOT documented (1536×672 at 1080p came back 4368×1920) — never price a target-mode run as if it made the named 16:9 size; use factor mode (rehearsal 3 G9).
 - routing.ts executeManifest: a `local: true` manifest's sync URL (Ollama) is checked with net-guard assertFetchableUrl
   before the fetch — refused on Vercel for a private address, allowed on a personal / local install (2026-11-27).
@@ -690,7 +735,7 @@ Genuinely UNVERIFIED (no number invented, documented in the test + commits):
 - GRID-GAPS: a new key kind (stability/minimax/suno) must be added in FOUR places or its cells say "no key" with the
   key held: `KeyName` (capability-map.ts), `KEY_NAMES` (menu-models-builder), `KEYNAME_TO_FIELD` (cell-truth),
   `userKeySet` (capability-keys).
-- VIDEO-GRID (2026-11-11): router cells with no manifest ("perf-transfer-router:…", "post-processing-router:…") are
+- VIDEO-GRID (2026-11-11): router cells with no manifest ("perf-transfer-router:…"; the "post-processing-router:…" Topaz rows left 2026-12-08) are
   priced by `cellPrice` from `VIDEO_PRICING[doorModelId]` (cell-price.ts) — add the maker's rate there, never in the
   router. `finishing-tool.ts` writes a finished job to the browser usage list ONCE (`recordFinishedJob`, run or resume);
   `run-bridge-job.ts` must NOT (picture-actions / the image editor record their own → a double row). Genjutsu rates
@@ -1859,3 +1904,116 @@ writeup and what a real future recipe would need.
 - A GPU row's `modelId` with no LIVE recipe (only `workflows/_archive_*`) must be `"wired": false` — the lock checks it.
 - Never put the token in a query string you build server-side; it rides as `Authorization: Bearer`.
 - app-events (2026-12-01): `routing.ts` `executeManifest` / `submitAsyncJob` / `pollAsyncJob` run through `noteBridgeCall` (lib/app-events/bridge-hook.ts) = one `app_events` row per AI call. Send through them, never `runManifest` / `finishPoll`.
+
+## UPRES LADDER — upscalers (2026-12-08)
+- New Upscale-card engines (grid job `upscale-video`), all in `manifests/fal-upres-upscalers.ts`, wireVerified false:
+  `fal-flux-video-upscale|flux-video-upscale` Flux Video Upscale ($0.084/0.15/0.33 precise, $0.12/0.21/0.474 creative per s of
+  OUTPUT at 1080p/2K/4K; max short 2160), `fal-ltx-25-upscale|ltx-2.5-upscale` LTX 2.5 Upscale ($0.08/0.30/1.20 per s of INPUT
+  at 1080p/4K/8K; max short 4320), `fal-flashvsr-plus|flashvsr-plus` FlashVSR+ ($0.0005/MP of output, ×2/×4 at
+  temporal_compression 2/1; max short 2160). Docs: fal llms.txt per model (sourceUrl), checked 2026-12-08.
+- FlashVSR (`fal-flashvsr|flashvsr`) RETIRED: fal deprecated it. Unregistered, file in `off-models/fal-flashvsr.ts`;
+  `RETIRED_MODELS` row → FlashVSR+. `currentEngine(e)` (retired-models.ts) maps a saved tool-card engine to its replacement +
+  `retiredNote`: the Upscale card (engineSub line), `runFinishingCard` / resume and the AD's `engineToRun` all read it.
+  /observability Models reads GRID, so FlashVSR is simply gone there (same as Marey).
+- `ModelSpec.upscaleMaxShortEdge` on every upscale-video API model, from the maker doc: 4320 = LTX 2.5 Upscale ("to 1080p,
+  4K, or 8K"), Bria Video Upscaling ("enhancing videos up to 8K resolution"); 2160 = SeedVR2 (target_resolution max 2160p),
+  Topaz Precision / Creative (priced up to 4K), Flux Video Upscale ("1080p, 2K, or 4K"), FlashVSR+ ("about 4K").
+- Bria now turns the card's size into `desired_increase` ('2'|'4', `briaIncreasePlan`) + `sizeNote`; it used to ignore it.
+### Traps (UPRES LADDER)
+- A picked size above an engine's max is REFUSED (requestTransformer / card warning) — never a smaller size sent silently.
+- Factor-only engines (Flux 1.5–3, FlashVSR+ 1–4, Bria 2|4) never hit exact pixels for every shape: say it via `sizeNote`.
+- LTX 2.5 Upscale bills per second of INPUT; Flux per second of OUTPUT — don't copy one price fn to the other.
+
+## UPRES LADDER — draft to 8K for every video model (2026-12-08)
+- `upres-ladder.ts` — THE ladder reader. `videoLadder(manifestId, modelId, aspect)` → draft (maker draft or smallest real
+  size) · native sizes · maxNative · finish (the maker's own door, or LTX 2× on your GPU) · maxUpscale (biggest short edge any
+  Upscale-card engine reaches). `upscaleMaxShortEdgeOf(cell)` (spec `upscaleMaxShortEdge` → GPU JobSpec `maxShortEdge` → 2160),
+  `upscaleEngineMaxes()`, `shortEdgeSize`, `pxWords` ("W × H"), `videoLadderModels()`, `ladderWords()`, `MAKING_JOBS`.
+  Readers: Muybridge size list + Finish row + runner, /observability Models (model-matrix `ladder` / `upscaleMax`).
+- `ModelSpec.draft {resolution, keeps:'draft_id'|'draft_cache_url', validDays?}` + `ModelSpec.finish {door, resolutions}` (types.ts).
+- Seedance 2.5 (`fal-seedance-2.5.ts`): 480p/720p/1080p/4k, `output_format` mp4|mov, `draft:true` (forces 480p) →
+  `metadata.makerDraft {keeps:'draft_id', value, deployment 'us'|'main', videoInputSeconds}`.
+  Finish door `fal-seedance-2.5-draft-complete.ts` (job `finish-draft`; main or `/us/` = where the draft was made).
+- FLUX 3 (`fal-flux3.ts`): draft = the `/draft` endpoint (720p; no resolution/seed sent) → `draft_cache_url`. Finish door
+  `fal-flux3-draft-enhance.ts` (1080p). FLUX 3 Max has NO draft endpoint (openapi checked 2026-12-08).
+- New job `finish-draft` (capability-map + CAPABILITY_TO_JOB): its cells never show in Restyle / Upscale lists.
+### Traps (UPRES LADDER — ladder)
+- A ladder fact comes from the manifest (spec / pixel table / GPU row) — never a hand list on a page.
+- A Seedance draft made on `/us/` must be completed on `/us/` (`providerOptions.deployment`); valid 14 days, same fal account.
+- FLUX 3 draft cache lifetime is NOT documented: an expired cache = the errorMapper's plain words, never a guess of days.
+- BOARD.md: a job a manifest does = manifest capabilities OR a model ability tag (bridge-board `does`) — reading only the
+  manifest showed upscale-video "proven: none" though SeedVR2 runs it.
+
+## UPRES LADDER — more upscalers + Kling 4K finish (owner GO 2026-12-08)
+- `manifests/fal-upres-upscalers-2.ts` — six more Upscale-card engines (job `upscale-video`, wireVerified false), shared
+  helpers imported from `fal-upres-upscalers.ts` (`optsOf`, `wantOf`, `sourceOf`, `tooBigRefusal`, `resultOf`…) + the fal
+  Topaz door. Each: `upscaleMaxShortEdge`, `sizeNote`, ONE price fn:
+  `fal-gemini-omni-upscale|gemini-omni-flash-1.2-upscale` Gemini Omni Flash 1.2 Upscale (720p/1080p/4k enum, bigger than the
+  clip only, ≤15 s; $0.041 / $0.0819 / $0.1638 per s of output by source→target; max 2160) · `fal-crystal-video-upscaler|
+  crystal-video-upscaler` Crystal Upscaler [Video] (scale_factor 1–200, ≤5K; $0.10/MP/s × fps step of 30; max 2880) ·
+  `fal-topaz-video-generative-upscale|topaz-starlight-upscale` Topaz Starlight on the Upscale card (same endpoint as the
+  Refine card's `fal-topaz-video-refine`; $0.12/$0.26 per s ≤1080p/4K, Fast 2 half, topazJobUsd; max 2160) ·
+  `fal-bytedance-upscaler|bytedance-upscaler` ByteDance Upscaler (target_resolution 1080p…8k, target_fps = the clip's;
+  $0.0072…$0.1148/s, ×2 >30 fps, ×4 >60, ×10 pro; max 4320) · `fal-kandinsky-video-sr|kandinsky-video-sr-2` Kandinsky Video
+  SR 2.0 (factor 2|2.25|4, ≤361 frames at 24 fps; $0.0003/MP of output × frames; max 2160) · `fal-video-upscaler|
+  video-upscaler` Video Upscaler (RealESRGAN, scale 1–8; $0.0008/MP of output × frames; max 2160) — RETIRED by fal 2026-12-08.
+  Helpers: `factorPlan` (any min–max factor engine), `geminiUpscalePlan`, `crystalUpscalePlan`, `bytedanceUpscalePlan`,
+  `kandinskyUpscalePlan`, `videoUpscalerPlan`, `*JobUsd`.
+- Kling O3 4K Reference: model `kling-o3-reference-4k` on `fal-kling-o3-edit` (`fal-ai/kling-video/o3/4k/video-to-video/
+  reference`, $0.42/s, video-pricing row). Model capabilities `['finish-draft']` → it is a Finish door only, never in
+  Reimagine / Restyle / Grade lists. Exports `KLING_FINISH_MANIFEST`, `KLING_FINISH_MODELS {edit, reference}`,
+  `klingFinishRefusal({seconds,width,height})` (3–15 s, LONG side 720–3840 px — the maker's "720-3840px"; a 1472×624 source passed live 2026-12-08; plain words).
+- `proofs.ts`: SeedVR2 row (2026-10-26, t_1c7d465c) — the run that flipped it wireVerified.
+- Models page job word `upscale-video` = "Upscale" (was "Sharpen video", `model-matrix-shape.ts`).
+- Lock: `src/__tests__/upscalers-2.test.ts`.
+### Traps (more upscalers)
+- 6K / output caps the maker doesn't state (ByteDance 6K pixels, Kandinsky / Video Upscaler top size) are `ponytail:`
+  comments in the file — a real run may raise them; never raise one without a run or a maker line.
+- A new model on a door whose OTHER models inherit the door's capabilities (Kling O3 Edit) must declare its own
+  `capabilities`, or it joins every tool that door serves.
+
+## UPSCALE RETIRED HONEST (owner job 2026-12-08, live paid runs on a 1472 × 624 take)
+- Video Upscaler (`fal-video-upscaler`) RETIRED by fal: 410 "This endpoint is deprecated and no longer available." → manifest
+  `retiringAt: '2026-12-08'` + `retiringNote` (kept registered). cellTruth 'closed' → `toolEngines` skips it (same rule as
+  `rankModels`), `resolveManifestForCapability` refuses a named pick before sending, Models page says "The maker retired it on
+  … + the note" (`MatrixCell.closesNote`), BOARD marks it ✖.
+- `provider-job-failed.ts`: `retiredByFalWords(name)`, `isFalRetiredAnswer(status, body)`, `saysRetiredByFal(text)`.
+  `fal-queue.ts falQueueError`: a 410 / "endpoint is deprecated|no longer available" on submit / result = `ProviderJobFailedError`
+  (final); on status it RETURNS `{status:'FAILED'}` (every manifest poll swallows thrown status errors as "ask again").
+  The card (`ltx/finishing-card-run.ts retiredWords`) names the engine, clears `pending`, rings the Bell.
+- `pixel-table.ts` UPSCALE ROUNDING: `upscaledPx(src, f, round)` + `factorFor(src, want, min, max, round)`; `upscaleRule.round`
+  on Crystal `{floor:2}` (2546 × 1080) and Topaz Generative `{floor:4, shortFollows}` (2544 × 1078) — measured, the maker
+  pages say nothing. Read by `upscale-outputs.ts` (rows), `factorPlan`, `topazUpscalePlan` (factor sent + promise).
+- `proofs.ts`: Crystal + Topaz Generative rows 2026-12-08 → "proven". Lock: `upscale-retired-honest-lock.test.ts`.
+- `proofs.ts` proofs-change-it (2026-12-10): ByteDance + Kandinsky upscale (12-08), Runway Aleph 2.0 Restyle (12-08), Kling O3 Edit Standard, Seedance 2.5 Replace Background, LTX-2.3 22B Reimagine, LTX 2.5 Shot Edit, LTX 2.3 Quality Day to Night, Wan 2.2 Animate Replace (12-10) → those doors `wireVerified: true`. pixels = made size; "landed" (shot fit) in result.
+- TRAP (proofs-change-it): `loggedProof`'s door-wide fallback ("no proofs on this door yet") ignores proofs of `ownProofOnly`/`wireOwner` models — before, the first LTX-2.3 22B row un-proved LTX-2.5 Fast/Pro (`tools-g1-grid` caught it). A multi-manifest file's `PROVEN <date>` comment is read against the file's FIRST `id:` (models-grid-lock) — write "live paid run" there instead.
+- change-it-polish-3 (2026-12-11): a manifest `sourceMinPx` (Kling O3 Edit 720 = HEIGHT) no longer refuses a Change it take — run-modifier SENDS it scaled up (same shape) and the grid cell `fitsToShot` says "Min height … SENT as a copy scaled up" (grid.ts). Shots (videoCell) still refuse. pixel-table: real sizes from the 1472×624 rerun (Day to Night 1472×640, LTX-2.3 22B 1280×736, Seedance 992×432; Wan 832×480 from 1152×704).
+  2026-12-09: both manifests `wireVerified: true` (the run went through the SAME endpoint + body fields; later commits only
+  changed the factor rounding) — a proof row on a manifest that is not wireVerified fails `observability-models-grid`.
+### Traps (retired / rounding)
+- A maker-closed door: set `retiringAt` (past date) — do NOT unregister it (the Models page must still show it) and do not add
+  it to RETIRED_NO_DOOR (that hides it). Use retired-models.ts only when the maker names a replacement.
+- A floor-rounding engine needs its factor rounded UP (`Math.ceil(x*1e4)/1e4`) or src × f lands 2 px short.
+
+## FINISH vs UPSCALE — the Bridge side of the menus (2026-12-08)
+- `finishing-tool.ts` `GPU_CARD_JOBS` (upscale-video, video-matte, refine): a your-GPU recipe runs as a card ENGINE through the
+  same `gpuUpscaleRecipe` / `gpuUpscaleOptions` (Alpha-Gen on Matte, Refine Details on Refine; was upscale only).
+- `cell-price.ts` VIDEO_JOBS + `finish-draft`: the maker finish doors (Seedance Draft Complete, FLUX 3 Draft Enhance, Kling
+  O3 4K Reference) price per second on the Models page, never "per run".
+### Traps (FINISH vs UPSCALE)
+- A GPU engine on a card whose output is several files (Alpha-Gen's ProRes master) lands only the card's one video; the
+  master + alpha read-back still come from `runGpuTool` (the AD's door).
+
+## Guide frames (owner GO 2026-12-09, cc/guide-frames)
+- `ModelSpec.guideFrames?: GuideFramesSpec` (types.ts) = `{kind:'pinned', max, excludes?}` (Ray 3.2 fal + Luma direct, ≤64,
+  excludes = the maker's "can't combine" setting) | `{kind:'start-end', start, end, startStrength?, endStrength?}` (LTX-2 19B +
+  Distilled; keys = its own cardSettings). `guideFramesOf(menuId)` (grid.ts) → the spec, undefined = none.
+- `guide-frames.ts` (pure): `GuidePin` {id, at s, frameKey?, lookKey?, slot?} = the card's `toolParams.guidePins`;
+  `guideBlock` (no new look / too many / excludes set → the reason Make it is blocked), `pinnedWire(pins, fps, frames, max)`
+  (index = round(at × real fps), sorted, unique, inside the clip — throws), `startEndSettings`, `stripSettingKeys`, `guideStripWords`.
+- Wire: pins travel inside `cardSettings` — pinned → `keyframes` (hosted URLs) + `keyframe_indexes`; start-end → the model's
+  own `image_url` / `end_image_url`. Manifests check with `guideKeyframes` (fal-luma-modify.ts, shared with luma-ray.ts).
+- CardSetting choice `size: true` = the card's Size row in the maker's words (no pixel size published: Ray fal, Wan fal).
+- Traps: never infer guide frames from the job name ("keyframes") — read `guideFramesOf`. Never a frame index from a guessed fps
+  (`run-modifier` `sourceFrames` reads the file). `start_image_url` / `start_frame` never ride with keyframes (Luma's rule).
+- take-shape-fit-2 (2026-12-10): `PIXEL_OBSERVATIONS` rows carry `from` (the source W×H) — `observedMade(manifestId, modelId, src, setting)` is the made size for THAT source only (the Go-ahead's promise when the price door names none: run-modifier `changeMadeSize`). Never a guess for another source size.

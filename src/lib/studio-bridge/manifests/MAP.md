@@ -5,6 +5,8 @@ wire body, may set `_endpoint`), `auth.injectAuth` (key from the user's key bag 
 `asyncLifecycle.submit/poll/cancel` (fal queue providers use `fal-queue.ts`), and
 `responseTransformer` (return base64 or URL — match the provider's REAL output shape).
 Register every manifest in `../registry.ts` `PROVIDERS`. Import through `../index.ts`.
+Every fal door lists `falEndpoints` (every endpoint id it can send) for the weekly fal check — lock
+`fal-endpoints-lock.test.ts`. `fal-catalog-door.ts` also holds `fetchFalModelsByIds` / `fetchFalPublicPricing` (grid-locks 2026-12-08).
 
 ## Files (video)
 - `fal-minimax-h3.ts` — MiniMax H3 (base, non-Max); t2v/i2v; 480P/768P/2K/4K.
@@ -35,9 +37,10 @@ Register every manifest in `../registry.ts` `PROVIDERS`. Import through `../inde
   from `audio-pricing` by cell. `openai-tts.ts` sends **GPT-4o mini TTS** (`gpt-4o-mini-tts`, model-names-docs 2026-11-24: TTS-1 / TTS-1 HD deprecated by OpenAI, shut down 2027-01-06 — and so is gpt-4o-mini-tts; its listed replacement gpt-realtime-2.1-mini is Realtime-API only). Token-billed, no per-character rate → cell has `priceNote`, no $; an old `tts-1(-hd)` id runs the current model.
 - PERFORMANCE TRANSFER (VIDEO-GRID 2026-11-11) — every Recast / Replace Character / perfTransfer run is `route()` on ONE
   cell (capability 'performance-transfer', providerOptions.model; `ai/perf-transfer-router.ts` is only the adapter). Wire:
-  `luma-ray.ts` ray-3.2 video_edit (POST/poll /generations, conditioning controls>strength>auto, keyframes, HDR/EXR);
+  `luma-ray.ts` ray-3.2 video_edit (POST/poll agents.lumalabs.ai/v1/generations — moved 2026-12-09 from the legacy
+  dream-machine/v1, result `output[].url`, source ≤18 s; conditioning controls>strength>auto, guide frames, HDR/EXR);
   `runway.ts` act-two → POST /v1/character_performance (model act_two, $0.05/s); `kling.ts` kling-v3 → POST
-  /v1/videos/motion-control (std 720p $0.126/s, pro 1080p $0.168/s, polled on its own path); `fal-ltx.ts` ltx-2-19b →
+  /v1/videos/motion-control (std 720p $0.126/s, pro 1080p $0.168/s, polled on its own path); `fal-ltx.ts` ltx-2-19b (CLOSED 2026-12-10, fal 410) →
   fal-ai/ltx-2-19b/video-to-video (preprocessor pose|depth|canny, $0.0018/MP token rule; 720p/1080p only — model
   `resolutions`, `ltx19bResolution` clamps 1440p/4K → 1920×1080 on wire + price; the shot's shape: 9:16 = 720×1280 / 1080×1920); `higgsfield.ts` Genjutsu answers
   'performance-transfer' like 'video-to-video'; `wan-replicate.ts` wan-2.2-animate-replace (video, character_image,
@@ -59,7 +62,18 @@ Register every manifest in `../registry.ts` `PROVIDERS`. Import through `../inde
   `$0.001/MP of video data (w×h×frames)`, `$0.25/job` min. `wireVerified:true`
   (live 2026-10-26: 153 f 1080p→4K upscale on the owner key). Registered in
   `../registry.ts` + a `fal-seedvr` row in `app/api/capabilities/route.ts`.
-- `fal-flashvsr.ts` (t_55a5aac4, 2026-11-08) — **FlashVSR clip upscaler** on fal
+- `fal-upres-upscalers.ts` (UPRES LADDER 2026-12-08) — three Upscale-card engines (job `upscale-video`), fal queue via the
+  shared `fal-topaz-video-door.ts` helpers: `fal-flux-video-upscale` (Flux Video Upscale, factor 1.5–3, 1080p/2K/4K,
+  creativity 0|1 card slider, ≤20 s), `fal-ltx-25-upscale` (LTX 2.5 Upscale, `resolution` 1080p|4k|8k, ≥480 px source,
+  frame caps 2401/601/241), `fal-flashvsr-plus` (FlashVSR+, factor 1–4 to about 4K, video_output_type/quality/write_mode).
+  Each: `upscaleMaxShortEdge`, `sizeNote`, ONE price fn (`fluxJobUsd` / `ltxJobUsd` / `flashvsrPlusJobUsd`), refusals in
+  requestTransformer. wireVerified false.
+- `fal-upres-upscalers-2.ts` (MORE UPSCALERS 2026-12-08) — six more Upscale-card engines: Gemini Omni Flash 1.2 Upscale,
+  Crystal Upscaler [Video], Topaz Starlight (Upscale-card door of `topaz/upscale/video/generative`), ByteDance Upscaler (to
+  8K), Kandinsky Video SR 2.0, Video Upscaler (RealESRGAN). Helpers from `fal-upres-upscalers.ts` (now exported). wireVerified false.
+- `fal-kling-o3-edit.ts` + model `kling-o3-reference-4k` (2026-12-08, job finish-draft only) — Kling's 4K Finish "Reference".
+- `fal-flashvsr.ts` — **RETIRED 2026-12-08, moved to `../off-models/fal-flashvsr.ts`** (fal: deprecated); a saved
+  pick opens on FlashVSR+ (`retired-models.ts`). Old notes: (t_55a5aac4, 2026-11-08) **FlashVSR clip upscaler** on fal
   (`fal-ai/flashvsr/upscale/video`, category `video-to-video`, same reasoning as SeedVR2
   above — priority 5, behind SeedVR2). Wire: `video_url` + `upscale_factor` (1–4,
   clamped) + `acceleration` regular/high/full + `color_fix` + `quality` 0–100 (tile-blend)
@@ -180,6 +194,12 @@ Used by MiniMax H3 Max family (t2v/i2v, turbo, ref), Veo (all), Grok video, Happ
 
 ## Google image manifests (nano-banana / google-nano-banana-21 / google-llm)
 ## fal image manifests
+- `fal-gpt-image.ts` (2026-12-11) — GPT-Image-2.6 Sunburst + Flare (OpenAI) via fal; SAME grid rows as `openai.ts`
+  (names strip to the same row). `openai/gpt-image-2.6/{sunburst,flare}/{text-to-image,edit}`, sync fal.run. Sizes = real
+  pixels sent as `{width,height}` from pixel-table `FAL_GPT_TABLE` (1K/2K/4K × 16:9 9:16 1:1 4:3 3:4 3:2 2:3 2.39:1, up to
+  3840×2160; `falGptSize`); edit/inpaint → /edit (`image_urls` ≤16, `mask_url` white = change), size
+  'auto' on a mask edit. Settings spec `picture-settings/fal-gpt-image.ts`. $0.053 = fal's 1024² example (token-billed), `priceAt` says so on the Models page. num_images = 1 (one picture per run).
+  Reuses fal-nano-banana's `hostNamedReferences` + `mapFalError` (exported). wireVerified false.
 - `fal-flux-kontext.ts` — FLUX.1 Kontext [pro] (instruct-edit); picture settings via
   `pictureApiFields('fal-flux-kontext', …)` spread into the body.
 - `fal-nano-banana.ts` — Nano Banana Pro (Gemini 3 Pro Image) via fal; text-to-image
@@ -300,6 +320,26 @@ from `fal-clarity-upscale.ts` (the two endpoints' schemas differ; never mix thei
 - previs-4-card (2026-11-30): `kling.ts` kling-v3 (Motion Control) capabilities + 'motion-control' (its own supportedFeatures already said it; adds no shot job — CAPABILITY_TO_JOB null). `video-conditioning` / `motion-control` = "reads a movement video" for the Muybridge Movement row (vpb/previs-card movementReader).
 
 ## Traps
+- A second door for the SAME model does NOT inherit the first door's sizes when its wire differs: fal GPT Image takes any
+  legal {width,height}, so copying OpenAI's 1536×1024 for 16:9 sent 3:2 (Axon 2026-12-11). Sizes come from the wire.
+- A door's `capabilities` must be jobs one of ITS models does: `wan-replicate` claimed 'text-to-image' with only video
+  models, which put Wan2.1 + Wan 2.2 Animate Replace in the picture editor's Generate list (removed 2026-12-11).
+- LTX-LATEST (2026-12-10): fal no longer serves `fal-ai/ltx-2-19b/*` (410). `fal-ltx.ts` keeps the 19B models CLOSED
+  (`ModelSpec.retiringAt` + `replacedBy`) and adds `ltx-2-3-22b-v2v` (fal-ai/ltx-2.3-22b/video-to-video, same `ltx19bSend`
+  wire minus preprocessor / first-last frame; a no-model performance transfer runs it) and `ltx-2-5-shot-edit`
+  (lightricks/ltx-2.5/shot-edit, keyframes [{image_url, time}] from the card's pinned strip, ≤10, required).
+  `fal-ltx-quality-effects.ts` = LTX 2.3 Quality day-to-night / clean-plate / water-simulation / render-to-real (copied from
+  fal-ltx-colorization.ts; `ltxQualitySend` = size/frames/price). `fal-ltx-25-hdr.ts` = LTX 2.5 SDR to HDR ('hdr-look').
+  fal titles every 2.3 Quality page "Ltx 2.3 Quality" — the app name adds fal's endpoint word. Lock `ltx-latest-lock`.
+- CHANGE-CARDS-SETTINGS: a card run (`providerOptions.cardSettings` present) OWNS the fields it lists — delete the door's own
+  craft value first (LTX video_strength, Luma controls/strength, Act-Two bodyControl/ratio, Seedance generate_audio) then
+  `applyCardSettings`; untouched rows send nothing (the maker default runs). A new row needs the maker's schema/doc line in
+  `fixtures/maker-fields` or the lock fails. Kling 3.0 Motion Control has NO rows: the manifest sends the legacy shape whose
+  doc page is JS-only (no doc = no row). MiniMax Relight wire sizes: 480P / 768P / 1080P / 2K (StoryTown 720p → 768P).
+- A maker that fetches the clip by https (Runway `videoUri` / Act-Two `reference.uri`, fal `video_url`) hosts a data: clip in its submit with `host-frame` `hostMedia` (signed link) — a host failure says "Couldn't send the clip to <maker>… Nothing was spent." and the maker is never called. Lock `change-cards-send-clip.test.ts`.
+- Every upscale-video model declares `upscaleRule` (field + factors / min–max / enum values, from the maker's llms.txt) —
+  a new upscaler without it shows only unconfirmed rows. Gemini: target's 16:9 frame must beat the clip on BOTH sides.
+- comfyui.ts `buildRecipeInputs` (ONE-DOOR 2026-12-08): a video request's `sourceVideo` → the recipe's `source_video` role, and `providerOptions.recipeInputs` (the Upscale card's gpuToolInputs) win over the generic inputs. The old Upscale Video modifier (tool-manifest 'upscale-video') is gone — saved nodes migrate to the Upscale card on load. Topaz on Replicate was NOT added as a door (no Replicate clip hosting; registry owned elsewhere) — Topaz runs on fal (Precision / Creative).
 - Marey motion-transfer: fal's schema DEFAULTS `first_frame_image_url` to a sample picture on fal's S3 — always send it (null when none), or the clip starts on fal's example.
 - An async manifest's submit error never reaches its `errorMapper` (route() sees only the words): a door that must say
   "out of credits" / "bad key" for the same-model switch needs words `vendorWhy` (perf-transfer-router) reads.
@@ -391,3 +431,7 @@ from `fal-clarity-upscale.ts` (the two endpoints' schemas differ; never mix thei
 - comfyui `buildRecipeInputs`: an `audio-to-video` shot → `a2vRecipeInputs` (lib/ai/a2v-recipe-inputs.ts, the lip-sync door's reader too):
   the sound was never mapped to `driving_audio` before 2026-11-19. The Style LoRA stays ONE mapping here (roles style_lora + lora_strength).
 - comfyui `buildRecipeInputs`: an unset `lora_strength` = `STYLE_LORA_DEFAULT_STRENGTH` (Lightricks' 1.0, 2026-11-19). Which recipes have the slot: lib/project-lora `LORA_SLOT_RECIPES` (pinned to the manifests by `project-loras-lock`).
+
+- `fal-seedance-2.5-draft-complete.ts` (UPRES 2026-12-08) — Seedance 2.5 Draft Complete: draft_id → 1080p | 4k, mp4 | mov,
+  main or `/us/` endpoint; job `finish-draft`; token-rule price from the maker page; plain words for an expired draft.
+- `fal-flux3-draft-enhance.ts` (UPRES 2026-12-08) — FLUX 3 Draft Enhance: draft_cache_url → 1080p, $0.29/s; job `finish-draft`.

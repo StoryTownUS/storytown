@@ -40,12 +40,13 @@
    see `foldInSameModelDoors` below for the full rule. The import fence gains exactly this one
    module (plain data, no node/router/index-barrel deps of its own).
    ═══════════════════════════════════════════════════════════════ */
-import type { ProviderManifest, Capability } from './types';
+import type { ProviderManifest, Capability, GuideFramesSpec } from './types';
 import { PROVIDERS } from './registry';
 import { buildMenuModels, CAPABILITY_TO_JOB, loggedProof } from '../menu-models-builder';
 import type { ModelCapability } from '../capability-map';
 import { CAPABILITY_MAP as RESEARCH_MAP } from '../capability-map.data';
 import { VIDEO_SAME_MODEL_DOORS } from './same-model-doors';
+import { takeFitFlag } from './pixel-table';
 
 // Structural type for one menu entry — imported from capability-map.ts (the type's real home),
 // never from menu-models.ts's MENU_MODELS value (that import is the cycle this flip breaks).
@@ -106,6 +107,10 @@ export interface GridCell {
     except: string[];
     proven: boolean;
     wired: boolean;
+    /** TAKE SHAPE FIT (owner GO 2026-12-10): set on every video-to-video cell (the Change it engines) — its native size
+     *  can differ from the source shot and the take is fitted on landing (lib/take-fit). Words + seen sizes = pixel-table
+     *  `takeFitFlag`. The Models page shows it. */
+    fitsToShot?: string;
     /** From the manifest's `retiringAt`/`retiringNote` (maker-announced future retirement). */
     retiringAt?: string;
     retiringNote?: string;
@@ -148,7 +153,9 @@ export interface GridRow {
 export function rowNameFromModel(name: string): string {
     return name
         .replace(/\s*\([^)]*\)\s*/g, ' ')   // "(via fal.ai)" / "(via OpenRouter)" / any parenthetical
-        .replace(/\s+Edit$/i, '')            // trailing " Edit" door-mode suffix
+        // trailing " Edit" door-mode suffix — not when "Edit" IS the maker's model name (fal's "LTX 2.5 Shot Edit", 2026-12-10).
+        // ponytail: one exception; a list if a second maker names a model "… Edit".
+        .replace(/(?<!\bShot)\s+Edit$/i, '')
         .replace(/\s+/g, ' ')
         .trim();
 }
@@ -185,8 +192,16 @@ function cellFor(e: MenuModel, p: ProviderManifest | undefined, sourceIndex: num
         sourceIndex,
         menuModel: e,
     };
-    if (p?.retiringAt) cell.retiringAt = p.retiringAt;
-    if (p?.retiringNote) cell.retiringNote = p.retiringNote;
+    const retiringAt = model?.retiringAt ?? p?.retiringAt, retiringNote = model?.retiringNote ?? p?.retiringNote;
+    if (retiringAt) cell.retiringAt = retiringAt;
+    if (retiringNote) cell.retiringNote = retiringNote;
+    if (jobs.includes('video-to-video')) {
+        cell.fitsToShot = takeFitFlag(cell.door.manifestId, e.modelId);
+        // change-it-polish-3: a maker height floor (manifest sourceMinPx — Kling O3 Edit 720) → the take is SENT scaled up
+        // (run-modifier sendScaledUp / video-cell sourceSendUp) and fitted back on landing. Said on the cell.
+        const minPx = p?.sourceMinPx;
+        if (minPx) cell.fitsToShot += ` Min height ${minPx} px (the maker refuses shorter clips): a Change it take under ${minPx} px tall is SENT as a copy scaled up to ${minPx} high, same shape (1472 × 624 → sent 1698 × 720), and comes back in your take's pixels.`;
+    }
     return cell;
 }
 
@@ -381,6 +396,15 @@ export function gridCellByMenuId(id: string): GridCell | undefined {
     if (direct) return direct;
     const canonical = ALIAS_TO_CANONICAL.get(id);
     return canonical ? CELL_BY_MENU_ID.get(canonical) : undefined;
+}
+
+/** GUIDE FRAMES (owner GO 2026-12-09): how the cell's model takes guide frames on a video edit (ModelSpec.guideFrames,
+ *  stated by its manifest next to its wire) — undefined = none. The ONE reader: the Change it card's strip (pinned /
+ *  Start + End / none), its Expand window, Make it and the AD all read this. */
+export function guideFramesOf(menuId: string | undefined): GuideFramesSpec | undefined {
+    const cell = menuId ? gridCellByMenuId(menuId) : undefined;
+    if (!cell) return undefined;
+    return PROVIDERS.find(p => p.id === cell.door.manifestId)?.models.find(m => m.id === cell.doorModelId)?.guideFrames;
 }
 
 /** The inverse projection: every `manifestId|modelId` id the grid would hand back to

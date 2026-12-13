@@ -53,6 +53,7 @@ const SKIP = [
     /^src\/__tests__\//, /\.test\.tsx?$/,
     /^src\/app\/\(studio\)\//, /^src\/components\/studio\//,   // Studio = deprecated dead code
     /^src\/vendor\//,
+    /^src\/lib\/maker-guides\//, // the makers' own prompt-guide TEXT (generated, read by the AD) — names hosts, calls nothing
     /\/_legacy\//,
 ];
 

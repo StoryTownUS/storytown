@@ -125,6 +125,7 @@ export const falKlingManifest: ProviderManifest = {
     id: 'fal-kling',
     name: 'Kling v2.6 · fal.ai',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/kling-video/v2.6/pro/image-to-video', 'fal-ai/kling-video/v2.6/pro/text-to-video'],
     description: 'Kuaishou Kling v2.6 Pro — cinematic I2V/T2V with native synced audio, first+last frame.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

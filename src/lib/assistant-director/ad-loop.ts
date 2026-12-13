@@ -346,6 +346,13 @@ export function notebookMemoOf(res: ADToolResult): ADNotebookMemo | undefined {
     return m && (m.kind === 'saved' || m.kind === 'propose') ? m : undefined;
 }
 
+/** Live 2026-12-08 failure b ("Which card? … none is open on screen" right after the AD added it): the card id an add-tool
+ *  just made, from its RESULT — kept on the step so later turns act on it by id. Pure (tested). */
+export function madeCardOf(tool: string, res: ADToolResult): string | undefined {
+    const id = res.ok && /^add/.test(tool) ? (res.data as { cardId?: unknown } | undefined)?.cardId : undefined;
+    return typeof id === 'string' && id ? id : undefined;
+}
+
 /** The app's loud line for a change the director did not ask for. Pure (tested). */
 export function unaskedLine(what: string): string {
     return `⚠ Not asked for: ${what}. Undo takes back this whole step (same as Ctrl+Z).`;
@@ -373,6 +380,7 @@ export function recordStep(
         stepDetail: getADTool(call.tool)?.reads ? undefined : stepDetail(res),
         // AD-M2a: the app's own "Saved · Undo" / "Yes · No" line rides on the step, from the RESULT (never the reply).
         ...(memo ? { notebookMemo: memo } : {}),
+        ...(madeCardOf(call.tool, res) ? { madeCards: [madeCardOf(call.tool, res)!] } : {}),
     });
     // Owner rule 2026-11-11: a change outside the request is said LOUDLY by the app (shown even with work steps
     // hidden) with ONE Undo — the same Ctrl+Z door, so the whole step goes back.
@@ -582,6 +590,7 @@ export async function runADLoop(io: ADLoopIO): Promise<ADLoopStop> {
         add({ role: 'user', hidden: true, content: PICTURE_CARD_NOTE });
         return 'sent-back';
     };
+    const plans = planLines(); // ad-approval-loop (cause 3): one "I'll …" line per real result, never the same one twice
     let planNudges = 0;
     let nextNudges = 0; // AD-F17: "Next I would…" send-backs since the AD last really did something
     // AD-S1 C: a new director message (a new move) starts the same-failure count fresh; a null move
@@ -1027,6 +1036,7 @@ export async function runADLoop(io: ADLoopIO): Promise<ADLoopStop> {
         // in a 25-step job (Maya coverage: one slip at step 3 + one at step 12 ended the whole job).
         if (outcome.status === 'done') { caught = 0; planNudges = 0; nextNudges = 0; }
         if (outcome.status === 'done' && outcome.result.ok) {
+            if (!LOOK_ONLY_TOOLS.has(parsed.call.tool)) plans.gotResult();
             done.push({
                 line: `${label(parsed.call.tool)} — ${outcome.result.message}`,
                 kind: LOOK_ONLY_TOOLS.has(parsed.call.tool) ? 'look' : calledAs?.classification === 'costly' ? 'spend' : 'change',
@@ -1062,6 +1072,10 @@ export async function runADLoop(io: ADLoopIO): Promise<ADLoopStop> {
             }
         }
         if (lead) lead = await holdFrames(lead);
+        if (lead && !plans.show(lead)) {
+            add({ role: 'assistant', hidden: true, content: lead }); // the brain keeps its words; the director gets no spam
+            lead = '';
+        }
         if (lead) add({ role: 'assistant', content: lead });
         // Carry the cap's money line onto the step when the budget pre-approved this call.
         const within = outcome.status === 'done' ? outcome.withinBudget : undefined;
@@ -1111,6 +1125,29 @@ export async function runADLoop(io: ADLoopIO): Promise<ADLoopStop> {
     add({ role: 'assistant', content: maxStepsMessage(lastFail ? { label: label(lastFail.tool), message: lastFail.message } : null) });
     showUnfinishedJob(add);
     return 'max-steps';
+}
+
+/** ad-approval-loop (cause 3, live 2026-12-09: six "I'll lay out the plan…" / "I will inspect the tool cards…" lines, no
+ *  result between): a lead made ONLY of plan sentences ("I'll …", "I will …", "Let me …", "I'm going to …"). Pure. */
+const PLAN_SENTENCE = /^\s*(?:(?:ok(?:ay)?|now|next|first|then|alright|great|sure)[,!.]?\s+)*(?:I\s*['’]?ll|I will|I am going to|I['’]m going to|I['’]m about to|let me|let['’]s)\b/i;
+export const isPlanLine = (text: string): boolean => {
+    const all = sentencesOf(text).map((x) => x.trim()).filter(Boolean);
+    return all.length > 0 && all.every((x) => PLAN_SENTENCE.test(x));
+};
+/** One plan line per real (non-look) tool result; the same plan twice in a message never. `show` = may the director see it. */
+export function planLines(): { show: (lead: string) => boolean; gotResult: () => void } {
+    const said = new Set<string>();
+    let open = false; // a plan line is out and no result came after it
+    return {
+        show: (lead) => {
+            if (!isPlanLine(lead)) return true;
+            const key = lead.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            if (open || said.has(key)) return false;
+            said.add(key); open = true;
+            return true;
+        },
+        gotResult: () => { open = false; },
+    };
 }
 
 const PLAN_NUDGES = 2;
@@ -1263,6 +1300,11 @@ const namesKind = ([, sure, weak]: (typeof KIND_WORDS)[number], words: string): 
 const kindName = (set: ReadonlySet<string>): string => set === IMAGE_TOOLS ? 'a picture' : set === VIDEO_TOOLS ? 'a video'
     : set === LINE_READ_PAID ? 'a voice read' : set === PICTURE_EDIT_TOOLS ? 'a picture edit' : 'a sound';
 const BARE_YES = /^\s*(?:yes|yep|yeah|sure|ok(?:ay)?|go(?: ahead)?|do it|please|make it|sounds good|great|perfect)\b/i;
+/** ad-approval-loop (live 2026-12-09): a typed answer to the Go-ahead card on screen that IS its yes ("Yes — add them",
+ *  "go ahead") — never a yes that changes the ask ("yes, but use Matte", "ok, not that one"). Pure; the chat hook runs the
+ *  card on it exactly like the click. */
+export const isGoAheadReply = (words: string): boolean =>
+    BARE_YES.test(words) && !/\b(?:but|instead|not|don['’]?t|no|wait|change|different|except|rather|which|what|how)\b|\?/i.test(words);
 /** The words that count as the director's ask for this message: their message; a bare "yes" also takes the AD's offer
  *  it answers and the message before; a short answer ("16:9") takes the message before. */
 export function askedWords(turns: readonly ADLoopTurn[]): string {

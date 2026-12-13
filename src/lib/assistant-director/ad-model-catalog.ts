@@ -290,7 +290,7 @@ export function compactStatus(d: Pick<CatalogDoor, 'status' | 'closesOn' | 'stat
 }
 
 /** Said ONCE per compact shelf, so no door line repeats it. */
-export const COMPACT_LEGEND = 'Each door: its price, then "proven" if a real run proved it (no word = not tested yet); ' +
+export const COMPACT_LEGEND = 'Each door: its price, then "proven" if a real run proved it (else untested); ' +
     'a door under "no key in this browser" needs its key first.';
 
 /** Finishing jobs (work on a clip or picture that already exists), in the order their compact lines are said.
@@ -376,7 +376,7 @@ function compactText(models: readonly CatalogModel[], ctx: TruthContext, filter:
             }
         }
         if (folded.length) {
-            lines.push(' Finishing engines, one line per job (ask by maker or model name for price and state)');
+            lines.push(' Finishing engines, one line per job (ask a name for price and state)');
             lines.push(...finishingLines(folded));
         }
         if (gpu.length) {
@@ -384,7 +384,8 @@ function compactText(models: readonly CatalogModel[], ctx: TruthContext, filter:
             const words = gpu.map((m) => statusWord(gpuDoors(m)[0]));
             const allDown = !ctx.gpuReachable && words.length > 1 && words.every((w) => w === GPU_NOT_CONNECTED);
             lines.push(` ${gpuHeading(ctx.gpuReachable)}`);
-            gpu.forEach((m, i) => lines.push(`  ${m.name} — ${allDown ? 'same' : words[i]}`));
+            // no word = untested (COMPACT_LEGEND says so) — keeps the every-key shelf under its fold limit (LTX-LATEST, 2026-12-10).
+            gpu.forEach((m, i) => lines.push(allDown ? `  ${m.name} — same` : words[i] === 'untested' ? `  ${m.name}` : `  ${m.name} — ${words[i]}`));
         }
         if (medium === 'video') lines.push(` ${gpuToolsCount()}`); // LTX-6: the GPU clip tools, from the ONE table (names: short list, listGpuTools)
         const doors = shelf.flatMap((m) => m.doors);

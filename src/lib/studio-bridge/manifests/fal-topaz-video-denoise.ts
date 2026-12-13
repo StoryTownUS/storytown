@@ -101,6 +101,7 @@ export const falTopazVideoDenoiseManifest: ProviderManifest = {
     id: 'fal-topaz-video-denoise',
     name: 'Topaz Denoise Video',
     organization: 'fal.ai',
+    falEndpoints: ['topaz/denoise/video'],
     description: 'Dedicated noise/compression-artifact removal at source resolution (Nyx family) — Topaz Labs, via fal.ai. $0.10/10s @720p.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

@@ -76,7 +76,6 @@ async function buildResponse(keyBag: KeyBag) {
             lipsync: getAvailableLipsyncCapabilities(keyBag),
             perfTransfer: getAvailablePerfTransferCapabilities(keyBag),
             imageUpscale: postProc.imageUpscale,
-            videoUpscale: postProc.videoUpscale,
             segmentation: postProc.segmentation,
         },
         videoProviders: getVideoProviders(keyBag),

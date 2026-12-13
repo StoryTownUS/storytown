@@ -114,23 +114,19 @@ describe('1 · the AD says real pixels, never a size label', () => {
     });
 });
 
-describe('2 · "Make it 4K" on every finished shot — LTX re-renders, anything else adds a card', () => {
+describe('2 · Finish on a finished shot — LTX re-renders, a model with no finish points at Upscale', () => {
     it('a MiniMax shot passes the precheck — only an unfinished/unknown shot is refused', async () => {
         expect(await makeIt4k.precheck!({ segmentId: 'seg-mm' })).toBeNull();
     });
 
-    it('run on a MiniMax shot calls the SAME door and passes through its cardAdded result, never a run', async () => {
-        const upscaler = vi.fn(async (id: string) => ({
-            ok: true as const, segmentId: id, cardAdded: true as const, cardId: 'card-mm', engine: 'fal (best proven)',
-            message: 'Added an Upscale card wired to this shot — fal (best proven), 3840 × 2160. Nothing runs until Make it is pressed on the card.',
-        }));
+    // FINISH vs UPSCALE (owner GO 2026-12-08): MiniMax has no finish → no Finish; the AD offers Upscale, the door is never called.
+    it('run on a MiniMax shot has no Finish — it points at Upscale and never calls the door', async () => {
+        const upscaler = vi.fn();
         registerUpscaleMaker(upscaler as never);
         const r = await makeIt4k.run({ segmentId: 'seg-mm' });
-        expect(upscaler).toHaveBeenCalledWith('seg-mm');
-        expect(r.ok).toBe(true);
-        expect(r.data).toMatchObject({ segmentId: 'seg-mm', cardId: 'card-mm', engine: 'fal (best proven)' });
-        expect(r.message).toMatch(/3840 × 2160/);
-        expect(r.message).toMatch(/makeToolCard \(kind 'upscale', cardId card-mm\)/);
+        expect(upscaler).not.toHaveBeenCalled();
+        expect(r.ok).toBe(false);
+        expect(r.message).toMatch(/addToolCard kind 'upscale'/);
     });
 
     it('an LTX (your GPU) shot passes the check and runs the SAME function the button calls', async () => {
@@ -140,7 +136,7 @@ describe('2 · "Make it 4K" on every finished shot — LTX re-renders, anything 
         registerUpscaleMaker(upscaler as never);
         const r = await makeIt4k.run({ segmentId: 'seg-gpu' });
         expect(r.ok).toBe(true);
-        expect(upscaler).toHaveBeenCalledWith('seg-gpu');
+        expect(upscaler).toHaveBeenCalledWith('seg-gpu', undefined);
     });
 
     it('an unknown shot id is refused plainly, before any door runs', async () => {

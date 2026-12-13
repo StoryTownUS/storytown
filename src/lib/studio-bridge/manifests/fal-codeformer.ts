@@ -52,6 +52,7 @@ export const falCodeformerManifest: ProviderManifest = {
     id: 'fal-codeformer',
     name: 'CodeFormer',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/codeformer'],
     description: 'AI face restoration — repairs degraded/damaged faces while preserving identity (fidelity dial).',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

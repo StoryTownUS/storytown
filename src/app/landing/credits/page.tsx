@@ -3,7 +3,7 @@ import '@/styles/landing.css';
 import '@/styles/public-pages.css';
 import PublicNav from '../_shared/PublicNav';
 import PublicFooter from '../_shared/PublicFooter';
-import { CREDITS, CREDITS_INTRO, MUST_STAY_LINE, OPEN_SOURCE, AI_MAKERS, LEARNED_FROM, BUILT_WITH, type Thanks } from '@/lib/credits';
+import { CREDITS, CREDITS_INTRO, MUST_STAY_LINE, OPEN_SOURCE, AI_MAKERS, MAKER_GUIDES, LEARNED_FROM, BUILT_WITH, type Thanks } from '@/lib/credits';
 
 export const metadata: Metadata = {
     title: 'Credits — Story Town',
@@ -37,6 +37,7 @@ export default function CreditsPage() {
                                 </p>
                             ))}
                             <ThanksList title="The AI makers our users work with" items={AI_MAKERS} />
+                            <ThanksList title="The makers' own prompt guides our AD reads" items={MAKER_GUIDES} />
                             <ThanksList title="We learned from" items={LEARNED_FROM} />
                             <ThanksList title="Built with the help of" items={BUILT_WITH} />
                         </div>

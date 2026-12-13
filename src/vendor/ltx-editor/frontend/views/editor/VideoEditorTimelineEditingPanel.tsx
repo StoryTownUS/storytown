@@ -1,6 +1,8 @@
 import { useFinishMarks } from '@/components/vpb/ltx/FinishFilmPanel'
 import { askConfirm, askText } from '@/components/ui/confirm-host'
 import { isPreviewTake } from '@/lib/ltx-gpu-tools'
+import { takeTag } from '@/components/vpb/ltx/finish-choices'
+import { takeSizeWords } from '@/components/vpb/ltx/take-label'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { shallow } from 'zustand/vanilla/shallow'
 import {
@@ -62,7 +64,7 @@ import { planCloseGap } from './close-gap'
 import { announceMenuOpen, onOtherMenuOpen } from '@/lib/menu-bus'
 import { useToastStore } from '@/stores/toast-store'
 import { TrackRulerMenu, type StMenuState } from './TrackRulerMenu'
-import { getUnresolvedFootage, onUnresolvedFootageChange } from '@/components/vpb/ltx/ltx-persist'
+import { getUnresolvedFootage, onUnresolvedFootageChange, cantPlayWords } from '@/components/vpb/ltx/ltx-persist'
 import type { TimelineClip, Track, SubtitleClip, Asset, TextOverlayStyle } from '../../types/project-model'
 import { trackLabel } from './track-label'
 import { ApiClient } from '../../lib/api-client'
@@ -1301,7 +1303,11 @@ export function VideoEditorTimelineEditingPanel(props: VideoEditorTimelineEditin
     if (!selectedClipIds.has(clip.id)) {
       setSelectedClipIds(expandWithLinkedClips(new Set([clip.id])))
     }
-    setClipContextMenu({ kind: 'clip', clipId: clip.id, x: e.clientX, y: e.clientY })
+    // Story Town: the timeline time under the click (same sum as the blade hover) — "Use this frame" uses it
+    // when the playhead is not on this clip.
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    const atTime = clip.startTime + (rect.width > 0 ? ((e.clientX - rect.left) / rect.width) * clip.duration : 0)
+    setClipContextMenu({ kind: 'clip', clipId: clip.id, x: e.clientX, y: e.clientY, atTime })
   }
 
   const handleTimelineBgContextMenu = (e: React.MouseEvent) => {
@@ -2865,6 +2871,10 @@ export function VideoEditorTimelineEditingPanel(props: VideoEditorTimelineEditin
                               <span className="truncate">{offlineName.get(clip.assetId) || clip.asset?.path?.split(/[\\/]/).pop() || 'file'} — click to relink</span></>}
                         </button>
                       )}
+                      {/* Story Town (recording holes 2026-12-08): a file type no browser plays (MXF…) says so ON the clip. */}
+                      {(() => { const why = clip.type === 'video' && !(clip.assetId && offlineIds.has(clip.assetId)) ? cantPlayWords(liveAsset ?? clip.asset) : null
+                        return why ? <div data-cant-play-clip={clip.id} title={why}
+                          className="absolute inset-x-0 bottom-0 z-20 pl-5 pr-2 py-0.5 text-[10px] leading-tight bg-amber-950/85 text-amber-100 truncate pointer-events-none">{why}</div> : null })()}
                       <div className="h-full flex items-center pl-5 pr-2 gap-2">
                         {clip.type === 'adjustment' ? (
                           <div className="h-8 w-8 flex-shrink-0 rounded bg-blue-800/30 border border-blue-600/30 flex items-center justify-center">
@@ -2931,10 +2941,22 @@ export function VideoEditorTimelineEditingPanel(props: VideoEditorTimelineEditin
                                 ? <span className="text-amber-300 font-semibold" data-preview-tag="" title="Plays a light preview here — every export uses the full-quality master">Preview</span>
                                 : null
                             })()}
+                            {/* StoryTown FINISH vs UPSCALE (owner GO 2026-12-08): DRAFT · W × H · N days to finish / Finished W × H. */}
                             {(() => {
-                              const resInfo = getClipResolution(clip)
-                              if (!resInfo) return null
-                              return <span className="text-zinc-400 font-semibold">{resInfo.height >= 2160 ? '4K' : `${resInfo.height}p`}</span>
+                              const a = getLiveAsset(clip)
+                              const i = clip.takeIndex ?? a?.activeTakeIndex
+                              const take = a?.takes?.length && i !== undefined ? a.takes[Math.max(0, Math.min(i, a.takes.length - 1))] : undefined
+                              const tag = clip.type === 'video' ? takeTag(take?.settings as Record<string, string> | undefined) : null
+                              // StoryTown take-label (owner 2026-12-08): the size badge = the shown take's REAL pixels ("4420 × 1872",
+                              // never "1872p"/"4K"); a take with no recorded size shows none (never the asset's other size); the
+                              // tag already saying the same pixels → no second copy.
+                              const px = take ? takeSizeWords(take) : getClipResolution(clip)?.label
+                              const size = px && px !== 'size unknown' && !tag?.text.includes(px) ? px : null
+                              return <>
+                                {tag && <span className="st-take-tag" data-kind={tag.kind} data-take-tag="">{tag.text}</span>}
+                                {tag?.kind === 'draft' && <span className="st-take-stripe" aria-hidden />}
+                                {size && <span className="text-zinc-400 font-semibold" data-clip-size="">{size}</span>}
+                              </>
                             })()}
                             {clip.speed !== 1 && <span className="text-yellow-400">{clip.speed}x</span>}
                             {clip.reversed && <span className="text-blue-400">REV</span>}
@@ -3670,6 +3692,7 @@ export function VideoEditorTimelineEditingPanel(props: VideoEditorTimelineEditin
       )}
       {clipContextMenu && (
         <ClipContextMenu
+          key={`${clipContextMenu.x},${clipContextMenu.y}`} /* Story Town 2026-12-09: a new right-click = a fresh menu, all groups closed */
           clipContextMenu={clipContextMenu}
           contextClip={contextClip}
           clipContextMenuRef={clipContextMenuRef}

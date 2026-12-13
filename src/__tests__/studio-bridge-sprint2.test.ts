@@ -345,7 +345,7 @@ describe('Studio Bridge — Registry (Sprint 2)', () => {
         const providers = getProvidersForCapability('text-to-image', keyBag);
         expect(providers.map(p => p.id)).toEqual(expectedOrder);
         // t_a2242a6f added google-nano-banana-21 (priority 2, same Google key).
-        expect(providers.map(p => p.id)).toEqual(['nano-banana', 'google-nano-banana-21', 'fal-nano-banana', 'openai', 'fal-recraft-v4']);
+        expect(providers.map(p => p.id)).toEqual(['nano-banana', 'google-nano-banana-21', 'fal-nano-banana', 'openai', 'fal-gpt-image', 'fal-recraft-v4']); // 2026-12-11: GPT Image on fal (priority 4)
     });
 
     it('returns nano-banana, fal-nano-banana, fal-seedream-edit for character-composite when all keys present', () => {

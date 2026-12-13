@@ -40,6 +40,8 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useBinAssets, useBinFolders, buildFolderTree, collectDescendantIds, binAssetKind, renameBinAsset } from '@/lib/bin-store';
+import { fillBinFacts } from '@/lib/bin-file-facts';
+import { binItemName, binItemLine, binNoPreviewWords, type BinWhere } from './ltx/take-label';
 import { setBinQuickLookOpener } from './bin-quicklook-handle';
 import { handleBinUndoKey } from '@/lib/undo/bin-undo';
 import type { BinAsset, BinFolder } from '@/lib/schema';
@@ -57,9 +59,9 @@ import BinInfoPanel from './BinInfoPanel';
 import { useBinItemActions, addBinAssetToTimeline, openBinSet } from './use-bin-item-actions';
 import { isHiddenSetPart, isSet3dFile, thumbKeyOf } from '@/lib/bin-set3d';
 import { isHiddenPrevisPart } from '@/lib/bin-previs';
-import { groupBinAssets, groupSiblingIds, mediaRole, formatBinCount, isComposePart } from '@/lib/bin-grouping';
-import { binSlateName, editResultName, isCropRecipe } from '@/lib/bin-naming';
-import { getCanvasCardDoors } from './ltx/muybridge-handle';
+import { groupBinAssets, groupSiblingIds, formatBinCount, isComposePart } from '@/lib/bin-grouping';
+import { editResultName, isCropRecipe } from '@/lib/bin-naming';
+import { getCanvasCardDoors, mediaWhereMap } from './ltx/muybridge-handle';
 import { saveExport } from '@/lib/authorship/app/export-door';
 import { ImageEditor } from '@/components/ImageEditor';
 import { putMediaToBin } from '@/lib/bin-media';
@@ -87,12 +89,14 @@ const isRecoveredLabel = (a: BinAsset): boolean => (a.label || '').trim().endsWi
    and the AD's listBin passes none. ONE rule, two doors (never a local copy). */
 const isVideoAsset = (a: BinAsset): boolean => binAssetKind(a, getCachedMimeType) === 'video';
 
-type FilterKey = 'all' | 'stills' | 'videos' | 'shots' | 'transitions' | 'edits' | 'bible' | 'sets3d' | 'previs' | 'wardrobe' | 'props' | 'audio' | 'imports';
+type FilterKey = 'all' | 'stills' | 'videos' | 'uhd' | 'shots' | 'transitions' | 'edits' | 'bible' | 'sets3d' | 'previs' | 'wardrobe' | 'props' | 'audio' | 'imports';
 
 const TYPE_FILTERS: Array<{ key: FilterKey; label: string; match: (a: BinAsset) => boolean }> = [
     { key: 'all',         label: 'All',         match: () => true },
     { key: 'stills',      label: 'Stills',      match: a => binAssetKind(a, getCachedMimeType) === 'still' },
     { key: 'videos',      label: 'Videos',      match: a => isVideoAsset(a) },
+    // bin-labels (owner 2026-12-08): the file's REAL pixels (bin-file-facts), short side ≥ 2160.
+    { key: 'uhd',         label: '4K and up',   match: a => !!a.width && !!a.height && Math.min(a.width, a.height) >= 2160 },
     { key: 'shots',       label: 'Shots',       match: a => a.type === 'shot' },
     { key: 'transitions', label: 'Transitions', match: a => a.type === 'transition' },
     { key: 'edits',       label: 'Edits',       match: a => a.type === 'edit' || a.type === 'reframe' || a.type === 'upscale' },
@@ -106,7 +110,7 @@ const TYPE_FILTERS: Array<{ key: FilterKey; label: string; match: (a: BinAsset) 
 ];
 
 /* ─── Sort modes ─── */
-type SortMode = 'newest' | 'oldest' | 'type' | 'name';
+type SortMode = 'newest' | 'oldest' | 'biggest' | 'type' | 'name';
 
 /* ─── Thumbnail size presets (Phase 7c) ─── */
 type ThumbSize = 'S' | 'M' | 'L';
@@ -399,6 +403,17 @@ export default function BinDrawer({ open, onClose, onSendToCanvas }: BinDrawerPr
     // Stable content signature so the effect below re-runs only when the asset
     // SET changes — not on every render when the parent passes a fresh array ref.
     const assetSig = useMemo(() => assets.map(a => a.mediaKey).join('|'), [assets]);
+
+    /* bin-labels (owner 2026-12-08): each file's real facts, read ONCE from its bytes and saved on it (fillBinFacts —
+       serial, skips files already read), so tiles / 4K chip / Biggest / Get Info / the AD all say the same. Open only. */
+    const allSig = useMemo(() => allAssets.filter(a => !a.facts?.checked).map(a => a.id).join('|'), [allAssets]);
+    useEffect(() => {
+        if (!open) return;
+        for (const a of allAssets) if (!a.facts?.checked && a.type !== 'set3d') void fillBinFacts(a);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, allSig]);
+    /* Where each file plays on the open timeline ("Shot 1A · Take 4"), by vault key — read when the Bin opens / changes. */
+    const whereMap = useMemo(() => (open ? mediaWhereMap() : new Map<string, BinWhere>()), [open, assetSig]);
     useEffect(() => {
         if (!open) return;                     // ← Fix #2: closed = zero work
         if (assets.length === 0) return;
@@ -469,6 +484,8 @@ export default function BinDrawer({ open, onClose, onSendToCanvas }: BinDrawerPr
                 return arr.sort((a, b) => b.createdAt - a.createdAt);
             case 'oldest':
                 return arr.sort((a, b) => a.createdAt - b.createdAt);
+            case 'biggest':   // bin-labels: by real pixel count; a size not read yet goes last
+                return arr.sort((a, b) => (b.width ?? 0) * (b.height ?? 0) - (a.width ?? 0) * (a.height ?? 0));
             case 'type':
                 return arr.sort((a, b) => a.type.localeCompare(b.type));
             case 'name':
@@ -480,7 +497,8 @@ export default function BinDrawer({ open, onClose, onSendToCanvas }: BinDrawerPr
 
     /* ── Phase 5b: Group sorted assets by (owner, role) ── */
     const assetGroups = useMemo(() => groupBinAssets(
-        binPick ? sortedAssets.filter(a => mediaRole(a.mediaKey) === binPick.role) : sortedAssets
+        // bin-labels: a pick filters by the FILE's kind (an Upscale MP4 is a clip, whatever its key says)
+        binPick ? sortedAssets.filter(a => { const k = binAssetKind(a, getCachedMimeType); return (k === 'still' ? 'image' : k) === binPick.role; }) : sortedAssets
     ), [sortedAssets, binPick]);
 
     /* ── Phase 5b: Total takes count (for header display) ── */
@@ -518,17 +536,20 @@ export default function BinDrawer({ open, onClose, onSendToCanvas }: BinDrawerPr
     // Builds Quick Look entries from a given ref→URL map. The grid's urlMap
     // holds thumbs (fine for index/labels); Quick Look resolves FULL-res on open.
     const buildQuickLookAssets = useCallback((urls: Map<string, string>): BinQuickLookAsset[] => {
-        const proj = useProjectStore.getState().project;
         const toEntry = (a: BinAsset): BinQuickLookAsset => {
-            const role = mediaRole(a.mediaKey);
+            const kind = binAssetKind(a, getCachedMimeType);   // bin-labels: the FILE's kind, never the key prefix
+            const role = kind === 'still' ? 'image' : kind;
+            const where = whereMap.get(a.mediaKey);
             const url = urls.get(a.mediaKey);
             // A clip's grid URL may be its poster THUMB (a JPEG) — that must go in
             // imageUrl, not videoUrl, or Quick Look mounts a <video> on a JPEG.
             const isThumb = !!url && url === getCachedMediaUrl(`thumb:${a.mediaKey}`);
-            const ext = role === 'video' ? 'mp4' : role === 'audio' ? 'mp3' : 'png';
             return {
                 id: a.id,
-                label: `${binSlateName(a, proj)}.${ext}`,             // self-describing, unique (= what Download saves)
+                // bin-labels: the tile's own one line ("Shot 1A · Take 4 · 4420 × 1872 · Kling O3 4K Edit"), never a file name.
+                label: where?.shot ? binItemLine(a, where, { from: true }) : [binItemName(a, where), binItemLine(a, where)].filter(Boolean).join(' · '),
+                ...(a.width && a.height ? { realSize: { w: a.width, h: a.height } } : {}),
+                ...(binNoPreviewWords(a) ? { noPreview: binNoPreviewWords(a)! } : {}),
                 imageUrl: role === 'video' ? (isThumb ? url : undefined) : url,
                 videoUrl: role === 'video' && !isThumb ? url : undefined,
                 typeBadge: role === 'video' ? 'Clip' : role === 'audio' ? 'Audio' : 'Still',
@@ -551,7 +572,7 @@ export default function BinDrawer({ open, onClose, onSendToCanvas }: BinDrawerPr
             ...toEntry(g.primary),
             takes: g.takes.length > 1 ? g.takes.map(toEntry) : undefined,   // full-res take switcher
         }));
-    }, [assetGroups]);
+    }, [assetGroups, whereMap]);
 
     const quickLookAssets = useMemo<BinQuickLookAsset[]>(
         () => buildQuickLookAssets(urlMap),
@@ -1277,6 +1298,7 @@ export default function BinDrawer({ open, onClose, onSendToCanvas }: BinDrawerPr
                         >
                             <option value="newest">Newest</option>
                             <option value="oldest">Oldest</option>
+                            <option value="biggest">Biggest</option>
                             <option value="type">By type</option>
                             <option value="name">By name</option>
                         </StSelect>
@@ -1432,6 +1454,7 @@ export default function BinDrawer({ open, onClose, onSendToCanvas }: BinDrawerPr
                                 onRenameStart={binPick ? undefined : startRename}
                                 onRenameCommit={commitRename}
                                 onRenameCancel={cancelRename}
+                                whereMap={whereMap}
                             />
                         );
                     })

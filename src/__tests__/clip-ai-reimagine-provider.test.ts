@@ -20,7 +20,7 @@ describe('pickReimagineProvider (video-to-video)', () => {
 
     it('offers the GPU by default when it is connected (no explicit pick)', async () => {
         const { pickReimagineProvider } = await import('@/components/vpb/ltx/clip-ai');
-        const av = { videoProviders: [GPU, LUMA], video: new Set<string>(), videoUpscale: false, lipsync: new Set<string>() };
+        const av = { videoProviders: [GPU, LUMA], video: new Set<string>(), lipsync: new Set<string>() };
         const { provider, downReason } = pickReimagineProvider(av);
         expect(provider?.id).toBe('comfyui-ltx');
         expect(downReason).toBeUndefined();
@@ -29,14 +29,14 @@ describe('pickReimagineProvider (video-to-video)', () => {
     it('offers the GPU when the user explicitly picked it', async () => {
         cfg = { videoProvider: 'comfyui-ltx' };
         const { pickReimagineProvider } = await import('@/components/vpb/ltx/clip-ai');
-        const av = { videoProviders: [GPU, LUMA], video: new Set<string>(), videoUpscale: false, lipsync: new Set<string>() };
+        const av = { videoProviders: [GPU, LUMA], video: new Set<string>(), lipsync: new Set<string>() };
         const { provider } = pickReimagineProvider(av);
         expect(provider?.id).toBe('comfyui-ltx');
     });
 
     it('does NOT silently fall back to a paid engine when the GPU is down and is the default', async () => {
         const { pickReimagineProvider } = await import('@/components/vpb/ltx/clip-ai');
-        const av = { videoProviders: [{ ...GPU, available: false }, LUMA], video: new Set<string>(), videoUpscale: false, lipsync: new Set<string>() };
+        const av = { videoProviders: [{ ...GPU, available: false }, LUMA], video: new Set<string>(), lipsync: new Set<string>() };
         const { provider, downReason } = pickReimagineProvider(av);
         expect(provider).toBeNull();
         expect(downReason).toMatch(/GPU/);
@@ -45,7 +45,7 @@ describe('pickReimagineProvider (video-to-video)', () => {
     it('does NOT silently fall back when the GPU is the explicit pick but is down', async () => {
         cfg = { videoProvider: 'comfyui-ltx' };
         const { pickReimagineProvider } = await import('@/components/vpb/ltx/clip-ai');
-        const av = { videoProviders: [{ ...GPU, available: false }, LUMA], video: new Set<string>(), videoUpscale: false, lipsync: new Set<string>() };
+        const av = { videoProviders: [{ ...GPU, available: false }, LUMA], video: new Set<string>(), lipsync: new Set<string>() };
         const { provider, downReason } = pickReimagineProvider(av);
         expect(provider).toBeNull();
         expect(downReason).toMatch(/GPU/);
@@ -54,14 +54,14 @@ describe('pickReimagineProvider (video-to-video)', () => {
     it('honours an explicit non-GPU pick even when the GPU is connected', async () => {
         cfg = { videoProvider: 'fal-luma-modify' };
         const { pickReimagineProvider } = await import('@/components/vpb/ltx/clip-ai');
-        const av = { videoProviders: [GPU, LUMA], video: new Set<string>(), videoUpscale: false, lipsync: new Set<string>() };
+        const av = { videoProviders: [GPU, LUMA], video: new Set<string>(), lipsync: new Set<string>() };
         const { provider } = pickReimagineProvider(av);
         expect(provider?.id).toBe('fal-luma-modify');
     });
 
     it('falls back to a paid engine only when the GPU is unavailable AND is not listed at all', async () => {
         const { pickReimagineProvider } = await import('@/components/vpb/ltx/clip-ai');
-        const av = { videoProviders: [LUMA], video: new Set<string>(), videoUpscale: false, lipsync: new Set<string>() };
+        const av = { videoProviders: [LUMA], video: new Set<string>(), lipsync: new Set<string>() };
         const { provider, downReason } = pickReimagineProvider(av);
         expect(provider?.id).toBe('fal-luma-modify');
         expect(downReason).toBeUndefined();

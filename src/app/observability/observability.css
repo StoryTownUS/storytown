@@ -419,3 +419,13 @@ button.obs-ev-row:hover .obs-ev-what { text-decoration: underline; text-decorati
 .obs-turn-row { border-bottom: 1px solid var(--tc-ln-94a3b8-08); }
 .obs-call { border-left: 1px solid var(--mx-line2); }
 .obs-pre { font-family: inherit; } /* one font on this page: the AD texts too */
+
+/* models-page-filters (owner GO 2026-12-11): Job row + Show row (status · Only my keys · search) — the same .mx-tool chips. */
+.obs-mx .mx-jobs { margin-bottom: 2px; }
+.obs-mx .mx-filt { margin-top: 2px; }
+.obs-mx .mx-sub { display: inline-flex; gap: 2px; flex-wrap: wrap; padding-left: 4px; border-left: 1px solid rgba(var(--tint-rgb), .14); }
+.obs-mx .mx-sep { width: 1px; height: 16px; margin: 0 6px; background: rgba(var(--tint-rgb), .14); }
+.obs-mx .mx-search { width: 200px; height: 26px; font-size: 12.5px; margin-left: 6px; }
+.obs-mx .mx-none-row td { padding: 14px 10px; color: var(--mx-dim2); position: static; }
+/* change-chips-both (owner GO 2026-12-11): a Change it card's clip-menu rows, one compact line at the head of the Show row. */
+.obs-mx .mx-rows { flex-wrap: nowrap; align-items: center; }

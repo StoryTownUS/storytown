@@ -345,7 +345,11 @@ async function clipFactsFor(tool: ADTool, args: Record<string, unknown>): Promis
             // H-RUN-105 (live: Aleph 2.0 made 6.1 s for a 5 s clip): changeClip sends the clip's WHOLE media file
             // (its current take), and "a video edit uses the source video's length as the output duration"
             // (https://docs.dev.runwayml.com/guides/pricing/). The card says that file's real length, not the cut.
-            const key = getClipKeyReader()?.(id)?.mediaKey;
+            // SOURCE-SIZE TRUTH: a take named by id (takeId / "take 2") is THAT take's file — the one changeClip sends.
+            const rec = getClipKeyReader()?.(id);
+            const n = Number(String(args.take ?? '').replace(/^\s*take\s*/i, ''));
+            const named = typeof args.takeId === 'string' && args.takeId ? args.takeId : Number.isInteger(n) && n >= 1 ? rec?.takes?.find((t) => t.take === n)?.key ?? undefined : undefined;
+            const key = named ?? rec?.mediaKey;
             const { probeVideoFacts } = await import('./ad-media');
             const f = key ? await probeVideoFacts(key) : null;
             return { seconds: f?.seconds ?? clip.duration, ...(f?.w && f.h ? { source: { w: f.w, h: f.h } } : {}) };
@@ -373,7 +377,8 @@ async function resolveAndPriceVideo(
         if ('error' in cell) return { usd: null, quote: null, refusal: cell.error };
         const lengthNote = [...cell.notes, ...(ask.note ? [ask.note] : [])].join(' ') || undefined;
         const quote: JobQuote | null = cell.usd == null ? null : {
-            usd: cell.usd, sizeText: cellSizeWords(cell), seconds: cell.send.seconds, engine: cellEngineWords(cell),
+            // SOURCE-SIZE TRUTH: a clip job says the clip's MEASURED pixels first ("1472 × 624 → …"), never only the setting.
+            usd: cell.usd, sizeText: `${ask.source ? `${ask.source.w} × ${ask.source.h} → ` : ''}${cellSizeWords(cell)}`, seconds: cell.send.seconds, engine: cellEngineWords(cell),
             ...(cell.send.resolution ? { setting: cell.send.resolution } : {}), ...(lengthNote ? { lengthNote } : {}),
         };
         // No money price (the maker publishes none, e.g. Akool / LivePortrait): the card says so and ALWAYS asks.
@@ -553,7 +558,13 @@ async function resolveAndPricePictureCell(tool: ADTool, args: Record<string, unk
             if (tool.key === 'upscalePicture') send = { providerOptions: { scale: Number(args.scale) === 4 ? 4 : 2 } };
             cell = pc.pictureCell(capability, want, send, tool.label);
             // leftovers-bridge (2026-11-26): Recreate now sends the engine's top size too (picture-actions.recreatePicture).
-            if ((tool.key === 'editPicture' || tool.key === 'recreatePicture') && !('error' in cell)) {
+            if (tool.key === 'editPicture' && !('error' in cell)) {
+                // LTX-RUN-FIX-2: the SAME size the run asks — the smallest that covers the source picture (sourcePictureResolution)
+                const pic = await (await import('./ad-picture-tools')).thePicture(args, { measure: true });
+                send = { resolution: pc.sourcePictureResolution(cell.engine, 'error' in pic ? undefined : pic.width, 'error' in pic ? undefined : pic.height) };
+                if (!('error' in pic)) pic.release();
+                cell = pc.pictureCell(capability, cell.cellId, send, tool.label);
+            } else if (tool.key === 'recreatePicture' && !('error' in cell)) {
                 send = { resolution: pc.defaultPictureResolution(cell.engine) };   // the engine's TOP size, as the run sends
                 cell = pc.pictureCell(capability, cell.cellId, send, tool.label);
             }
@@ -701,6 +712,29 @@ async function resolveAndPriceToolCard(args: Record<string, unknown>): Promise<J
         const node = deps?.getNodes().find((n) => n.id === cardId);
         if (!deps || !node) return null;
         if (node.data?.pending) return { usd: 0, quote: null }; // a kept, already-paid job — checking it is free
+        // AD-CHANGE-IT: a Change it card is priced by THE decider its own card + Make it use (run-modifier changeCardCell).
+        const change = await import('./ad-change-card');
+        const ctool = await change.changeToolOf(node);
+        if (ctool) {
+            const p = (node.data?.toolParams ?? {}) as Record<string, unknown>;
+            const rm = await import('@/components/vpb/run-modifier');
+            const seconds = await rm.changeCardSeconds(node.data as Record<string, unknown> | undefined); // the clip's real length (LTX-FIX)
+            let c = await rm.changeCardCell(ctool.key, p, seconds);
+            if ('error' in c) return null;
+            // TAKE SHAPE FIT (owner GO 2026-12-10): the Go-ahead promises the take's FINAL pixels (cropped to the shot) —
+            // the SAME words as the card's Size row (changeSizeLabel), so the promise = the saved take.
+            const src = await rm.changeCardSourceSize(node.data as Record<string, unknown> | undefined);
+            // change-it-polish-3: a take under the engine's height floor is SENT scaled up (video-cell sourceSendUp) — priced
+            // and sized on the SENT copy (live 2026-12-10 the Go-ahead priced Kling on the 624-px take), said in words.
+            const up = src ? (await import('@/components/vpb/ltx/video-cell')).sourceSendUp(c.run.manifestId, src) : null;
+            if (up) c = await rm.changeCardCell(ctool.key, p, seconds, undefined, up);
+            if ('error' in c || c.usd == null) return null;
+            const made = rm.changeMadeSize(c, up ?? src);
+            const sizeText = up && src ? rm.changeSentUpWords(c.words, up, src, made) : made ? rm.changeSizeLabel(made, src) : c.sizeText;
+            const quote: JobQuote = { usd: c.usd, engine: c.words, seconds: seconds != null ? Math.round(seconds * 10) / 10 : null, sizeText,
+                ...(seconds == null ? { lengthNote: 'the clip\'s length could not be read — priced at the engine\'s 5 s default' } : {}) };
+            return { usd: c.usd, quote, engine: c.words, cellId: c.pick };
+        }
         // G6: the engine the run WILL use — a named engine (name or id) matched like the run matches it.
         const pick = (await import('./ad-tool-card-picks')).engineToRun(node, args.engine);
         if (!pick) return null;
@@ -722,8 +756,8 @@ async function resolveAndPriceToolCard(args: Record<string, unknown>): Promise<J
         if (!(Number(settings.width) > 0 && Number(settings.height) > 0)) {
             const { finishingSpecForNodeType } = await import('@/components/vpb/finishing-cards');
             const spec = finishingSpecForNodeType(node.type);
-            const size = spec ? await fc.defaultSizeFor(spec, facts) : undefined;
-            if (size) { settings.width = size.w; settings.height = size.h; }
+            const size = spec ? await fc.defaultSizeFor(spec, facts, { manifestId, modelId }) : undefined;
+            if (size) { settings.width = size.w; settings.height = size.h; if (size.target) settings.upscaleTarget = size.target; }
         }
         const est = manifest.costEstimator({ type: 'video', capability: 'video-to-video', prompt: '', ...(facts.durationSec ? { duration: facts.durationSec } : {}), providerOptions: settings } as never);
         const usd = Number(est?.min ?? est?.max);
@@ -732,8 +766,10 @@ async function resolveAndPriceToolCard(args: Record<string, unknown>): Promise<J
         const row = cell ? GRID.find((r) => r.cells.includes(cell))?.name : undefined;
         const engine = `${row ?? manifest.name} · ${cell?.door.doorName ?? manifest.organization}`;
         const w = Number(settings.width), h = Number(settings.height);
+        const out = est?.sizeText ?? (w > 0 && h > 0 ? `${w}×${h}` : null); // the maker's real output size when it knows it
+        // SOURCE-SIZE TRUTH: real pixels both sides — the clip's MEASURED size → what the engine makes ("1472 × 624 → 2548 × 1080").
         const quote: JobQuote = { usd, engine, seconds: facts.durationSec != null ? Math.round(facts.durationSec * 10) / 10 : null,
-            sizeText: est?.sizeText ?? (w > 0 && h > 0 ? `${w}×${h}` : null), // the maker's real output size when it knows it
+            sizeText: out && sw > 0 && sh > 0 ? `${sw} × ${sh} → ${out.replace('×', ' × ')}` : out,
             ...(facts.durationSec == null ? { lengthNote: 'the clip\'s length could not be read — priced at the engine\'s 5 s default' } : {}) };
         return { usd, quote, engine, cellId: `${manifestId}|${modelId}` };
     } catch (err) {
@@ -904,7 +940,17 @@ export async function estimateADJobAsync(
     if (tool.key === 'previewVoice' || tool.key === 'makeLineRead' || tool.key === 'makeSceneReads') return (await import('./ad-voice-tools')).lineReadEstimate(tool.key, args);
     // Cloud GPU (owner 2026-11-14): THE pick the rent runs × RunPod's live rate × hours; unreadable market → refusal.
     if (tool.key === 'rentCloudGpu' || tool.key === 'extendCloudGpu') return (await import('./ad-cloud-gpu-tools')).gpuAskEstimate(tool.key, args);
-    if (tool.key === 'makeToolCard') return (await resolveAndPriceToolCard(args)) ?? bare(null);
+    if (tool.key === 'makeToolCard') {
+        // ad-approval-loop-2: `cardIds` = several cards behind ONE Go-ahead card — each card priced by its own run, summed;
+        // one line per card. Any card with no honest number → no number at all (the gate asks "no clear price yet").
+        const { cardIdsOf, oneCardArgs } = await import('./ad-muybridge-tools');
+        const ids = cardIdsOf(args);
+        if (!ids.length) return (await resolveAndPriceToolCard(args)) ?? bare(null);
+        const each = await Promise.all(ids.map((id) => resolveAndPriceToolCard(oneCardArgs(args, id))));
+        const lines = ids.map((id, i) => `${i + 1}. card ${id}: ${each[i]?.quote ? quoteLine(each[i]!.quote!) : each[i]?.usd === 0 ? 'no charge' : 'no clear price yet'}`).join('\n');
+        if (each.some((e) => e?.usd == null)) return { ...bare(null), lines };
+        return { usd: each.reduce((n, e) => n + e!.usd!, 0), quote: null, engine: [...new Set(each.map((e) => e!.engine).filter(Boolean))].join(', '), lines };
+    }
     // Finish the film: the plan's ONE total — each step's engine's own estimate for each shot's real size + length, summed.
     if (tool.key === 'finishFilm') {
         const e = await (await import('./ad-finish-film-tool')).finishFilmEstimate(args).catch((err) => { console.warn('[AD budget] could not price Finish the film — the AD will ask', err); return null; });

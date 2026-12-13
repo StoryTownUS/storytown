@@ -5,9 +5,12 @@
 import { useCallback, useState } from 'react';
 import type { BinAsset } from '@/lib/schema';
 import { useProjectStore } from '@/stores/project-store';
-import { resolveMediaUrls, getCachedMediaUrl } from '@/lib/media-url-cache';
+import { resolveMediaUrls, getCachedMediaUrl, getCachedMimeType } from '@/lib/media-url-cache';
 import { useTimelineSinkStore } from '@/components/vpb/ltx/timeline-sink';
-import { groupSiblingIds, isComposePart, mediaRole } from '@/lib/bin-grouping';
+import { groupSiblingIds, isComposePart } from '@/lib/bin-grouping';
+import { binAssetKind } from '@/lib/bin-store';
+import { binDownloadName } from './ltx/take-label';
+import { mediaWhereMap } from './ltx/muybridge-handle';
 import { binSlateName } from '@/lib/bin-naming';
 import { saveExport } from '@/lib/authorship/app/export-door';
 import { appToast } from '@/hooks/use-app-toast';
@@ -26,7 +29,9 @@ export function sendBinAssetToCanvas(asset: BinAsset, url: string): void {
  *  thumb) onto the LTX timeline AT THE PLAYHEAD (Premiere's Overwrite, drawer-6), video → V1, sound → A1. Resolves to the
  *  plain line "Put on V1 at 00:00:04:14.". Loud: a picture, no file, or no timeline open → throws. */
 export async function addBinAssetToTimeline(asset: BinAsset): Promise<string> {
-    const role = mediaRole(asset.mediaKey);
+    // bin-labels: the FILE's kind (an Upscale MP4 keyed 'finishing:…' was refused here as "a picture").
+    const kind = binAssetKind(asset, getCachedMimeType);
+    const role = kind === 'still' ? 'image' : kind;
     if (role === 'image') throw new Error('A picture can\'t go on the timeline by itself — make a video from it.');
     const sink = useTimelineSinkStore.getState().addToTimeline;
     if (!sink) throw new Error('The timeline is not open — open Muybridge, then try again. Nothing was added.');
@@ -135,10 +140,11 @@ export function useBinItemActions() {
     /* Download: the FULL file (a clip's grid URL is its poster thumb), slate name, through the authorship export door. */
     const download = useCallback(async (asset: BinAsset) => {
         if (asset.type === 'set3d') return downloadBinSetFiles(asset);   // bin-3d-sets: every file, plain names
-        // Extension from the media ROLE (key prefix), not `type` — saveExport then fixes it to what the bytes really are.
-        const role = mediaRole(asset.mediaKey);
-        const ext = role === 'video' ? 'mp4' : role === 'audio' ? 'mp3' : 'png';
-        const name = `${binSlateName(asset, useProjectStore.getState().project)}.${ext}`;
+        // bin-labels (owner 2026-12-08): a plain, readable name ("Leo test – Shot 1A – Take 4 – Kling O3 4K Edit – 4420x1872.mp4",
+        // take-label `binDownloadName`); extension from the FILE's kind — saveExport then fixes it to what the bytes really are.
+        const kind = binAssetKind(asset, getCachedMimeType);
+        const ext = kind === 'video' ? 'mp4' : kind === 'audio' ? 'mp3' : 'png';
+        const name = binDownloadName(asset, mediaWhereMap().get(asset.mediaKey), useProjectStore.getState().project?.name, ext);
         try {
             const url = (await resolveMediaUrls([asset.mediaKey])).get(asset.mediaKey);
             if (!url) throw new Error('the file is not in the media vault');

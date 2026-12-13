@@ -93,6 +93,7 @@ export const falLtxAlphaGenManifest: ProviderManifest = {
     id: 'fal-ltx-alpha-gen',
     name: 'LTX Alpha Gen',
     organization: 'fal.ai',
+    falEndpoints: ['lightricks/ltx-2.5/alpha-gen'],
     description: 'LTX Alpha Gen (Lightricks) via fal.ai — any clip in, a ProRes 4444 cut-out with alpha + a grayscale matte out. No green screen. $0.10/s at 1080p.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

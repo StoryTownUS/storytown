@@ -5805,97 +5805,6 @@ export const CAPABILITY_MAP: readonly ModelCapability[] = [
     ]
   },
   {
-    "manifestId": "post-processing-router:topaz-fal",
-    "provider": "fal.ai",
-    "modelId": "fal-ai/topaz/upscale/video",
-    "name": "Topaz Video Upscale (fal)",
-    "keyNeeded": "fal",
-    "jobs": [
-      {
-        "job": "upscale-video",
-        "inputs": [
-          "video"
-        ],
-        "output": "video",
-        "durationsSec": null,
-        "minSec": null,
-        "maxSec": null,
-        "lengthFollowsInput": true,
-        "resolutions": null,
-        "fps": null,
-        "aspects": null,
-        "extras": [
-          "upscale_factor 1-4 (default 2)",
-          "target_fps 16-60 (frame interpolation)",
-          "model(Proteus default, Artemis, Gaia, Nyx, Starlight...)",
-          "noise/halo/grain/compression/recover_detail",
-          "H264_output (default H265)"
-        ],
-        "pricePerSec": 0.02,
-        "priceNote": "$0.01/s output up to 720p, $0.02/s 720p-1080p, $0.08/s above 1080p; x2 at 60 fps; Gaia 2 half price",
-        "limitsNote": "output resolution = input × upscale_factor; no target_resolution param."
-      }
-    ],
-    "sources": [
-      "https://fal.ai/models/fal-ai/topaz/upscale/video",
-      "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=fal-ai/topaz/upscale/video",
-      "https://fal.ai/models/fal-ai/topaz/upscale/video/llms.txt"
-    ],
-    "verified": "2026-10-16",
-    "ourManifestDiffers": [
-      "router sends target_resolution and fps; schema has upscale_factor and target_fps instead (they're ignored → always 2×, no interpolation)",
-      "router wraps body as {input:{...}}; fal queue expects the fields at top level",
-      "cost reported null; docs give per-second pricing"
-    ],
-    "notStated": [
-      "max input duration"
-    ]
-  },
-  {
-    "manifestId": "post-processing-router:topaz-replicate",
-    "provider": "Replicate",
-    "modelId": "topazlabs/video-upscale",
-    "name": "Topaz Video Upscale (Replicate)",
-    "keyNeeded": "replicate",
-    "jobs": [
-      {
-        "job": "upscale-video",
-        "inputs": [
-          "video"
-        ],
-        "output": "video",
-        "durationsSec": null,
-        "minSec": null,
-        "maxSec": null,
-        "lengthFollowsInput": true,
-        "resolutions": [
-          "720p",
-          "1080p",
-          "4k"
-        ],
-        "fps": null,
-        "aspects": null,
-        "extras": [
-          "target_fps 15-60 (default 30)"
-        ],
-        "pricePerSec": null,
-        "priceNote": "$0.08 per unit; examples per 5 s from 720p source: →720p/30 $0.027, /60 $0.053; →1080p/30 $0.093, /60 $0.187; →4K/30 $0.373, /60 $0.747",
-        "limitsNote": "target_resolution default 1080p"
-      }
-    ],
-    "sources": [
-      "https://replicate.com/topazlabs/video-upscale",
-      "https://replicate.com/topazlabs/video-upscale/api/schema"
-    ],
-    "verified": "2026-10-16",
-    "ourManifestDiffers": [
-      "router sends 'fps'; schema field is 'target_fps'"
-    ],
-    "notStated": [
-      "max input duration"
-    ]
-  },
-  {
     "manifestId": "lipsync-router:sync-labs",
     "provider": "fal.ai",
     "modelId": "fal-ai/sync-lipsync/v2",
@@ -7075,7 +6984,8 @@ export const CAPABILITY_MAP: readonly ModelCapability[] = [
         "extras": ["prompt-required", "seed", "target-short-side"],
         "pricePerSec": null,
         "priceNote": "local, $0",
-        "limitsNote": "TOOLS-C4 (2026-11-08, owner exception): GPU door row — never merged with an API row (owner rule). LTX-2.3 native pixel-spatial upscaler (x4 IC-LoRA), from the archived /workflows/_archive_ltx23/video-pixel-upscaler-4k recipe (v2, 2026-10-18 fix). Prompt describing the source clip's actual content is MANDATORY (prompt-guided model — a wrong/generic prompt hallucinates detail onto the video). target_short_side: 1088 = clean ~1080p (any clip length); 2160 = true 4K but VRAM-heavy (a 24GB 3090 only fits SHORT clips ~13 frames at 4K; longer clips OOM — use 1088 or chunk). Status 'not connected' when the local GPU does not answer (cellTruth's needs-gpu state), usable the moment it does — this is a GENERAL clip upscaler (unlike ltx-2.5-upscale-2x below, which is LTX-takes-only). Appended surgically (NOT via the full build-capability-map.mjs regen — that pulled in unrelated research drift from other tickets; see TOOLS-GRID.md note)."
+        "limitsNote": "TOOLS-C4 (2026-11-08, owner exception): GPU door row — never merged with an API row (owner rule). LTX-2.3 native pixel-spatial upscaler (x4 IC-LoRA), from the archived /workflows/_archive_ltx23/video-pixel-upscaler-4k recipe (v2, 2026-10-18 fix). Prompt describing the source clip's actual content is MANDATORY (prompt-guided model — a wrong/generic prompt hallucinates detail onto the video). target_short_side: 1088 = clean ~1080p (any clip length); 2160 = true 4K but VRAM-heavy (a 24GB 3090 only fits SHORT clips ~13 frames at 4K; longer clips OOM — use 1088 or chunk). Status 'not connected' when the local GPU does not answer (cellTruth's needs-gpu state), usable the moment it does — this is a GENERAL clip upscaler (unlike ltx-2.5-upscale-2x below, which is LTX-takes-only). Appended surgically (NOT via the full build-capability-map.mjs regen — that pulled in unrelated research drift from other tickets; see TOOLS-GRID.md note).",
+        "maxShortEdge": 2160
       }
     ],
     "sources": [
@@ -7107,7 +7017,8 @@ export const CAPABILITY_MAP: readonly ModelCapability[] = [
         "extras": ["motion-prompt-required", "seed"],
         "pricePerSec": null,
         "priceNote": "local, $0",
-        "limitsNote": "TOOLS-C4 (2026-11-08, owner exception): GPU door row — never merged with an API row (owner rule). LTX's OWN second pass on a clip IT already made: re-encodes the take into LTX's latent space, upscales 2x via Lightricks' latent spatial upscaler, re-samples 3 steps. Keeps the exact shot (framing/motion/timing/sound). ONLY for clips LTX itself generated (needs the take's own motion_prompt) — NOT a general Finish > Upscale engine the way the x4 IC-LoRA recipe above is; kept as its own GRID cell so it is never silently missing, not folded into the general upscale-video tool list by default. 1280x704->2560x1408; 1920x1088->3840x2176. Proven 2026-10-18 on a rented A100 80GB (~10 min for a 1080p take); on a 24GB 3090 only 720p source fits (-> 1440p). Appended surgically (NOT via the full build-capability-map.mjs regen — see TOOLS-GRID.md note)."
+        "limitsNote": "TOOLS-C4 (2026-11-08, owner exception): GPU door row — never merged with an API row (owner rule). LTX's OWN second pass on a clip IT already made: re-encodes the take into LTX's latent space, upscales 2x via Lightricks' latent spatial upscaler, re-samples 3 steps. Keeps the exact shot (framing/motion/timing/sound). ONLY for clips LTX itself generated (needs the take's own motion_prompt) — NOT a general Finish > Upscale engine the way the x4 IC-LoRA recipe above is; kept as its own GRID cell so it is never silently missing, not folded into the general upscale-video tool list by default. 1280x704->2560x1408; 1920x1088->3840x2176. Proven 2026-10-18 on a rented A100 80GB (~10 min for a 1080p take); on a 24GB 3090 only 720p source fits (-> 1440p). Appended surgically (NOT via the full build-capability-map.mjs regen — see TOOLS-GRID.md note).",
+        "maxShortEdge": 2176
       }
     ],
     "sources": [
@@ -7115,6 +7026,169 @@ export const CAPABILITY_MAP: readonly ModelCapability[] = [
       "src/lib/ai/video-router.ts, src/lib/ai/comfyui-loader.ts (capability id 'video-upscale-ltx' dispatch, checked 2026-11-08)"
     ],
     "verified": "2026-11-08",
+    "ourManifestDiffers": [],
+    "notStated": []
+  },
+  {
+    "manifestId": "comfyui",
+    "provider": "ComfyUI (local)",
+    "modelId": "ltx-upscale-x2",
+    "name": "LTX-2.5 Pixel Upscaler x2",
+    "keyNeeded": "comfyui",
+    "jobs": [
+      {
+        "job": "upscale-video",
+        "inputs": ["video"],
+        "output": "video+audio",
+        "durationsSec": null,
+        "minSec": null,
+        "maxSec": null,
+        "lengthFollowsInput": true,
+        "resolutions": null,
+        "fps": null,
+        "aspects": null,
+        "extras": ["seed"],
+        "pricePerSec": null,
+        "priceNote": "local, $0",
+        "limitsNote": "ONE-DOOR (owner 2026-12-08): the old Upscale Video modifier's local GPU path, now an Upscale card engine. LTX-2.5 Pixel Spatial Upscaler x2 IC-LoRA on any clip: makes 2x the clip (short side /32, at most 2176), its sound kept. The card's Size row does not steer it (always 2x). Smoke PASS 2026-11-12 (384x192 -> 768x384, 48 s, A100).",
+        "maxShortEdge": 2176
+      }
+    ],
+    "sources": [
+      "workflows/ltx-upscale-x2/manifest.json + SMOKE.md (local recipe, checked 2026-12-08)",
+      "src/lib/ltx-gpu-tools.ts (gpuToolInputs — the inputs the Upscale card sends, checked 2026-12-08)"
+    ],
+    "verified": "2026-12-08",
+    "ourManifestDiffers": [],
+    "notStated": []
+  },
+  {
+    "manifestId": "comfyui",
+    "provider": "ComfyUI (local)",
+    "modelId": "ltx-upscale-x4",
+    "name": "LTX-2.3 Pixel Upscaler x4 (\"4K\")",
+    "keyNeeded": "comfyui",
+    "jobs": [
+      {
+        "job": "upscale-video",
+        "inputs": ["video", "text"],
+        "output": "video+audio",
+        "durationsSec": null,
+        "minSec": null,
+        "maxSec": null,
+        "lengthFollowsInput": true,
+        "resolutions": null,
+        "fps": null,
+        "aspects": null,
+        "extras": ["seed"],
+        "pricePerSec": null,
+        "priceNote": "local, $0",
+        "limitsNote": "ONE-DOOR (owner 2026-12-08): LTX-2.3 Pixel Spatial Upscaler x4 IC-LoRA (540p in -> 2160p out; short side /32, at most 2176). Grayed on the card until its real 540p -> 2160p check passes (ltx-gpu-tools.ts gpu-upscale-x4 reason).",
+        "maxShortEdge": 2176
+      }
+    ],
+    "sources": [
+      "workflows/ltx-upscale-x4/manifest.json + SMOKE.md (local recipe, checked 2026-12-08)",
+      "src/lib/ltx-gpu-tools.ts (gpuToolInputs — the inputs the Upscale card sends, checked 2026-12-08)"
+    ],
+    "verified": "2026-12-08",
+    "ourManifestDiffers": [],
+    "notStated": []
+  },
+  {
+    "manifestId": "comfyui",
+    "provider": "ComfyUI (local)",
+    "modelId": "ltx-tiled-fusion-4k",
+    "name": "LTX-2.5 Tiled Fusion — Make it 4K / 8K",
+    "keyNeeded": "comfyui",
+    "jobs": [
+      {
+        "job": "upscale-video",
+        "inputs": ["video", "text?"],
+        "output": "video+audio",
+        "durationsSec": null,
+        "minSec": null,
+        "maxSec": null,
+        "lengthFollowsInput": true,
+        "resolutions": null,
+        "fps": null,
+        "aspects": null,
+        "extras": ["seed", "output-size FullHD|4K|8K"],
+        "pricePerSec": null,
+        "priceNote": "local, $0",
+        "limitsNote": "ONE-DOOR (owner 2026-12-08): LTX-2.5 Tiled Fusion v2v — exactly 3840x2160 (4K) or 7680x4320 (8K) for a 16:9 clip (lanczos tail to the exact size). The card's Size picks the step: short edge up to 1080 = FullHD, up to 2160 = 4K, above = 8K. Smoke PASS 2026-11-11 (1920x1080 -> 3840x2176, 1696 s, A100; tail -> 3840x2160).",
+        "maxShortEdge": 4320
+      }
+    ],
+    "sources": [
+      "workflows/ltx-tiled-fusion-4k/manifest.json + SMOKE.md (local recipe, checked 2026-12-08)",
+      "src/lib/ltx-gpu-tools.ts (gpuToolInputs — the inputs the Upscale card sends, checked 2026-12-08)"
+    ],
+    "verified": "2026-12-08",
+    "ourManifestDiffers": [],
+    "notStated": []
+  },
+  {
+    "manifestId": "comfyui",
+    "provider": "ComfyUI (local)",
+    "modelId": "ltx-alpha-gen",
+    "name": "LTX-2.5 Alpha-Gen — transparent matte",
+    "keyNeeded": "comfyui",
+    "jobs": [
+      {
+        "job": "video-matte",
+        "inputs": ["video"],
+        "output": "video",
+        "durationsSec": null,
+        "minSec": null,
+        "maxSec": null,
+        "lengthFollowsInput": true,
+        "resolutions": null,
+        "fps": null,
+        "aspects": null,
+        "extras": ["ProRes 4444 + alpha master"],
+        "pricePerSec": null,
+        "priceNote": "local, $0",
+        "limitsNote": "FINISH vs UPSCALE (owner 2026-12-08, one row per job): the old Alpha Matte (your GPU) row is now an ENGINE on the Matte card. LTX-2.5 Alpha-Gen IC-LoRA: clips up to 145 frames (its model card); smoke PASS 2026-11-11 (ProRes 4444 yuva444p12le in 53 s)."
+      }
+    ],
+    "sources": [
+      "workflows/ltx-alpha-gen/manifest.json (local recipe, checked 2026-12-08)",
+      "https://docs.ltx.io/open-source-model/vfx-post-production/alpha-gen"
+    ],
+    "verified": "2026-12-08",
+    "ourManifestDiffers": [],
+    "notStated": []
+  },
+  {
+    "manifestId": "comfyui",
+    "provider": "ComfyUI (local)",
+    "modelId": "ltx-refine-details",
+    "name": "LTX-2.5 Tiled Fusion — Refine Details",
+    "keyNeeded": "comfyui",
+    "jobs": [
+      {
+        "job": "refine",
+        "inputs": ["video", "text?"],
+        "output": "video+audio",
+        "durationsSec": null,
+        "minSec": null,
+        "maxSec": null,
+        "lengthFollowsInput": true,
+        "resolutions": null,
+        "fps": null,
+        "aspects": null,
+        "extras": ["seed"],
+        "pricePerSec": null,
+        "priceNote": "local, $0",
+        "limitsNote": "FINISH vs UPSCALE (owner 2026-12-08, one row per job): the old Refine Details (your GPU) row is now an ENGINE on the Refine Details card. Not cleared to run yet (ltx-gpu-tools gpu-refine ready:false) — the card greys it with that reason."
+      }
+    ],
+    "sources": [
+      "workflows/ltx-refine-details/manifest.json (local recipe, checked 2026-12-08)",
+      "src/lib/ltx-gpu-tools.ts (gpu-refine row, checked 2026-12-08)"
+    ],
+    "verified": "2026-12-08",
     "ourManifestDiffers": [],
     "notStated": []
   },

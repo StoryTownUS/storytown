@@ -257,6 +257,19 @@ export function waitingUsageCountFor(request: NextRequest | undefined | null): n
     return userId ? waitingUsageRows(userId).length : 0;
 }
 
+/** LTX-RUN-FIX-2 (live 2026-12-10: the Bell kept "Not being saved: the cost records" after the browser saved the row):
+ *  the signed-in user's browser saved these rows itself (DELETE /api/usage/record) → off the waiting list; when no
+ *  refused row is left waiting, the cost records are healthy again. Returns how many were dropped. */
+export function confirmSavedUsage(userId: string, ids: readonly string[]): number {
+    let dropped = 0;
+    for (const id of ids) {
+        const w = outbox.rows.get(id);
+        if (w && w.row.user_id === userId) { outbox.rows.delete(id); dropped += 1; }
+    }
+    if (![...outbox.rows.values()].some((w) => w.refused)) noteCloudRecordOk('usage');
+    return dropped;
+}
+
 /** Tests only. */
 export function __resetUsageOutbox(): void {
     if (outbox.timer) clearTimeout(outbox.timer);

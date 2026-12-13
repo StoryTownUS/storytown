@@ -79,7 +79,7 @@ import { lookAtPicture, lookAtTimelineFrame } from './ad-look-tool';
 import { rentCloudGpuTool, cloudGpuStatusTool, extendCloudGpuTool, stopCloudGpuTool, cancelGpuJobTool } from './ad-cloud-gpu-tools';
 import { readRecipeSettings, setRecipeSetting, readTakeWords } from './ad-maker-tools';
 import { finishFilm } from './ad-finish-film-tool';
-import { readTimeline, listBin, importTimeline, makeSegment, addShot, makeIt4k, runGpuTool, listGpuTools, checkClipTakes, listVideoEngines, setVideoEngine, setStartFrom, changeClip, setSegmentPicture, setShotInputTool, exportShotFrameTool, unlinkShot, showShot, setShotFormat, cutMusicIntoShots, setShotSettings, setTimelineOrder, readPlayOrder, arrangeCanvasTool, connectNodes, sendSoundToCanvas, bringSoundToTimeline, sendShotsToTimeline, disconnectNodes, addToolCard, makeToolCard, setToolCard, sendToolCardToTimeline, listClipVersions, setClipVersion, putClipVersionAbove, relinkShotClipTool } from './ad-muybridge-tools';
+import { readTimeline, listBin, importTimeline, makeSegment, addShot, makeIt4k, runGpuTool, listGpuTools, checkClipTakes, listVideoEngines, setVideoEngine, setStartFrom, changeClip, setSegmentPicture, setShotInputTool, exportShotFrameTool, unlinkShot, showShot, setShotFormat, cutMusicIntoShots, setShotSettings, setTimelineOrder, readPlayOrder, arrangeCanvasTool, connectNodes, sendSoundToCanvas, bringSoundToTimeline, sendShotsToTimeline, disconnectNodes, addToolCard, makeToolCard, setToolCard, sendToolCardToTimeline, listClipVersions, setClipVersion, putClipVersionAbove, relinkShotClipTool, reuseTakeRecipe } from './ad-muybridge-tools';
 
 function ok(message: string, data?: unknown): ADToolResult {
     return { ok: true, message, data };
@@ -1206,6 +1206,7 @@ export const AD_TOOLS: readonly ADTool[] = [
     ...AD_PREVIS_PRINT_TOOLS, // previs-3-print (owner GO 2026-11-30) — appended LAST (cache order): the room's Print + the shot's previs takes (previs-print-actions)
     ...AD_PREVIS_CARD_TOOLS, // previs-4-card (owner GO 2026-11-30) — appended LAST (cache order): the Previs card cabled into a shot = its Movement (previs-card cablePrevisToShot)
     setPrevisLength, // shot-lengths (owner 2026-12-01) — appended LAST (cache order): the room's play-bar "Length" (shot-length-actions setPrevisLength)
+    reuseTakeRecipe, // take-reuse (owner GO 2026-12-11) — appended LAST (cache order): the take row's / Bin item's "↺ Reuse this recipe" (take-reuse reuseTake)
 ];
 
 export function getADTool(key: string): ADTool | undefined {

@@ -132,6 +132,7 @@ export const FAL_FLUX_3_MAX_MANIFEST: ProviderManifest = {
     // House law: display name = the maker's official name, exactly.
     name: 'FLUX 3 Max', // maker's official name; maker (Black Forest Labs) in the description, key under fal.ai
     organization: 'fal.ai',
+    falEndpoints: ['blackforestlabs/flux-3-max/image-to-video', 'blackforestlabs/flux-3-max/keyframes-to-video', 'blackforestlabs/flux-3-max/text-to-video'],
     description: 'FLUX 3 Max — BFL frontier native-audio text/image/keyframes-to-video, 5–20s, 720p/1080p, via fal.ai.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

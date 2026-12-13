@@ -179,6 +179,10 @@ export interface ADTool {
      * they always ask. May be async (muybridge-playhead 2026-11-26: the plain names it says come from THE lookup's world).
      */
     destroys?: (args: Record<string, unknown>) => string | null | Promise<string | null>;
+    /** OPTIONAL (ad-approval-loop, 2026-12-09): this free tool only ADDS something new beside its target (a tool card wired to
+     *  a clip) — the target itself is never changed and Ctrl+Z takes it back. Outside Manual, a target the brain picked is
+     *  not held for a yes (ad-executor). Set explicitly; never on a tool that moves / changes / deletes. */
+    addsOnly?: true;
     /** OPTIONAL (owner 2026-12-04): a yes only the director gives — `destroys`' card shows in EVERY approval mode (Off too),
      *  and `run` gets `ctx.card` only from their press. E.g. markCoverageRuleOnPurpose: only the director marks "On purpose". */
     directorOnly?: true;

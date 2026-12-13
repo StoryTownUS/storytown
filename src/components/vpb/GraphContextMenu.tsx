@@ -1,17 +1,20 @@
 'use client';
 
+import { finishMenu, clipFactsOf, type FinishMenu } from './ltx/finish-choices';
+import { FinishRows, UpscaleRows, type RowLook } from './ltx/FinishUpscaleRows';
+import { useOutputAspect } from '@/stores/output-aspect-store';
 import { useCloseWhenCanvasHidden } from './ltx/CanvasHost';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { IconlyHoverIcon } from '@/components/icons/IconlyHoverIcon';
 import { ICONLY_PICKS } from '@/components/icons/iconly-picks-data';
-import { CLIP_TOOLS, CLIP_TOOL_GROUPS, RUNS_BADGE, RUNS_HINT, type ClipTool } from '@/lib/clip-tools';
-import { notConnectedYet, addToolCardToClip } from './ltx/StoryTownMenuItems';
+import { CLIP_MENU_TOOLS, CLIP_TOOL_GROUPS, RUNS_BADGE, type ClipTool } from '@/lib/clip-tools';
+import { notConnectedYet, addToolCardToClip, clipRowHint, clipRowFailed } from './ltx/StoryTownMenuItems';
 import { useSegments } from '@/stores/segment-store';
 import { announceMenuOpen, onOtherMenuOpen } from '@/lib/menu-bus';
 import { FINISHING_CARDS, FINISHING_KINDS, type FinishingKind } from './finishing-cards';
 import { GRADE_CARD } from './grade-card';
-import { getMuybridgeReader, relinkShotClip } from './ltx/muybridge-handle';
+import { getMuybridgeReader, relinkShotClip, getClipKeyReader } from './ltx/muybridge-handle';
 import { useToastStore } from '@/stores/toast-store';
 import { shotName } from '@/lib/assistant-director/ad-plain-names';
 
@@ -21,13 +24,28 @@ type IK = keyof typeof ICONLY_PICKS;
 const mi = (k: IK, key?: string) => <IconlyHoverIcon key={key} gif={ICONLY_PICKS[k].gif} png={ICONLY_PICKS[k].png} size={15} still />;
 
 /* Change-this-clip tools, grouped; each group opens in place, one at a time (25 tools don't fit one list). */
-function ClipToolGroups({ onPick, disabled }: { onPick: (t: ClipTool) => void; disabled?: boolean }) {
-    const groups = CLIP_TOOL_GROUPS.filter(g => CLIP_TOOLS.some(t => t.on === 'video' && t.group === g));
-    const [openGroup, setOpenGroup] = React.useState<string>(groups[0] ?? '');
+const cardLook = (t: ClipTool): RowLook => ({
+    item: (p) => (
+        <button key={p.key} className="muybridge-context-menu__item" disabled={p.disabled} title={p.hint} onClick={() => { if (!p.disabled) p.onClick(); }}>
+            {mi(t.icon as IK)} {p.label}
+            {p.side && <span className="st-menu__badge">{p.side}</span>}
+        </button>
+    ),
+    head: (text) => <div key={`h-${text}`} className="st-menu__note">{text.toUpperCase()}</div>,
+    note: (text, key) => <div key={key ?? text} className="st-menu__note">{text}</div>,
+});
+
+function ClipToolGroups({ onPick, disabled, finish, segmentId, clipId, clip, aspect, onClose }: { onPick: (t: ClipTool) => void; disabled?: boolean;
+    /** FINISH vs UPSCALE (owner GO 2026-12-08): this take's model's Finish… submenu; null = no Finish… row. */
+    finish?: FinishMenu | null; segmentId: string; clipId?: string | null; clip?: { w?: number; h?: number; seconds?: number }; aspect: string; onClose: () => void }) {
+    const tools = CLIP_MENU_TOOLS.filter(t => t.on === 'video' && (t.id !== 'make-it-4k' || !!finish));
+    const groups = CLIP_TOOL_GROUPS.filter(g => tools.some(t => t.group === g));
+    // Owner 2026-12-09: EVERY group starts CLOSED (same as the timeline clip menu).
+    const [openGroup, setOpenGroup] = React.useState<string>('');
     return (
         <>
             {groups.map(g => {
-                const rows = CLIP_TOOLS.filter(t => t.on === 'video' && t.group === g);
+                const rows = tools.filter(t => t.group === g);
                 const isOpen = openGroup === g;
                 return (
                     <div key={g} className="muybridge-context-menu__group">
@@ -35,14 +53,16 @@ function ClipToolGroups({ onPick, disabled }: { onPick: (t: ClipTool) => void; d
                             onClick={(e) => { e.stopPropagation(); setOpenGroup(isOpen ? '' : g); }}>
                             <span>{g}</span><span className="st-menu__group-count">{rows.length}</span>
                         </button>
-                        {isOpen && rows.map(t => (
-                            <button key={t.id} className="muybridge-context-menu__item" disabled={disabled}
-                                title={disabled ? 'Make the shot first — these change a finished video' : `${t.what} — ${RUNS_HINT[t.runs]}${t.wired ? '' : ' (being connected next)'}`}
-                                onClick={() => { if (!disabled) onPick(t); }}>
+                        {isOpen && rows.flatMap(t => t.id === 'make-it-4k' && finish ? [<FinishRows key={t.id} menu={finish} segmentId={segmentId} disabled={disabled} close={onClose} look={cardLook(t)} hint={t.what} />]
+                            : t.id === 'upscale' ? [<UpscaleRows key={t.id} clipId={clipId} clip={clip} aspect={aspect} disabled={disabled} close={onClose} look={cardLook(t)} hint={t.what} />]
+                            : [
+                            <button key={t.id} className="muybridge-context-menu__item" disabled={disabled || !t.wired}
+                                title={disabled ? 'Make the shot first — these change a finished video' : clipRowHint(t)}
+                                onClick={() => { if (disabled || !t.wired) return; try { onPick(t); } catch (e) { clipRowFailed(t.name, e instanceof Error ? e.message : String(e)); } }}>
                                 {mi(t.icon as IK)} {t.name}
                                 {RUNS_BADGE[t.runs] && <span className="st-menu__badge">{RUNS_BADGE[t.runs]}</span>}
-                            </button>
-                        ))}
+                            </button>,
+                        ])}
                     </div>
                 );
             })}
@@ -368,15 +388,21 @@ export default function GraphContextMenu({ menu, onAddShot, onNewPicture, onNewB
                         )}
                         {(onExportFrame || onExportAudio) && <div className="muybridge-context-menu__divider" />}
                         {!segHasClip && <div className="st-menu__note">Make the shot first — then these change it</div>}
-                        <ClipToolGroups disabled={!segHasClip} onPick={(t) => {
+                        {(() => { const sId = (menu.nodeId ?? '').replace(/^segment-/, ''); const sg = useSegments.getState().segments.find(s => s.id === sId);
+                            const rec = sg?.clipId ? getClipKeyReader()?.(sg.clipId) : undefined;
+                            const take = rec?.takes?.find(t => t.active);
+                            const clip = clipFactsOf(take, sg?.duration); // SOURCE-SIZE TRUTH: the shown take's measured pixels
+                            const aspect = sg?.aspect || useOutputAspect.getState().aspect || '16:9';
+                            return <ClipToolGroups disabled={!segHasClip} segmentId={sId} clipId={sg?.clipId} clip={clip} aspect={aspect} onClose={onClose}
+                            finish={sg?.clipId && sg.status === 'done' ? finishMenu({ pick: sg.modelPick, takeSettings: take?.settings, aspect, clip }) : null}
+                            onPick={(t) => {
                             onClose();
                             if (t.id === 'new-take') { window.dispatchEvent(new CustomEvent('storytown:segment-new-take', { detail: { nodeId: menu.nodeId } })); return; }
                             // M-TOOLS-WIRE: tool cards and Make it 4K work from the shot card too (same doors as the timeline).
                             const segId = (menu.nodeId ?? '').replace(/^segment-/, '');
                             if (addToolCardToClip(t, useSegments.getState().segments.find(s => s.id === segId)?.clipId)) return;
-                            if (t.id === 'make-it-4k') { window.dispatchEvent(new CustomEvent('storytown:upscale-segment-4k', { detail: { id: segId } })); return; }
                             notConnectedYet(t);
-                        }} />
+                        }} />; })()}
                     </>
                 )}
             </div>

@@ -41,13 +41,13 @@ describe('the ONE retired list', () => {
         }
         expect(registered.has(r.to) || menu.has(r.to), `${r.to} is not a live model`).toBe(true);
         expect(r.source).toMatch(/^https:\/\/\S+$/);
-        expect(r.note).toMatch(/ was (deprecated|retired) by (OpenAI|Google|ElevenLabs)\b.*; now using .+$/);
+        expect(r.note).toMatch(/ was (deprecated|retired) by (OpenAI|Google|ElevenLabs|fal\.ai)\b.*; now using .+$/);
         expect(r.note.endsWith(`now using ${r.note.split('now using ')[1]}`)).toBe(true);
     });
     it('every old menu id resolves through a menu alias (a saved pick finds its row)', () => {
         const aliases = new Set(MENU_MODELS.flatMap((m) => m.aliases ?? []));
         for (const r of RETIRED_MODELS) for (const f of r.from) {
-            if (f === 'fal-elevenlabs-sfx|sound-effects-v2' || f.includes('-llm|') || f === 'elevenlabs|eleven_turbo_v2_5') continue; // manifest ids / brains / no menu row
+            if (f === 'fal-elevenlabs-sfx|sound-effects-v2' || f.includes('-llm|') || f === 'elevenlabs|eleven_turbo_v2_5' || f === 'fal-flashvsr|flashvsr') continue; // manifest ids / brains / no menu row / tool-card engine (currentEngine)
             expect(aliases.has(f), f).toBe(true);
         }
     });

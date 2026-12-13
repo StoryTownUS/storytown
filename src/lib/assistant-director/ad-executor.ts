@@ -28,7 +28,7 @@ import { beginADStep, endADStep, currentADMove } from '@/lib/undo/ad-step-undo';
 import { LOOK_ONLY_TOOLS, NO_CLICK_MARK, CLICKED_MARK, billedLine, isRefusalCard } from './ad-honesty';
 import { getUsageEvents } from '@/lib/usageStore';
 import { confirmChange, runConfirm, flawLine, wideScope, NAMED_ONLY, MEDIA_CHECKED, SELF_CHECKED, CONFIRMS } from './ad-change-check';
-import { snapshotWorld, diffWorld, idsIn, unasked, changeWords, changeSummary, type World, type WorldChange } from './ad-world';
+import { snapshotWorld, diffWorld, idsIn, unasked, changeWords, changeSummary, changeDetailLine, type World, type WorldChange } from './ad-world';
 import { claimsIn, checkLanding, checkedLine, failedLine, liveReaders, type LandingReaders, type LandingVerdict } from './ad-landing-check';
 import { landLater, factsOf, type LandSinks } from './ad-background-job';
 import type { ADParamPick, ADTool, ADToolCall, ADToolResult } from './ad-types';
@@ -128,6 +128,13 @@ export type ADExecuteOutcome = ({
         status: 'needs-approval'; tool: string; args: Record<string, unknown>; prompt: string;
         /** The money line for the approval card when a cap was evaluated (over/at-cap); absent with no cap. */
         budget?: string;
+        /** ad-approval-loop: this card only confirms a target the brain picked ("Do you want X for Y?"). Its yes re-runs
+         *  the call through every gate (`mustAsk`) — a paid / destroying step still gets its own price / overwrite card. */
+        confirmsTarget?: true;
+        /** ad-approval-loop-2: a target question with candidates — one button each (value = the candidate's id); the pick
+         *  replaces `choiceFor` in the args before the re-run. */
+        choices?: ReadonlyArray<{ label: string; value: string }>;
+        choiceFor?: import('./ad-target-check').ChoiceFor;
     }
     | { status: 'error'; result: ADToolResult });
 
@@ -564,8 +571,18 @@ async function executeGated(
     // the plain reason; several → the choices, the AD asks the director. An approved click looks the card's words up again.
     // ad-lookup-2: every changing tool's row in ONE table (ad-target-check TARGET_PARAMS) — the same path for all of them.
     // ad-lookup-3 (G-38): a call the BRAIN made (not an approved click) is also checked for a guessed target (directorTalk).
-    const looked = lookUpTargets(call.tool, args, await liveWorld(kindsOf(call.tool)), opts.fromModel && !opts.approved ? directorTalk() : null, tool.label);
+    // ad-approval-loop (cause 2): a tool that only ADDS something beside its target (`addsOnly`: free, Ctrl+Z, the target
+    // itself untouched) is not held on a brain-picked target outside Manual — none / several still stop.
+    const judge = opts.fromModel && !opts.approved && !(tool.addsOnly && tool.classification === 'reversible' && approvalModeNow() !== 'manual');
+    const looked = lookUpTargets(call.tool, args, await liveWorld(kindsOf(call.tool)), judge ? directorTalk() : null, tool.label);
     const lookup = looked.records.length ? { lookup: looked.records } : {};
+    // ad-approval-loop (cause 1, live 2026-12-09): the ONE yes/no target question is the Go-ahead card — buttons, a typed
+    // yes releases it — never an error the brain re-says as prose and re-asks after every "yes".
+    if (looked.stop?.question) {
+        const { question, choices, choiceFor } = looked.stop;
+        return { status: 'needs-approval', tool: call.tool, args, prompt: question, confirmsTarget: true, ...lookup,
+            ...(choices?.length && choiceFor ? { choices: choices.map((c) => ({ label: c.plainName, value: c.id })), choiceFor } : {}) };
+    }
     if (looked.stop) {
         const m = looked.stop.message;
         return { status: 'error', ...lookup, result: looked.stop.kind === 'ask-director'
@@ -805,6 +822,8 @@ async function worldNow(): Promise<World | null> {
  *  the by-id detail goes to the record (console → Observatory). */
 const listOf = (cs: readonly WorldChange[], toolKey = '') => {
     console.info(`[ad-executor] ${toolKey} changes (detail):`, cs.slice(0, 50).map(changeWords).join('; ') + (cs.length > 50 ? `; and ${cs.length - 50} more` : ''));
+    // take-shape-fit-2: the dev line (warn = it reaches the dev server log) — each unasked thing by id + the fields that moved.
+    console.warn(`[ad-executor] ${toolKey} NOT ASKED FOR (dev): ${cs.slice(0, 30).map(changeDetailLine).join(' | ')}${cs.length > 30 ? ` | and ${cs.length - 30} more` : ''}`);
     return changeSummary(cs);
 };
 

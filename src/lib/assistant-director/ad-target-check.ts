@@ -178,7 +178,8 @@ export const TARGET_PARAMS: Readonly<Record<string, TargetSpec>> = {
     disconnectNodes: { sourceNodeId: 'canvas-card', targetNodeId: 'canvas-card' },
     bringSoundToTimeline: { nodeId: 'canvas-card' },
     addToolCard: { clipId: 'clip', cardId: 'canvas-card', nearCardId: 'canvas-card' },
-    makeToolCard: { cardId: 'canvas-card' },
+    reuseTakeRecipe: { clipId: 'clip', binAssetId: 'bin-item' },
+    makeToolCard: { cardId: 'canvas-card', cardIds: 'canvas-cards' },
     setToolCard: { cardId: 'canvas-card' },
     sendToolCardToTimeline: { cardId: 'canvas-card', resultId: 'not-yet' },
     addCanvasCard: { nearCardId: 'canvas-card', toShot: 'muybridge-shot' },
@@ -370,6 +371,8 @@ export function directorTalk(): DirectorTalk | null {
         recentAD: turns.slice(from, at).filter((t) => !said(t)).map((t) => `${t.content} ${t.step ?? ''}`).join('\n'),
         onScreen: [pc?.focusedShotId, pc?.focusedSceneId, pc?.selectedEntityId, useADConversationStore.getState().shotFocus?.shotId,
             ...useSegments.getState().selectedIds, ...(getMuybridgeReader()?.().selectedClipIds ?? [])].filter((x): x is string => !!x),
+        // ad-card-target-3: from EVERY turn of the job (a studio note is hidden) — made by a tool, or picked on a choice card.
+        madeHere: jobTurns().flatMap((t) => [...(t.madeCards ?? []), ...(t.picked ?? [])]),
     };
 }
 
@@ -385,7 +388,19 @@ export interface TargetLookup {
     /** id → plain name of every resolved target (the card's words swap an id the tool put in for its name). */
     named: LookupChoice[];
     /** Set = stop before anything runs or asks: `none` → wrong-target, `several` / a guess (G-38) → the director's choice. */
-    stop?: { message: string; kind: 'wrong-target' | 'ask-director' };
+    stop?: { message: string; kind: 'wrong-target' | 'ask-director'; question?: string;
+        /** ad-approval-loop-2: the candidates the choice card shows (one button each, by id) + where a pick goes. */
+        choices?: LookupChoice[]; choiceFor?: ChoiceFor };
+}
+
+/** ad-approval-loop-2: which param (and which word of a list param) the director's pick on a choice card replaces. */
+export interface ChoiceFor { param: string; word: string }
+/** The call's args with the director's pick (a candidate id) in place of the word the brain sent. Pure. */
+export function withChoice(args: Record<string, unknown>, at: ChoiceFor, id: string): Record<string, unknown> {
+    const v = args[at.param];
+    const swap = (x: unknown) => (String(x).trim() === at.word ? id : x);
+    const next = Array.isArray(v) ? v.map(swap) : typeof v === 'string' && v.includes(',') ? v.split(',').map((x) => swap(x.trim())).join(',') : id;
+    return { ...args, [at.param]: next };
 }
 
 /** On an ask card's args only: the AD's own words per param, so the approved click looks them up AGAIN. Never reaches a tool. */
@@ -420,14 +435,18 @@ export function lookUpTargets(toolKey: string, argsIn: Record<string, unknown>, 
         const words = each ? said.split(',').map((x) => x.trim()).filter(Boolean) : [said];
         const found: Lookup[] = [];
         for (const w of words) {
-            const f = resolveTarget(each ?? (kind as LookupKind), w, world);
+            const found1 = resolveTarget(each ?? (kind as LookupKind), w, world);
+            // ad-card-target-3 (live 2026-12-10: "Performance-reimagine" / "the Reimagine card" fit Shot 1A's AND Shot 1C's):
+            // words that fit several, ONE of them the AD's own (made / picked here) → that one, by id.
+            const own = found1.status === 'several' ? found1.choices.filter((c) => talk?.madeHere?.includes(c.id)) : [];
+            const f: Lookup = own.length === 1 ? { status: 'one', target: own[0] } : found1;
             records.push(lookupRecord(param, f));
             if (f.status === 'none') return out({ message: kind === 'storyboard-shot' ? existsCheck(w) ?? f.reason : f.reason, kind: 'wrong-target' });
-            if (f.status === 'several') return out({ message: severalQuestion(w, f.choices), kind: 'ask-director' });
+            if (f.status === 'several') return out({ message: severalQuestion(w, f.choices), kind: 'ask-director', question: `Which one is “${w}”?`, choices: f.choices.slice(0, 8), choiceFor: { param, word: w } });
             // ad-lookup-3 (G-38): a target the brain picked that the director never named / sees / just talked about → asked.
             const g = talk ? groundTarget(each ?? (kind as LookupKind), f.target, world, talk, label) : null;
             if (g) records[records.length - 1].grounded = g.grounded;
-            if (g?.stop) return out({ message: g.stop, kind: 'ask-director' });
+            if (g?.stop) return out({ message: g.stop, kind: 'ask-director', ...(g.question ? { question: g.question } : {}), ...(g.choices ? { choices: g.choices, choiceFor: { param, word: w } } : {}) });
             found.push(f);
         }
         const targets = found.map((f) => (f as Extract<Lookup, { status: 'one' }>).target);

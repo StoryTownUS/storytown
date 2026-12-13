@@ -38,7 +38,6 @@ vi.mock('@/components/vpb/ltx/clip-ai', () => ({
             },
         ],
         video: new Set<string>(['text-to-video', 'image-to-video']),
-        videoUpscale: false,
         lipsync: new Set<string>(),
     }),
     // Other exports are imported by the provider-pick resolver's module graph.

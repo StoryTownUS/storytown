@@ -2232,8 +2232,10 @@ export const useProjectStore = create<ProjectStoreState>()((set, get) => ({
     updateBinAsset: (id, patch) => {
         _mutate(set, get, (p) => {
             if (!p.binAssets) return;
-            const asset = p.binAssets.find(a => a.id === id);
-            if (asset) Object.assign(asset, patch);
+            // A NEW object (never Object.assign in place): memoised Bin tiles and `find(id)` selectors compare by
+            // reference — an in-place change left every tile on "size unknown" (bin-facts-fill lock).
+            const i = p.binAssets.findIndex(a => a.id === id);
+            if (i >= 0) p.binAssets[i] = { ...p.binAssets[i], ...patch };
         });
     },
 

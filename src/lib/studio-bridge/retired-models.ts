@@ -73,6 +73,15 @@ export const RETIRED_MODELS: readonly RetiredModel[] = [
         note: 'Gemini 3.5 Flash was deprecated by Google (it already runs as Gemini 3.6 Flash); now using Gemini 3.6 Flash',
         source: 'https://aistudio.google.com/docs/deprecations',
     },
+    {
+        // fal's FlashVSR page: "This endpoint is deprecated — This model is no longer supported." (checked 2026-11-08 and
+        // 2026-12-08). Its successor on fal is FlashVSR+ by the same lab (OpenImagingLab), openimaginglab/flashvsr-plus.
+        from: ['fal-flashvsr|flashvsr'],
+        names: ['FlashVSR', 'FlashVSR Video Upscale', 'FlashVSR · fal.ai'],
+        to: 'fal-flashvsr-plus|flashvsr-plus',
+        note: 'FlashVSR was deprecated by fal.ai ("no longer supported"); now using FlashVSR+',
+        source: 'https://fal.ai/models/fal-ai/flashvsr/upscale/video',
+    },
 ];
 
 const BY_FROM = new Map(RETIRED_MODELS.flatMap((r) => r.from.map((f) => [f, r] as const)));
@@ -88,6 +97,14 @@ export function retiredPick(idOrWords: string | undefined): RetiredModel | undef
 export function currentModelId(manifestId: string, modelId: string): string {
     const r = BY_FROM.get(`${manifestId}|${modelId}`);
     return r && r.to.startsWith(`${manifestId}|`) ? r.to.slice(manifestId.length + 1) : modelId;
+}
+
+/** A saved tool-card engine `{manifestId, modelId}` → the engine that runs now (+ the note to say), or itself. */
+export function currentEngine<T extends { manifestId: string; modelId: string }>(e: T): T & { retiredNote?: string } {
+    const r = BY_FROM.get(`${e.manifestId}|${e.modelId}`);
+    if (!r) return e;
+    const sep = r.to.indexOf('|');
+    return { ...e, manifestId: r.to.slice(0, sep), modelId: r.to.slice(sep + 1), retiredNote: r.note };
 }
 
 /** A saved brain "provider:model" (google:gemini-3.5-flash, fal:google/gemini-3.5-flash) → the current brain + the note. */

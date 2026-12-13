@@ -104,7 +104,7 @@ describe('2 — a Merge-over send switches the green foreground above it OFF', (
         expect(pc[0].enabled).toBe(false);
     });
     it('the clip menu has Enable / Disable; the card button and the AD use the SAME send extras', () => {
-        expect(src('vendor/ltx-editor/frontend/views/editor/ClipContextMenu.tsx')).toMatch(/label=\{contextClip\.enabled === false \? 'Enable' : 'Disable'\}/);
+        expect(src('vendor/ltx-editor/frontend/views/editor/ClipContextMenu.tsx')).toMatch(/tip=\{contextClip\.enabled === false \? 'Enable' : 'Disable'\}/);
         expect(src('components/vpb/MuybridgeMergeNode.tsx')).toMatch(/\.\.\.\(await liveMergeSendExtras\(\)\)/);
         expect(src('lib/assistant-director/ad-muybridge-tools.ts')).toMatch(/sendMergeResultToTimeline\(cardId, \{ \.\.\.deps, addSegmentVersion, \.\.\.\(await liveMergeSendExtras\(\)\) \}\)/);
     });

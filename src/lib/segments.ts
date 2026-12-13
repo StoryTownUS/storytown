@@ -60,6 +60,8 @@ export interface PendingTakeJob {
     isNewTake: boolean;
     /** ms epoch this pending state started (informational only). */
     startedAt: number;
+    /** UPRES LADDER: extra take-settings rows the landed take carries (a native finish: "Finished from" …). */
+    takeRows?: Record<string, string>;
 }
 
 /** A take the maker MADE (and billed) that StoryTown couldn't download/save. The maker's own
@@ -200,6 +202,10 @@ export interface Segment {
     size?: string;
     /** Shot encode quality — standard (faster/smaller) or high (default). fal's enum; other providers ignore it. */
     bitrateMode?: 'standard' | 'high';
+    /** UPRES LADDER (owner 2026-12-08): the size picker's "Draft" row on an engine with a MAKER draft (Seedance 2.5 480p,
+     *  FLUX 3 720p) — the run sends the maker's draft switch and the take keeps what its finish needs (lib/maker-draft).
+     *  Picking any other size clears it (SegmentSettings sizePatch). Not `isDraft` (that is an unplaced shot card). */
+    makerDraft?: boolean;
     /** DEPRECATED (owner v1.98): there is no take length — a take slices exactly the shot's
      *  own length. Legacy saved values are ignored everywhere; kept on the type only so old
      *  persisted segments still parse. */
@@ -291,7 +297,9 @@ export function newSegmentVersionId(): string {
  *  call `original` is ignored (there is already one in the list). */
 export function addSegmentVersionEntry(
     seg: Segment,
-    entry: { mediaKey: string; name: string; madeBy: string; takeIndex: number },
+    entry: { mediaKey: string; name: string; madeBy: string; takeIndex: number;
+        /** take-no-switch (owner 2026-12-10): add the take WITHOUT making it the shown one (a Change it result). */
+        keepShown?: boolean },
     original?: { mediaKey: string; takeIndex: number } | null,
 ): { segment: Segment; version: SegmentVersion } {
     const existing = seg.versions ?? [];
@@ -300,7 +308,8 @@ export function addSegmentVersionEntry(
         : existing;
     const version: SegmentVersion = { id: newSegmentVersionId(), takeIndex: entry.takeIndex, mediaKey: entry.mediaKey, name: entry.name, madeBy: entry.madeBy, at: Date.now() };
     const versions = [...base, version];
-    return { segment: { ...seg, versions, currentVersionId: version.id, updatedAt: Date.now() }, version };
+    const currentVersionId = entry.keepShown ? (seg.currentVersionId ?? (base !== existing ? base[0].id : undefined)) : version.id;
+    return { segment: { ...seg, versions, currentVersionId, updatedAt: Date.now() }, version };
 }
 
 /** TOOLS-A, pure (tested): switch which version is current. Returns null when that version id

@@ -15,7 +15,8 @@ import { useEditorActions, useEditorStore, useEditorGetState } from '../views/ed
 import {
   folderLinksSupported, linkFilesFromFolder, pickOneLocalFile, makeThumbnail, mediaSize, saveThumbnail,
 } from '@/lib/local-footage'
-import { rememberAssetLocal, reportOfflineFootage } from '@/components/vpb/ltx/ltx-persist'
+import { rememberAssetLocal, reportOfflineFootage, reportUnplayableFootage, cantPlayWords } from '@/components/vpb/ltx/ltx-persist'
+import { noteTimelineImport } from '@/lib/app-events/host'
 import { peekPendingImport, setPendingImport } from '@/components/vpb/ltx/muybridge-handle'
 
 /** Real LTX Desktop (Electron) — not Story Town's web stand-in. */
@@ -544,6 +545,11 @@ export function ImportTimelineModal({ projectId }: ImportTimelineModalProps) {
       }
       // Story Town: files the import couldn't find are NOT silently dropped — they are named, offline.
       reportOfflineFootage(getEditorState().editorModel.assets)
+      // Story Town (recording holes 2026-12-08): a file type no browser plays is said on the clip + once in the Bell, and
+      // the import writes ONE app-event line (clips · files linked · can't play).
+      reportUnplayableFootage(getEditorState().editorModel.assets)
+      const cantPlay = refsToImport.filter(r => cantPlayWords({ type: r.type, path: '', prompt: r.name || getFilenameFromPath(r.path) })).length
+      noteTimelineImport({ format: parsedTimeline.format, clips: parsedTimeline.clips.length, files: refsToImport.length, linked: refsToImport.length - skipped, cantPlay })
       closeModal()
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)

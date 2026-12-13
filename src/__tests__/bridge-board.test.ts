@@ -37,11 +37,15 @@ function renderBoard(): string {
     const live = PROVIDERS.filter(m => !m.comingSoon);
     const kinds = allKeyKinds();
     const caps = Object.keys(CAPABILITY_CATEGORY) as Capability[];
+    // A job a manifest does = its own capabilities OR a model's ability tag (TOOLS-G2a: upscale / refine / finish-draft
+    // sit on the model, the manifest says 'video-to-video'). Reading only the manifest showed upscale-video "proven: none"
+    // although SeedVR2 (wireVerified) runs it.
+    const does = (m: (typeof live)[number], c: Capability) => m.capabilities.includes(c) || m.models.some(x => (x.capabilities as readonly string[] | undefined)?.includes(c));
     const out: string[] = [];
     out.push('# Studio Bridge board — GENERATED, do not edit');
     out.push('');
     out.push('Built from the manifests by `src/__tests__/bridge-board.test.ts`. Rebuild: `UPDATE_BOARD=1 npx vitest run bridge-board`.');
-    out.push('✅ = proven by a real run (route() uses it) · ⏳ = written, not proven yet (route() skips it).');
+    out.push('✅ = proven by a real run (route() uses it) · ⏳ = written, not proven yet (route() skips it) · ✖ = retired by the maker (never offered, refused if named).');
     out.push('');
     out.push('## Per key — what it runs');
     out.push('');
@@ -49,9 +53,10 @@ function renderBoard(): string {
     out.push('|---|---|---|');
     for (const k of kinds) {
         const ms = live.filter(m => m.auth.clientField === k.clientField);
-        const jobs = caps.filter(c => ms.some(m => m.capabilities.includes(c)))
-            .map(c => `${JOB_NAMES[c] ?? c}${ms.some(m => m.wireVerified && m.capabilities.includes(c)) ? ' ✅' : ' ⏳'}`);
-        const engines = ms.map(m => `${m.name}${m.wireVerified ? '' : ' ⏳'}`);
+        const jobs = caps.filter(c => ms.some(m => does(m, c)))
+            .map(c => `${JOB_NAMES[c] ?? c}${ms.some(m => m.wireVerified && does(m, c)) ? ' ✅' : ' ⏳'}`);
+        // A maker-retired door (retiringAt) stays on the board, marked with its date — never silently dropped.
+        const engines = ms.map(m => `${m.name}${m.retiringAt ? ` ✖ retired by the maker ${m.retiringAt.slice(0, 10)}` : m.wireVerified ? '' : ' ⏳'}`);
         out.push(`| ${k.label}${k.local ? ' (your computer)' : ''} \`${k.clientField}\` | ${jobs.join(', ') || '—'} | ${engines.join('; ')} |`);
     }
     out.push('');
@@ -60,12 +65,23 @@ function renderBoard(): string {
     out.push('| Job | Proven keys | Not proven yet | Free on your computer |');
     out.push('|---|---|---|---|');
     for (const c of caps) {
-        const ms = live.filter(m => m.capabilities.includes(c));
+        const ms = live.filter(m => does(m, c));
         const lbl = (f: string) => kinds.find(k => k.clientField === f)?.label ?? f;
         const ok = [...new Set(ms.filter(m => m.wireVerified).map(m => lbl(m.auth.clientField)))];
         const not = [...new Set(ms.filter(m => !m.wireVerified).map(m => lbl(m.auth.clientField)))].filter(x => !ok.includes(x));
         const dev = LOCAL_TOOLS.filter(t => t.capability === c).map(t => t.tool);
         out.push(`| ${JOB_NAMES[c] ?? c} | ${ok.join(', ') || '**none**'} | ${not.join(', ') || '—'} | ${dev.join(', ') || '—'} |`);
+    }
+    out.push('');
+    // GUIDE FRAMES (owner GO 2026-12-09): each model's own guide-frame ability (ModelSpec.guideFrames) — the owner's map.
+    out.push('## Guide frames on a video edit');
+    out.push('');
+    out.push('| Engine | Model | Guide frames |');
+    out.push('|---|---|---|');
+    for (const m of live) for (const x of m.models) {
+        const g = x.guideFrames;
+        if (!g) continue;
+        out.push(`| ${m.name} | ${x.name} | ${g.kind === 'pinned' ? `pinned at exact frames, up to ${g.max}${g.excludes ? ` (not with \`${g.excludes}\`)` : ''}` : `Start + End only (\`${g.start}\` / \`${g.end}\`)`} |`);
     }
     out.push('');
     out.push('## Free tools on your computer (no key, nothing leaves the browser)');

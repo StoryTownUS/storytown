@@ -10,6 +10,10 @@ export async function POST(request: NextRequest) {
     const startTime = Date.now();
     try {
         const body = await request.json();
+        // A blob: address lives only in the sender's browser — no engine can read it (live 2026-12-08, Runway). Loud, nothing spent.
+        if (typeof body.drivingVideo === 'string' && body.drivingVideo.startsWith('blob:')) {
+            return Response.json({ error: "Couldn't send the clip: it was a blob: address (it lives only in your browser). Nothing was spent." }, { status: 400 });
+        }
         const keyBag = await resolveKeyBag(request, keyBagFromRequest(body)); // KEY-G1 guest pass
 
         const req: VideoRequest = {
@@ -36,6 +40,14 @@ export async function POST(request: NextRequest) {
             // Engine pick — resolveVideoDoor(..., req.modelId, ...) already consumes this
             // and sets providerOptions.model; without it the door's own default model ran.
             modelId: body.modelId,
+            // LTX-FIX (2026-12-10): the Change it clip's real length (frame-billed doors price it, as the card did).
+            ...(Number(body.sourceSeconds) > 0 ? { sourceSeconds: Number(body.sourceSeconds) } : {}),
+            // CHANGE-CARDS-ONE-FACE (2026-12-09): a Change it card's Draft (the maker's own draft, ModelSpec.draft) and
+            // its extra picture (the router's ONE reference plan decides if the engine takes it, loud when it can't).
+            ...(body.makerDraft === true ? { makerDraft: true } : {}),
+            ...(Array.isArray(body.referenceImages) && body.referenceImages.length ? { referenceImages: body.referenceImages } : {}),
+            // CHANGE-CARDS-SETTINGS: the picked engine's own card settings (ModelSpec.cardSettings) → the manifest.
+            ...(body.cardSettings && typeof body.cardSettings === 'object' && !Array.isArray(body.cardSettings) ? { cardSettings: body.cardSettings } : {}),
         };
 
         const result = await routeVideo(req, keyBag);

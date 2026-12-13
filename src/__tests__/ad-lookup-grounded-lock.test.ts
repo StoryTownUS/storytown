@@ -94,11 +94,11 @@ describe('G-38: the app stops a guessed target', () => {
         chat(['user', 'Move the shot one second later']);
         const before = JSON.stringify(clips);
         const out = await brainMoves('Shot 1A', 1);
-        expect(out.status).toBe('error');
-        if (out.status === 'error') {
-            expect(out.result.errorKind).toBe('ask-director');
-            expect(out.result.message).toMatch(/Which shot\?.*Shot 1A, Shot 1B, Shot 1C, Shot 1D, Shot 1E, Shot 1F\. Nothing was changed\./);
-            expect(out.result.message).not.toMatch(/seg-|v-a/);
+        // ad-approval-loop-2: "Which shot?" is the choice card — a button per shot (plain names; ids only as values).
+        expect(out.status).toBe('needs-approval');
+        if (out.status === 'needs-approval') {
+            expect(out.prompt).toMatch(/^Which shot/);
+            expect(out.choices?.map((c) => c.label)).toEqual(['Shot 1A', 'Shot 1B', 'Shot 1C', 'Shot 1D', 'Shot 1E', 'Shot 1F']);
         }
         expect(out.lookup?.[0]).toMatchObject({ grounded: 'asked' });
         expect(JSON.stringify(clips)).toBe(before);
@@ -152,11 +152,8 @@ describe('G-39: "recent" counts only ONE named shot', () => {
         const before = JSON.stringify(clips);
         for (const [shot, to] of [['Shot 1B', 6], ['Shot 1A', 1]] as const) {
             const out = await brainMoves(shot, to);
-            expect(out.status, shot).toBe('error');
-            if (out.status === 'error') {
-                expect(out.result.errorKind).toBe('ask-director');
-                expect(out.result.message).toMatch(/Which shot\?.*The shots are: Shot 1A, Shot 1B, Shot 1C/);
-            }
+            expect(out.status, shot).toBe('needs-approval'); // ad-approval-loop-2: the choice card, 1A and 1B first
+            if (out.status === 'needs-approval') expect(out.choices?.slice(0, 3).map((c) => c.label)).toEqual(['Shot 1A', 'Shot 1B', 'Shot 1C']);
             expect(out.lookup?.[0]).toMatchObject({ grounded: 'asked' });
         }
         expect(JSON.stringify(clips)).toBe(before);
@@ -181,9 +178,9 @@ describe('G-39: "recent" counts only ONE named shot', () => {
     it('the director names 1A; the brain moves Shot 1B "to make room" (1B named just before) → asked, nothing moved', async () => {
         chat(['user', 'look at Shot 1B'], ['assistant', 'Shot 1B runs 5–10 s.'], ['user', 'move Shot 1A one second later']);
         const out = await brainMoves('Shot 1B', 30);
-        expect(out.status).toBe('error');
-        // ad-ask-not-retry fix 1: the director named ANOTHER one → the stop says so and asks ONE question (no shot list).
-        if (out.status === 'error') expect(out.result.message).toMatch(/the director asked for Shot 1A[^—]*— not Shot 1B[^.]*\. Ask: "[^"]+" and wait\./);
+        // ad-approval-loop-2: the director named ANOTHER one → the choice card: the named one first, then the brain's pick.
+        expect(out.status).toBe('needs-approval');
+        if (out.status === 'needs-approval') expect(out.choices?.map((c) => c.label)).toEqual(['Shot 1A', 'Shot 1B']);
         expect(out.lookup?.[0]).toMatchObject({ grounded: 'asked' });
         expect(moves).toEqual([]);
     });

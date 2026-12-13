@@ -32,6 +32,7 @@ returned width×height) and add it as `measured`. Kept in sync with `UNKNOWN_SIZ
 | `openrouter-video:minimax/hailuo-3` | 1440p: 9:16, 1:1 | https://openrouter.ai/api/v1/videos/models | supported_sizes null; 16:9 measured |
 | `openrouter-video:minimax/hailuo-3-max` | 480p: 9:16, 1:1 · 720p: 16:9, 9:16, 1:1 | https://openrouter.ai/api/v1/videos/models | supported_sizes null |
 | `openrouter-video:x-ai/grok-imagine-video-1.5` | 480p: 9:16, 1:1 · 720p: 9:16, 1:1 · 1080p: 16:9, 9:16, 1:1 | https://openrouter.ai/api/v1/videos/models | supported_sizes null for 1.5 (the older grok-imagine-video's list doesn't count) |
+| `fal-ltx:ltx-2-5-shot-edit` | 720p, 1080p: the source clip's shape | https://fal.ai/models/lightricks/ltx-2.5/shot-edit/llms.txt | no size input (only the source clip, ≤1920×1080); fal prints no output pixels — expected the source's size, not yet measured (LTX-LATEST 2026-12-10) |
 
 ## measured 2026-11-13 (step 3 paid run, through the AD; file read back from the vault)
 - `fal-kling:kling-v2.6` 1080p 16:9 → 1920×1080, 5 s asked → 5.042 s

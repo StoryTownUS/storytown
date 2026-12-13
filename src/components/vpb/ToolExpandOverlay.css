@@ -1,0 +1,33 @@
+/* ToolExpandOverlay — the SAME card, big (near-full-screen). Frame/close/monitor = PerfReimagineBody.css. */
+/* The open Bin (BinDrawer.css: z 10001, right = the AD dock / floating AD, width --bin-width) sits above this window:
+   stop at its left edge so nothing (+ Add, ✕, Make it) is ever under it. Copied from ImageEditLightbox.css .iel-backdrop.bin-open. */
+.tool-expand-backdrop.bin-open { right: calc(var(--bin-width, 300px) + var(--ad-dock-w, 0px) + var(--ad-float-right, 0px)); transition: right 0.18s ease-out; }
+.tool-expand-backdrop.bin-open .tool-expand { max-width: calc(100% - 24px); }
+@media (max-width: 900px) { .tool-expand-backdrop.bin-open { right: 0; } }
+.muybridge-perf-overlay__content.tool-expand { width: min(1280px, 96vw); max-height: 94vh; }
+.tool-expand__screen { max-height: 58vh; }
+.tool-expand__switch { display: inline-flex; border: 1px solid rgba(var(--tint-rgb), 0.18); border-radius: 4px; overflow: hidden; margin-left: auto; }
+.tool-expand__switch button { padding: 1px 10px; font-size: 11px; color: rgba(var(--tint-rgb), 0.6); background: none; border: 0; cursor: pointer; }
+.tool-expand__switch button.is-on { background: #2a2140; color: #e0c8ff; }
+.tool-expand__controls { display: flex; flex-direction: column; gap: 8px; padding: 10px 2px 0; font-size: 13px; }
+.tool-expand__controls textarea { min-height: 96px; font-size: 13px; }
+.tool-expand__controls .picture-slot--big, .tool-expand__controls .dv-frame { min-height: 96px; }
+.tool-expand__foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 2px 2px; }
+
+/* GUIDE FRAMES strip (GuideFramesTimeline.tsx, owner GO 2026-12-09) — track / pins reuse KeyframeTimeline.css. */
+.guide-strip--mini { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-secondary, #aaa); padding: 2px 0; }
+.guide-strip__minis { display: inline-flex; gap: 2px; }
+.guide-strip__mini { width: 22px; height: 14px; object-fit: contain; background: rgba(0, 0, 0, 0.35); border-radius: 2px; }
+.guide-strip__track { height: 92px; }
+.guide-strip__pin { display: flex; flex-direction: column; align-items: center; gap: 2px; transform: translateX(-50%); cursor: grab; }
+.guide-strip__time { font-size: 10px; color: var(--text-tertiary, #888); }
+.guide-strip__bare { font-size: 9px; color: var(--accent-amber, #e0a040); max-width: 96px; text-align: center; line-height: 1.1; }
+.guide-strip__look { font-size: 10px; padding: 1px 6px; border-radius: 4px; background: var(--surface-hover, rgba(255, 255, 255, 0.06));
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08)); color: var(--text-secondary, #aaa); cursor: pointer; }
+.guide-strip__spots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.guide-strip__spot { display: flex; flex-direction: column; gap: 6px; }
+.guide-strip__spot .guide-strip__pin { transform: none; align-items: flex-start; cursor: default; position: relative; }
+.guide-strip__empty { display: flex; gap: 6px; flex-wrap: wrap; }
+.muybridge-tool-param-row.is-off .muybridge-tool-param-label { opacity: 0.5; }
+/* "+ Add" can't pin now (max reached / no clip): looks off but stays clickable, so the click SAYS why (loud, never a dead button). */
+.guide-strip .kf-timeline__add-btn[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }

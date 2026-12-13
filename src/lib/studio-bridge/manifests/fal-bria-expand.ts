@@ -64,6 +64,7 @@ export const falBriaExpandManifest: ProviderManifest = {
     id: 'fal-bria-expand',
     name: 'Bria Expand',
     organization: 'fal.ai',
+    falEndpoints: ['fal-ai/bria/expand'],
     description: 'Canvas-extend / Expand (Bria Expand Image, licensed-data trained, no mask needed — just the frame geometry) via fal.ai.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

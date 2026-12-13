@@ -95,6 +95,7 @@ export const falBriaErasePromptManifest: ProviderManifest = {
     id: 'fal-bria-erase-prompt',
     name: 'Bria Video Eraser (prompt)',
     organization: 'fal.ai',
+    falEndpoints: ['bria/video/erase/prompt'],
     description: 'Text-prompt-driven object/person removal from a clip, no mask needed — Bria, via fal.ai. $0.14/s.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',

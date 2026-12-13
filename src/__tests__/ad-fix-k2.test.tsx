@@ -182,8 +182,8 @@ describe('AD-FIX K2 · 4. MT-2 take facts · MT-9 wait words', () => {
             session: { transport: { currentTime: 0, timelineInOutMap: {} } },
         };
         const snap = buildTimelineSnapshot(state, [seg({ id: 'seg-1b', clipId: 'c1', modelPick: 'fal-minimax-h3-max|minimax-h3-max' })], { activeTimelineId: 'tl-1' });
-        expect(snap.takeFacts?.['seg-1b']).toEqual({ models: ['Kling 4.0', 'Kling 4.0'], active: 1 });
-        expect(snap.shots[0]).toMatch(/· shot now set to MiniMax H3 Max · .* · takes: 1 made on Kling 4\.0, 2 made on Kling 4\.0 \(showing\)$/);
+        expect(snap.takeFacts?.['seg-1b']).toEqual({ models: ['Kling 4.0', 'Kling 4.0'], active: 1, labels: ['Take 1 · size unknown · made by Kling 4.0', 'Take 2 · size unknown · made by Kling 4.0'] });
+        expect(snap.shots[0]).toMatch(/· shot now set to MiniMax H3 Max · .* · takes: Take 1 · size unknown · made by Kling 4\.0, Take 2 · size unknown · made by Kling 4\.0 \(showing\)$/);
         // a shot with no takes keeps the old line
         expect(shotLines([seg({ id: 'x', status: 'empty' })])[0]).not.toMatch(/shot now set to|takes:/);
     });

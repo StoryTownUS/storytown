@@ -174,11 +174,11 @@ describe('replays', () => {
         const before = JSON.stringify(useProjectStore.getState().project?.bibleEntities);
         for (const call of [{ tool: 'deleteBibleCard', args: { cardId: 'Leo' } }, { tool: 'makeBiblePicture', args: { card: 'Leo' } }]) {
             const out = await executeADTool(call);
-            expect(out.status, call.tool).toBe('error');
-            if (out.status !== 'error') continue;
-            expect(out.result.errorKind).toBe('ask-director');
-            expect(out.result.message).toMatch(/"Leo" fits 2 — Leo \(character\), Leo \(place\)\. Which one\?/);
-            expect(out.result.message).not.toMatch(/b-leo/);
+            // ad-approval-loop-2: "fits 2" is the choice card — a button per entry (plain names; ids only as values).
+            expect(out.status, call.tool).toBe('needs-approval');
+            if (out.status !== 'needs-approval') continue;
+            expect(out.prompt).toBe('Which one is “Leo”?');
+            expect(out.choices?.map((c) => c.label)).toEqual(['Leo (character)', 'Leo (place)']);
             expect(out.lookup?.[0]).toMatchObject({ status: 'several', choices: 2 });
         }
         expect(JSON.stringify(useProjectStore.getState().project?.bibleEntities)).toBe(before);
@@ -189,11 +189,8 @@ describe('replays', () => {
         registerTimelineEditDoor(new Proxy({}, { get: (_t, k) => () => { calls.push(String(k)); return undefined; } }) as never);
         try {
             const out = await executeADTool({ tool: 'moveClips', args: { clipId: 'the music clip', time: 70 } });
-            expect(out.status).toBe('error');
-            if (out.status === 'error') {
-                expect(out.result.errorKind).toBe('ask-director');
-                expect(out.result.message).toMatch(/"the music clip" fits 2 — .*Music — Theme.*Music — Outro.*Which one\? Nothing was changed\./);
-            }
+            expect(out.status).toBe('needs-approval'); // ad-approval-loop-2: the choice card
+            if (out.status === 'needs-approval') expect(out.choices?.map((c) => c.value)).toEqual(['c-m1', 'c-m2']);
             expect(calls).toEqual([]); // the editor was never touched
             // one music clip by its name → the tool gets THAT clip's id (and the track by name)
             const looked = lookUpTargets('moveClips', { clipId: 'Music — Outro', time: 70, trackId: 'A1' }, { ...world(), timeline: snapOf() });
@@ -205,11 +202,8 @@ describe('replays', () => {
     it('two timelines with Shot 1A → the choices say which timeline', async () => {
         useSegments.getState().setAll([seg('seg-a', 'sr-a', 0, 'tl1'), seg('seg-f', 'sr-a', 0, 'tl2')]);
         const out = await executeADTool({ tool: 'setVideoEngine', args: { segmentId: '1A', engine: 'best' } });
-        expect(out.status).toBe('error');
-        if (out.status === 'error') {
-            expect(out.result.errorKind).toBe('ask-director');
-            expect(out.result.message).toMatch(/Shot 1A on Timeline, Shot 1A on Timeline — Finished\. Which one\?/);
-        }
+        expect(out.status).toBe('needs-approval'); // ad-approval-loop-2: the choice card
+        if (out.status === 'needs-approval') expect(out.choices?.map((c) => c.label)).toEqual(['Shot 1A on Timeline', 'Shot 1A on Timeline — Finished']);
     });
 
     it('setTimelineOrder by Storyboard code → the play order gets the row id', () => {

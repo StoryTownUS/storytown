@@ -176,10 +176,11 @@ describe('no video sender without the decider', () => {
         const recast = rm.slice(rm.indexOf("'performance-reimagine':"), rm.indexOf("'performance-reimagine':") + 12000);
         expect(recast).toMatch(/videoCell\(/);
         expect(recast).toMatch(/transferPerformance\(\{\s*\n?\s*cell,/);
-        // The Replace Character canvas card shows the decider's line, like the AD card.
+        // The Change it canvas cards (Replace Character included) show the decider's line, like the AD card —
+        // CHANGE-CARDS-HONEST: their Size row + line come from run-modifier changeCardSizes (the same ask Make it sends).
         const node = code(join(process.cwd(), 'src/components/vpb/MuybridgeModifierNode.tsx'));
-        expect(node).toMatch(/tool\.key === 'replace-char' && \(\s*<PerfCellLine/);
-        expect(node).toMatch(/videoCellLine\(c\)/);
+        expect(node).toMatch(/m\.changeCardSizes\(tool\.key/);
+        expect(code(join(process.cwd(), 'src/components/vpb/run-modifier.ts'))).toMatch(/videoCellLine\(c\)/);
     });
     it('every caller of animate / changeVideo / transferPerformance (paid) asks the decider first', () => {
         const callers = files.map(rel).filter((f) => !SHARED.has(f) && /\b(animate|changeVideo)\(\{|transferPerformance\(\{/.test(readFileSync(join(process.cwd(), f), 'utf8')));

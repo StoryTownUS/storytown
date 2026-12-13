@@ -25,7 +25,7 @@ const CATALOG = {
             resolutions: ['720p', '1080p'], durations: [5, 6, 7, 8, 9, 10, 12, 15, 20],
         },
     ],
-    available: { video: ['text-to-video', 'image-to-video'], videoUpscale: false, lipsync: [] },
+    available: { video: ['text-to-video', 'image-to-video'], lipsync: [] },
 };
 
 // VIDEO-GRID: the video decider reads the GRID's truth for this browser (not the hand catalog) — a fal key held.
@@ -37,7 +37,6 @@ vi.mock('@/components/vpb/ltx/clip-ai', () => ({
     getClipToolAvailability: async () => ({
         videoProviders: CATALOG.videoProviders as never,
         video: new Set<string>(CATALOG.available.video),
-        videoUpscale: false,
         lipsync: new Set<string>(),
     }),
     captureFrame: async () => null, animate: async () => ({}), probeMedia: async () => ({}),

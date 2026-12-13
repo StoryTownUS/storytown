@@ -160,6 +160,7 @@ describe('c. no module writes project-sized data to localStorage', () => {
        nothing may be ADDED to OLDER. The film's growing data goes through lib/project-data-store (IndexedDB). */
     const TINY_PREFS: Record<string, string[]> = {
         'academy/ProgressProvider.tsx': ['STORAGE_KEY'],
+        'lib/observability/model-page-filter.ts': ['FILTER_STORE_KEY'], // models-page-filters: the Models page's last filters per tab (< 1 KB)
         'lib/authorship/app/credit.ts': ['PERSONAL_CREDIT_KEY'], // personal mode: the proof credit (a name, ≤ 80 chars)
         'lib/personal-account/account.ts': ['ACCOUNT_KEY', 'SEEN_KEY'], // personal copy: the account's 2 tokens + email/name (~2 KB), a '1' flag
         'lib/personal-account/licence.ts': ['KEY'], // personal copy: the licence tick {version, ISO date, recorded, reason} (< 300 B)

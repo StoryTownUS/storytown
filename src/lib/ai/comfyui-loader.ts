@@ -186,9 +186,6 @@ export function clearDiscoveryCache(): void {
  * Add a row when you install a workflow whose manifest id differs from the ask.
  */
 const CAPABILITY_ALIASES: Record<string, string> = {
-    // post-processing-router
-    'video-upscale': 'video-pixel-upscaler-4k',
-    'upscale-video': 'video-pixel-upscaler-4k',
     // audio-router — the live LTX-2.5 text→audio recipe (workflows/video-audio-t2a, capability
     // 'text-to-audio') covers sfx and music; 'video-audio-t2a' was the archived 2.3 capability name.
     'text-to-sfx': 'text-to-audio',

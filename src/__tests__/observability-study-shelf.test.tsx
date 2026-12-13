@@ -15,6 +15,9 @@ import { buildModelMatrix } from '@/lib/observability/model-matrix';
 import { loadStudyShelf, resetStudyShelfCache, STUDY_SHELF_TTL_MS } from '@/lib/observability/study-shelf';
 import type { StudyShelfRow } from '@/lib/studio-bridge/catalog/fal-catalog';
 import { GRID } from '@/lib/studio-bridge/grid';
+import { FILTER_STORE_KEY } from '@/lib/observability/model-page-filter';
+// models-page-filters: the page remembers filters per tab in localStorage — every test starts clean.
+beforeEach(() => { globalThis.localStorage?.removeItem?.(FILTER_STORE_KEY); });
 
 const row = (endpointId: string, name: string, medium: StudyShelfRow['medium'], retiresAt: string | null = null): StudyShelfRow => ({
     door: 'fal', endpointId, name, medium, category: 'x', status: 'active', retiresAt, replacement: null, description: '', state: 'not proven yet',

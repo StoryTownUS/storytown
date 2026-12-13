@@ -2,7 +2,7 @@
    Story Town — Post-Processing Router (Routers 8–11)
 
    Router 8:  Image Upscaling
-   Router 9:  Video Upscaling
+   Router 9:  (removed — video upscaling is the Upscale card, through the Bridge)
    Router 10: Segmentation / Masking
    Router 11: Music / Score Generation
 
@@ -12,7 +12,6 @@
 import { KeyBag, resolveKey } from './key-bag';
 import { createComfyUIExecute } from './comfyui-loader';
 import { pollUntilDone } from './provider-utils';
-import { videoCostUsd } from '../studio-bridge/video-pricing';
 
 // ════════════════════════════════════════════════════════════════
 //  ROUTER 8: IMAGE UPSCALING
@@ -157,134 +156,7 @@ export async function routeImageUpscale(req: UpscaleImageRequest, keyBag?: KeyBa
     throw new Error(`All image upscaling providers failed:\n${errors.join('\n')}`);
 }
 
-// ════════════════════════════════════════════════════════════════
-//  ROUTER 9: VIDEO UPSCALING
-// ════════════════════════════════════════════════════════════════
-
-export type VideoUpscaleCapability = 'video-upscale';
-
-export interface UpscaleVideoRequest {
-    capability?: VideoUpscaleCapability;
-    videoUrl: string;
-    targetResolution: '720p' | '1080p' | '4k';
-    fps?: 30 | 60;
-    /** VIDEO-GRID: the source clip's real length — Topaz on fal bills per second of it (the ledger's real cost). */
-    durationSec?: number;
-}
-
-export interface UpscaleVideoResult {
-    provider: string;
-    videoUrl: string;
-    resolution: string;
-    fps?: number;
-    cost: number | null;
-}
-
-interface VideoUpscaleProviderDef {
-    priority: number;
-    apiKeyEnvVar: string;
-    execute: (req: UpscaleVideoRequest, apiKey: string) => Promise<UpscaleVideoResult>;
-}
-
-const VIDEO_UPSCALE_PROVIDERS: Record<string, VideoUpscaleProviderDef> = {
-    'topaz-fal': {
-        priority: 1,
-        apiKeyEnvVar: 'FAL_KEY',
-        execute: async (req, apiKey) => {
-            const submitRes = await fetch('https://queue.fal.run/fal-ai/topaz/upscale/video', {
-                method: 'POST',
-                headers: { Authorization: `Key ${apiKey}`, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ input: { video_url: req.videoUrl, target_resolution: req.targetResolution || '1080p', fps: req.fps || 30 } }),
-            });
-            if (!submitRes.ok) throw new Error(`Topaz fal error: ${submitRes.status}`);
-            const { request_id } = await submitRes.json();
-
-            interface FalResult { status: string; video?: { url: string }; error?: string }
-            const result = await pollUntilDone<FalResult>(
-                `https://queue.fal.run/fal-ai/topaz/upscale/video/requests/${request_id}`,
-                { Authorization: `Key ${apiKey}` },
-                (d) => d.status === 'COMPLETED' || d.status === 'FAILED',
-                (d) => d.video,
-                { intervalMs: 5000, maxAttempts: 120 },
-            );
-            if (result.status === 'FAILED') throw new Error(`Topaz failed: ${result.error}`);
-            // VIDEO-GRID: fal's own per-second rate × the clip's real length (×2 at 60 fps) — was always null → $0 in Usage.
-            const cost = req.durationSec && req.durationSec > 0
-                ? +(videoCostUsd('fal-ai/topaz/upscale/video', req.durationSec, req.targetResolution || '1080p') * (req.fps === 60 ? 2 : 1)).toFixed(4)
-                : null;
-            return { provider: 'topaz-fal', videoUrl: result.video?.url || '', resolution: req.targetResolution || '1080p', fps: req.fps ?? 30, cost };
-        },
-    },
-    'topaz-replicate': {
-        priority: 2,
-        apiKeyEnvVar: 'REPLICATE_API_TOKEN',
-        execute: async (req, apiKey) => {
-            const startRes = await fetch('https://api.replicate.com/v1/predictions', {
-                method: 'POST',
-                headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ version: 'topazlabs/video-upscale', input: { video: req.videoUrl, target_resolution: req.targetResolution || '1080p', fps: req.fps || 30 } }),
-            });
-            if (!startRes.ok) throw new Error(`Replicate Topaz error: ${startRes.status}`);
-            const { urls } = await startRes.json();
-
-            interface Pred { status: string; output?: string | string[] }
-            const result = await pollUntilDone<Pred>(
-                urls.get, { Authorization: `Bearer ${apiKey}` },
-                (d) => d.status === 'succeeded' || d.status === 'failed',
-                (d) => d.output,
-                { intervalMs: 5000, maxAttempts: 120 },
-            );
-            const outputUrl = Array.isArray(result.output) ? result.output[0] : result.output;
-            return { provider: 'topaz-replicate', videoUrl: outputUrl || '', resolution: req.targetResolution || '1080p', fps: req.fps ?? 30, cost: null };
-        },
-    },
-    'comfyui': {
-        priority: 10,
-        apiKeyEnvVar: 'COMFYUI_URL',
-        execute: createComfyUIExecute<UpscaleVideoRequest, UpscaleVideoResult>(
-            'video-upscale',
-            (req) => ({
-                video: req.videoUrl,
-                target_resolution: req.targetResolution,
-                ...(req.fps && { fps: req.fps }),
-            }),
-            (outputUrl, _type, req) => ({
-                provider: 'comfyui',
-                videoUrl: outputUrl,
-                resolution: req.targetResolution,
-                fps: req.fps ?? 30,
-                cost: null,
-            }),
-        ),
-    },
-};
-
-export async function routeVideoUpscale(req: UpscaleVideoRequest, keyBag?: KeyBag): Promise<UpscaleVideoResult> {
-    const resolve = (envVar: string) =>
-        keyBag ? resolveKey(keyBag, envVar) : undefined;
-
-    const available = Object.entries(VIDEO_UPSCALE_PROVIDERS)
-        .filter(([, p]) => resolve(p.apiKeyEnvVar)?.length)
-        .sort(([, a], [, b]) => a.priority - b.priority);
-
-    if (available.length === 0) {
-        throw new Error(
-            'No video upscaling provider available. Set FAL_KEY, REPLICATE_API_TOKEN, or COMFYUI_URL.',
-        );
-    }
-
-    const errors: string[] = [];
-    for (const [id, provider] of available) {
-        try {
-            const key = resolve(provider.apiKeyEnvVar) || '';
-            return await provider.execute(req, key);
-        } catch (err) {
-            errors.push(`${id}: ${(err as Error).message}`);
-            continue;
-        }
-    }
-    throw new Error(`All video upscaling providers failed:\n${errors.join('\n')}`);
-}
+// Router 9 (video upscaling) is gone (owner 2026-12-08: one door) — the Upscale card runs every engine through the Bridge.
 
 // ════════════════════════════════════════════════════════════════
 //  ROUTER 10: SEGMENTATION / MASKING
@@ -424,7 +296,6 @@ export async function routeSegment(req: SegmentRequest, keyBag?: KeyBag): Promis
 
 export function getAvailablePostProcessingCapabilities(keyBag?: KeyBag): {
     imageUpscale: boolean;
-    videoUpscale: boolean;
     segmentation: SegmentCapability[];
 } {
     const resolve = (envVar: string) =>
@@ -440,7 +311,6 @@ export function getAvailablePostProcessingCapabilities(keyBag?: KeyBag): {
 
     return {
         imageUpscale: Object.values(IMAGE_UPSCALE_PROVIDERS).some(p => hasKey(p.apiKeyEnvVar)),
-        videoUpscale: Object.values(VIDEO_UPSCALE_PROVIDERS).some(p => hasKey(p.apiKeyEnvVar)),
         segmentation: Array.from(segCaps),
     };
 }

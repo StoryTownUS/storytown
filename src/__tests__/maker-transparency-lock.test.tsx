@@ -236,6 +236,6 @@ describe('G. GPU sound / lip-sync on the server: choices in, read-back out (resu
         const { parsePollResult } = await import('@/components/vpb/ltx/use-segment-runner');
         const mw = { recipe: 'r', settings: [], reportsWords: true, effectivePrompt: 'w' };
         expect(parsePollResult(true, 200, { done: true, outputUrl: 'u', metadata: { madeWith: mw } })).toEqual({ kind: 'done', url: 'u', madeWith: mw });
-        expect(src('src/components/vpb/ltx/use-segment-runner.ts')).toMatch(/await landSavedTake\(segmentId, sn, url, engine, outcome\.madeWith\)/);
+        expect(src('src/components/vpb/ltx/use-segment-runner.ts')).toMatch(/await landSavedTake\(segmentId, sn, url, engine, outcome\.madeWith[,)]/);
     });
 });

@@ -29,6 +29,7 @@ import { getProviderConfig } from '@/lib/providerStore';
 import { getCachedComfyReachable, kickoffComfyReachabilityProbe } from '@/lib/studio-bridge/comfy-reachability';
 import { retiredPick } from '@/lib/studio-bridge/retired-models';
 import { DEFAULT_PICTURE_MODEL } from '@/lib/studio-bridge/default-picture-model';
+import { makesPictures } from '@/lib/menu-models-builder';
 
 /** One selectable engine in the editor's model picker. */
 export interface EditorProviderOption {
@@ -134,7 +135,9 @@ export function getEditorProviderOptions(capability: Capability): EditorProvider
     // A video manifest sharing a capability id (fal-minimax-h3-max-relight: video 'relight') is not a picture engine.
     // S3-1 (owner ship bar 2026-11-13): a MIXED manifest (Higgsfield: Soul 2 pictures + Cinema Studio video) keeps its
     // per-image models — dropping the whole manifest hid Soul 2 and the AD said "needs its Higgsfield key" with the key in the bag.
-    const pictureModels = (m: ReturnType<typeof getProvidersForCapability>[number]) => (m.videoControls ? m.models.filter(x => x.unit === 'per-image') : m.models);
+    // models-page-fixes (2026-12-11): and never a model whose own jobs are all video (Wan2.1 / Wan 2.2 Animate Replace on
+    // wan-replicate, whose door also claims 'text-to-image') — `makesPictures` reads the menus' own per-model job list.
+    const pictureModels = (m: ReturnType<typeof getProvidersForCapability>[number]) => (m.videoControls ? m.models.filter(x => x.unit === 'per-image') : m.models).filter(x => makesPictures(m, x));
     const manifests = getProvidersForCapability(capability, keyBag)
         .filter(m => !m.videoControls || pictureModels(m).length > 0)
         .sort((a, b) => Number(b.wireVerified) - Number(a.wireVerified));

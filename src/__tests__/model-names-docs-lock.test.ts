@@ -8,7 +8,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { PROVIDERS } from '@/lib/studio-bridge/registry';
+import { PROVIDERS, getProviderById } from '@/lib/studio-bridge/registry';
 import { GRID } from '@/lib/studio-bridge/grid';
 import { MENU_MODELS } from '@/lib/menu-models';
 import { KNOWN_MODEL_MISMATCH } from '@/lib/assistant-director/ad-unpaged-tools';
@@ -52,12 +52,17 @@ describe('model names = the makers\' documented names (docs/model-names.md)', ()
         const gone = rows.filter((r) => /^retired/i.test(r.status) || /REMOVED/.test(r.status)).map((r) => key(r.manifest, r.model));
         expect(gone).toContain('openai-tts|tts-1-hd');
         const menu = new Set([...GRID.flatMap((g) => g.cells.map((c) => c.menuId)), ...MENU_MODELS.map((m) => key(m.manifestId, m.modelId))]);
-        expect(gone.filter((k) => menu.has(k))).toEqual([]);
+        // A maker-closed door (manifest retiringAt passed — fal's Video Upscaler, 410 on 2026-12-08) stays a GRID cell so
+        // the Models page shows it closed, but cellTruth 'closed' keeps it out of every menu (toolEngines / rankModels).
+        const today = new Date().toISOString().slice(0, 10);
+        // LTX-LATEST (2026-12-10): one model of a live door can be closed too (ModelSpec.retiringAt — fal's LTX-2 19B).
+        const closed = (k: string) => { const p = getProviderById(k.split('|')[0]); const at = p?.models.find((m) => m.id === k.split('|')[1])?.retiringAt ?? p?.retiringAt; return !!at && at.slice(0, 10) <= today; };
+        expect(gone.filter((k) => menu.has(k) && !closed(k))).toEqual([]);
     });
     it('retired-models-swap: every retired model with a table row says REMOVED + its replacement; the replacement row is live', () => {
         const withRow = RETIRED_MODELS.flatMap((r) => r.from.filter((f) => byKey.has(f)).map((f) => ({ f, r })));
         expect(withRow.map((x) => x.f).sort()).toEqual(['elevenlabs|eleven_turbo_v2_5', 'fal-elevenlabs-sfx|sound-effects-v2',
-            'fal-llm|google/gemini-3.5-flash', 'google-llm|gemini-3.5-flash', 'openai|gpt-image-2']);
+            'fal-flashvsr|flashvsr', 'fal-llm|google/gemini-3.5-flash', 'google-llm|gemini-3.5-flash', 'openai|gpt-image-2']);
         for (const { f, r } of withRow) {
             const row = byKey.get(f)!;
             expect(row.now, f).toBe('(removed — deprecated)');

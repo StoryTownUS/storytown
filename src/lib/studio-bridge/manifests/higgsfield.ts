@@ -64,7 +64,9 @@ import type {
     AsyncLifecycle,
     Resolution,
     VideoControlsDescriptor,
+    CardSetting,
 } from '../types';
+import { applyCardSettings } from '../card-settings';
 import { refsOf } from '../reference-wire';
 import type { KeyBag } from '@/lib/ai/key-bag';
 import { resolveKey } from '@/lib/ai/key-bag';
@@ -81,6 +83,14 @@ const HF_BASE_URL = 'https://api.higgsfield.ai';
 
 /** Endpoint IDs, used both as the wire path and as the model id in the body marker. */
 const EP_GENJUTSU = 'higgsfield/genjutsu/motion-transfer/v1.0';
+
+/** CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): Genjutsu's MotionTransferParams (maker-docs/higgsfield-genjutsu.md, read
+ *  2026-12-09). `image_urls` is required 1–8 — the card's own picture list replaces the Character slot. Door-owned:
+ *  video_url, prompt, resolution (Size row). The API has no other field ("additionalProperties": false). */
+const GENJUTSU_SETTINGS: CardSetting[] = [
+    { kind: 'media', key: 'image_urls', label: 'Character pictures', sendAs: 'image_urls', media: 'image', max: 8, wire: 'list',
+        required: 'Genjutsu needs at least one character picture.' },
+];
 /** Genjutsu's job: 'video-to-video' (bridge-test / older callers) or 'performance-transfer' (the perf cell through
  *  route(), VIDEO-GRID 2026-11-11) — the same motion-transfer wire. */
 const isGenjutsuJob = (req: GenerationRequest) => req.capability === 'video-to-video' || (req.capability as string) === 'performance-transfer';
@@ -402,9 +412,10 @@ function buildHiggsfieldRequest(req: GenerationRequest): {
         if (!vid.sourceVideo) {
             throw new Error('Genjutsu motion transfer needs the source video to transfer motion from (no video was sent).');
         }
+        const card = req.providerOptions?.cardSettings;
         const imageUrls = (req.providerOptions?.imageUrls as string[] | undefined)
             || (vid.firstFrame ? [vid.firstFrame] : []);
-        if (!imageUrls.length) {
+        if (!card && !imageUrls.length) {
             throw new Error('Genjutsu motion transfer needs 1–8 reference images (got 0).');
         }
         body.video_url = vid.sourceVideo;
@@ -413,6 +424,8 @@ function buildHiggsfieldRequest(req: GenerationRequest): {
         if (vid.resolution === '1080p' || vid.resolution === '720p' || vid.resolution === '480p') {
             body.resolution = vid.resolution;
         }
+        // A card run: the card's picture list IS image_urls (required — a loud refusal when empty).
+        if (card) { delete body.image_urls; applyCardSettings(body, 'Higgsfield Genjutsu', GENJUTSU_SETTINGS, card); }
 
         return {
             url: `${HF_BASE_URL}/${EP_GENJUTSU}`,
@@ -616,7 +629,8 @@ export const higgsfieldManifest: ProviderManifest = {
             // pill calls exactly this model (perf-transfer-router.ts). Declared here (not
             // just the manifest-wide list) so this model — never Soul 2/Cinema Studio — is
             // the one the GRID tags with the ability.
-            capabilities: ['video-to-video', 'performance-transfer'],
+            capabilities: ['video-to-video', 'performance-transfer', 'reimagine-performance'],
+            cardSettings: GENJUTSU_SETTINGS,
             costPerUnit: 0, // per-account via POST /estimate — never a hard-coded rate
             unit: 'per-generation',
             supportedFeatures: ['motion-transfer', 'video-to-video'],

@@ -118,7 +118,7 @@ describe('4 · one door, one undo step, two doors', () => {
         expect(() => setShotPersonAction('scene-1', 'l1', 'char-deke', 'ual:Nope')).toThrow(/not a movement/);
     });
     it('the AD tool calls the same function (appended last), matches words and asks when none fits', async () => {
-        const t = AD_TOOLS[AD_TOOLS.length - 13]; // shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2-play +2 2026-11-30 (playShotInRoom, playSceneInRoom)
+        const t = AD_TOOLS[AD_TOOLS.length - 14]; // take-reuse +1 2026-12-11 (reuseTakeRecipe); shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes); previs-2c +4 2026-11-30 (addPersonStep, removePersonStep, addCameraKey, removeCameraKey); previs-2-play +2 2026-11-30 (playShotInRoom, playSceneInRoom)
         expect(t.key).toBe('setPersonAction');
         expect(readFileSync('src/lib/assistant-director/ad-coverage-tools.ts', 'utf8')).toMatch(/d\.setShotPersonAction\(sceneId, lineId, actorId/);
         for (const f of ['src/components/coverage/ActionPick.tsx']) expect(readFileSync(f, 'utf8')).toMatch(/setShotPersonAction\(sceneId, lineId, personId, id\)/);

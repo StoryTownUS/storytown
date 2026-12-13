@@ -16,7 +16,7 @@ import { join } from 'node:path';
 
 vi.mock('@/lib/studio-bridge/key-access', async (orig) => ({ ...(await orig<object>()), runGate: () => ({ allowed: true, truth: null, reason: '' }) }));
 vi.mock('@/lib/capability-keys', async (orig) => ({ ...(await orig<object>()), userKeySet: () => new Set(['fal']) }));
-const TAKE = { count: 1, active: 0, assetId: 'a1', settings: { Model: 'MiniMax H3', Prompt: 'The conductor raises the wand.' } };
+const TAKE = { count: 1, active: 0, assetId: 'a1', labels: ['Take 1 · size unknown · made by MiniMax H3'], settings: { Model: 'MiniMax H3', Prompt: 'The conductor raises the wand.' } };
 vi.mock('@/components/vpb/ltx/use-shot-takes', async (orig) => ({ ...(await orig<object>()), useShotTakes: (id?: string) => (id ? TAKE : null) }));
 vi.mock('@/lib/studio-bridge/browser-truth', () => {
     const ctx = () => ({ keyBag: new Set(['falKey']), gpuReachable: false, today: '2026-11-18' });
@@ -120,8 +120,9 @@ describe('FIX N1 lock — the real can\'t-use reason (KC9-4)', () => {
 });
 
 describe('FIX N1 lock — the Resolution box (KC9-6)', () => {
-    it('resolutionBoxWords: the size word in the box, the exact pixels as "… sent" under it; unmeasured = said so', () => {
-        expect(resolutionBoxWords([{ value: '', label: '1584×672' }], '', '1080p', null)).toEqual({ box: '1080p', under: '1584×672 sent' });
+    // Owner 2026-12-08 (FINISH vs UPSCALE words fix): the box says real pixels ("1280 × 720", never "720p") when known.
+    it('resolutionBoxWords: real pixels in the box when known, the exact pixels as "… sent" under it; unmeasured = said so', () => {
+        expect(resolutionBoxWords([{ value: '', label: '1584×672' }], '', '1080p', null)).toEqual({ box: '1584 × 672', under: '1584×672 sent' });
         expect(resolutionBoxWords([{ value: '', label: '1080p · exact size shown after the first take' }], '', '1080p', null))
             .toEqual({ box: '1080p', under: 'exact size shown after the first take' });
     });

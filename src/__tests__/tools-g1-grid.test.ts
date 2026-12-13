@@ -31,6 +31,7 @@ const JOBS_WITH_ENGINES: GridJob[] = [
     'image-to-video', 'keyframes', 'lipsync', 'reframe', 'refine', 'remove-background', 'retake',
     'text-to-image', 'text-to-music', 'text-to-sfx', 'text-to-speech', 'text-to-video',
     'upscale-image', 'upscale-video', 'video-matte', 'video-to-video',
+    'finish-draft', // UPRES LADDER 2026-12-08: the makers' own finish doors (Seedance draft/complete, FLUX 3 draft-enhance)
 ];
 
 // Jobs TOOLS-GRID.md honestly marks "no engine yet" — no GRID cell carries them.
@@ -103,7 +104,7 @@ const RECAST_ENGINE_GRID_IDS: Record<string, string> = {
     'luma-ray-edit': 'luma-ray|ray-3.2',
     'runway-act-two': 'runway|act-two',
     'kling-motion': 'kling|kling-v3',
-    'ltx-control': 'fal-ltx|ltx-2-19b',
+    'ltx-control': 'fal-ltx|ltx-2-3-22b-v2v', // LTX-LATEST 2026-12-10: fal retired 19B; the door's no-model performance transfer = LTX-2.3 22B
 };
 
 describe('TOOLS-G2a — Recast engines carry a real performance-transfer ability cell', () => {

@@ -20,6 +20,8 @@ const FlipHorizontal2 = iconly('flipH')
 const FlipVertical2 = iconly('flipV')
 const Link2 = iconly('link')
 const Unlink2 = iconly('unlink')
+const DuplicateIcon = iconly('menuDuplicate')
+const SplitIcon = iconly('blade')
 import type { Asset, TimelineClip, Track, TextOverlayStyle } from '../../types/project-model'
 import { TEXT_PRESETS } from '../../types/project'
 import { COLOR_LABELS, getShortcutLabel } from './video-editor-utils'
@@ -27,11 +29,12 @@ import { useKeyboardShortcuts } from '../../contexts/KeyboardShortcutsContext'
 import type { ActionId } from '../../lib/keyboard-shortcuts'
 import { clipAtSpeed, CLIP_SPEEDS, audioLinkCandidates, linkAudioPartners } from './premiere-edits'
 import { useFitToWindow } from './use-fit-to-window'
-import { StoryTownClipTools, StoryTownReplace, StoryTownBackgroundTools, StoryTownSoundLink } from '@/components/vpb/ltx/StoryTownMenuItems'
+import { StoryTownClipTools, StoryTownReplace, StoryTownBackgroundTools, StoryTownSoundLink, StoryTownTakeRow } from '@/components/vpb/ltx/StoryTownMenuItems'
+import { ToolButton, MenuFolder } from '@/components/vpb/ltx/menu-rows'
 
 export type ClipContextMenuState =
   | { kind: 'background'; x: number; y: number }
-  | { kind: 'clip'; clipId: string; x: number; y: number }
+  | { kind: 'clip'; clipId: string; x: number; y: number; atTime?: number }  // atTime = timeline seconds under the right-click
 
 export interface ClipContextMenuProps {
   clipContextMenu: ClipContextMenuState
@@ -257,6 +260,7 @@ export function ClipContextMenu({
           canUseIcLora={canUseIcLora}
           onCaptureFrameForVideo={onCaptureFrameForVideo}
           onCreateVideoFromAudio={onCreateVideoFromAudio}
+          clickTime={clipContextMenu.kind === 'clip' ? clipContextMenu.atTime : undefined}
           close={close}
         />
       ) : null}
@@ -266,15 +270,15 @@ export function ClipContextMenu({
 
 /* ──────────────────────────────────────────────
    Single Clip Menu
-   Layout:
-   1. Clipboard        (Cut / Copy / Paste)
-   2. Edit             (Duplicate / Split)
-   3. Properties       (Speed / Reverse / Mute)
-   4. Transform        (Flip H / Flip V)
-   5. Structure        (Link / Move Track)
-   6. AI Tools         (Regenerate / Upscale / I2V / Retake / IC-LoRA)
-   7. Navigation       (Reveal in Assets / Explorer)
-   8. Delete           (always last, red)
+   Layout — Story Town CLIP MENU SHORT (owner GO 2026-12-11, mockups research/clip-menu-mockup v1–v3):
+   v4 (owner GO 2026-12-11, research/clip-menu-mockup/clip-menu-v4.html):
+   1. Take             (StoryTownTakeRow, on its own at the top)
+   2. Edit row         (Copy / Paste / Copy+ / Split / Replace — icon + word buttons)
+   3. Speed row        (speed chips + Reverse)
+   4. Clip row         (Mute / Disable / Unlink·Link / Flip H / Flip V — lit when on) + "Label" colour dots
+   5. AI tools         (side folders: Make it again … Sound, Use this frame · <frame time>)
+   6. File folder      (Relink… / Reveal in Assets / Show in folder)
+   7. Delete · Ripple Delete (side by side; Ripple red). Cut stays on Ctrl+X.
    ────────────────────────────────────────────── */
 function SingleClipMenu({
   contextClip, clips, hasClipboard, tracksForRipple,
@@ -285,6 +289,7 @@ function SingleClipMenu({
   duplicateClip, splitClipAtPlayhead, removeClip, updateClip,
   getLiveAsset, getMaxClipDuration,
   onCreateVideoFromAudio,
+  clickTime,
   close,
 }: {
   contextClip: TimelineClip
@@ -313,6 +318,7 @@ function SingleClipMenu({
   canUseIcLora: boolean
   onCaptureFrameForVideo: (clip: TimelineClip) => void
   onCreateVideoFromAudio: (clip: TimelineClip) => void
+  clickTime?: number
   close: () => void
 }) {
   const { activeLayout } = useKeyboardShortcuts()
@@ -331,121 +337,121 @@ function SingleClipMenu({
   const isAdjustment = contextClip.type === 'adjustment'
   const hasAI = liveAsset && !isAdjustment
 
+  const [fileOpen, setFileOpen] = React.useState(false)
+  const isAV = contextClip.type === 'video' || contextClip.type === 'audio'
+  const linkCandidates = audioLinkCandidates(clips, contextClip)
+  const isLinked = !!contextClip.linkedClipIds?.length
+  const tip = (name: string, id: ActionId) => { const k = sc(id); return k ? `${name}  ${k}` : name }
+  const speedWord = (v: number) => (v < 1 ? String(v).replace(/^0/, '') : Number.isInteger(v) ? `${v}x` : String(v))
+  const setLabel = (colorLabel: string | undefined) => {
+    if (contextClip.assetId) {
+      // Update ALL clips that share this asset
+      setClips(prev => prev.map(c => c.assetId === contextClip.assetId ? { ...c, colorLabel } : c))
+      if (currentProjectId) updateAsset(currentProjectId, contextClip.assetId, { colorLabel })
+    } else {
+      updateClip(contextClip.id, { colorLabel })
+    }
+    close()
+  }
+
   return (
     <>
-      {/* ── 1. Clipboard ── */}
-      <MenuItem icon={Scissors} label="Cut" shortcut={sc('edit.cut')} onClick={() => { handleCut(); close() }} />
-      <MenuItem icon={Copy} label="Copy" shortcut={sc('edit.copy')} onClick={() => { handleCopy(); close() }} />
-      <MenuItem icon={Clipboard} label="Paste" shortcut={sc('edit.paste')} disabled={!hasClipboard} onClick={() => { handlePaste(); close() }} />
+      {/* ── 1. Take (owner GO 2026-12-11 v4: on its own, at the very top) ── */}
+      {hasAI && (<>
+        {/* StoryTownTakeRow draws its own "TAKE · <name>" header (the name moved up from the row, owner 2026-12-11). */}
+        <StoryTownTakeRow contextClip={contextClip} liveAsset={liveAsset!}
+          handleClipTakeChange={handleClipTakeChange} handleDeleteTake={handleDeleteTake} close={close} />
+        <Divider />
+      </>)}
 
-      <Divider />
+      {/* ── 2. Edit row (Story Town: icon + word buttons; hover = name + shortcut) ── */}
+      <SectionLabel>Edit</SectionLabel>
+      <div className="flex gap-0.5 px-1" data-row="edit">
+        <ToolButton icon={Copy} label="Copy" testId="copy" tip={tip('Copy', 'edit.copy')} onClick={() => { handleCopy(); close() }} />
+        <ToolButton icon={Clipboard} label="Paste" testId="paste" tip={hasClipboard ? tip('Paste', 'edit.paste') : 'Paste — nothing copied yet'} disabled={!hasClipboard} onClick={() => { handlePaste(); close() }} />
+        <ToolButton icon={DuplicateIcon} label="Copy+" testId="duplicate" tip={tip('Duplicate', 'edit.duplicate')} onClick={() => { duplicateClip(contextClip.id); close() }} />
+        <ToolButton icon={SplitIcon} label="Split" testId="split" tip={tip('Split at Playhead', 'edit.addEdit')} onClick={() => { splitClipAtPlayhead(contextClip.id); close() }} />
+        <StoryTownReplace contextClip={contextClip} close={close} />
+      </div>
 
-      {/* ── 2. Edit ── */}
-      <StoryTownReplace contextClip={contextClip} close={close} />
-      <MenuItem icon={Copy} label="Duplicate" shortcut={sc('edit.duplicate')} onClick={() => { duplicateClip(contextClip.id); close() }} />
-      <MenuItem icon={Scissors} label="Split at Playhead" shortcut={sc('edit.addEdit')} onClick={() => { splitClipAtPlayhead(contextClip.id); close() }} />
-
-      <Divider />
-
-      {/* ── 3. Properties ── (Story Town: only what makes sense for this kind of clip) */}
-      {(contextClip.type === 'video' || contextClip.type === 'audio') && (<>
+      {/* ── 3. Speed row ── (only for clips that play in time) */}
+      {isAV && (<>
       <SectionLabel>Speed</SectionLabel>
-      <div className="flex items-center gap-1 px-3 py-1">
+      <div className="flex items-center gap-0.5 px-1" data-row="speed">
         {CLIP_SPEEDS.map(speed => (
           <button
             key={speed}
+            title={`${speed}x`}
             onClick={() => {
               // ONE action, TWO doors (AD-DOOR-2): premiere-edits clipAtSpeed (the AD's setClipSpeed uses it too).
               updateClip(contextClip.id, clipAtSpeed(contextClip, speed, getMaxClipDuration({ ...contextClip, speed })))
               close()
             }}
-            className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${
-              contextClip.speed === speed
-                ? 'st-sel-on'
-                : 'bg-zinc-700 text-zinc-400 hover:bg-zinc-600 hover:text-white'
-            }`}
+            className={`st-menu__chip ${(contextClip.speed ?? 1) === speed ? 'st-sel-on' : ''}`}
           >
-            {speed}x
+            {speedWord(speed)}
           </button>
         ))}
+        <button title="Reverse" aria-pressed={!!contextClip.reversed} data-tool="reverse"
+          onClick={() => { updateClip(contextClip.id, { reversed: !contextClip.reversed }); close() }}
+          className={`st-menu__chip ml-auto flex items-center gap-1 ${contextClip.reversed ? 'st-sel-on' : ''}`}>
+          <RotateCcw className="h-3 w-3" />Reverse
+        </button>
       </div>
-      <MenuItem icon={RotateCcw} label="Reverse"
-        badge={contextClip.reversed ? 'ON' : undefined} badgeClass="text-blue-400"
-        onClick={() => { updateClip(contextClip.id, { reversed: !contextClip.reversed }); close() }} />
-      <MenuItem
-        icon={contextClip.muted ? VolumeX : Volume2}
-        label={contextClip.muted ? 'Unmute' : 'Mute'}
-        badge={contextClip.muted ? 'MUTED' : undefined} badgeClass="text-red-400"
-        onClick={() => { updateClip(contextClip.id, { muted: !contextClip.muted }); close() }} />
-      </>)}
-      {/* StoryTown rehearsal 4: Premiere's Clip → Enable — a switched-off clip stays put but plays / exports nothing. */}
-      <MenuItem icon={Eye}
-        label={contextClip.enabled === false ? 'Enable' : 'Disable'}
-        badge={contextClip.enabled === false ? 'OFF' : undefined} badgeClass="text-zinc-400"
-        onClick={() => { updateClip(contextClip.id, { enabled: contextClip.enabled === false ? undefined : false }); close() }} />
-
-      {contextClip.type !== 'audio' && (<>
-      <Divider />
-
-      {/* ── 4. Transform ── */}
-      <MenuItem icon={FlipHorizontal2} label="Flip Horizontal"
-        badge={contextClip.flipH ? 'ON' : undefined} badgeClass="text-cyan-400"
-        onClick={() => { updateClip(contextClip.id, { flipH: !contextClip.flipH }); close() }} />
-      <MenuItem icon={FlipVertical2} label="Flip Vertical"
-        badge={contextClip.flipV ? 'ON' : undefined} badgeClass="text-cyan-400"
-        onClick={() => { updateClip(contextClip.id, { flipV: !contextClip.flipV }); close() }} />
       </>)}
 
-      <Divider />
-
-      {/* ── 5. Structure (Link / Track) ── */}
-      {contextClip.linkedClipIds?.length ? (
-        <MenuItem icon={Unlink2} label="Unlink Audio" onClick={() => {
-          const allLinked = new Set(contextClip.linkedClipIds!)
-          setClips(prev => prev.map(c => {
-            if (c.id === contextClip.id) return { ...c, linkedClipIds: undefined }
-            if (allLinked.has(c.id)) {
-              const remaining = (c.linkedClipIds || []).filter(lid => lid !== contextClip.id)
-              return { ...c, linkedClipIds: remaining.length ? remaining : undefined }
+      {/* ── 4. Clip row (+ Label dots): toggles lit when ON (the clip's real state) ── */}
+      <SectionLabel>Clip</SectionLabel>
+      <div className="flex gap-0.5 px-1" data-row="clip">
+        {isAV && (
+          <ToolButton icon={contextClip.muted ? VolumeX : Volume2} label="Mute" testId="mute" on={!!contextClip.muted}
+            tip={contextClip.muted ? 'Unmute' : 'Mute'}
+            onClick={() => { updateClip(contextClip.id, { muted: !contextClip.muted }); close() }} />
+        )}
+        {/* StoryTown rehearsal 4: Premiere's Clip → Enable — a switched-off clip stays put but plays / exports nothing. */}
+        <ToolButton icon={Eye} label="Disable" testId="disable" on={contextClip.enabled === false}
+          tip={contextClip.enabled === false ? 'Enable' : 'Disable'}
+          onClick={() => { updateClip(contextClip.id, { enabled: contextClip.enabled === false ? undefined : false }); close() }} />
+        {/* Unlink lit = not linked. Linked → Unlink Audio; unlinked with a partner under it → Link Audio (same code as before). */}
+        <ToolButton icon={isLinked ? Unlink2 : Link2} label="Unlink" testId="unlink" on={!isLinked && linkCandidates.length > 0}
+          disabled={!isLinked && !linkCandidates.length}
+          tip={isLinked ? 'Unlink Audio' : linkCandidates.length ? 'Link Audio — this clip is unlinked' : 'Nothing linked to this clip'}
+          onClick={() => {
+            if (isLinked) {
+              const allLinked = new Set(contextClip.linkedClipIds!)
+              setClips(prev => prev.map(c => {
+                if (c.id === contextClip.id) return { ...c, linkedClipIds: undefined }
+                if (allLinked.has(c.id)) {
+                  const remaining = (c.linkedClipIds || []).filter(lid => lid !== contextClip.id)
+                  return { ...c, linkedClipIds: remaining.length ? remaining : undefined }
+                }
+                return c
+              }))
+            } else {
+              setClips(prev => linkAudioPartners(prev, contextClip.id, linkCandidates))
             }
-            return c
-          }))
-          close()
-        }} />
-      ) : null}
-      {(() => {
-        const candidateIds = audioLinkCandidates(clips, contextClip)
-        if (!candidateIds.length) return null
-        return (
-          <MenuItem icon={Link2} label="Link Audio" onClick={() => {
-            setClips(prev => linkAudioPartners(prev, contextClip.id, candidateIds))
             close()
           }} />
-        )
-      })()}
+        {contextClip.type !== 'audio' && (<>
+          <ToolButton icon={FlipHorizontal2} label="Flip H" testId="flipH" on={!!contextClip.flipH} tip="Flip Horizontal"
+            onClick={() => { updateClip(contextClip.id, { flipH: !contextClip.flipH }); close() }} />
+          <ToolButton icon={FlipVertical2} label="Flip V" testId="flipV" on={!!contextClip.flipV} tip="Flip Vertical"
+            onClick={() => { updateClip(contextClip.id, { flipV: !contextClip.flipV }); close() }} />
+        </>)}
+      </div>
 
-      {/* ── 5b. Shot ↔ sound Link / Unlink (t_67a9f769) ──
+      {/* ── 3b. Shot ↔ sound Link / Unlink (t_67a9f769) ──
              The shot BOX made from this piece follows it unless un-linked. */}
       {contextClip.type === 'audio' && (
         <StoryTownSoundLink clipId={contextClip.id} clip={contextClip} close={close} />
       )}
 
-      {/* ── 6. Color Label ── */}
-      <Divider />
-      <SectionLabel>Label</SectionLabel>
-      <div className="px-3 py-1.5 flex items-center gap-1 flex-wrap">
+      {/* Label (owner GO 2026-12-11 v4): ONE row of small dots under the Clip buttons — never wraps. */}
+      <div className="px-3 py-1.5 flex items-center gap-1 flex-nowrap" data-testid="clip-label-dots">
+        <span className="text-[9px] text-zinc-500 mr-1 select-none">Label</span>
         <button
-          onClick={() => {
-            if (contextClip.assetId) {
-              // Update ALL clips that share this asset
-              setClips(prev => prev.map(c => c.assetId === contextClip.assetId ? { ...c, colorLabel: undefined } : c))
-              if (currentProjectId) updateAsset(currentProjectId, contextClip.assetId, { colorLabel: undefined })
-            } else {
-              updateClip(contextClip.id, { colorLabel: undefined })
-            }
-            close()
-          }}
-          className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-all ${
+          onClick={() => setLabel(undefined)}
+          className={`w-3 h-3 shrink-0 rounded-full border-2 flex items-center justify-center transition-all ${
             !contextClip.colorLabel ? 'border-white scale-110' : 'border-zinc-600 hover:border-zinc-400'
           }`}
           title="No label"
@@ -455,17 +461,8 @@ function SingleClipMenu({
         {COLOR_LABELS.map(cl => (
           <button
             key={cl.id}
-            onClick={() => {
-              if (contextClip.assetId) {
-                // Update ALL clips that share this asset
-                setClips(prev => prev.map(c => c.assetId === contextClip.assetId ? { ...c, colorLabel: cl.id } : c))
-                if (currentProjectId) updateAsset(currentProjectId, contextClip.assetId, { colorLabel: cl.id })
-              } else {
-                updateClip(contextClip.id, { colorLabel: cl.id })
-              }
-              close()
-            }}
-            className={`w-4 h-4 rounded-full transition-all ${
+            onClick={() => setLabel(cl.id)}
+            className={`w-3 h-3 shrink-0 rounded-full transition-all ${
               contextClip.colorLabel === cl.id ? 'ring-2 ring-white ring-offset-1 ring-offset-zinc-800 scale-110' : 'hover:scale-125'
             }`}
             style={{ backgroundColor: cl.color }}
@@ -474,37 +471,44 @@ function SingleClipMenu({
         ))}
       </div>
 
-      {/* ── 7. Story Town tools (2026-10-16) ──
+      {/* ── 5. Story Town tools (2026-10-16) ──
              LTX's AI items opened LTX Desktop's "Gen Space" or its local backend — neither exists on
              the web. They're re-pointed to Story Town's tools through Studio Bridge, with the user's
              own keys. No key for a job → the item stays VISIBLE, greyed, with the reason. Results land
-             as a new Take (Take ◀ ▶ below), nothing overwritten. Everything stays in Muybridge. */}
-      {hasAI && (
-        <StoryTownClipTools contextClip={contextClip} liveAsset={liveAsset!} close={close}
+             as a new Take (Take ‹ › above), nothing overwritten. Everything stays in Muybridge.
+             Owner GO 2026-12-11: each group is a side folder (hover). */}
+      {hasAI && (<>
+        <Divider />
+        <SectionLabel>AI tools</SectionLabel>
+        <StoryTownClipTools contextClip={contextClip} liveAsset={liveAsset!} close={close} clickTime={clickTime}
           isRegenerating={isRegenerating} handleCancelRegeneration={handleCancelRegeneration}
-          handleClipTakeChange={handleClipTakeChange} handleDeleteTake={handleDeleteTake}
           createVideoFromAudio={() => { onCreateVideoFromAudio(contextClip); close() }} />
-      )}
+      </>)}
 
-      {/* ── 7b. Find the file ── kept visible as Coming soon (the owner: very useful with video) */}
+      {/* ── 6. File folder ── kept visible as Coming soon (the owner: very useful with video) */}
       {(contextClip.assetId || liveAsset?.path) && (
         <>
           <Divider />
-          <MenuItem icon={FolderOpen} label="Relink…"
-            title="Point this clip (and any other offline clips) at its file — pick the folder it's in"
-            onClick={() => { window.dispatchEvent(new Event('st:relink-offline')); close() }} />
-          <MenuItem icon={Eye} label="Reveal in Assets" badge="Coming soon" disabled
-            title="Coming soon — show this clip's file in the media list" onClick={() => {}} />
-          <MenuItem icon={FolderOpen} label="Show in folder" badge="Coming soon" disabled
-            title="Coming soon — open the folder on your computer that holds this file" onClick={() => {}} />
+          <MenuFolder title="File" count={3} open={fileOpen} onOpen={setFileOpen}>
+            <MenuItem icon={FolderOpen} label="Relink…"
+              title="Point this clip (and any other offline clips) at its file — pick the folder it's in"
+              onClick={() => { window.dispatchEvent(new Event('st:relink-offline')); close() }} />
+            <MenuItem icon={Eye} label="Reveal in Assets" badge="Coming soon" disabled
+              title="Coming soon — show this clip's file in the media list" onClick={() => {}} />
+            <MenuItem icon={FolderOpen} label="Show in folder" badge="Coming soon" disabled
+              title="Coming soon — open the folder on your computer that holds this file" onClick={() => {}} />
+          </MenuFolder>
         </>
       )}
 
-      {/* ── 8. Delete (always last, always red) ── */}
+      {/* ── 7. Delete · Ripple Delete (side by side, last) ── */}
       <Divider />
-      <MenuItem icon={Trash2} label="Ripple Delete" shortcut={sc('edit.rippleDelete')} danger
-        title="Delete and close the gap" onClick={() => { rippleDelete(contextClip); close() }} />
-      <MenuItem icon={Trash2} label="Delete" shortcut="Del" danger onClick={() => { deleteOne(contextClip); close() }} />
+      <div className="flex gap-0.5 px-1" data-row="delete">
+        <ToolButton icon={Trash2} label="Delete" testId="delete" danger tip="Delete  Del"
+          onClick={() => { deleteOne(contextClip); close() }} />
+        <ToolButton icon={Trash2} label="Ripple Delete" testId="rippleDelete" danger tip={tip('Ripple Delete — delete and close the gap', 'edit.rippleDelete')}
+          onClick={() => { rippleDelete(contextClip); close() }} />
+      </div>
     </>
   )
 }

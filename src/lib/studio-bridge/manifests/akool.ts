@@ -20,7 +20,16 @@
    wireVerified: false — the first real run on the owner's key proves it.
    ═══════════════════════════════════════════════════════════════ */
 
-import type { ProviderManifest, GenerationRequest, VideoGenerationRequest, GenerationResult, MappedError, AsyncLifecycle } from '../types';
+import type { ProviderManifest, GenerationRequest, VideoGenerationRequest, GenerationResult, MappedError, AsyncLifecycle, CardSetting } from '../types';
+import { applyCardSettings } from '../card-settings';
+
+/** CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): Akool Character Swap's own fields for the Akool video model
+ *  (maker-docs/akool-character-swap.md, read 2026-12-09). Door-owned: media_type, target_url, model_name, analyze_id +
+ *  mappings (built at submit), resolution (Size row), prompt. `character_orientation` / `negative_prompt` are Kling-shape
+ *  only — not this model — so no row. */
+const AKOOL_SETTINGS: CardSetting[] = [
+    { kind: 'switch', key: 'keep_original_sound', label: "Keep the clip's sound", sendAs: 'keep_original_sound', def: true },
+];
 import { ProviderJobFailedError } from '../provider-job-failed';
 import { resolveKey } from '@/lib/ai/key-bag';
 
@@ -122,7 +131,8 @@ export const akoolManifest: ProviderManifest = {
             sourceUrl: 'https://docs.akool.com/ai-tools-suite/swap-studio/character-swap-v5',
             checkedAt: '2026-11-24',
             technicalName: `${MODEL} — POST /api/open/v5/characterSwap/create`,
-            capabilities: ['performance-transfer'],
+            capabilities: ['performance-transfer', 'reimagine-performance'],
+            cardSettings: AKOOL_SETTINGS,
             costPerUnit: 0,
             unit: 'per-second',
             priceNote: 'price not published by Akool',
@@ -141,11 +151,11 @@ export const akoolManifest: ProviderManifest = {
         if ((vid.duration ?? 0) > 20) throw new Error(`Akool Character Swap handles 3–20 s clips (this one is ${vid.duration} s). Nothing was sent.`);
         return {
             url: `${BASE}/create`, method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: {
+            body: applyCardSettings({
                 media_type: 'video', target_url: vid.sourceVideo, model_name: MODEL, img_url: vid.firstFrame,
                 resolution: vid.resolution === '480p' ? '480p' : '720p', keep_original_sound: true,
                 ...(req.prompt ? { prompt: req.prompt.slice(0, 5000) } : {}),
-            },
+            } as Record<string, unknown>, 'Akool Character Swap', AKOOL_SETTINGS, req.providerOptions?.cardSettings),
         };
     },
     responseTransformer: (raw: unknown, req: GenerationRequest): GenerationResult => {

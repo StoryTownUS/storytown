@@ -57,14 +57,15 @@ describe('the batch plan', () => {
         expect(plan.totalUsd).toBe(1.75);
         expect(plan.runs).toBe(2);
         // Upscale is priced on the clip's real file length + size, at 3840 × 2160 (finishingSizes)
-        expect(calls[1]).toEqual({ job: 'upscale-video', settings: { width: 3840, height: 2160 }, facts: { sourceWidth: 1280, sourceHeight: 720, durationSec: 5 } });
+        // SOURCE-SIZE TRUTH: an engine with no maker rule on file (this fake one) = its size is confirmed after the first run
+        expect(calls[1]).toEqual({ job: 'upscale-video', settings: { width: 3840, height: 2160, sizeAfterRun: true }, facts: { sourceWidth: 1280, sourceHeight: 720, durationSec: 5 } });
     });
 
     it('a step a card already finished on that shot is reused (no new charge); untick "skip" → a new paid run', () => {
         const nodes = [
             { id: 'segment-s1', type: 'segmentNode', data: {} },
             // F-1: made with exactly this engine + size + source clip (ranWith, written by the card's run)
-            { id: 'up-old', type: 'upscaleNode', data: { resultMediaKey: 'mk-old', ranWith: { engine: 'upscale|upscale-model', settings: { width: 3840, height: 2160 }, sourceKey: 'clip-s1' } } },
+            { id: 'up-old', type: 'upscaleNode', data: { resultMediaKey: 'mk-old', ranWith: { engine: 'upscale|upscale-model', settings: { width: 3840, height: 2160, sizeAfterRun: true }, sourceKey: 'clip-s1' } } },
         ];
         const edges = [{ source: 'segment-s1', target: 'up-old', targetHandle: FINISH_HANDLES.clipIn }];
         const base = { timeline: { id: 'tl', name: 'Cut' }, shots: shots.slice(0, 1), steps: steps({ upscale: true }), nodes, edges, price: () => 2, aspect: '16:9', clipKeyOfNode: (id: string) => (id === 'segment-s1' ? 'clip-s1' : undefined) };
@@ -260,7 +261,7 @@ describe('one action, two doors', () => {
         const r = await finishFilm.run({ steps: 'upscale', upscaleSize: '2560x1440' });
         expect(r.ok).toBe(true);
         const req = ran[0] as { plan: FinishPlan };
-        expect(req.plan.shots[0].steps.map((s) => [s.kind, s.settings])).toEqual([['upscale', { width: 2560, height: 1440 }]]);
+        expect(req.plan.shots[0].steps.map((s) => [s.kind, s.settings])).toEqual([['upscale', { width: 2560, height: 1440, sizeAfterRun: true }]]);
         expect(req.plan.totalUsd).toBe(3);
     });
 

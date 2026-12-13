@@ -46,6 +46,8 @@ import type {
     VideoControlsDescriptor,
 } from '../types';
 import { refsOf } from '../reference-wire';
+import { applyCardSettings } from '../card-settings';
+import type { CardSetting } from '../types';
 import { validateFalKey } from '../fal-key-check';
 import { videoCostUsd } from '../video-pricing';
 import { falQueue, takeEndpointMarker } from '../fal-queue';
@@ -212,6 +214,7 @@ export const FAL_MINIMAX_H3_MAX_TURBO_MANIFEST: ProviderManifest = {
     id: 'fal-minimax-h3-max-turbo',
     name: 'MiniMax H3 Max Turbo',
     organization: 'fal.ai',
+    falEndpoints: ['minimax/h3-max-turbo/image-to-video', 'minimax/h3-max-turbo/text-to-video'],
     description: 'MiniMax H3 Max Turbo (by MiniMax) — higher-throughput post-trained H3, up to 1080P/15s, first+last frame, prompt expansion, via fal.ai.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',
@@ -367,6 +370,7 @@ export const FAL_MINIMAX_H3_MAX_REF_MANIFEST: ProviderManifest = {
     id: 'fal-minimax-h3-max-ref',
     name: 'MiniMax H3 Max Reference',
     organization: 'fal.ai',
+    falEndpoints: ['minimax/h3-max/reference-to-video'],
     description: 'MiniMax H3 Max Reference to Video (by MiniMax) — keep subjects consistent from reference images/videos/audio, up to 1080P/15s, via fal.ai.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',
@@ -530,6 +534,7 @@ export const FAL_MINIMAX_H3_MAX_EXTEND_MANIFEST: ProviderManifest = {
     id: 'fal-minimax-h3-max-extend',
     name: 'MiniMax H3 Max Extend',
     organization: 'fal.ai',
+    falEndpoints: ['minimax/h3-max/extend-video'],
     description: 'MiniMax H3 Max Extend Video (by MiniMax) — add a text-guided continuation to an existing clip, up to 1080P, via fal.ai.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',
@@ -646,9 +651,38 @@ export const FAL_MINIMAX_H3_MAX_EXTEND_MANIFEST: ProviderManifest = {
 //  is dispatched from the video relight path.
 // ═══════════════════════════════════════════════════════════════
 
+/** CHANGE-CARDS-SETTINGS (owner GO 2026-12-09): Relight's own settings — every field of fal's schema
+ *  (fal-schemas/minimax__h3-max__relight.json, read 2026-12-09). The door owns `video_url`, `resolution` (the Size row:
+ *  480P / 768P / 1080P / 2K) and `sync_mode`. */
+/** CHANGE-CARDS-SETTINGS: 3D to Video's own settings (fal-schemas/minimax__h3-max__3d-to-video.json, read 2026-12-09).
+ *  The door owns `video_url`, `prompt` (the card's words) and `resolution` (the Size row). */
+const THREE_D_SETTINGS: CardSetting[] = [
+    { kind: 'media', key: 'reference_image_urls', label: 'Look pictures', sendAs: 'reference_image_urls', media: 'image', max: 8, wire: 'list' },
+    { kind: 'slider', key: 'max_generated_reference_images', label: 'New look pictures it may make', sendAs: 'max_generated_reference_images', min: 1, max: 8, step: 1, def: 2 },
+    { kind: 'switch', key: 'enable_safety_checker', label: 'Safety check', sendAs: 'enable_safety_checker', def: true, advanced: true },
+];
+
+const RELIGHT_SETTINGS: CardSetting[] = [
+    { kind: 'media', key: 'reference_image_url', label: 'Lighting picture', sendAs: 'reference_image_url', media: 'image', max: 1, wire: 'one',
+        required: 'Add the lighting picture — a sphere render showing the light you want (MiniMax Relight needs it).' },
+    { kind: 'choice', key: 'aspect_ratio', label: 'Shape', sendAs: 'aspect_ratio', def: '16:9',
+        choices: [{ value: 'adaptive', label: 'Same as the clip' }, ...['21:9', '16:9', '4:3', '1:1', '3:4', '9:16'].map((v) => ({ value: v, label: v }))] },
+    { kind: 'number', key: 'seed', label: 'Seed', sendAs: 'seed', integer: true, advanced: true },
+    { kind: 'switch', key: 'enable_safety_checker', label: 'Safety check', sendAs: 'enable_safety_checker', def: true, advanced: true },
+];
+
+/** fal's relight sizes (verbatim enum "480P", "768P", "1080P", "2K"; "2K (1440p)") — the Size row's settings. */
+function relightWireResolution(res?: string): '480P' | '768P' | '1080P' | '2K' {
+    if (res === '480p') return '480P';
+    if (res === '1080p') return '1080P';
+    if (res === '1440p') return '2K';
+    if (res === '4k') throw new Error('MiniMax H3 Max Relight makes at most 2K (1440p) — pick a smaller size (no silent downscale).');
+    return '768P'; // fal's default; '720p' = its 768P setting
+}
+
 const minimaxH3MaxRelightControls: VideoControlsDescriptor = {
     durationsSec: [],
-    resolutions: ['720p', '1080p'] as Resolution[],
+    resolutions: ['480p', '720p', '1080p', '1440p'] as Resolution[], // CHANGE-CARDS-SETTINGS: fal's 480P / 768P / 1080P / 2K
     aspectRatios: ['16:9', '4:3', '1:1', '3:4', '9:16', '21:9'],
     supportsLastFrame: false,
     supportsCameraMotion: false,
@@ -662,6 +696,7 @@ export const FAL_MINIMAX_H3_MAX_RELIGHT_MANIFEST: ProviderManifest = {
     id: 'fal-minimax-h3-max-relight',
     name: 'MiniMax H3 Max Relight',
     organization: 'fal.ai',
+    falEndpoints: ['minimax/h3-max/relight'],
     description: 'MiniMax H3 Max Relight (by MiniMax) — change a clip\u2019s lighting from a lighting-sphere image, keeping subjects, motion and camera, via fal.ai.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',
@@ -670,7 +705,7 @@ export const FAL_MINIMAX_H3_MAX_RELIGHT_MANIFEST: ProviderManifest = {
     capabilities: ['relight'],
     priority: 2,
 
-    resolutions: ['720p', '1080p'] as Resolution[],
+    resolutions: ['480p', '720p', '1080p', '1440p'] as Resolution[],
     wireVerified: false,
     aggregator: true,
 
@@ -692,6 +727,11 @@ export const FAL_MINIMAX_H3_MAX_RELIGHT_MANIFEST: ProviderManifest = {
             sourceUrl: 'https://fal.ai/models/minimax/h3-max/relight/llms.txt',
             checkedAt: '2026-11-24',
             technicalName: 'MiniMax H3 Max Relight (via fal.ai)',
+            // CHANGE-CARDS-SETTINGS: "Change the lighting of an existing video" (fal) — the Relight card; 'video-to-video' so
+            // the card's route-video run reaches this door (route() takes a picked door whose MODEL states it).
+            capabilities: ['video-to-video', 'relight-video'],
+            cardSettings: RELIGHT_SETTINGS,
+            resolutions: ['480p', '720p', '1080p', '1440p'],
             costPerUnit: 0.08,
             unit: 'per-second',
             supportedFeatures: ['relight', 'seed'],
@@ -712,17 +752,13 @@ export const FAL_MINIMAX_H3_MAX_RELIGHT_MANIFEST: ProviderManifest = {
         const refImage = (providerOptions?.referenceImage as string | undefined)
             || vidReq.firstFrame
             || (req as unknown as { image?: string }).image;
-        if (!refImage) {
-            throw new Error('MiniMax H3 Max Relight needs a lighting-sphere reference image.');
-        }
-
         const endpoint = 'minimax/h3-max/relight';
-        const resolution = toTurboWireResolution(vidReq.resolution as string | undefined);
+        const resolution = relightWireResolution(vidReq.resolution as string | undefined);
         const aspectRatio = vidReq.aspectRatio || (providerOptions?.aspectRatio as string | undefined) || '16:9';
 
         const body: Record<string, unknown> = {
             video_url: source,
-            reference_image_url: refImage,
+            ...(refImage ? { reference_image_url: refImage } : {}),
             resolution,
             aspect_ratio: aspectRatio,
             enable_safety_checker: typeof providerOptions?.enableSafetyChecker === 'boolean'
@@ -734,6 +770,12 @@ export const FAL_MINIMAX_H3_MAX_RELIGHT_MANIFEST: ProviderManifest = {
                 : Math.floor(Math.random() * 2147483647),
         };
 
+        // CHANGE-CARDS-SETTINGS: the card's settings LAST (its Lighting picture is required there — said before sending).
+        if (providerOptions?.cardSettings !== undefined) applyCardSettings(body, 'MiniMax H3 Max Relight', RELIGHT_SETTINGS, providerOptions.cardSettings);
+        if (!body.reference_image_url) {
+            throw new Error('MiniMax H3 Max Relight needs a lighting-sphere reference image.');
+        }
+
         body._endpoint = endpoint;
 
         return {
@@ -744,7 +786,7 @@ export const FAL_MINIMAX_H3_MAX_RELIGHT_MANIFEST: ProviderManifest = {
         };
     },
 
-    responseTransformer: makeResponseTransformer('fal-minimax-h3-max-relight', 'minimax-h3-max'),
+    responseTransformer: makeResponseTransformer('fal-minimax-h3-max-relight', 'minimax-h3-max', 'minimax/h3-max/relight'),
     responseType: 'json',
     asyncLifecycle: falQueueLifecycle(),
 
@@ -753,8 +795,8 @@ export const FAL_MINIMAX_H3_MAX_RELIGHT_MANIFEST: ProviderManifest = {
         const providerOptions = (req as unknown as Record<string, unknown>).providerOptions as Record<string, unknown> | undefined;
         const durationSec = vidReq.duration ?? (providerOptions?.durationSec as number | undefined) ?? 5;
         const resolution = vidReq.resolution as Resolution | undefined;
-        const cost = videoCostUsd('minimax-h3-max', durationSec, resolution);
-        return { min: cost, max: cost, unit: `~source length × $0.08/sec (minimax-h3-max relight, 768p base)` };
+        const cost = videoCostUsd('minimax/h3-max/relight', durationSec, resolution);
+        return { min: cost, max: cost, unit: `~source length (minimax/h3-max/relight)` };
     },
 
     errorMapper: mapFalError,
@@ -787,6 +829,7 @@ export const FAL_MINIMAX_H3_MAX_CAMERA_MANIFEST: ProviderManifest = {
     id: 'fal-minimax-h3-max-camera',
     name: 'MiniMax H3 Max Camera',
     organization: 'fal.ai',
+    falEndpoints: ['minimax/h3-max/camera-controls'],
     description: 'MiniMax H3 Max Camera Controls (by MiniMax) — turn a still into a video with precise keyframed camera orbit/elevation/distance, via fal.ai.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',
@@ -924,6 +967,7 @@ export const FAL_MINIMAX_H3_MAX_3D_MANIFEST: ProviderManifest = {
     id: 'fal-minimax-h3-max-3d',
     name: 'MiniMax H3 Max 3D to Video',
     organization: 'fal.ai',
+    falEndpoints: ['minimax/h3-max/3d-to-video'],
     description: 'MiniMax H3 Max 3D to Video (by MiniMax) — turn Blender renders and 3D previs into photorealistic video (duration follows the source clip), via fal.ai.',
 
     billingUrl: 'https://fal.ai/dashboard/billing',
@@ -954,6 +998,10 @@ export const FAL_MINIMAX_H3_MAX_3D_MANIFEST: ProviderManifest = {
             sourceUrl: 'https://fal.ai/models/minimax/h3-max/3d-to-video/llms.txt',
             checkedAt: '2026-11-24',
             technicalName: 'MiniMax H3 Max 3D to Video (via fal.ai)',
+            // CHANGE-CARDS-SETTINGS: "Turn Blender renders and 3D previs into photorealistic video" (fal) — Restyle's
+            // Layout to Render.
+            capabilities: ['video-to-video', 'restyle-video'],
+            cardSettings: THREE_D_SETTINGS,
             costPerUnit: 0.08,
             unit: 'per-second',
             supportedFeatures: ['video-to-video', '3d-to-video', 'reference-images'],
@@ -997,6 +1045,9 @@ export const FAL_MINIMAX_H3_MAX_3D_MANIFEST: ProviderManifest = {
             const clamped = Math.max(1, Math.min(8, Math.round(maxGenRaw)));
             body.max_generated_reference_images = clamped;
         }
+
+        // CHANGE-CARDS-SETTINGS: the card's settings LAST, fal's own names.
+        if (providerOptions?.cardSettings !== undefined) applyCardSettings(body, 'MiniMax H3 Max 3D to Video', THREE_D_SETTINGS, providerOptions.cardSettings);
 
         body._endpoint = endpoint;
 

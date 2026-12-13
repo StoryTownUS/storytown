@@ -24,6 +24,7 @@ import { nanoBananaSpec } from './nano-banana';
 import { falFaceEnhanceSpec } from './fal-face-enhance';
 import { falSeedreamEditSpec } from './fal-seedream-edit';
 import { falRecraftV4Spec } from './fal-recraft-v4';
+import { falGptImageSpec } from './fal-gpt-image';
 
 // ONE import line per model — the 9 spec bots each add one line here.
 const SPECS: PictureSpec[] = [
@@ -38,6 +39,7 @@ const SPECS: PictureSpec[] = [
     falFaceEnhanceSpec,
     falSeedreamEditSpec,
     falRecraftV4Spec,
+    falGptImageSpec,
 ];
 
 /** Keyed by Studio-Bridge provider id. */

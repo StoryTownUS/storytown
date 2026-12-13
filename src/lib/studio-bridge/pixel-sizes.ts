@@ -35,6 +35,7 @@ const PICTURE_SETTINGS: Record<string, string[]> = {
     'nano-banana': ['1K', '2K', '4K'],
     'google-nano-banana-21': ['1K', '2K', '4K'],
     'fal-nano-banana': ['1K', '2K', '4K'],
+    'fal-gpt-image': ['1K', '2K', '4K'],    // internal words for FAL_GPT_TABLE rows (pixel-table.ts); the wire sends pixels
     'openrouter-image': ['1K', '2K', '4K'],   // OpenRouter's `resolution` tier (manifests/openrouter-image.ts)
 };
 /** Shapes the wire accepts when the manifest doesn't declare any. */

@@ -84,6 +84,9 @@ export function toolEngines(job: GridJob, ctx: TruthContext, opts?: ToolEnginesO
                 if (!abilities.some(a => CAPABILITY_CATEGORY[a] === opts.medium)) continue;
             }
             let truth = cellTruth(cellBaseFacts(cell), ctx);
+            // A closed model (the maker retired it, e.g. fal's Video Upscaler 410 on 2026-12-08) is never offered — the
+            // same rule as rankModels (capability-map.ts). The Models page still shows it, closed, with the maker's words.
+            if (truth.status === 'closed') continue;
             // rehearsal 3 G5: the list and the run agree — a cell the card's run refuses is never "Ready".
             const cant = truth.usable ? cardCannotRun(job, cell) : null;
             if (cant) truth = { ...truth, usable: false, status: 'not-connected', label: 'not connected yet', reason: cant, unlock: 'not connected in StoryTown yet' };

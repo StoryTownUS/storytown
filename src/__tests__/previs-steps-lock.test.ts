@@ -258,7 +258,7 @@ describe('4 · camera keys', () => {
 describe('5 · the AD uses the SAME functions, and says it only after the read-back', () => {
     it('the four tools are appended last, each has a CONFIRMS read-back, and calls step-actions / addRoomCameraKey', () => {
         const keys = ['addPersonStep', 'removePersonStep', 'addCameraKey', 'removeCameraKey'];
-        expect(AD_TOOLS.slice(-8, -4).map((t) => t.key)).toEqual(keys); // shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes)
+        expect(AD_TOOLS.slice(-9, -5).map((t) => t.key)).toEqual(keys); // take-reuse +1 2026-12-11 (reuseTakeRecipe); shot-lengths +1 2026-12-01 (setPrevisLength); previs-4-card +1 2026-11-30 (cablePrevisToShot); previs-3-print +2 2026-11-30 (printShotPrevis, listPrevisTakes)
         for (const k of keys) expect(CONFIRMS[k], k).toBeTypeOf('function');
         const src = readFileSync('src/lib/assistant-director/ad-previs-steps-tools.ts', 'utf8');
         expect(src).toMatch(/S\.addPersonStep\(sceneId, lineId, actorId, atS,/);
