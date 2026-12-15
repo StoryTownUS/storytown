@@ -56,10 +56,10 @@ export function UpscaleRows({ clipId, clip, aspect, disabled, close, look, toolN
                 {look.head(g.title)}
                 {g.engines.map(e => <React.Fragment key={e.id}>
                     {look.item({ key: e.id, label: `${e.name} · up to ${e.top}`, side: undefined, disabled: disabled || !!e.off,
-                        hint: e.off ?? `${e.name} — up to ${e.top}. Pick a size: an Upscale card is added with it; nothing runs until Make it on the card.`,
+                        hint: e.off ?? `${e.name} — up to ${e.top}.`,
                         onClick: () => setEngine(engine === e.id ? '' : e.id) })}
                     {engine === e.id && !e.off && e.sizes.map(z => look.item({ key: `${e.id}-${z.label}`, label: `  ${z.label}`, side: undefined, disabled,
-                        hint: `Add an Upscale card: ${e.name} at ${z.label}. Nothing runs until Make it on the card.`, onClick: () => pick(e.id, z.w, z.h) }))}
+                        hint: `${e.name} at ${z.label}.`, onClick: () => pick(e.id, z.w, z.h) }))}
                 </React.Fragment>)}
             </React.Fragment>)}
         </>}

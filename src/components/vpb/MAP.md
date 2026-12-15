@@ -1189,6 +1189,7 @@ the legacy ids (`isPictureHandle` / `resolvePictureWires`) for a hydration race.
   its picture slot through `connectToolInput` (the hand's own writer, `resolveToolInputConnection`, `CHANGE_HANDLES.pictureIn`).
 
 ## Traps
+- imported-clips-are-shots: a shot's source may be `local:<id>` (the director's file on their drive) — `cardSendTake` says Chrome's OK / relink when it can't be read, never "reopen the project".
 - CHANGE-CARDS-SEND-CLIP (live 2026-12-08, Runway "Provide an HTTPS URL"): a Change it card's take is a blob:/MediaKey — `run-modifier.ts` `sendableClip` reads it into a data: URI with the perf door's reader (`performance-actions` `toReadableMedia`) before `/api/route-video`; a read failure = Bell + "Couldn't send the clip to <engine>… Nothing was spent." `/api/route-video` refuses a blob: loudly. Lock `change-cards-send-clip.test.ts`.
 - A Change it card's size/engine words come from `changeCardCell` (the run's own ask) — never a hand size list, never
   route()'s own pick ("Auto" = the decider's named best), never `videoCellLine`'s "720p at 16:9" (the card replaces the

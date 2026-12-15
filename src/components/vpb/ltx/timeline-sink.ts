@@ -13,6 +13,9 @@ export interface TimelineSinkClip {
   kind?: 'video' | 'audio';         // default 'video' → V1; 'audio' → A1
   durationSeconds?: number;
   thumbnailUrl?: string;
+  /** The canvas card this media comes from (its "Add to timeline" — a shot or a tool result): a COPY, never new
+   *  footage, so the card heal makes no shot for it (segments `isShotCopy`). The Bin door leaves it unset. */
+  fromCardId?: string;
 }
 /** Overwrites the clip at the playhead (V1 / A1, Premiere's "."); resolves to "Put on V1 at 00:00:04:14.", rejects loud. */
 export type TimelineSink = (clip: TimelineSinkClip) => Promise<string>;

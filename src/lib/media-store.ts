@@ -244,6 +244,9 @@ async function deleteCas(cas: string): Promise<void> {
 
 /** Retrieve a blob by key. Checks IDB first, falls back to cloud. */
 export async function getMedia(key: string): Promise<Blob | null> {
+    // imported-clips-are-shots: a `local:<id>` key = the director's own file on their drive (local-footage) — read from
+    // the drive, never from the vault / cloud. Unreadable → a LOUD reason (Chrome's OK / relink), never a silent null.
+    if (key.startsWith('local:')) return (await import('./local-footage')).readLocalForSend(key.slice('local:'.length));
     // 1. Try IDB (fast path)
     const db = await openDB();
     const localBlob = await new Promise<Blob | null>((resolve, reject) => {

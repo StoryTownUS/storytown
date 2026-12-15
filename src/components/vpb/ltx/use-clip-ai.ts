@@ -214,8 +214,11 @@ export function useClipAi(): ClipAiApi {
             const pid = useProjectStore.getState().project?.id ?? '';
             const key = path ? liveMediaKeyFor(path, undefined, pid) : null;
             const keys = asset.takes!.map(x => (x.path ? liveMediaKeyFor(x.path, undefined, pid) : null));
-            // the director's own imported / replaced file (its first take; prompt "Imported: <file>") = "Your footage"
-            const own: RecoveredMaker | undefined = ti === 0 && /^Imported: /.test(asset.prompt) ? { model: 'Your footage', from: 'your imported file' } : undefined;
+            // the director's own imported / replaced file (its first take; prompt "Imported: <file>") = "Your footage" —
+            // imported-clips-are-shots: an XML / FCPXML import's file too (vendor importParsedTimeline files it in the
+            // "Imported" bin, its prompt = the bare file name)
+            const fromXml = !!asset.binId && getState().editorModel.bins?.[asset.binId] === 'Imported';
+            const own: RecoveredMaker | undefined = ti === 0 && (/^Imported: /.test(asset.prompt) || fromXml) ? { model: 'Your footage', from: 'your imported file' } : undefined;
             const found = needMaker ? recoverTakeMaker(key, ti, keys, useSegments.getState().segments.flatMap(s => s.versions ?? []), readBinAssets()) ?? own : undefined;
             setNoHistory(st => recordTakeByPath(st, assetId, path, take => {
                 const { Model: _guess, ...rest } = take.settings ?? {};

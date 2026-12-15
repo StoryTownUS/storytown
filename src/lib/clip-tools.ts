@@ -100,7 +100,7 @@ export const CLIP_TOOLS: readonly ClipTool[] = [
     // Finish… keeps the id 'make-it-4k' (saved data / the AD read it): the SAME model re-makes the take bigger; the row
     // shows only when that take's model has a finish (finish-choices `finishMenu`). Upscale… = another model, any clip.
     { id: 'make-it-4k', name: 'Finish…', what: 'Same take, re-made bigger by the model that made it — a new take; the draft stays', icon: 'upscale', on: 'video', group: 'Finishing tools', runs: 'both', wired: true },
-    { id: 'upscale', name: 'Upscale…', what: 'Another model makes this clip bigger — works on any clip; pick the engine and size, an Upscale card is added', icon: 'upscale', on: 'video', group: 'Finishing tools', runs: 'card', wired: true, card: 'upscale' },
+    { id: 'upscale', name: 'Upscale…', what: 'Another model makes this clip bigger — works on any clip', icon: 'upscale', on: 'video', group: 'Finishing tools', runs: 'card', wired: true, card: 'upscale' },
     { id: 'refine', name: 'Refine Details', what: 'Rebuild sharpness, texture and grain on soft or AI footage', icon: 'refine', on: 'video', group: 'Finishing tools', runs: 'card', wired: true, card: 'refine' },
     { id: 'hdr', name: 'SDR to HDR', what: 'Turn this shot into HDR you can grade', icon: 'hdr', on: 'video', group: 'Finishing tools', runs: 'both', wired: gpuToolReady('hdr') },
     { id: 'reframe', name: 'Reframe', what: 'Widen to 16:9 (2.39:1 if already wide) — the AI paints the missing edges (LTX Outpaint)', icon: 'reframeVideo', on: 'video', group: 'Finishing tools', runs: 'cloud-gpu', wired: gpuToolReady('reframe') },

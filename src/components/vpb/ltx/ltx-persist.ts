@@ -171,6 +171,10 @@ export type Saved = {
 export function liveMediaKeyFor(path: string | undefined, assetId: string | undefined, projectId: string, clipId?: string): string | null {
     if (path) { const k = pathKeys.get(path); if (k) return k; }
     if (assetId) { const k = assetMediaKeys.get(assetId); if (k) return k; }
+    // imported-clips-are-shots: the director's own file linked from their drive → its `local:<id>` link (media-store
+    // getMedia reads it from the drive for a tool send) — never the session blob: URL.
+    if (isLocalPath(path)) return path;
+    if (assetId) { const l = assetLocalIds.get(assetId); if (l) return `${LOCAL_PREFIX}${l}`; }
     // Nothing live for a fresh clip? Fall back to the saved cut (established path for cards).
     if (projectId && clipId) return savedClipMedia(projectId, clipId)?.videoKey ?? null;
     return null;
@@ -198,7 +202,9 @@ function clipKeysIn(saved: Pick<Saved, 'project' | 'mediaKeys' | 'thumbKeys' | '
         // One still per ASSET is only ever the first take's picture: with several takes it would put take 1's
         // still on take 3. Then show no still — the card's own video shows the active take's first frame.
         const manyTakes = (a?.takes?.length ?? 1) > 1;
-        return { videoKey: tk?.[takeIdx] ?? saved.mediaKeys?.[c.assetId], posterKey: manyTakes ? undefined : saved.thumbKeys?.[c.assetId] };
+        // imported-clips-are-shots: a take / file linked from the drive is saved as `local:<id>` — that link IS its key.
+        const local = [a?.takes?.length ? a.takes[takeIdx]?.path : a?.path].find((p) => isLocalPath(p));
+        return { videoKey: tk?.[takeIdx] ?? saved.mediaKeys?.[c.assetId] ?? local, posterKey: manyTakes ? undefined : saved.thumbKeys?.[c.assetId] };
     }
     return null;
 }
@@ -219,7 +225,7 @@ export function durableTakeKeys(project: Pick<Project, 'assets' | 'timelines'>, 
         if (!c?.assetId) continue;
         const a = r.assets.find((x) => x.id === c.assetId) ?? c.asset ?? undefined;
         const active = c.takeIndex ?? a?.activeTakeIndex ?? 0;
-        return (a?.takes ?? []).map((tk, i) => ({ take: i + 1, key: r.takeKeys[c.assetId!]?.[i] ?? null, active: i === active,
+        return (a?.takes ?? []).map((tk, i) => ({ take: i + 1, key: r.takeKeys[c.assetId!]?.[i] ?? (isLocalPath(tk.path) ? tk.path : null), active: i === active,
             ...(tk.settings ? { settings: tk.settings as Record<string, string> } : {}),
             ...(tk.recipe ? { recipe: tk.recipe } : {}), // take-reuse: the shot request that made it
             ...(tk.repairedFrom ? { repairedFrom: tk.repairedFrom } : {}), // take-file-repair: the key it was saved under before

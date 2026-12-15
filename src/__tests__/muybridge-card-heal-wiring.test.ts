@@ -91,12 +91,13 @@ describe('muybridge card-heal wiring (bridge pass)', () => {
         expect(useSegments.getState().segments).toHaveLength(0);
     });
 
-    it('never heals a user import or their own music (only seg-asset- clips)', () => {
+    // imported-clips-are-shots (owner 2026-12-15): a user's imported VIDEO now gets its own shot; their music never does.
+    it('heals a user import into its own shot, never their own music', () => {
         const { state, store } = makeState([
             madeVideo({ id: 'c-import', assetId: 'asset-user-file' }),
             madeVideo({ id: 'c-music', assetId: 'seg-asset-sound', type: 'audio', trackIndex: 2 }),
         ], []);
-        expect(healCards(state, store)).toBe(0);
-        expect(store.segments).toHaveLength(0);
+        expect(healCards(state, store)).toBe(1);
+        expect(store.segments.map((s) => s.clipId)).toEqual(['c-import']);
     });
 });

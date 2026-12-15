@@ -1,7 +1,7 @@
 /* M-TOOLS-WIRE (2026-11-08): the tool cards are one list in clip-tools.ts and every clip menu
    (timeline clip right-click, shot card right-click, shot Properties grid) adds the card through the
    ONE adder — never "not working yet" for a tool that works. */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { readFileSync } from 'fs';
 import { CLIP_TOOLS, RUNS_HINT } from '@/lib/clip-tools';
 
@@ -33,6 +33,8 @@ describe('clip tools that are tool cards', () => {
 
 describe('addToolCardToClip', () => {
     beforeEach(() => { toast.mockReset(); adder.mockReset(); red.mockReset(); landed.mockReset(); });
+    // the menu module's cold import alone takes ~4.6 s — under a loaded machine the first test timed out at 5 s (2026-12-15)
+    beforeAll(() => import('@/components/vpb/ltx/StoryTownMenuItems'), 30_000);
 
     it('adds the card wired to the clip through the one adder', async () => {
         const { addToolCardToClip } = await import('@/components/vpb/ltx/StoryTownMenuItems');

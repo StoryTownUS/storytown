@@ -4,23 +4,23 @@
 // VideoEditor's centerContent → lives inside the EditorStoreProvider.
 import React, { useCallback, useEffect } from 'react';
 import MuybridgePanel from '../MuybridgePanel';
-import { useEditorActions, useEditorStore, useEditorGetState, useEditorHistoryGesture } from '@ltx-editor/views/editor/editor-store';
+import { useEditorActions, useEditorStore, useEditorGetState, useEditorHistoryGesture, useEditorStoreSetStateWithoutHistory } from '@ltx-editor/views/editor/editor-store';
 import { selectTimelineListItems, selectActiveTimelineId, selectSelectedClipIds, selectAssets } from '@ltx-editor/views/editor/editor-selectors';
 import { sourceSizeOf } from './source-size';
-import { buildTimelineSnapshot, registerMuybridgeReader, registerClipKeyReader, registerImportOpener, registerSegmentAdder, addSegmentAt, registerClipDeleter, registerTimelineDeleter, registerTimelineEditDoor, deleteShots, registerTrackAdder, getSoundCardPlacer, registerSoundClipSender, registerSoundTimelinePlacer, registerShotAudioExporter, registerShotTimelineSender, readCanvasShotPictures, getStoryboardPictures, registerVersionTrackAboveCopier, registerShotEditUndo, registerShotTakeDoors, liftShotClip, placeShotTake, type ShotTakeEditor, type SoundCardPayload } from './muybridge-handle';
+import { buildTimelineSnapshot, registerMuybridgeReader, registerClipKeyReader, registerImportOpener, registerSegmentAdder, addSegmentAt, registerClipDeleter, registerTimelineDeleter, registerTimelineEditDoor, deleteShots, registerTrackAdder, getSoundCardPlacer, registerSoundClipSender, registerSoundTimelinePlacer, registerShotAudioExporter, registerShotTimelineSender, readCanvasShotPictures, getStoryboardPictures, registerVersionTrackAboveCopier, registerShotEditUndo, registerShotTakeDoors, liftShotClip, placeShotTake, getTakeRecipeFiller, type ShotTakeEditor, type SoundCardPayload } from './muybridge-handle';
 import { placeNewSound } from '@/lib/muybridge-sound';
 import { registerSegmentSelection } from '@ltx-editor/views/editor/segment-selection-bridge';
 import { deleteTimelineItems, pushShotUndo } from '@ltx-editor/views/editor/timeline-delete';
 import { markUndoable } from '@/lib/undo/undo-order';
 import { makeTimelineEditDoor } from './timeline-edit-door';
 import { useClipLengthCheck } from './clip-length-check';
-import { boxesInRange, placeholders, isSoundLinked, linkedShotsOf, cardsMissingForClips, relinkLostCards, pickVideoTrack, restoreSegmentSnapshots, type Segment } from '@/lib/segments';
+import { boxesInRange, placeholders, isSoundLinked, linkedShotsOf, cardsMissingForClips, isOwnFootageClip, isShotCopy, SINK_COPY_PREFIX, relinkLostCards, pickVideoTrack, restoreSegmentSnapshots, type Segment } from '@/lib/segments';
 import { useToastStore } from '@/stores/toast-store';
 import { selectActiveTimeline } from '@ltx-editor/views/editor/editor-selectors';
 import type { Asset } from '@ltx-editor/types/project-model';
 import { useTimelineSinkStore, type TimelineSinkClip } from './timeline-sink';
 import { overwriteAtPlayhead } from './overwrite-at-playhead';
-import { rememberAssetMediaKey, rememberPathKey, liveMediaKeyFor, durableClipKey, durableTakeKeys } from './ltx-persist';
+import { rememberAssetMediaKey, rememberPathKey, liveMediaKeyFor, durableClipKey, durableTakeKeys, pinAssetPath } from './ltx-persist';
 import { MASTER_KEY, MASTER_NAME } from '@/lib/ltx-gpu-tools';
 /* StoryTown's own yes/no box — NEVER window.confirm: that grey "localhost:3000 says" box FREEZES
    the whole page (shipped live). The Overwrite mode's "This will cover N clips (X s)" goes here. */
@@ -33,6 +33,8 @@ import { GpuToolWindow } from './GpuToolWindow';
 import { FinishFilmPanel } from './FinishFilmPanel';
 import { useSegments } from '@/stores/segment-store';
 import { useProjectStore } from '@/stores/project-store';
+import { getProjectData, setProjectData } from '@/lib/project-data-store';
+import { makeFinishRecords } from './finish-film';
 
 type MuybridgePanelProps = React.ComponentProps<typeof MuybridgePanel>;
 
@@ -44,8 +46,13 @@ export default function MuybridgeCanvasBridge(props: MuybridgePanelProps) {
 
   const addToTimeline = useCallback(async (clip: TimelineSinkClip) => {
     const isAudio = clip.kind === 'audio';
+    // imported-clips-are-shots: a card's / shot's own media placed again is a COPY (`mb-copy-`, no new shot); the
+    // director's own file from the Bin stays `mb-` → the card heal makes its shot. By the media's key, never position.
+    const model = getStateForSink().editorModel;
+    const copy = isShotCopy(clip, useSegments.getState().segments,
+      (id) => [durableClipKey(model, id), ...durableTakeKeys(model, id).map((t) => t.key)]);
     const asset: Asset = {
-      id: `mb-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: `${copy ? SINK_COPY_PREFIX : 'mb-'}${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       type: isAudio ? 'audio' : 'video',
       path: clip.videoUrl,
       smallThumbnailPath: clip.thumbnailUrl,
@@ -134,25 +141,55 @@ export default function MuybridgeCanvasBridge(props: MuybridgePanelProps) {
     return relinks.length;
   }, [getState]);
 
-  const healCards = useCallback(() => {
+  /** `ownOnly` (imported-clips-are-shots, owner 2026-12-15) = only the director's OWN footage (XML import, dropped file,
+   *  Bin video) gets its shot — the run on every clip-id change. A Finished timeline (Finish the film's copy) is not healed
+   *  for own footage: its clips are copies of the cut's shots (finish-film `linkCopiedClips`). */
+  /* imported-clips-are-shots (owner: "Take 1: the imported file, recorded as 'Your footage' with its real measured size"):
+     a new own-footage shot's file becomes its Take 1 NOW — the SAME take-1 record vendor `addAssetTake` builds when a
+     second take lands (path, thumbs, length; NOT the asset's width/height — an XML's declared size is not a measurement; no history step), its path pinned like the version applier does
+     (`pinAssetPath`, so the saver keeps its vault key / drive link). Size + maker: THE take filler (use-clip-ai: probes the
+     file, "Your footage"), called here and again by the take row (useShotTakes) if it wasn't registered yet. */
+  const setNoHistory = useEditorStoreSetStateWithoutHistory();
+  const takeOneForOwnFootage = useCallback((assetIds: string[]) => {
+    const ids = new Set(assetIds);
+    if (!ids.size) return;
+    const filled: Array<{ id: string; path: string }> = [];
+    const withTake = (a: Asset): Asset => {
+      if (!ids.has(a.id) || a.takes?.length || !a.path) return a;
+      pinAssetPath(a.id, a.path);
+      if (!filled.some((f) => f.id === a.id)) filled.push({ id: a.id, path: a.path });
+      return { ...a, takes: [{ path: a.path, bigThumbnailPath: a.bigThumbnailPath, smallThumbnailPath: a.smallThumbnailPath,
+        ...(a.duration ? { duration: a.duration } : {}), createdAt: a.createdAt }], activeTakeIndex: 0 };
+    };
+    setNoHistory((st) => ({ ...st, editorModel: { ...st.editorModel,
+      assets: st.editorModel.assets.map(withTake),
+      timelines: st.editorModel.timelines.map((t) => ({ ...t, clips: t.clips.map((c) => (c.asset && ids.has(c.asset.id) ? { ...c, asset: withTake(c.asset) } : c)) })) } }));
+    for (const f of filled) void getTakeRecipeFiller()?.(f.id, f.path);
+  }, [setNoHistory]);
+
+  const healCards = useCallback((ownOnly = false) => {
     const tl = selectActiveTimeline(getState());
     if (!tl) return 0;
-    relinkCards(true);
-    const missing = cardsMissingForClips(tl.clips, useSegments.getState().segments, { timelineId: tl.id, tracks: tl.tracks });
+    relinkCards(!ownOnly);
+    const finished = !!makeFinishRecords(useProjectStore.getState().project?.id ?? 'muybridge', { get: getProjectData, set: setProjectData }).sourceOf(tl.id);
+    const clips = finished ? tl.clips.filter((c) => !isOwnFootageClip(c)) : tl.clips;
+    const missing = cardsMissingForClips(clips, useSegments.getState().segments, { timelineId: tl.id, tracks: tl.tracks, ownOnly });
     if (!missing.length) return 0;
     useSegments.getState().add(...missing);
-    console.warn(`[muybridge] card-heal: put ${missing.length} canvas card${missing.length === 1 ? '' : 's'} back for made video${missing.length === 1 ? '' : 's'} that had none — clip${missing.length === 1 ? '' : 's'} ${missing.map(s => s.clipId).join(', ')} on "${tl.name}"`);
+    takeOneForOwnFootage(missing.flatMap((m) => clips.find((c) => c.id === m.clipId && isOwnFootageClip(c))?.assetId ?? []));
+    console.warn(`[muybridge] card-heal: made ${missing.length} shot card${missing.length === 1 ? '' : 's'} for video clip${missing.length === 1 ? '' : 's'} that had none (your footage → its own shot; a made video → its card back) — clip${missing.length === 1 ? '' : 's'} ${missing.map(s => s.clipId).join(', ')} on "${tl.name}"`);
     return missing.length;
-  }, [getState]);
+  }, [getState, relinkCards, takeOneForOwnFootage]);
 
   // On project load: the timeline may already hold made videos (imported project, or a reload after
-  // the clip landed) whose cards are gone. One pass, right after mount, before the user notices.
+  // the clip landed) whose cards are gone — and an old project's imported footage gets its shots here (the load pass:
+  // idempotent by clip id). One pass, right after mount, before the user notices.
   useEffect(() => { healCards(); }, [healCards]);
   // clip-move: whenever the timeline's clip ids change (a paste, an undo, a cut), a card whose clip came
-  // back BY ITS OWN ID is re-pointed at once. Only the id re-point — never the card-making heal (a just-made shot's clip
-  // lands a moment before its card's clipId does).
+  // back BY ITS OWN ID is re-pointed at once. Then the director's OWN footage (an XML import, a dropped file, a Bin video)
+  // gets its shot — never a made clip here (a just-made shot's clip lands a moment before its card's clipId does).
   const clipIdsKey = useEditorStore((st) => (selectActiveTimeline(st)?.clips ?? []).map((c) => c.id).join(','));
-  useEffect(() => { relinkCards(false); }, [clipIdsKey, relinkCards]);
+  useEffect(() => { healCards(true); }, [clipIdsKey, healCards]);
 
   // AD/MCP read door (handoff step 1): register a live reader while Muybridge is mounted.
   // Reads the CURRENT state at call time (getState), so it always matches what's on screen.

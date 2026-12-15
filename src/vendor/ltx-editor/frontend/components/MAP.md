@@ -9,6 +9,8 @@ Modal/dialog + widget layer for the editor. Kept short; only what is load-bearin
   `waveformLayerLeftPx` / `waveformLayerWidthPx` / `waveformSourceTimeAtX` / `waveformRate`.
   Imported by BOTH `AudioWaveform.tsx` and `views/editor/useTimelineDrag.ts`.
 - `ExportModal.tsx`, `ImportTimelineModal.tsx`, … — dialogs. ExportModal's Package button = `useTimelineXmlExport` (edit-package.ts zip, at the window's fps/size) — its old `generateFCPXML` (blob: srcs, 1 s frames) is gone.
+  `ImportTimelineModal` web Relink → "Find the rest" (owner 2026-12-15): `linkMissingFromFolder(refs, startIn)` is the ONE
+  folder match (Search Folder startIn = the XML, Find the rest startIn = the relinked file's handle), keyed by ref id. Lock `relink-finds-the-rest-lock`.
   AD-DOOR-3: `ExportModal` registers an `ExportRunner` while open (registerExportRunner) — its own lists + `start(pick)` that sets its pickers and presses its own Export button on the next render — and posts its status (setExportStatus). `QUALITY_RANGE` / `PRORES_RANGES` feed both the sliders/buttons and the runner; never a second copy of the lists.
 
 ## How a timeline waveform is positioned (the rule)
@@ -33,6 +35,7 @@ back to the legacy "fill the box with this clip's slice" behaviour. The layer ca
   (search-result highlight) are the SHARED app-wide selection classes — untouched, out of lane.
 
 ## Traps
+- Import window: a folder picker right after a file picker's await usually throws SecurityError (the click was used up) — that is the "Find the rest" offer (`needsFreshClick`), never a silent no-op; any other error is the red line.
 - `ui/select.tsx` `Select` = label + badge over the app's `StSelect` (ONE MENU LOOK); no native `<select>` in the editor.
 - **Never stretch the drawing to the clip box.** `absolute inset-0 w-full h-full` on a
   canvas whose content is a clip slice = the squish/stretch bug (t_1f5d5511): a trim

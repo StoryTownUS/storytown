@@ -3,6 +3,7 @@
 > Studio deleted 2026-11-08 (owner OK); in git history. (`/studio`, `(studio)/`, `components/studio/`, the Studio-only `lib/finish/*` + playback/live-bridge hooks.)
 
 ## Files
+- IMPORTED CLIPS ARE SHOTS (owner 2026-12-15): `segments.ts` `cardsMissingForClips(clips, segs, {…, ownOnly?})` = THE card heal — a made video (`seg-asset-`) AND the director's own footage (`isOwnFootageClip`: a video clip whose asset is not `seg-asset-` / `version-` / `send-` — XML import, dropped file, Bin video) gets its shot, by clip id, idempotent; own footage's shot is named from the clip (`importedName`, else the dropped file's `Imported: <name>`) in `shotLetter` ("name (2)" for a second cut of one file). `media-store.getMedia('local:<id>')` reads the director's linked drive file (`local-footage.readLocalForSend`; unreadable → a LOUD `localUnreadableWords` reason); `media-url-cache.resolveMediaUrl(s)` → `urlForLocal` (never negative-cached). Lock `imported-clips-are-shots-lock`.
 - `project-data-store.ts` — BIG SAVE (2026-11-13): a film's growing data (`st:ltx-project:`, `st:ltx-history:`, `st:segments:`,
   `st:segments-saved-at:` + id) in IndexedDB `storytown-project-data`/`kv` (not user-scoped, like the old keys). Sync face:
   `getProjectData` (memory, else old localStorage copy) / `setProjectData` (memory now, ONE debounced IndexedDB write,
@@ -615,6 +616,8 @@
   rows `comfyui|ltx-alpha-gen` (video-matte) and `comfyui|ltx-refine-details` (refine). Lock: finish-upscale-rows-lock.
 
 ## Traps
+- imported-clips-are-shots: the heal's paste-dedupe (`cardedTakes`: a clip whose ASSET already has a carded clip) is for MADE shots only — several clips cut from ONE camera file is normal in an XML; each imported clip gets its OWN shot.
+- imported-clips-are-shots: the heal on a clip-id change is `ownOnly` — a just-made shot's `seg-asset-` clip lands a moment before its card's clipId, so made clips are healed on mount only (else a second card).
 - TAKE SHAPE FIT (owner GO 2026-12-10): a Change it clip that becomes a take goes through `take-fit.ts` `fitLandedTake` BEFORE putMediaToBin (plan = shape-fit `takeFit`; ffmpeg = compose-grade `loadBrowserFFmpeg`). The promise words are `takeFitWords` — the card's Size row (`changeSizeLabel`) and the Go-ahead read the SAME plan; never a second size rule. Never upscale beyond `MAX_STEP_UP` (a smaller tier keeps its size). Lock `take-shape-fit-lock.test.ts`.
 - bin-facts-fix (2026-12-08): `fillBinFacts` is a SERIAL queue — every item's read must end (`BIN_FACTS_TIMEOUT_MS`, then `facts.unread` + a loud warn). A cloud `getMedia` with no answer held the queue: every tile stayed "size unknown", nothing said. Lock `bin-facts-fill.test.tsx`.
 - bin-facts-fix: `updateBinAsset` REPLACES the asset object (never `Object.assign` in place) — memoised tiles / `find(id)` selectors compare by reference.

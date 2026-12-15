@@ -278,7 +278,8 @@ export interface SegmentVersion {
 export type MakeResult = { ok: true; segment: Segment } | { ok: false; error: string };
 
 export interface TrackLike { id: string; kind?: string; type?: string }
-export interface ClipLike { id: string; trackIndex: number; startTime: number; duration: number; type: string; assetId?: string | null; trimStart?: number; speed?: number }
+export interface ClipLike { id: string; trackIndex: number; startTime: number; duration: number; type: string; assetId?: string | null; trimStart?: number; speed?: number;
+    /** the clip's name from an XML / FCPXML import (vendor `importedName`) */ importedName?: string; asset?: { prompt?: string } | null }
 
 const EPS = 1e-3;
 
@@ -1314,39 +1315,93 @@ export function linkShotToSound(shot: Segment, args: { clipId: string; assetId?:
    ONLY link we trust, never array position or range overlap. Audio clips are NOT healed: a linked
    sound clips belongs to its shot, any other audio is the user's own music. */
 const MADE_ASSET_PREFIX = 'seg-asset-';
+/** Media a SHOT already owns, put on the timeline again: its version laid on a track ABOVE its clip (MuybridgeCanvasBridge
+ *  `version-<clipId>-…`) and its video sent to a timeline (send-to-timeline.ts `send-video-<shotId>-…`). */
+const SHOT_COPY_PREFIXES = ['version-', 'send-', 'mb-copy-'];
+/** The timeline sink's asset id for media that is NOT new footage (MuybridgeCanvasBridge addToTimeline, `isShotCopy`). */
+export const SINK_COPY_PREFIX = 'mb-copy-';
 
-/** Heal direction: every VIDEO clip on the timeline made by a shot gets a card if it has none.
- *  By id only, never by array position. Running it twice adds 0 the second time. */
+/** imported-clips-are-shots (Axon review 2026-12-15): is media put on the timeline by the sink a COPY of what a shot or
+ *  card already holds — never new footage? A canvas card's own "Add to timeline" (`fromCardId`: a shot card, a tool /
+ *  finishing / matte / merge / grade result), or a durable key that already is a take / version of a shot (the SAME
+ *  idea as the heal's `cardedTakes`, by the media itself). The Bin door sets no `fromCardId`: the director's own file
+ *  from the Bin is footage → its own shot. `takeKeysOf(clipId)` = every vault key of that clip's takes.
+ *  ponytail: reads every shot's take keys per add (a click) — index by key if a cut ever holds thousands of shots. */
+export function isShotCopy(
+    clip: { fromCardId?: string; mediaKey?: string },
+    segments: readonly Pick<Segment, 'clipId' | 'versions' | 'migratedVideoKey'>[],
+    takeKeysOf: (clipId: string) => readonly (string | null | undefined)[],
+): boolean {
+    if (clip.fromCardId) return true;
+    const k = clip.mediaKey;
+    if (!k) return false;
+    return segments.some(s => s.migratedVideoKey === k || !!s.versions?.some(v => v.mediaKey === k)
+        || (!!s.clipId && takeKeysOf(s.clipId).includes(k)));
+}
+
+/* imported-clips-are-shots (owner 2026-12-15: "once we bring an XML file all those segments they need to get a shot card"):
+   the director's OWN footage on the timeline — an XML / FCPXML import, a file dropped on the timeline, a Bin video
+   dragged on — is a shot too: a VIDEO clip (never sound, never a still) whose asset is not a made shot's take
+   (`seg-asset-`) and not a shot's / card's own media placed again (`version-` layer, `send-` copy, `mb-copy-` sink copy). Each such clip gets its OWN shot, even when several clips
+   are cut from ONE camera file (normal in an XML) — the paste-dedupe below is for made shots only. */
+export function isOwnFootageClip(c: Pick<ClipLike, 'type' | 'assetId'>): boolean {
+    const a = c.assetId;
+    return c.type === 'video' && !!a && !a.startsWith(MADE_ASSET_PREFIX) && !SHOT_COPY_PREFIXES.some(p => a.startsWith(p));
+}
+
+/** The clip's own name (the XML's clip name, else the dropped file's name) — the shot's shown name. */
+function ownClipName(c: ClipLike): string | undefined {
+    const file = /^Imported: (.+)$/.exec(c.asset?.prompt ?? '')?.[1];   // a dropped file's asset (an AI prompt is no name)
+    const n = (c.importedName || file || '').trim();
+    return n || undefined;
+}
+
+/** Heal direction: every VIDEO clip on the timeline made by a shot — and every clip of the director's own footage
+ *  (`isOwnFootageClip`) — gets a card if it has none. By id only, never by array position. Running it twice adds 0 the
+ *  second time. `ownOnly` = the director's own footage only (the run on every clip-id change: a made shot's clip lands
+ *  a moment BEFORE its card's clipId, so made clips are healed only on mount). */
 export function cardsMissingForClips(
     clips: readonly ClipLike[],
     segments: readonly Segment[],
-    args: { timelineId: string; tracks: readonly TrackLike[]; makeId?: () => string; now?: number },
+    args: { timelineId: string; tracks: readonly TrackLike[]; makeId?: () => string; now?: number; ownOnly?: boolean },
 ): Segment[] {
     const linked = new Set(segments.filter(s => s.clipId).map(s => s.clipId as string));
     // A COPY / DUPLICATE of a made shot is a second use of the SAME take: it shares the asset of a clip
     // that already has a card → no second card (never two cards for one shot from a paste).
     const cardedTakes = new Set(clips.filter(c => linked.has(c.id) && c.assetId).map(c => c.assetId as string));
     const now = args.now ?? Date.now();
-    const made = clips.filter(c =>
-        c.type !== 'audio'
-        && !!c.assetId && c.assetId.startsWith(MADE_ASSET_PREFIX)
-        && !linked.has(c.id)
-        && !cardedTakes.has(c.assetId),
-    );
-    return made.map(c => ({
-        id: args.makeId ? args.makeId() : newSegmentId(),
-        timelineId: args.timelineId,
-        trackId: args.tracks[c.trackIndex]?.id ?? '',
-        start: c.startTime,
-        duration: c.duration,
-        job: 'text-to-video',
-        source: { kind: 'video', assetId: c.assetId ?? undefined },
-        prompt: '',
-        clipId: c.id,
-        status: 'done',
-        createdAt: now,
-        updatedAt: now,
-    }));
+    const isMade = (c: ClipLike) => c.type !== 'audio' && !!c.assetId && c.assetId.startsWith(MADE_ASSET_PREFIX);
+    const heal = clips.filter(c => !linked.has(c.id) && (isOwnFootageClip(c)
+        || (!args.ownOnly && isMade(c) && !cardedTakes.has(c.assetId as string))));
+    // The shot's name = the clip's own name, kept in the ONE shot-name field (`shotLetter`, read by nameShots). Two clips
+    // with the same name (two cuts of one file) → "name (2)" — the store keeps only one holder of a name.
+    const names = new Set(segments.map(s => s.shotLetter).filter(Boolean) as string[]);
+    const nameOf = (c: ClipLike) => {
+        const base = isOwnFootageClip(c) ? ownClipName(c) : undefined;
+        if (!base) return undefined;
+        let n = base;
+        for (let i = 2; names.has(n); i++) n = `${base} (${i})`;
+        names.add(n);
+        return n;
+    };
+    return heal.map(c => {
+        const shotLetter = nameOf(c);
+        return {
+            id: args.makeId ? args.makeId() : newSegmentId(),
+            timelineId: args.timelineId,
+            trackId: args.tracks[c.trackIndex]?.id ?? '',
+            start: c.startTime,
+            duration: c.duration,
+            job: 'text-to-video' as const,
+            source: { kind: 'video' as const, assetId: c.assetId ?? undefined },
+            prompt: '',
+            clipId: c.id,
+            status: 'done' as const,
+            ...(shotLetter ? { shotLetter } : {}),
+            createdAt: now,
+            updatedAt: now,
+        };
+    });
 }
 
 /** clip-move heal: a card that LOST its clip (a placeholder remembering `lostClipId`, or — on project load —

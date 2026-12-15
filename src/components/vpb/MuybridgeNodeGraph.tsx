@@ -6715,6 +6715,7 @@ function pictureKeyOfNode(nodesNow: readonly Node[], nodeId: string, handle: str
             kind,
             durationSeconds: (nd.durationSeconds as number) ?? (ms.duration as number) ?? undefined,
             thumbnailUrl: frames?.first || frames?.last || frames?.mid || (nd.approvedImageUrl as string) || undefined,
+            fromCardId: nodeId,   // imported-clips-are-shots: a card's media on the timeline is a copy, never a new shot
         });
     }, []);
     const addNodeToTimelineFromMenu = useCallback((nodeId: string) => {

@@ -70,7 +70,10 @@ export async function cardSendTake(rec: Rec | null | undefined, segmentId: strin
     const pick = cardSourceTake(rec, segmentId, recorded);
     if (!pick || 'error' in pick) return pick;
     const url = await d.resolve(pick.key);
-    if (!url) return { error: `${pick.take ? `Take ${pick.take}` : 'The shot\'s clip'} can't be read in this browser — reopen the project, then press Make it again. Nothing was sent.` };
+    if (!url) return { error: pick.key.startsWith('local:')
+        // imported-clips-are-shots: the director's own file, linked from their drive (local-footage)
+        ? `${pick.take ? `Take ${pick.take}` : 'The shot\'s clip'} is your file on your drive, and Chrome can't read it right now — give Chrome its OK again / relink it (File → Relink Offline Media…), then press Make it again. Nothing was sent.`
+        : `${pick.take ? `Take ${pick.take}` : 'The shot\'s clip'} can't be read in this browser — reopen the project, then press Make it again. Nothing was sent.` };
     const ok = (t: MeasuredTake | null | undefined) => (t?.width && t.height ? { w: t.width, h: t.height } : null);
     const src = ok(await d.probe(url).catch(() => null)) ?? ok(pick.measured);
     return { url, key: pick.key, take: pick.take, src, ...(pick.record ? { record: pick.record } : {}) };

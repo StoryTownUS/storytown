@@ -37,6 +37,7 @@ import { DERIVED_VIDEO_JOBS, jobFromInputs, canonicalLength } from '@/lib/segmen
 import { DEFAULT_EVEN_COUNT, GREY_MARKERS_REASON, inputFactsOf, keepModelPick, linkedShotsOf, linkShotToSound, soundSourceIn, unlinkShots } from '@/lib/segments';
 import type { Job } from '@/lib/capability-map';
 /* The ONE unlink door for a single shot's sound — the shot box menu and the AD tool both call it. */
+import { cantPlayWords } from './ltx-persist';
 import { unlinkShotFromSound as handleUnlinkShotFromSound, getTakeRecipeFiller, getSoundClipSender, getToolCardAdder, getModifierCardForClip, landCardAndShow } from './muybridge-handle';
 import { appToast } from '@/hooks/use-app-toast';
 /* Re-export so callers that already import it from this module keep working; the local name (used by
@@ -146,11 +147,12 @@ export function gpuRowWords(t: ClipTool, source?: { width?: number; height?: num
     return { label: `${name} · ${makes.replace('makes ', '→ ')}`, hint: `${t.what} — ${makes} from this ${source.width}×${source.height} clip — ${RUNS_HINT[t.runs]}` };
 }
 
-/** A row's hover words (owner 2026-12-08: never "runs with your LTX key"): a card row says the card lands on the Canvas
- *  and the engine is picked there; a row not connected yet is greyed and says so plainly. */
+/** A row's hover words (owner 2026-12-08: never "runs with your LTX key"): a card row says only what the tool DOES
+ *  (owner 2026-12-15: no "adds a tool card… nothing runs until Make it" mechanics); a row not connected yet is greyed
+ *  and says so plainly. Lock: menu-hints-no-mechanics-lock.test.ts. */
 export function clipRowHint(t: ClipTool): string {
     if (!t.wired) return `${t.what} — not connected yet, so it can't be clicked`;
-    return `${t.what} — ${RUNS_HINT[t.runs]}`;
+    return t.runs === 'card' ? t.what : `${t.what} — ${RUNS_HINT[t.runs]}`;
 }
 
 /** The timeline menu's own row look for the Finish… / Upscale… submenus (Row + Label + st-menu__note — no new styles). */
@@ -160,7 +162,10 @@ const menuLook = (t: ClipTool): RowLook => ({
     note: (text, key) => <div key={key ?? text} className="st-menu__note">{text}</div>,
 });
 
-export function ClipToolRows({ on, busy, close, run, hide, source, finish, segmentId, clipId, aspect }: { on: 'video' | 'audio'; busy?: boolean; close: () => void; run: (t: ClipTool, outputSize?: GpuOutputSize) => void; hide?: readonly ClipToolId[];
+export function ClipToolRows({ on, busy, close, run, hide, source, finish, segmentId, clipId, aspect, cantSend }: { on: 'video' | 'audio'; busy?: boolean; close: () => void; run: (t: ClipTool, outputSize?: GpuOutputSize) => void; hide?: readonly ClipToolId[];
+    /** imported-clip: why this clip's file can't be sent to any tool (ltx-persist `cantPlayWords` — MXF…) — every row greys
+     *  with it BEFORE the click, never an error after. */
+    cantSend?: string | null;
     /** The clip's own size — GPU rows say the real W×H they make before the click. */
     source?: { width?: number; height?: number; seconds?: number };
     /** FINISH vs UPSCALE (owner GO 2026-12-08): the Finish… submenu of THIS take's model (finish-choices `finishMenu`);
@@ -181,10 +186,10 @@ export function ClipToolRows({ on, busy, close, run, hide, source, finish, segme
                     <MenuFolder key={g} title={g} count={rows.length} open={openGroup === g}
                         onOpen={(o) => setOpenGroup(cur => (o ? g : cur === g ? '' : cur))}>
                         {rows.flatMap(t => t.id === 'make-it-4k' && finish && segmentId ? [<FinishRows key={t.id} menu={finish} segmentId={segmentId} disabled={busy} close={close} look={menuLook(t)} hint={t.what} />]
-                            : t.id === 'upscale' ? [<UpscaleRows key={t.id} clipId={clipId} clip={clip} aspect={aspect ?? '16:9'} disabled={busy} close={close} look={menuLook(t)} hint={t.what} />]
+                            : t.id === 'upscale' ? [<UpscaleRows key={t.id} clipId={clipId} clip={clip} aspect={aspect ?? '16:9'} disabled={busy || !!cantSend} close={close} look={menuLook(t)} hint={cantSend ? `${t.what} — ${cantSend}` : t.what} />]
                             : (gpuTool(t.id)?.at4k ? [false, true] : [false]).map((k4) => { const w = gpuRowWords(t, source, k4); return (
-                            <Row key={t.id + (k4 ? '-4k' : '')} icon={iconly(t.icon)} label={w.label} disabled={busy || !t.wired} badge={RUNS_BADGE[t.runs] || undefined}
-                                hint={w.hint ?? clipRowHint(t)}
+                            <Row key={t.id + (k4 ? '-4k' : '')} icon={iconly(t.icon)} label={w.label} disabled={busy || !t.wired || !!cantSend} badge={RUNS_BADGE[t.runs] || undefined}
+                                hint={cantSend ? `${t.what} — ${cantSend}` : w.hint ?? clipRowHint(t)}
                                 onClick={() => { close(); try { run(t, k4 ? '4K' : undefined); } catch (e) { clipRowFailed(t.name, e instanceof Error ? e.message : String(e)); } }} />
                         ); }))}
                     </MenuFolder>
@@ -277,6 +282,7 @@ export function StoryTownClipTools({
                 <ClipToolRows on="video" busy={busy} close={close} source={{ width: shownSize?.w, height: shownSize?.h, seconds: liveAsset.duration }}
                     finish={is4kEligible ? finishMenu({ pick: seg4k.modelPick, takeSettings: liveAsset.takes?.[liveAsset.activeTakeIndex ?? 0]?.settings as Record<string, string> | undefined, aspect: seg4k.aspect || useOutputAspect.getState().aspect || '16:9', clip: clipFactsOf(shownTake, liveAsset.duration) }) : null}
                     segmentId={seg4k?.id} clipId={contextClip.id} aspect={seg4k?.aspect || useOutputAspect.getState().aspect || '16:9'}
+                    cantSend={cantPlayWords(liveAsset)}
                     run={(t, size) => {
                     if (addToolCardToClip(t, contextClip.id, size)) return;
                     if (t.id === 'new-take') {

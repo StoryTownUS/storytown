@@ -41,9 +41,11 @@ describe('cardsMissingForClips: a made video always has its card', () => {
         expect(second).toHaveLength(0);
     });
 
-    it('only clips a shot made: a plain (imported) video clip is left alone', () => {
+    // imported-clips-are-shots (owner 2026-12-15): the director's own imported video IS a shot now (was "left alone").
+    it('a plain (imported) video clip gets its own shot too — and on the clip-change run (ownOnly) only it', () => {
         const imported = madeClip({ id: 'clip-imported', assetId: 'asset-user-file', trackIndex: 1 });
-        expect(cardsMissingForClips([imported], [], args)).toHaveLength(0);
+        expect(cardsMissingForClips([imported], [], args).map(s => s.clipId)).toEqual(['clip-imported']);
+        expect(cardsMissingForClips([imported, madeClip()], [], { ...args, ownOnly: true }).map(s => s.clipId)).toEqual(['clip-imported']);
     });
 
     it('audio is never healed, even when its asset id looks made', () => {

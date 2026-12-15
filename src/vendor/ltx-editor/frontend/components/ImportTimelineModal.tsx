@@ -13,7 +13,7 @@ import { useEditorActions, useEditorStore, useEditorGetState } from '../views/ed
 // Story Town (edit-first, 2026-10-16): on the website the XML's media is LINKED from the user's
 // drive (a kept file handle) — no copy, no upload. See src/lib/local-footage.ts.
 import {
-  folderLinksSupported, linkFilesFromFolder, pickOneLocalFile, makeThumbnail, mediaSize, saveThumbnail,
+  folderLinksSupported, linkFilesFromFolder, pickOneLocalFile, needsFreshClick, makeThumbnail, mediaSize, saveThumbnail,
 } from '@/lib/local-footage'
 import { rememberAssetLocal, reportOfflineFootage, reportUnplayableFootage, cantPlayWords } from '@/components/vpb/ltx/ltx-persist'
 import { noteTimelineImport } from '@/lib/app-events/host'
@@ -54,6 +54,10 @@ export function ImportTimelineModal({ projectId }: ImportTimelineModalProps) {
   const [mediaStatus, setMediaStatus] = useState<Record<string, MediaImportStatus>>({})
   const [error, setError] = useState<string>('')
   const [importError, setImportError] = useState<string>('')
+  // Relink one file → find the rest (owner 2026-12-15, Premiere-style): the picked file's handle is the
+  // folder picker's startIn. Chrome needs a fresh click for the folder, so after a single relink this offer waits.
+  const [findRestOffer, setFindRestOffer] = useState<{ name: string; handle: FileSystemFileHandle } | null>(null)
+  const [findRestNote, setFindRestNote] = useState<{ text: string; ok: boolean } | null>(null)
   const [expandedInfo, setExpandedInfo] = useState(true)
   const [expandedMedia, setExpandedMedia] = useState(true)
   const [isChecking, setIsChecking] = useState(false)
@@ -82,6 +86,8 @@ export function ImportTimelineModal({ projectId }: ImportTimelineModalProps) {
     setMediaStatus({})
     setError('')
     setImportError('')
+    setFindRestOffer(null)
+    setFindRestNote(null)
     setIsChecking(false)
     setIsSearching(false)
     setIsImporting(false)
@@ -203,20 +209,66 @@ export function ImportTimelineModal({ projectId }: ImportTimelineModalProps) {
     if (fileInputRef.current) fileInputRef.current.value = ''
   }, [applyAvailabilityToStatus, checkMediaFiles])
 
+  /** Web: ask for a folder, link every one of `missingRefs` found there by name (sub-folders too), keyed by
+   *  ref id. Shared by Search Folder and "Find the rest". Throws what the folder picker throws. */
+  const linkMissingFromFolder = useCallback(async (missingRefs: ParsedMediaRef[], startIn: unknown) => {
+    const nameOf = (ref: ParsedMediaRef) => ref.name || getFilenameFromPath(ref.path)
+    // file names in an XML can differ from the clip name — try both
+    const names = missingRefs.flatMap(ref => [nameOf(ref), getFilenameFromPath(ref.path)]).filter(Boolean)
+    const found = await linkFilesFromFolder(names, { startIn: startIn ?? undefined })
+    const hit = (ref: ParsedMediaRef) => found.get(getFilenameFromPath(ref.path).toLowerCase()) ?? found.get(nameOf(ref).toLowerCase())
+    const still: ParsedMediaRef[] = []
+    for (const ref of missingRefs) {
+      const f = hit(ref)
+      if (f) webLinks.current.set(ref.id, f)
+      else still.push(ref)
+    }
+    setMediaStatus(prev => {
+      const next = { ...prev }
+      for (const ref of missingRefs) if (webLinks.current.has(ref.id)) next[ref.id] = 'ready'
+      return next
+    })
+    return { linked: missingRefs.length - still.length, still }
+  }, [])
+
+  /** "Find the rest": the other offline files, looked for in the relinked file's folder. Loud either way. */
+  const findTheRest = useCallback(async (others: ParsedMediaRef[], handle: FileSystemFileHandle) => {
+    const { linked, still } = await linkMissingFromFolder(others, handle)
+    setFindRestOffer(null)
+    setFindRestNote(still.length === 0
+      ? { text: `Relinked ${linked} more — 0 still offline.`, ok: true }
+      : { text: `Relinked ${linked} more — ${still.length} still offline: ${still.map(r => r.name || getFilenameFromPath(r.path)).join(', ')}`, ok: false })
+  }, [linkMissingFromFolder])
+
+  const missingNow = useCallback((exceptId?: string) =>
+    mediaRefs.filter(r => r.id !== exceptId && (mediaStatus[r.id] || 'missing') === 'missing'), [mediaRefs, mediaStatus])
+
   // Relink a single media file
   const handleRelinkFile = useCallback(async (mediaRefId: string) => {
     if (isImporting) return
     if (!isDesktop()) {
       // Web: pick the file; it's linked, not uploaded.
+      let got: Awaited<ReturnType<typeof pickOneLocalFile>>
       try {
-        const got = await pickOneLocalFile()
+        got = await pickOneLocalFile()
         if (!got) return
         webLinks.current.set(mediaRefId, got)
         setImportError('')
-        setMediaRefs(prev => prev.map(r => (r.id === mediaRefId ? { ...r, path: got.file.name } : r)))
+        setFindRestNote(null)
+        setMediaRefs(prev => prev.map(r => (r.id === mediaRefId ? { ...r, path: got!.file.name } : r)))
         setMediaStatus(prev => ({ ...prev, [mediaRefId]: 'ready' }))
       } catch (err) {
         setImportError(`Couldn't open that file: ${err instanceof Error ? err.message : String(err)}`)
+        return
+      }
+      const others = missingNow(mediaRefId)
+      if (others.length === 0 || !folderLinksSupported()) { setFindRestOffer(null); return }
+      // If the browser still allows a folder picker without a new click, look right away; else offer the one click.
+      try {
+        await findTheRest(others, got.handle)
+      } catch (err) {
+        if (needsFreshClick(err)) setFindRestOffer({ name: got.file.name, handle: got.handle })
+        else setImportError(`Couldn't search that folder: ${err instanceof Error ? err.message : String(err)}`)
       }
       return
     }
@@ -240,7 +292,20 @@ export function ImportTimelineModal({ projectId }: ImportTimelineModalProps) {
         : r
     ))
     setMediaStatus(prev => ({ ...prev, [mediaRefId]: 'ready' }))
-  }, [isImporting])
+  }, [isImporting, missingNow, findTheRest])
+
+  const handleFindRestClick = useCallback(async () => {
+    if (!findRestOffer || isImporting) return
+    setIsSearching(true)
+    setImportError('')
+    try {
+      await findTheRest(missingNow(), findRestOffer.handle)
+    } catch (err) {
+      setImportError(`Couldn't search that folder: ${err instanceof Error ? err.message : String(err)}`)
+    } finally {
+      setIsSearching(false)
+    }
+  }, [findRestOffer, isImporting, findTheRest, missingNow])
 
   // Search a directory for all missing files
   const handleSearchDirectory = useCallback(async () => {
@@ -250,26 +315,14 @@ export function ImportTimelineModal({ projectId }: ImportTimelineModalProps) {
         setImportError('Finding your media in a folder needs Chrome, Edge or Chromium.')
         return
       }
-      const missingRefs = mediaRefs.filter(r => (mediaStatus[r.id] || 'missing') === 'missing')
+      const missingRefs = missingNow()
       if (missingRefs.length === 0) return
       setIsSearching(true)
       setImportError('')
+      setFindRestOffer(null)
+      setFindRestNote(null)
       try {
-        const nameOf = (ref: ParsedMediaRef) => ref.name || getFilenameFromPath(ref.path)
-        // file names in an XML can differ from the clip name — try both
-        const names = missingRefs.flatMap(ref => [nameOf(ref), getFilenameFromPath(ref.path)]).filter(Boolean)
-        const found = await linkFilesFromFolder(names, { startIn: xmlHandle.current ?? undefined })
-        const hit = (ref: ParsedMediaRef) => found.get(getFilenameFromPath(ref.path).toLowerCase()) ?? found.get(nameOf(ref).toLowerCase())
-        let n = 0
-        for (const ref of missingRefs) {
-          const f = hit(ref)
-          if (f) { webLinks.current.set(ref.id, f); n++ }
-        }
-        setMediaStatus(prev => {
-          const next = { ...prev }
-          for (const ref of missingRefs) if (webLinks.current.has(ref.id)) next[ref.id] = 'ready'
-          return next
-        })
+        const { linked: n } = await linkMissingFromFolder(missingRefs, xmlHandle.current)
         if (n < missingRefs.length) setImportError(`${missingRefs.length - n} file${missingRefs.length - n === 1 ? '' : 's'} not found in that folder — use Relink, or try another folder.`)
       } catch (err) {
         setImportError(`Couldn't search that folder: ${err instanceof Error ? err.message : String(err)}`)
@@ -366,7 +419,7 @@ export function ImportTimelineModal({ projectId }: ImportTimelineModalProps) {
     } finally {
       setIsSearching(false)
     }
-  }, [isImporting, mediaRefs, mediaStatus])
+  }, [isImporting, mediaRefs, mediaStatus, missingNow, linkMissingFromFolder])
 
   // Recheck all paths
   const handleRecheckAll = useCallback(async () => {
@@ -831,12 +884,28 @@ export function ImportTimelineModal({ projectId }: ImportTimelineModalProps) {
                 {importError && (
                   <span className="text-red-400">{importError}</span>
                 )}
-                {!importError && !allFound && totalCount > 0 && (
+                {!importError && findRestOffer && missingNow().length > 0 && (
+                  <span className="text-amber-400 flex items-center gap-2" data-testid="find-rest-offer">
+                    Found {findRestOffer.name}. Look for the other {missingNow().length} in the same folder?
+                    <button
+                      onClick={handleFindRestClick}
+                      disabled={isSearching || interactionDisabled}
+                      className="px-2.5 py-1 rounded-md bg-zinc-800 text-zinc-300 text-[10px] hover:bg-zinc-700 flex items-center gap-1.5 disabled:opacity-40"
+                    >
+                      {isSearching ? <Loader2 className="h-3 w-3 animate-spin" /> : <FolderOpen className="h-3 w-3" />}
+                      Find the rest
+                    </button>
+                  </span>
+                )}
+                {!importError && !(findRestOffer && missingNow().length > 0) && findRestNote && (
+                  <span className={findRestNote.ok ? 'text-green-400' : 'text-amber-400'} data-testid="find-rest-note">{findRestNote.text}</span>
+                )}
+                {!importError && !findRestOffer && !findRestNote && !allFound && totalCount > 0 && (
                   <span className="text-amber-400">
                     {totalCount - readyCount} file{totalCount - readyCount !== 1 ? 's are' : ' is'} offline — click Search Folder (it opens next to your XML) to relink, or the clips won&apos;t play
                   </span>
                 )}
-                {!importError && allFound && totalCount > 0 && (
+                {!importError && !findRestNote && allFound && totalCount > 0 && (
                   <span className="text-green-400">All media files found</span>
                 )}
                 {!importError && totalCount === 0 && (

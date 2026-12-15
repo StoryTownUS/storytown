@@ -161,11 +161,16 @@ export async function linkFilesFromFolder(
     return found;
 }
 
-/** Link ONE file picked by the user (Relink a single missing clip). */
-export async function pickOneLocalFile(): Promise<{ id: string; file: File } | null> {
+/** Link ONE file picked by the user (Relink a single missing clip). The handle comes back too: it is the
+ *  `startIn` for "Find the rest" (the folder picker opens in that file's folder). */
+export async function pickOneLocalFile(): Promise<{ id: string; file: File; handle: FileSystemFileHandle } | null> {
     const all = await pickLocalFiles();
-    return all[0] ? { id: all[0].id, file: all[0].file } : null;
+    return all[0] ?? null;
 }
+
+/** The browser refused a picker because no fresh click came with it (user activation) — not a real failure. */
+export const needsFreshClick = (e: unknown): boolean =>
+    (e as DOMException)?.name === 'SecurityError' || (e as DOMException)?.name === 'NotAllowedError';
 
 /* ─── Reconnecting ─── */
 
@@ -203,20 +208,42 @@ export async function requestAccess(ids: string[]): Promise<Set<string>> {
 // On globalThis so a module reload keeps the same URLs (see ltx-persist.ts).
 const liveUrls: Map<string, string> = ((globalThis as unknown as { __stLiveUrls?: Map<string, string> }).__stLiveUrls ??= new Map());
 
-/** local:<id> → a playable URL for this session, or null if the file can't be read right now. */
-export async function urlForLocal(id: string): Promise<string | null> {
-    const cached = liveUrls.get(id);
-    if (cached) return cached;
+/** local:<id> → the file itself, or null if it can't be read right now (no prompt — reading needs the OK already given). */
+async function fileForLocal(id: string): Promise<File | null> {
     const rec = await getRecord(id);
     if (!rec) return null;
     try {
         const h = rec.handle as PermHandle;
         if (h.queryPermission && (await h.queryPermission({ mode: 'read' })) !== 'granted') return null;
-        const file = await rec.handle.getFile();
-        const url = URL.createObjectURL(file);
-        liveUrls.set(id, url);
-        return url;
+        return await rec.handle.getFile();
     } catch { return null; }
+}
+
+/** local:<id> → a playable URL for this session, or null if the file can't be read right now. */
+export async function urlForLocal(id: string): Promise<string | null> {
+    const cached = liveUrls.get(id);
+    if (cached) return cached;
+    const file = await fileForLocal(id);
+    if (!file) return null;
+    const url = URL.createObjectURL(file);
+    liveUrls.set(id, url);
+    return url;
+}
+
+/** imported-clips-are-shots (owner 2026-12-15): THE bytes of a linked drive file for a tool send (media-store `getMedia`
+ *  of a `local:` key) — or a LOUD plain reason (never a silent null: the director must know why nothing was sent). */
+export async function readLocalForSend(id: string): Promise<File> {
+    const file = await fileForLocal(id);
+    if (file) return file;
+    const state = await linkState(id);
+    throw new Error(localUnreadableWords(state));
+}
+
+/** The words for a linked file that can't be read (FootageReconnectBar's File → Relink Offline Media… is the fix). */
+export function localUnreadableWords(state: LinkState): string {
+    if (state === 'needs-permission') return "Chrome needs your OK to read this clip's file again (it is linked from your drive) — use File → Relink Offline Media…, then try again. Nothing was sent.";
+    if (state === 'unsupported') return "This browser can't read files linked from your drive — open StoryTown in Chrome or Edge. Nothing was sent.";
+    return "This clip's file is no longer where it was linked on your drive — relink it (File → Relink Offline Media…), then try again. Nothing was sent.";
 }
 
 /* ─── Thumbnails ─── */

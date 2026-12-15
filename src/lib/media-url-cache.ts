@@ -51,6 +51,9 @@ onMediaWritten((key) => {
  */
 export async function resolveMediaUrl(ref: string): Promise<string | null> {
     if (!ref) return null;
+    // a linked drive file plays from its own session URL (local-footage) — never negative-cached: the director may give
+    // Chrome its OK a moment later.
+    if (ref.startsWith('local:')) return (await import('./local-footage')).urlForLocal(ref.slice('local:'.length)).catch(() => null);
 
     // Negative cache hit — known-bad ref, instant bail
     if (_failedRefs.has(ref)) return null;
@@ -86,7 +89,10 @@ export async function resolveMediaUrl(ref: string): Promise<string | null> {
 const _urlInFlight = new Map<string, Promise<{ ref: string; url: string | null; mime: string | null; size: number }>>();
 export async function resolveMediaUrls(refs: string[]): Promise<Map<string, string>> {
     const results = new Map<string, string>();
+    // a linked drive file (`local:`) → its own session URL (resolveMediaUrl), never the vault read / negative cache
+    for (const r of new Set(refs.filter(x => x.startsWith('local:')))) { const u = await resolveMediaUrl(r); if (u) results.set(r, u); }
     const unresolved = refs.filter(r => {
+        if (r.startsWith('local:')) return false;
         // Skip negatively cached refs
         if (_failedRefs.has(r)) return false;
         // Use positive cache if available
